@@ -8,6 +8,15 @@ export function JudgeLeaderboardPage() {
   const leaderboard = useAppSelector(
     (state) => state.judgeDashboard.leaderboard,
   );
+  const frozenLeaderboard = useAppSelector(
+    (state) => state.judgeDashboard.frozenLeaderboard,
+  );
 
-  return <LeaderboardPage problems={problems} leaderboard={leaderboard} />;
+  return (
+    <LeaderboardPage
+      problems={problems}
+      leaderboard={leaderboard}
+      frozenLeaderboard={frozenLeaderboard}
+    />
+  );
 }

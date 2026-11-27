@@ -204,6 +204,7 @@
             "pageTitle": "Forseti - Leaderboard",
             "pageDescription": "View the contest leaderboard.",
             "showUnnoficial": "Show unofficial",
+            "unfrozenState": "Unfrozen State",
             "headerContestant": "Contestant",
             "headerScore": "Score",
             "headerPenalty": "Time",

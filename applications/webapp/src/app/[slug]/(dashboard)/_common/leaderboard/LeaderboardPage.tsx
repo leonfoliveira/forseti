@@ -1,5 +1,5 @@
 import { clsx } from "clsx";
-import { ArrowDown01Icon, AwardIcon } from "lucide-react";
+import { ArrowDown01Icon, AwardIcon, FlameIcon } from "lucide-react";
 import { useState } from "react";
 
 import { ProblemLetterBadge } from "@/app/_lib/component/display/badge/ProblemLetterBadge";
@@ -22,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/app/_lib/component/shadcn/table";
+import { Toggle } from "@/app/_lib/component/shadcn/toggle";
 import { useAppSelector } from "@/app/_lib/store/Store";
 import { MemberType } from "@/domain/enumerate/MemberType";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
@@ -30,16 +31,25 @@ import { ProblemResponseDTO } from "@/port/dto/response/problem/ProblemResponseD
 type Props = {
   problems: ProblemResponseDTO[];
   leaderboard: LeaderboardResponseDTO;
+  frozenLeaderboard?: LeaderboardResponseDTO;
 };
 
 /**
  * A generic leaderboard page component for displaying contest results.
  */
-export function LeaderboardPage({ problems, leaderboard }: Props) {
+export function LeaderboardPage({
+  problems,
+  leaderboard,
+  frozenLeaderboard,
+}: Props) {
   const [doesShowUnofficial, setDoesShowUnofficial] = useState(true);
+  const [doesShowUnfrozen, setDoesShowUnfrozen] = useState(false);
   const session = useAppSelector((state) => state.session);
 
-  const rows = leaderboard.rows.filter(
+  const displayedLeaderboard =
+    !doesShowUnfrozen && frozenLeaderboard ? frozenLeaderboard : leaderboard;
+
+  const rows = displayedLeaderboard.rows.filter(
     (row) =>
       row.memberType === MemberType.CONTESTANT ||
       (doesShowUnofficial &&
@@ -80,7 +90,7 @@ export function LeaderboardPage({ problems, leaderboard }: Props) {
     >
       <Card className="my-5">
         <CardContent>
-          <div className="mb-4">
+          <div className="mb-4 flex items-center justify-between">
             <Field orientation="horizontal">
               <Switch
                 id="doesShowUnofficial"
@@ -94,6 +104,17 @@ export function LeaderboardPage({ problems, leaderboard }: Props) {
                 </FieldLabel>
               </FieldContent>
             </Field>
+            {!!frozenLeaderboard && (
+              <Toggle
+                variant="outline"
+                pressed={doesShowUnfrozen}
+                onPressedChange={setDoesShowUnfrozen}
+                data-testid="unfrozen-toggle"
+              >
+                <FlameIcon className={clsx(doesShowUnfrozen && "fill-black")} />
+                <FormattedMessage id="[slug].(dashboard)._common.leaderboard.LeaderboardPage.unfrozenState" />
+              </Toggle>
+            )}
           </div>
           <Table data-testid="leaderboard-table" className="border-b">
             <TableHeader className="bg-muted">

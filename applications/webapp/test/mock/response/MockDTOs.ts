@@ -206,8 +206,6 @@ export const MockLeaderboardResponseDTO = (
 ): LeaderboardResponseDTO => ({
   contestId: randomUUID(),
   contestStartAt: "2026-01-01T00:00:00.000Z",
-  isFrozen: false,
-  issuedAt: createdAt,
   rows: [
     {
       memberId: randomUUID(),
@@ -293,6 +291,7 @@ export const MockAdminDashboardResponseDTO = (
   overrides: Partial<AdminDashboardResponseDTO> = {},
 ): AdminDashboardResponseDTO => ({
   contest: MockContestWithMembersAndProblemsDTO(),
+  frozenLeaderboard: MockLeaderboardResponseDTO(),
   leaderboard: MockLeaderboardResponseDTO(),
   members: [MockMemberWithLoginResponseDTO()],
   problems: [MockProblemWithTestCasesResponseDTO()],
@@ -335,6 +334,7 @@ export const MockJudgeDashboardResponseDTO = (
   overrides: Partial<JudgeDashboardResponseDTO> = {},
 ): JudgeDashboardResponseDTO => ({
   contest: MockContestResponseDTO(),
+  frozenLeaderboard: MockLeaderboardResponseDTO(),
   leaderboard: MockLeaderboardResponseDTO(),
   members: [MockMemberResponseDTO({ type: MemberType.JUDGE })],
   problems: [MockProblemWithTestCasesResponseDTO()],

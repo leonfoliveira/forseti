@@ -82,4 +82,29 @@ describe("LeaderboardPage", () => {
 
     expect(screen.getAllByTestId("leaderboard-member-row").length).toBe(1);
   });
+
+  it("toggles the unfrozen leaderboard", async () => {
+    const frozenLeaderboard = MockLeaderboardResponseDTO();
+    const leaderboard = MockLeaderboardResponseDTO({
+      rows: [],
+    });
+
+    await renderWithProviders(
+      <LeaderboardPage
+        problems={[MockProblemResponseDTO()]}
+        leaderboard={leaderboard}
+        frozenLeaderboard={frozenLeaderboard}
+      />,
+      { session: MockSessionResponseDTO() },
+    );
+
+    expect(screen.getByTestId("unfrozen-toggle")).toBeEnabled();
+    expect(screen.getAllByTestId("leaderboard-member-row").length).toBe(1);
+
+    fireEvent.click(screen.getByTestId("unfrozen-toggle"));
+
+    expect(
+      screen.queryByTestId("leaderboard-member-row"),
+    ).not.toBeInTheDocument();
+  });
 });

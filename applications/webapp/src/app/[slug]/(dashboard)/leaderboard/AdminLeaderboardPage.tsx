@@ -8,6 +8,15 @@ export function AdminLeaderboardPage() {
   const leaderboard = useAppSelector(
     (state) => state.adminDashboard.leaderboard,
   );
+  const frozenLeaderboard = useAppSelector(
+    (state) => state.adminDashboard.frozenLeaderboard,
+  );
 
-  return <LeaderboardPage problems={problems} leaderboard={leaderboard} />;
+  return (
+    <LeaderboardPage
+      problems={problems}
+      leaderboard={leaderboard}
+      frozenLeaderboard={frozenLeaderboard}
+    />
+  );
 }

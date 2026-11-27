@@ -204,6 +204,7 @@
             "pageTitle": "Forseti - Placar",
             "pageDescription": "Visualize o placar da competição.",
             "showUnnoficial": "Mostrar não oficiais",
+            "unfrozenState": "Estado não congelado",
             "headerContestant": "Competidor",
             "headerScore": "Pontuação",
             "headerPenalty": "Tempo",
