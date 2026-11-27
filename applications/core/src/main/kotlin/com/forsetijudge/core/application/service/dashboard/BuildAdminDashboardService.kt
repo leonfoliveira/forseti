@@ -54,6 +54,7 @@ class BuildAdminDashboardService(
             .requireMemberType(Member.Type.ROOT, Member.Type.ADMIN)
             .throwIfErrors()
 
+        val frozenLeaderboard = leaderboardBuilder.build(contest = contest, shouldBypassFreeze = false)
         val leaderboard = leaderboardBuilder.build(contest = contest, shouldBypassFreeze = true)
         val submissions = submissionRepository.findAllByContestId(contest.id)
         val clarifications = clarificationRepository.findAllByContestId(contest.id)
@@ -62,6 +63,7 @@ class BuildAdminDashboardService(
         val dashboard =
             AdminDashboard(
                 contest = contest,
+                frozenLeaderboard = frozenLeaderboard,
                 leaderboard = leaderboard,
                 members = contest.members,
                 problems = contest.problems,
