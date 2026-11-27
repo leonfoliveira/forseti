@@ -227,7 +227,7 @@ export function SettingsPage({ contest, leaderboard }: Props) {
                   contestStatus !== ContestStatus.NOT_STARTED && (
                     <Alert variant="destructive" className="mt-2">
                       <AlertCircleIcon />
-                      <AlertTitle>
+                      <AlertTitle className="line-clamp-none">
                         <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPage.contestInProgress" />
                       </AlertTitle>
                       <AlertDescription>
