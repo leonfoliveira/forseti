@@ -2,7 +2,9 @@ import { act, fireEvent, screen } from "@testing-library/react";
 
 import { LeaderboardPage } from "@/app/[slug]/(dashboard)/_common/leaderboard/LeaderboardPage";
 import { MemberType } from "@/domain/enumerate/MemberType";
+import { MockDate } from "@/test/mock/MockDate";
 import {
+  MockContestResponseDTO,
   MockLeaderboardResponseDTO,
   MockProblemResponseDTO,
   MockSessionResponseDTO,
@@ -83,10 +85,30 @@ describe("LeaderboardPage", () => {
     expect(screen.getAllByTestId("leaderboard-member-row").length).toBe(1);
   });
 
+  it("hide the unfrozen leaderboard toggle when contest is not frozen", async () => {
+    const contest = MockContestResponseDTO({
+      frozenAt: undefined,
+    });
+
+    await renderWithProviders(
+      <LeaderboardPage
+        problems={[MockProblemResponseDTO()]}
+        leaderboard={MockLeaderboardResponseDTO()}
+        frozenLeaderboard={MockLeaderboardResponseDTO()}
+      />,
+      { session: MockSessionResponseDTO(), contest },
+    );
+
+    expect(screen.queryByTestId("unfrozen-toggle")).not.toBeInTheDocument();
+  });
+
   it("toggles the unfrozen leaderboard", async () => {
     const frozenLeaderboard = MockLeaderboardResponseDTO();
     const leaderboard = MockLeaderboardResponseDTO({
       rows: [],
+    });
+    const contest = MockContestResponseDTO({
+      frozenAt: MockDate.now().past(1).toISOString(),
     });
 
     await renderWithProviders(
@@ -95,7 +117,7 @@ describe("LeaderboardPage", () => {
         leaderboard={leaderboard}
         frozenLeaderboard={frozenLeaderboard}
       />,
-      { session: MockSessionResponseDTO() },
+      { session: MockSessionResponseDTO(), contest },
     );
 
     expect(screen.getByTestId("unfrozen-toggle")).toBeEnabled();

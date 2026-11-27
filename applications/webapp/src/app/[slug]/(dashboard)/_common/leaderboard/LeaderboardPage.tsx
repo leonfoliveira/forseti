@@ -27,6 +27,7 @@ import { useAppSelector } from "@/app/_lib/store/Store";
 import { MemberType } from "@/domain/enumerate/MemberType";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { ProblemResponseDTO } from "@/port/dto/response/problem/ProblemResponseDTO";
+import { ContestUtil } from "@/util/ContestUtil";
 
 type Props = {
   problems: ProblemResponseDTO[];
@@ -44,10 +45,14 @@ export function LeaderboardPage({
 }: Props) {
   const [doesShowUnofficial, setDoesShowUnofficial] = useState(true);
   const [doesShowUnfrozen, setDoesShowUnfrozen] = useState(false);
+  const contest = useAppSelector((state) => state.contest);
   const session = useAppSelector((state) => state.session);
 
+  const isFrozen = ContestUtil.isFrozen(contest);
   const displayedLeaderboard =
-    !doesShowUnfrozen && frozenLeaderboard ? frozenLeaderboard : leaderboard;
+    isFrozen && !doesShowUnfrozen && frozenLeaderboard
+      ? frozenLeaderboard
+      : leaderboard;
 
   const rows = displayedLeaderboard.rows.filter(
     (row) =>
@@ -104,7 +109,7 @@ export function LeaderboardPage({
                 </FieldLabel>
               </FieldContent>
             </Field>
-            {!!frozenLeaderboard && (
+            {isFrozen && !!frozenLeaderboard && (
               <Toggle
                 variant="outline"
                 pressed={doesShowUnfrozen}
