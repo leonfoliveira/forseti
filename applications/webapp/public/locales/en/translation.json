@@ -11,7 +11,7 @@
           "message": "Connection to server lost. Live updates are unavailable. Attempting to reconnect..."
         },
         "FreezeBanner": {
-          "message": "Contest frozen."
+          "message": "Contest frozen"
         }
       },
       "layout": {

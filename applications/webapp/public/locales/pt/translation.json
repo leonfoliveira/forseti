@@ -11,7 +11,7 @@
           "message": "Conexão com o servidor perdida. Atualizações em tempo real indisponíveis. Tentando reconectar..."
         },
         "FreezeBanner": {
-          "message": "Competição congelada."
+          "message": "Competição congelada"
         }
       },
       "layout": {
