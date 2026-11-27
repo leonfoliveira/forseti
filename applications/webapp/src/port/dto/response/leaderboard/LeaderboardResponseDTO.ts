@@ -4,7 +4,6 @@ export type LeaderboardResponseDTO = {
   contestId: string;
   contestStartAt: string;
   isFrozen: boolean;
-  issuedAt: string;
   rows: {
     memberId: string;
     memberName: string;

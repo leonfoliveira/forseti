@@ -8,6 +8,7 @@ import java.util.UUID
 
 data class LeaderboardResponseDTO(
     val contestId: UUID,
+    val contestStartAt: OffsetDateTime,
     val rows: List<Row>,
 ) : Serializable {
     data class Row(
@@ -31,6 +32,7 @@ data class LeaderboardResponseDTO(
 fun Leaderboard.toResponseDTO(): LeaderboardResponseDTO =
     LeaderboardResponseDTO(
         contestId = this.contestId,
+        contestStartAt = this.contestStartAt,
         rows =
             this.rows.map { row ->
                 LeaderboardResponseDTO.Row(

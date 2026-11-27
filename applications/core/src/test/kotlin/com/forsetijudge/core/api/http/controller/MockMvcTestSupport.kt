@@ -279,7 +279,7 @@ internal object MockMvcTestSupport {
         )
     }
 
-    private fun leaderboardResponse(contestId: UUID) = LeaderboardResponseDTO(contestId, emptyList())
+    private fun leaderboardResponse(contestId: UUID) = LeaderboardResponseDTO(contestId, OffsetDateTime.now(), emptyList())
 
     private val timestamp = OffsetDateTime.parse("2026-10-02T12:00:00Z")
 }
