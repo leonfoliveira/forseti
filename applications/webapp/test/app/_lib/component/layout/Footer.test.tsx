@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 
 import { Footer } from "@/app/_lib/component/layout/Footer";
 import { renderWithProviders } from "@/test/render-with-providers";

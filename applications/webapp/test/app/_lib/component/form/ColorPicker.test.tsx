@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 
 import { ColorPicker } from "@/app/_lib/component/form/ColorPicker";
 import { renderWithProviders } from "@/test/render-with-providers";

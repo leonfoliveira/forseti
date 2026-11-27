@@ -1,4 +1,4 @@
-import Papa, { parse } from "papaparse";
+import Papa from "papaparse";
 
 import { TestCaseValidator } from "@/app/_lib/util/TestCaseValidator";
 

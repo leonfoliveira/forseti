@@ -121,6 +121,7 @@ describe("JudgeDashboardSlice", () => {
     );
 
     expect(state.contest).toEqual(mockContest);
+    expect(state.frozenLeaderboard).toEqual(stateWithData.leaderboard);
   });
 
   it("should unfreeze the contest", () => {

@@ -2,7 +2,6 @@ import { createSlice } from "@reduxjs/toolkit";
 
 import { EntityUtil } from "@/app/_lib/store/util/EntityUtil";
 import { LeaderboardMerger } from "@/app/_lib/store/util/LeaderboardMerger";
-import { ListenerStatus } from "@/domain/enumerate/ListenerStatus";
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
@@ -64,8 +63,8 @@ export const AdminDashboardSlice = createSlice({
       state,
       action: { payload: ContestWithMembersAndProblemsResponseDTO },
     ) {
-      console.debug("Freezing contest:", action.payload);
       state.contest = action.payload;
+      state.frozenLeaderboard = state.leaderboard;
     },
     unfreeze(
       state,
@@ -77,7 +76,6 @@ export const AdminDashboardSlice = createSlice({
         };
       },
     ) {
-      console.debug("Unfreezing contest:", action.payload);
       state.contest = action.payload.contest;
       state.leaderboard = action.payload.leaderboard;
       state.submissions = EntityUtil.mergeBatch(

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { renderWithProviders } from "@/test/render-with-providers";

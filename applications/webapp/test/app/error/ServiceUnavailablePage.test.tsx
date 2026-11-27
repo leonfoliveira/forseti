@@ -1,4 +1,4 @@
-import { fireEvent,render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { useNavigate,useSearchParams } from "react-router-dom";
 
 import ServiceUnavailablePage from "@/app/error/ServiceUnavailablePage";

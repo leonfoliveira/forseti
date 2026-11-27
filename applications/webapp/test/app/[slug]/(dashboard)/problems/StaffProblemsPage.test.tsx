@@ -1,4 +1,3 @@
-import { screen } from "@testing-library/react";
 
 import { ProblemsPage } from "@/app/[slug]/(dashboard)/_common/problems/ProblemsPage";
 import { StaffProblemsPage } from "@/app/[slug]/(dashboard)/problems/StaffProblemsPage";

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 
 import { ErrorPage } from "@/app/_lib/component/page/ErrorPage";
 import { renderWithProviders } from "@/test/render-with-providers";

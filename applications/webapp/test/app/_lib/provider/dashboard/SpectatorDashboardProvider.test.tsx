@@ -3,7 +3,6 @@ import { screen } from "@testing-library/react";
 import { useToast } from "@/app/_lib/hook/useToast";
 import { SpectatorDashboardProvider } from "@/app/_lib/provider/dashboard/SpectatorDashboardProvider";
 import { Composition } from "@/config/composition";
-import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 import { ContestResponseDTO } from "@/port/dto/response/contest/ContestResponseDTO";
 import { SpectatorDashboardResponseDTO } from "@/port/dto/response/dashboard/SpectatorDashboardResponseDTO";
 import { SessionResponseDTO } from "@/port/dto/response/session/SessionResponseDTO";
