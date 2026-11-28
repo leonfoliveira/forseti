@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 
 import { DisconnectionBanner } from "@/app/_lib/component/feedback/DisconnectionBanner";
 import { FreezeBanner } from "@/app/_lib/component/feedback/FreezeBanner";
-import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { ErrorPage } from "@/app/_lib/component/page/ErrorPage";
 import { LoadingPage } from "@/app/_lib/component/page/LoadingPage";
 import { useDashboardReseter } from "@/app/_lib/hook/useDashboardReseter";

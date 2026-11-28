@@ -1,5 +1,5 @@
-import { screen } from "@testing-library/react";
 
+import { LeaderboardPage } from "@/app/[slug]/(dashboard)/_common/leaderboard/LeaderboardPage";
 import { StaffLeaderboardPage } from "@/app/[slug]/(dashboard)/leaderboard/StaffLeaderboardPage";
 import { MockStaffDashboardResponseDTO } from "@/test/mock/response/MockDTOs";
 import { renderWithProviders } from "@/test/render-with-providers";
@@ -7,23 +7,24 @@ import { renderWithProviders } from "@/test/render-with-providers";
 jest.mock(
   "@/app/[slug]/(dashboard)/_common/leaderboard/LeaderboardPage",
   () => ({
-    LeaderboardPage: ({
-      problems,
-      leaderboard,
-    }: {
-      problems: unknown[];
-      leaderboard: { rows: unknown[] };
-    }) => (
-      <div data-testid="leaderboard-props">{`${problems.length}:${leaderboard.rows.length}`}</div>
-    ),
+    LeaderboardPage: jest.fn(),
   }),
 );
 
 describe("StaffLeaderboardPage", () => {
   it("passes staff dashboard data to the shared page", async () => {
+    const staffDashboard = MockStaffDashboardResponseDTO();
+
     await renderWithProviders(<StaffLeaderboardPage />, {
-      staffDashboard: MockStaffDashboardResponseDTO(),
+      staffDashboard: staffDashboard,
     });
-    expect(screen.getByTestId("leaderboard-props")).toHaveTextContent("1:1");
+
+    expect(LeaderboardPage).toHaveBeenCalledWith(
+      {
+        problems: staffDashboard.problems,
+        leaderboard: staffDashboard.leaderboard,
+      },
+      undefined,
+    );
   });
 });

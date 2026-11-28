@@ -44,11 +44,11 @@ class GlobalExceptionHandler {
     @ExceptionHandler(BusinessException::class)
     fun handleBusinessException(
         ex: BusinessException,
-        handlerMethod: HandlerMethod,
+        handlerMethod: HandlerMethod?,
     ): ResponseEntity<ErrorResponseBodyDTO> {
         val status = codesByBusinessException[ex::class] ?: HttpStatus.BAD_REQUEST
         logger.info(
-            "${ex.javaClass.simpleName} occurred in method: ${handlerMethod.method.name}, message: ${ex.message}",
+            "${ex.javaClass.simpleName} occurred in method: ${handlerMethod?.method?.name}, message: ${ex.message}",
         )
         return ResponseEntity
             .status(status)

@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 
 import { CountdownClock } from "@/app/_lib/component/display/CountdownClock";
 import { renderWithProviders } from "@/test/render-with-providers";

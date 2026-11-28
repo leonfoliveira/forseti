@@ -1,6 +1,6 @@
-import { DateTimeUtil } from "@/app/_lib/util/DateTimeUtil";
 import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardCellResponseDTO";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
+import { LeaderboardUtil } from "@/util/LeaderboardUtil";
 
 export class LeaderboardMerger {
   /**
@@ -8,6 +8,7 @@ export class LeaderboardMerger {
    *
    * @param leaderboard The current leaderboard to be updated.
    * @param leaderboardPartial The partial leaderboard data containing the updated cell.
+   * @returns The updated and sorted leaderboard.
    */
   public static merge(
     leaderboard: LeaderboardResponseDTO,
@@ -43,51 +44,6 @@ export class LeaderboardMerger {
     row.score = row.cells.filter((it) => it.isAccepted).length;
     row.penalty = row.cells.reduce((sum, it) => sum + (it.penalty || 0), 0);
 
-    leaderboard.rows.sort((a, b) => {
-      if (a.score !== b.score) {
-        return b.score - a.score;
-      }
-      if (a.penalty !== b.penalty) {
-        return a.penalty - b.penalty;
-      }
-
-      const aAcceptedTimes = a.cells
-        .filter((it) => it.isAccepted)
-        .toSorted((a, b) => a.acceptedAt!.localeCompare(b.acceptedAt!))
-        .toReversed();
-      const bAcceptedTimes = b.cells
-        .filter((it) => it.isAccepted)
-        .toSorted((a, b) => a.acceptedAt!.localeCompare(b.acceptedAt!))
-        .toReversed();
-
-      const minLength = Math.min(aAcceptedTimes.length, bAcceptedTimes.length);
-      for (let i = 0; i < minLength; i++) {
-        const acceptedDiff = Math.floor(
-          DateTimeUtil.diffMs(
-            leaderboard.contestStartAt,
-            aAcceptedTimes[i].acceptedAt!,
-          ) /
-            1000 /
-            60,
-        );
-        const acceptedDiffB = Math.floor(
-          DateTimeUtil.diffMs(
-            leaderboard.contestStartAt,
-            bAcceptedTimes[i].acceptedAt!,
-          ) /
-            1000 /
-            60,
-        );
-
-        const cmp = acceptedDiff - acceptedDiffB;
-        if (cmp !== 0) {
-          return cmp;
-        }
-      }
-
-      return a.memberName.localeCompare(b.memberName);
-    });
-
-    return { ...leaderboard };
+    return LeaderboardUtil.toSorted(leaderboard);
   }
 }

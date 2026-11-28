@@ -1,5 +1,5 @@
-import { screen } from "@testing-library/react";
 
+import { LeaderboardPage } from "@/app/[slug]/(dashboard)/_common/leaderboard/LeaderboardPage";
 import { JudgeLeaderboardPage } from "@/app/[slug]/(dashboard)/leaderboard/JudgeLeaderboardPage";
 import { MockJudgeDashboardResponseDTO } from "@/test/mock/response/MockDTOs";
 import { renderWithProviders } from "@/test/render-with-providers";
@@ -7,23 +7,25 @@ import { renderWithProviders } from "@/test/render-with-providers";
 jest.mock(
   "@/app/[slug]/(dashboard)/_common/leaderboard/LeaderboardPage",
   () => ({
-    LeaderboardPage: ({
-      problems,
-      leaderboard,
-    }: {
-      problems: unknown[];
-      leaderboard: { rows: unknown[] };
-    }) => (
-      <div data-testid="leaderboard-props">{`${problems.length}:${leaderboard.rows.length}`}</div>
-    ),
+    LeaderboardPage: jest.fn(),
   }),
 );
 
 describe("JudgeLeaderboardPage", () => {
   it("passes judge dashboard data to the shared page", async () => {
+    const judgeDashboard = MockJudgeDashboardResponseDTO();
+
     await renderWithProviders(<JudgeLeaderboardPage />, {
-      judgeDashboard: MockJudgeDashboardResponseDTO() as never,
+      judgeDashboard: judgeDashboard,
     });
-    expect(screen.getByTestId("leaderboard-props")).toHaveTextContent("1:1");
+
+    expect(LeaderboardPage).toHaveBeenCalledWith(
+      {
+        problems: judgeDashboard.problems,
+        leaderboard: judgeDashboard.leaderboard,
+        frozenLeaderboard: judgeDashboard.frozenLeaderboard,
+      },
+      undefined,
+    );
   });
 });

@@ -1,6 +1,7 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslintParser from "@typescript-eslint/parser";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
+import unusedImports from "eslint-plugin-unused-imports";
 
 const eslintConfig = defineConfig([
   {
@@ -10,6 +11,7 @@ const eslintConfig = defineConfig([
     },
     plugins: {
       "simple-import-sort": simpleImportSort,
+      "unused-imports": unusedImports,
     },
     rules: {
       "simple-import-sort/imports": [
@@ -33,6 +35,8 @@ const eslintConfig = defineConfig([
       "react-hooks/immutability": "off",
       "react-hooks/exhaustive-deps": "off",
       "react-hooks/refs": "off",
+
+      "unused-imports/no-unused-imports": "error",
     },
   },
   globalIgnores(["out/**", "build/**", "dist/**"]),

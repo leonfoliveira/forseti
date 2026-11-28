@@ -1,4 +1,4 @@
-import { fireEvent,screen } from "@testing-library/react";
+import {screen } from "@testing-library/react";
 
 import { ContestantPrintRequestsPage } from "@/app/[slug]/(dashboard)/printRequests/ContestantPrintRequestsPage";
 import { MockPrintRequestResponseDTO } from "@/test/mock/response/MockDTOs";

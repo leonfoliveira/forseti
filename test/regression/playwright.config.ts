@@ -13,6 +13,7 @@ export default defineConfig({
     timeout: 15_000,
   },
   use: {
+    video: "on",
     baseURL: process.env.BASE_URL ?? "http://localhost:3000",
     trace: "on-first-retry",
     actionTimeout: 5_000,

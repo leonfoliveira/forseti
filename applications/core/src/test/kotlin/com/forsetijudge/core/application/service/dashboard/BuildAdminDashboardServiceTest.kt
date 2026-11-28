@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -52,8 +53,8 @@ class BuildAdminDashboardServiceTest {
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(root.id, contest.id)).thenReturn(root)
         whenever(
             leaderboardBuilder.build(
-                contest,
-                true,
+                eq(contest),
+                any(),
             ),
         ).thenReturn(MockModelFactory.leaderboard(contestId = contest.id))
         whenever(submissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
@@ -63,6 +64,7 @@ class BuildAdminDashboardServiceTest {
         val result = service.execute(BuildAdminDashboardUseCase.Command(contest.id))
 
         assertEquals(contest.id, result.contest.id)
+        verify(leaderboardBuilder).build(contest, false)
         verify(leaderboardBuilder).build(contest, true)
         verify(submissionRepository).findAllByContestId(contest.id)
     }

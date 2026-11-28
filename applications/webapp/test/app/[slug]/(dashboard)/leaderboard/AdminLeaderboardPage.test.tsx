@@ -1,5 +1,5 @@
-import { screen } from "@testing-library/react";
 
+import { LeaderboardPage } from "@/app/[slug]/(dashboard)/_common/leaderboard/LeaderboardPage";
 import { AdminLeaderboardPage } from "@/app/[slug]/(dashboard)/leaderboard/AdminLeaderboardPage";
 import { MockAdminDashboardResponseDTO } from "@/test/mock/response/MockDTOs";
 import { renderWithProviders } from "@/test/render-with-providers";
@@ -7,23 +7,25 @@ import { renderWithProviders } from "@/test/render-with-providers";
 jest.mock(
   "@/app/[slug]/(dashboard)/_common/leaderboard/LeaderboardPage",
   () => ({
-    LeaderboardPage: ({
-      problems,
-      leaderboard,
-    }: {
-      problems: unknown[];
-      leaderboard: { rows: unknown[] };
-    }) => (
-      <div data-testid="leaderboard-props">{`${problems.length}:${leaderboard.rows.length}`}</div>
-    ),
+    LeaderboardPage: jest.fn(),
   }),
 );
 
 describe("AdminLeaderboardPage", () => {
   it("passes admin dashboard problems and leaderboard to its shared page", async () => {
+    const adminDashboard = MockAdminDashboardResponseDTO();
+
     await renderWithProviders(<AdminLeaderboardPage />, {
-      adminDashboard: MockAdminDashboardResponseDTO() as never,
+      adminDashboard: adminDashboard,
     });
-    expect(screen.getByTestId("leaderboard-props")).toHaveTextContent("1:1");
+
+    expect(LeaderboardPage).toHaveBeenCalledWith(
+      {
+        problems: adminDashboard.problems,
+        leaderboard: adminDashboard.leaderboard,
+        frozenLeaderboard: adminDashboard.frozenLeaderboard,
+      },
+      undefined,
+    );
   });
 });

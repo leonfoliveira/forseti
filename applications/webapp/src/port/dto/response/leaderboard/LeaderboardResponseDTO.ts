@@ -3,8 +3,6 @@ import { MemberType } from "@/domain/enumerate/MemberType";
 export type LeaderboardResponseDTO = {
   contestId: string;
   contestStartAt: string;
-  isFrozen: boolean;
-  issuedAt: string;
   rows: {
     memberId: string;
     memberName: string;

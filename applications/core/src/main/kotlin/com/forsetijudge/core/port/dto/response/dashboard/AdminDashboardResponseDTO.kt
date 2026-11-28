@@ -20,6 +20,7 @@ import com.forsetijudge.core.port.dto.response.submission.toWithCodeAndExecution
 
 data class AdminDashboardResponseDTO(
     val contest: ContestWithMembersAndProblemsResponseDTO,
+    val frozenLeaderboard: LeaderboardResponseDTO,
     val leaderboard: LeaderboardResponseDTO,
     val members: List<MemberResponseDTO>,
     val problems: List<ProblemWithTestCasesResponseDTO>,
@@ -32,6 +33,7 @@ data class AdminDashboardResponseDTO(
 fun AdminDashboard.toResponseDTO(): AdminDashboardResponseDTO =
     AdminDashboardResponseDTO(
         contest = contest.toWithMembersAndProblemsResponseDTO(),
+        frozenLeaderboard = frozenLeaderboard.toResponseDTO(),
         leaderboard = leaderboard.toResponseDTO(),
         members = members.map { it.toResponseDTO() },
         problems = problems.map { it.toWithTestCasesResponseDTO() },

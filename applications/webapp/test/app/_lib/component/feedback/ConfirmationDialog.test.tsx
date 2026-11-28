@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 
 import { ConfirmationDialog } from "@/app/_lib/component/feedback/ConfirmationDialog";
 import { renderWithProviders } from "@/test/render-with-providers";

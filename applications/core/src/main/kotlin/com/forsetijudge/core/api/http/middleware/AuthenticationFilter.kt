@@ -16,15 +16,17 @@ import com.forsetijudge.core.util.SafeLogger
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import java.util.UUID
+import java.util.regex.Pattern
 import org.apache.commons.net.util.SubnetUtils
+import org.springframework.context.annotation.Lazy
 import org.springframework.http.HttpHeaders
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.filter.OncePerRequestFilter
+import org.springframework.web.servlet.HandlerExceptionResolver
 import org.springframework.web.util.WebUtils
-import java.util.UUID
-import java.util.regex.Pattern
 
 /**
  * Reads the "session_id" cookie from the incoming request, resolves the associated session and,
@@ -42,6 +44,8 @@ class AuthenticationFilter(
     private val findMemberByIdUseCase: FindMemberByIdUseCase,
     private val sessionCookieBuilder: SessionCookieBuilder,
     private val csrfCookieBuilder: CsrfCookieBuilder,
+    @Lazy
+    private val handlerExceptionResolver: HandlerExceptionResolver,
 ) : OncePerRequestFilter() {
     val safeLogger = SafeLogger(this::class)
 
@@ -114,10 +118,10 @@ class AuthenticationFilter(
         } catch (ex: UnauthorizedException) {
             safeLogger.info("Unauthorized access attempt: ${ex.message}. Clearing security context and sending clean cookies.")
             clearSessionCookie(response)
-            throw ex
+            handlerExceptionResolver.resolveException(request, response, null, ex) ?: throw ex
         } catch (ex: Exception) {
             safeLogger.error("Error during authentication filter processing: ${ex.message}", ex)
-            throw ex
+            handlerExceptionResolver.resolveException(request, response, null, ex) ?: throw ex
         } finally {
             SecurityContextHolder.clearContext()
         }

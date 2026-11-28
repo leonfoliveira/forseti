@@ -7,7 +7,7 @@ describe("FreezeBanner", () => {
   it("explains that the contest is frozen", async () => {
     await renderWithProviders(<FreezeBanner />);
     expect(screen.getByTestId("freeze-banner")).toHaveTextContent(
-      "Contest frozen.",
+      "Contest frozen",
     );
   });
 });

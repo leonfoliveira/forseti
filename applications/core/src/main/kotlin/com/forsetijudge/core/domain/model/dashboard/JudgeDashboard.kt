@@ -12,6 +12,7 @@ import com.forsetijudge.core.domain.model.Leaderboard
  * Represents the data to be displayed on the judge dashboard of a contest.
  *
  * @property contest The contest for which the dashboard is being displayed.
+ * @property frozenLeaderboard The frozen leaderboard of the contest.
  * @property leaderboard The current leaderboard of the contest.
  * @property members The list of members participating in the contest.
  * @property problems The list of problems in the contest.
@@ -21,6 +22,7 @@ import com.forsetijudge.core.domain.model.Leaderboard
  */
 data class JudgeDashboard(
     val contest: Contest,
+    val frozenLeaderboard: Leaderboard,
     val leaderboard: Leaderboard,
     val members: List<Member>,
     val problems: List<Problem>,

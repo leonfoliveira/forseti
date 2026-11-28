@@ -101,6 +101,7 @@ internal object MockMvcTestSupport {
     fun adminDashboardResponse(id: UUID = UUID.randomUUID()) =
         AdminDashboardResponseDTO(
             contest = contestWithDetailsResponse(id),
+            frozenLeaderboard = leaderboardResponse(id),
             leaderboard = leaderboardResponse(id),
             members = emptyList(),
             problems = emptyList(),
@@ -137,6 +138,7 @@ internal object MockMvcTestSupport {
     fun judgeDashboardResponse(id: UUID = UUID.randomUUID()) =
         JudgeDashboardResponseDTO(
             contest = contestResponse(id),
+            frozenLeaderboard = leaderboardResponse(id),
             leaderboard = leaderboardResponse(id),
             members = emptyList(),
             problems = emptyList(),
@@ -279,7 +281,7 @@ internal object MockMvcTestSupport {
         )
     }
 
-    private fun leaderboardResponse(contestId: UUID) = LeaderboardResponseDTO(contestId, emptyList())
+    private fun leaderboardResponse(contestId: UUID) = LeaderboardResponseDTO(contestId, OffsetDateTime.now(), emptyList())
 
     private val timestamp = OffsetDateTime.parse("2026-10-02T12:00:00Z")
 }
