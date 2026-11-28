@@ -205,11 +205,17 @@
             "pageDescription": "Visualize o placar da competição.",
             "showUnnoficial": "Mostrar não oficiais",
             "unfrozenState": "Estado não congelado",
+            "revealer": "Revelador",
             "headerContestant": "Competidor",
             "headerScore": "Pontuação",
             "headerPenalty": "Tempo",
             "unnoficialName": "(Não oficial) {{name}}",
             "help": "As classificações são determinadas por: 1) Total de problemas resolvidos (mais é melhor); 2) Tempo total de penalidade (menos é melhor); 3) Horário das submissões aceitas (mais cedo é melhor); 4) Nome (alfabético). A penalidade inclui o horário da submissão mais 20 minutos para cada resposta incorreta antes da aceitação."
+          },
+          "LeaderboardPageResolver": {
+            "finalStandings": "Classificação Final",
+            "next": "Próximo",
+            "previous": "Anterior"
           }
         },
         "printRequests": {
