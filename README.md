@@ -7,8 +7,7 @@
 
 A comprehensive, production-ready platform for running secure and scalable competitive programming contests in AWS.
 
-[demo.webm](https://github.com/user-attachments/assets/217b1710-d3e4-4576-a434-4224770d3f50)
-
+[video.webm](https://github.com/user-attachments/assets/2f562060-b70a-447b-a234-d73e971c6e18)
 
 ## Documentation
 
