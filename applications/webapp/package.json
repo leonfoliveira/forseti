@@ -28,6 +28,7 @@
     "i18next-http-backend": "^4.0.10",
     "joi": "^18.2.9",
     "lucide-react": "^1.49.0",
+    "motion": "^14.14.0",
     "papaparse": "^5.7.0",
     "radix-ui": "^1.6.7",
     "react": "19.2.8",

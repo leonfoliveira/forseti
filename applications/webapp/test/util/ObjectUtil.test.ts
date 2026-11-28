@@ -19,4 +19,14 @@ describe("ObjectUtil", () => {
     expect(result).toEqual(original);
     expect(result).not.toBe(original);
   });
+
+  it("returns a deep clone of the object", () => {
+    const original = { name: "Ada", nested: { age: 30 } };
+
+    const result = ObjectUtil.deepClone(original);
+
+    expect(result).toEqual(original);
+    expect(result).not.toBe(original);
+    expect(result.nested).not.toBe(original.nested);
+  });
 });

@@ -16,4 +16,8 @@ export class ObjectUtil {
     }
     return result as Omit<T, K>;
   }
+
+  static deepClone<T>(object: T): T {
+    return JSON.parse(JSON.stringify(object));
+  }
 }

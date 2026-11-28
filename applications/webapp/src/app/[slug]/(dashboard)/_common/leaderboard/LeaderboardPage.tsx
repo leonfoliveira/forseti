@@ -1,5 +1,10 @@
 import { clsx } from "clsx";
-import { ArrowDown01Icon, AwardIcon, FlameIcon } from "lucide-react";
+import {
+  ArrowDown01Icon,
+  AwardIcon,
+  FlameIcon,
+  ListChevronsDownUpIcon,
+} from "lucide-react";
 import { useState } from "react";
 
 import { ProblemLetterBadge } from "@/app/_lib/component/display/badge/ProblemLetterBadge";
@@ -7,6 +12,7 @@ import { ProblemStatusBadge } from "@/app/_lib/component/display/badge/ProblemSt
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { Page } from "@/app/_lib/component/page/Page";
 import { Alert, AlertDescription } from "@/app/_lib/component/shadcn/alert";
+import { Button } from "@/app/_lib/component/shadcn/button";
 import { Card, CardContent } from "@/app/_lib/component/shadcn/card";
 import {
   Field,
@@ -24,6 +30,7 @@ import {
 } from "@/app/_lib/component/shadcn/table";
 import { Toggle } from "@/app/_lib/component/shadcn/toggle";
 import { useAppSelector } from "@/app/_lib/store/Store";
+import { LeaderboardPageResolver } from "@/app/[slug]/(dashboard)/_common/leaderboard/LeaderboardPageResolver";
 import { MemberType } from "@/domain/enumerate/MemberType";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { ProblemResponseDTO } from "@/port/dto/response/problem/ProblemResponseDTO";
@@ -45,6 +52,7 @@ export function LeaderboardPage({
 }: Props) {
   const [doesShowUnofficial, setDoesShowUnofficial] = useState(true);
   const [doesShowUnfrozen, setDoesShowUnfrozen] = useState(false);
+  const [doesShowRevealer, setDoesShowRevealer] = useState(false);
   const contest = useAppSelector((state) => state.contest);
   const session = useAppSelector((state) => state.session);
 
@@ -109,17 +117,31 @@ export function LeaderboardPage({
                 </FieldLabel>
               </FieldContent>
             </Field>
-            {isFrozen && !!frozenLeaderboard && (
-              <Toggle
-                variant="outline"
-                pressed={doesShowUnfrozen}
-                onPressedChange={setDoesShowUnfrozen}
-                data-testid="unfrozen-toggle"
-              >
-                <FlameIcon className={clsx(doesShowUnfrozen && "fill-black")} />
-                <FormattedMessage id="[slug].(dashboard)._common.leaderboard.LeaderboardPage.unfrozenState" />
-              </Toggle>
-            )}
+            <div className="flex items-center gap-2">
+              {isFrozen && !!frozenLeaderboard && (
+                <>
+                  <Toggle
+                    variant="outline"
+                    pressed={doesShowUnfrozen}
+                    onPressedChange={setDoesShowUnfrozen}
+                    data-testid="unfrozen-toggle"
+                  >
+                    <FlameIcon
+                      className={clsx(doesShowUnfrozen && "fill-black")}
+                    />
+                    <FormattedMessage id="[slug].(dashboard)._common.leaderboard.LeaderboardPage.unfrozenState" />
+                  </Toggle>
+                  <Button
+                    variant="outline"
+                    onClick={() => setDoesShowRevealer(true)}
+                    data-testid="revealer"
+                  >
+                    <ListChevronsDownUpIcon />
+                    <FormattedMessage id="[slug].(dashboard)._common.leaderboard.LeaderboardPage.revealer" />
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
           <Table data-testid="leaderboard-table" className="border-b">
             <TableHeader className="bg-muted">
@@ -196,6 +218,15 @@ export function LeaderboardPage({
           </Alert>
         </CardContent>
       </Card>
+
+      {isFrozen && !!frozenLeaderboard && doesShowRevealer && (
+        <LeaderboardPageResolver
+          problems={problems}
+          leaderboard={leaderboard}
+          frozenLeaderboard={frozenLeaderboard}
+          onClose={() => setDoesShowRevealer(false)}
+        />
+      )}
     </Page>
   );
 }

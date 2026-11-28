@@ -11,16 +11,26 @@ import {
 } from "@/test/mock/response/MockDTOs";
 import { renderWithProviders } from "@/test/render-with-providers";
 
+jest.mock(
+  "@/app/[slug]/(dashboard)/_common/leaderboard/LeaderboardPageResolver",
+  () => ({
+    LeaderboardPageResolver: () => (
+      <div data-testid="leaderboard-page-resolver" />
+    ),
+  }),
+);
+
 describe("LeaderboardPage", () => {
   it("displays contestants, ranks, scores, and problem cells", async () => {
     const leaderboard = MockLeaderboardResponseDTO();
+    const contest = MockContestResponseDTO();
 
     await renderWithProviders(
       <LeaderboardPage
         problems={[MockProblemResponseDTO()]}
         leaderboard={leaderboard}
       />,
-      { session: MockSessionResponseDTO() },
+      { session: MockSessionResponseDTO(), contest },
     );
 
     expect(screen.getByTestId("leaderboard-table")).toBeInTheDocument();
@@ -33,6 +43,7 @@ describe("LeaderboardPage", () => {
 
   it("highlights the current user's row", async () => {
     const leaderboard = MockLeaderboardResponseDTO();
+    const contest = MockContestResponseDTO();
 
     await renderWithProviders(
       <LeaderboardPage
@@ -47,6 +58,7 @@ describe("LeaderboardPage", () => {
             type: MemberType.CONTESTANT,
           },
         }),
+        contest,
       },
     );
 
@@ -66,6 +78,7 @@ describe("LeaderboardPage", () => {
         },
       ],
     });
+    const contest = MockContestResponseDTO();
 
     await renderWithProviders(
       <LeaderboardPage
@@ -74,6 +87,7 @@ describe("LeaderboardPage", () => {
       />,
       {
         session: MockSessionResponseDTO(),
+        contest,
       },
     );
 
@@ -85,7 +99,7 @@ describe("LeaderboardPage", () => {
     expect(screen.getAllByTestId("leaderboard-member-row").length).toBe(1);
   });
 
-  it("hide the unfrozen leaderboard toggle when contest is not frozen", async () => {
+  it("hide the unfrozen leaderboard toggle and revealer button when contest is not frozen", async () => {
     const contest = MockContestResponseDTO({
       frozenAt: undefined,
     });
@@ -100,6 +114,7 @@ describe("LeaderboardPage", () => {
     );
 
     expect(screen.queryByTestId("unfrozen-toggle")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("revealer")).not.toBeInTheDocument();
   });
 
   it("toggles the unfrozen leaderboard", async () => {
@@ -128,5 +143,26 @@ describe("LeaderboardPage", () => {
     expect(
       screen.queryByTestId("leaderboard-member-row"),
     ).not.toBeInTheDocument();
+  });
+
+  it("renders the LeaderboardPageResolver", async () => {
+    const contest = MockContestResponseDTO({
+      frozenAt: MockDate.now().past(1).toISOString(),
+    });
+
+    await renderWithProviders(
+      <LeaderboardPage
+        problems={[MockProblemResponseDTO()]}
+        leaderboard={MockLeaderboardResponseDTO()}
+        frozenLeaderboard={MockLeaderboardResponseDTO()}
+      />,
+      { session: MockSessionResponseDTO(), contest },
+    );
+
+    expect(
+      screen.queryByTestId("leaderboard-page-resolver"),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("revealer"));
+    expect(screen.getByTestId("leaderboard-page-resolver")).toBeInTheDocument();
   });
 });

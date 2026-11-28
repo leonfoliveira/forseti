@@ -205,11 +205,17 @@
             "pageDescription": "View the contest leaderboard.",
             "showUnnoficial": "Show unofficial",
             "unfrozenState": "Unfrozen State",
+            "revealer": "Revealer",
             "headerContestant": "Contestant",
             "headerScore": "Score",
             "headerPenalty": "Time",
             "unnoficialName": "(Unofficial) {{name}}",
             "help": "Rankings are determined by: 1) Total problems solved (more is better); 2) Total penalty time (less is better); 3) Time of accepted submissions (earlier is better); 4) Name (alphabetical). Penalty includes submission time plus 20 minutes for each wrong answer before acceptance."
+          },
+          "LeaderboardPageResolver": {
+            "finalStandings": "Final Standings",
+            "next": "Next",
+            "previous": "Previous"
           }
         },
         "printRequests": {

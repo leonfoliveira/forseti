@@ -1,0 +1,137 @@
+import { fireEvent, screen } from "@testing-library/react";
+
+import { LeaderboardPageResolver } from "@/app/[slug]/(dashboard)/_common/leaderboard/LeaderboardPageResolver";
+import {
+  MockLeaderboardResponseDTO,
+  MockProblemResponseDTO,
+} from "@/test/mock/response/MockDTOs";
+import { renderWithProviders } from "@/test/render-with-providers";
+
+describe("LeaderboardPageResolver", () => {
+  const problems = [MockProblemResponseDTO()];
+  const leaderboard = MockLeaderboardResponseDTO({
+    rows: [
+      {
+        ...MockLeaderboardResponseDTO().rows[0],
+        memberName: "Member 1",
+        memberId: "member-1",
+        score: 0,
+      },
+      {
+        ...MockLeaderboardResponseDTO().rows[0],
+        memberName: "Member 2",
+        memberId: "member-2",
+        score: 1,
+      },
+    ],
+  });
+  const frozenLeaderboard = MockLeaderboardResponseDTO({
+    rows: [
+      {
+        ...MockLeaderboardResponseDTO().rows[0],
+        memberName: "Member 1",
+        memberId: "member-1",
+        score: 0,
+      },
+      {
+        ...MockLeaderboardResponseDTO().rows[0],
+        memberName: "Member 2",
+        memberId: "member-2",
+        score: 0,
+      },
+    ],
+  });
+
+  it("renders the frozen leaderboard on start up", async () => {
+    const onClose = jest.fn();
+    await renderWithProviders(
+      <LeaderboardPageResolver
+        problems={problems}
+        leaderboard={leaderboard}
+        frozenLeaderboard={frozenLeaderboard}
+        onClose={onClose}
+      />,
+    );
+
+    expect(screen.getAllByTestId("member-name")[0]).toHaveTextContent(
+      "Member 1",
+    );
+    expect(screen.getAllByTestId("member-name")[1]).toHaveTextContent(
+      "Member 2",
+    );
+    expect(screen.getAllByTestId("member-score")[0]).toHaveTextContent("0");
+    expect(screen.getAllByTestId("member-score")[1]).toHaveTextContent("0");
+    expect(screen.getAllByTestId("leaderboard-member-row")[0]).not.toHaveClass(
+      "bg-yellow-100",
+    );
+    expect(screen.getAllByTestId("leaderboard-member-row")[0]).not.toHaveClass(
+      "bg-green-100",
+    );
+    expect(screen.getAllByTestId("leaderboard-member-row")[1]).toHaveClass(
+      "bg-yellow-100",
+    );
+    expect(screen.getAllByTestId("leaderboard-member-row")[1]).not.toHaveClass(
+      "bg-green-100",
+    );
+  });
+
+  it("selects, commits and rolls back correctly", async () => {
+    const onClose = jest.fn();
+    await renderWithProviders(
+      <LeaderboardPageResolver
+        problems={problems}
+        leaderboard={leaderboard}
+        frozenLeaderboard={frozenLeaderboard}
+        onClose={onClose}
+      />,
+    );
+
+    expect(screen.getAllByTestId("member-name")[0]).toHaveTextContent(
+      "Member 1",
+    );
+    expect(screen.getAllByTestId("member-name")[1]).toHaveTextContent(
+      "Member 2",
+    );
+
+    fireEvent.click(screen.getByTestId("next-button"));
+
+    expect(screen.getAllByTestId("member-name")[0]).toHaveTextContent(
+      "Member 2",
+    );
+    expect(screen.getAllByTestId("member-name")[1]).toHaveTextContent(
+      "Member 1",
+    );
+    expect(screen.getAllByTestId("leaderboard-member-row")[0]).toHaveClass(
+      "bg-green-100",
+    );
+
+    fireEvent.keyDown(window, {
+      key: "ArrowUp",
+      code: "ArrowUp",
+      charCode: 38,
+    });
+    expect(screen.getAllByTestId("leaderboard-member-row")[1]).toHaveClass(
+      "bg-yellow-100",
+    );
+
+    fireEvent.click(screen.getByTestId("previous-button"));
+    expect(screen.getAllByTestId("leaderboard-member-row")[1]).not.toHaveClass(
+      "bg-yellow-100",
+    );
+
+    fireEvent.keyDown(window, {
+      key: "ArrowDown",
+      code: "ArrowDown",
+      charCode: 40,
+    });
+    expect(screen.getAllByTestId("member-name")[0]).toHaveTextContent(
+      "Member 1",
+    );
+    expect(screen.getAllByTestId("member-name")[1]).toHaveTextContent(
+      "Member 2",
+    );
+    expect(screen.getAllByTestId("leaderboard-member-row")[1]).toHaveClass(
+      "bg-yellow-100",
+    );
+  });
+});
