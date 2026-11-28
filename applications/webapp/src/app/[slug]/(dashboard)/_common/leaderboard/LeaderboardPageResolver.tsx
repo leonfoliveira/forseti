@@ -215,7 +215,10 @@ export const LeaderboardPageResolver = ({
 
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="flex h-full w-full max-w-[1920px]! flex-col">
+      <DialogContent
+        className="flex h-full w-full max-w-[1920px]! flex-col"
+        data-testid="revealer-dialog"
+      >
         <DialogHeader>
           <div className="flex w-full items-center justify-center gap-2">
             <TrophyIcon className="mr-2" />
@@ -231,7 +234,7 @@ export const LeaderboardPageResolver = ({
           layoutScroll
           className="no-scrollbar mt-3 min-h-0 w-full flex-1 overflow-y-auto px-4"
         >
-          <Table data-testid="leaderboard-table" className="border-b">
+          <Table data-testid="revealer-table" className="border-b">
             <TableHeader className="bg-muted">
               <TableRow>
                 <TableHead>
@@ -286,24 +289,26 @@ export const LeaderboardPageResolver = ({
                     seenMemberIds.has(row.memberId) &&
                       "bg-green-100 dark:bg-green-800",
                   )}
-                  data-testid="leaderboard-member-row"
+                  data-testid="revealer-member-row"
                 >
-                  <TableCell data-testid="member-rank">
+                  <TableCell data-testid="revealer-member-rank">
                     {ranks[row.memberId] !== undefined &&
                       getMedal(ranks[row.memberId])}
                   </TableCell>
-                  <TableCell data-testid="member-name">
+                  <TableCell data-testid="revealer-member-name">
                     {row.memberName}
                   </TableCell>
-                  <TableCell data-testid="member-score">{row.score}</TableCell>
-                  <TableCell data-testid="member-penalty">
+                  <TableCell data-testid="revealer-member-score">
+                    {row.score}
+                  </TableCell>
+                  <TableCell data-testid="revealer-member-penalty">
                     {row.penalty}
                   </TableCell>
                   {row.cells.map((cell) => (
                     <TableCell
                       key={cell.problemId}
                       className="text-center"
-                      data-testid="member-problem"
+                      data-testid="revealer-member-problem"
                     >
                       <ProblemStatusBadge
                         isAccepted={cell.isAccepted}

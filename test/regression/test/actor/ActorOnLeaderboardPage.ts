@@ -50,4 +50,15 @@ export class ActorOnLeaderboardPage extends Actor {
       }
     }
   }
+
+  async checkRevealer() {
+    const revealerButton = this.page.getByTestId("revealer");
+    await revealerButton.scrollIntoViewIfNeeded();
+    await revealerButton.click();
+
+    const revealerDialog = this.page.getByTestId("revealer-dialog");
+    await expect(revealerDialog).toBeVisible();
+
+    await revealerDialog.getByRole("button", { name: "Close" }).click();
+  }
 }

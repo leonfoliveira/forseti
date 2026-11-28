@@ -53,24 +53,28 @@ describe("LeaderboardPageResolver", () => {
       />,
     );
 
-    expect(screen.getAllByTestId("member-name")[0]).toHaveTextContent(
+    expect(screen.getAllByTestId("revealer-member-name")[0]).toHaveTextContent(
       "Member 1",
     );
-    expect(screen.getAllByTestId("member-name")[1]).toHaveTextContent(
+    expect(screen.getAllByTestId("revealer-member-name")[1]).toHaveTextContent(
       "Member 2",
     );
-    expect(screen.getAllByTestId("member-score")[0]).toHaveTextContent("0");
-    expect(screen.getAllByTestId("member-score")[1]).toHaveTextContent("0");
-    expect(screen.getAllByTestId("leaderboard-member-row")[0]).not.toHaveClass(
+    expect(screen.getAllByTestId("revealer-member-score")[0]).toHaveTextContent(
+      "0",
+    );
+    expect(screen.getAllByTestId("revealer-member-score")[1]).toHaveTextContent(
+      "0",
+    );
+    expect(screen.getAllByTestId("revealer-member-row")[0]).not.toHaveClass(
       "bg-yellow-100",
     );
-    expect(screen.getAllByTestId("leaderboard-member-row")[0]).not.toHaveClass(
+    expect(screen.getAllByTestId("revealer-member-row")[0]).not.toHaveClass(
       "bg-green-100",
     );
-    expect(screen.getAllByTestId("leaderboard-member-row")[1]).toHaveClass(
+    expect(screen.getAllByTestId("revealer-member-row")[1]).toHaveClass(
       "bg-yellow-100",
     );
-    expect(screen.getAllByTestId("leaderboard-member-row")[1]).not.toHaveClass(
+    expect(screen.getAllByTestId("revealer-member-row")[1]).not.toHaveClass(
       "bg-green-100",
     );
   });
@@ -86,22 +90,22 @@ describe("LeaderboardPageResolver", () => {
       />,
     );
 
-    expect(screen.getAllByTestId("member-name")[0]).toHaveTextContent(
+    expect(screen.getAllByTestId("revealer-member-name")[0]).toHaveTextContent(
       "Member 1",
     );
-    expect(screen.getAllByTestId("member-name")[1]).toHaveTextContent(
+    expect(screen.getAllByTestId("revealer-member-name")[1]).toHaveTextContent(
       "Member 2",
     );
 
     fireEvent.click(screen.getByTestId("next-button"));
 
-    expect(screen.getAllByTestId("member-name")[0]).toHaveTextContent(
+    expect(screen.getAllByTestId("revealer-member-name")[0]).toHaveTextContent(
       "Member 2",
     );
-    expect(screen.getAllByTestId("member-name")[1]).toHaveTextContent(
+    expect(screen.getAllByTestId("revealer-member-name")[1]).toHaveTextContent(
       "Member 1",
     );
-    expect(screen.getAllByTestId("leaderboard-member-row")[0]).toHaveClass(
+    expect(screen.getAllByTestId("revealer-member-row")[0]).toHaveClass(
       "bg-green-100",
     );
 
@@ -110,12 +114,12 @@ describe("LeaderboardPageResolver", () => {
       code: "ArrowUp",
       charCode: 38,
     });
-    expect(screen.getAllByTestId("leaderboard-member-row")[1]).toHaveClass(
+    expect(screen.getAllByTestId("revealer-member-row")[1]).toHaveClass(
       "bg-yellow-100",
     );
 
     fireEvent.click(screen.getByTestId("previous-button"));
-    expect(screen.getAllByTestId("leaderboard-member-row")[1]).not.toHaveClass(
+    expect(screen.getAllByTestId("revealer-member-row")[1]).not.toHaveClass(
       "bg-yellow-100",
     );
 
@@ -124,13 +128,13 @@ describe("LeaderboardPageResolver", () => {
       code: "ArrowDown",
       charCode: 40,
     });
-    expect(screen.getAllByTestId("member-name")[0]).toHaveTextContent(
+    expect(screen.getAllByTestId("revealer-member-name")[0]).toHaveTextContent(
       "Member 1",
     );
-    expect(screen.getAllByTestId("member-name")[1]).toHaveTextContent(
+    expect(screen.getAllByTestId("revealer-member-name")[1]).toHaveTextContent(
       "Member 2",
     );
-    expect(screen.getAllByTestId("leaderboard-member-row")[1]).toHaveClass(
+    expect(screen.getAllByTestId("revealer-member-row")[1]).toHaveClass(
       "bg-yellow-100",
     );
   });

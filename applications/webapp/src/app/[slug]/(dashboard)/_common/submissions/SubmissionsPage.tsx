@@ -119,7 +119,9 @@ export function SubmissionsPage({
                   onPressedChange={setIsOnlyMine}
                   data-testid="only-mine-toggle"
                 >
-                  <FunnelIcon className={clsx(isOnlyMine && "fill-black")} />
+                  <FunnelIcon
+                    className={clsx(isOnlyMine && "fill-black dark:fill-white")}
+                  />
                   <FormattedMessage id="[slug].(dashboard)._common.submissions.SubmissionsPage.toggleOnlyMine" />
                 </Toggle>
               </div>

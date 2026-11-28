@@ -262,8 +262,13 @@ test("Default contest behaviour", async ({ page }) => {
   await adminActor.signIn(contest);
   const adminActorOnSettings2 = await adminActor.navigateToSettings(contest);
   await adminActorOnSettings2.freeze();
-  await adminActorOnSettings2.forceEnd();
+  const adminActorOnLeaderboardPage =
+    await adminActorOnSettings2.navigateToLeaderboard(contest);
+  await adminActorOnLeaderboardPage.checkRevealer();
+  const adminActorOnSettings3 =
+    await adminActorOnLeaderboardPage.navigateToSettings(contest);
+  await adminActorOnSettings3.forceEnd();
   contest.status = ContestStatus.ENDED;
-  await adminActorOnSettings2.checkHeader(contest);
-  await adminActorOnSettings2.unfreeze();
+  await adminActorOnSettings3.checkHeader(contest);
+  await adminActorOnSettings3.unfreeze();
 });

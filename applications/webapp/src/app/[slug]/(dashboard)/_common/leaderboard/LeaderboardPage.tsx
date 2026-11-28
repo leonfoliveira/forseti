@@ -127,7 +127,9 @@ export function LeaderboardPage({
                     data-testid="unfrozen-toggle"
                   >
                     <FlameIcon
-                      className={clsx(doesShowUnfrozen && "fill-black")}
+                      className={clsx(
+                        doesShowUnfrozen && "fill-black dark:fill-white",
+                      )}
                     />
                     <FormattedMessage id="[slug].(dashboard)._common.leaderboard.LeaderboardPage.unfrozenState" />
                   </Toggle>
