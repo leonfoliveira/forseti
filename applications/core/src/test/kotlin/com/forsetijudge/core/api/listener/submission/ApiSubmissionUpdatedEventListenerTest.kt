@@ -6,13 +6,10 @@ import com.forsetijudge.core.application.helper.leaderboard.LeaderboardCellBuild
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
-import com.forsetijudge.core.domain.model.Leaderboard
 import com.forsetijudge.core.factory.MockEntityFactory
-import com.forsetijudge.core.port.dto.response.leaderboard.LeaderboardResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.SubmissionResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeAndExecutionsResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeResponseDTO
-import com.forsetijudge.core.port.output.cache.LeaderboardCacheStore
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -22,7 +19,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
-import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
@@ -34,8 +30,7 @@ class ApiSubmissionUpdatedEventListenerTest {
     private val cellBuilder =
         LeaderboardCellBuilder()
     private val producer = mock<SSEFanoutRedisMessageProducer>()
-    private val cache = mock<LeaderboardCacheStore>()
-    private val listener = ApiSubmissionUpdatedEventListener(submissions, cellBuilder, producer, cache)
+    private val listener = ApiSubmissionUpdatedEventListener(submissions, cellBuilder, producer)
 
     @Test
     fun `fans out submission and leaderboard update and caches recomputed cell`() {
@@ -63,7 +58,7 @@ class ApiSubmissionUpdatedEventListenerTest {
         listener.handle(SubmissionEvent.Updated(submission.id))
 
         val messages = argumentCaptor<SSEFanoutMessage>()
-        verify(producer, times(11)).produce(messages.capture())
+        verify(producer, times(6)).produce(messages.capture())
         val expectedRooms =
             listOf(
                 "admin-dashboard-${contest.id}",
@@ -72,11 +67,6 @@ class ApiSubmissionUpdatedEventListenerTest {
                 "contestant-dashboard-${contest.id}",
                 "spectator-dashboard-${contest.id}",
                 "member-private-${member.id}",
-                "admin-dashboard-${contest.id}",
-                "judge-dashboard-${contest.id}",
-                "staff-dashboard-${contest.id}",
-                "contestant-dashboard-${contest.id}",
-                "spectator-dashboard-${contest.id}",
             )
         assertEquals(expectedRooms, messages.allValues.map(SSEFanoutMessage::room))
         assertEquals(
@@ -87,11 +77,6 @@ class ApiSubmissionUpdatedEventListenerTest {
                 "SUBMISSION_UPDATED",
                 "SUBMISSION_UPDATED",
                 "SUBMISSION_UPDATED",
-                "LEADERBOARD_UPDATED",
-                "LEADERBOARD_UPDATED",
-                "LEADERBOARD_UPDATED",
-                "LEADERBOARD_UPDATED",
-                "LEADERBOARD_UPDATED",
             ),
             messages.allValues.map(SSEFanoutMessage::eventName),
         )
@@ -101,13 +86,6 @@ class ApiSubmissionUpdatedEventListenerTest {
         assertTrue(messages.allValues[3].data is SubmissionResponseDTO)
         assertTrue(messages.allValues[4].data is SubmissionResponseDTO)
         assertTrue(messages.allValues[5].data is SubmissionWithCodeResponseDTO)
-        assertTrue(messages.allValues.drop(6).all { it.data is LeaderboardResponseDTO.Cell })
-
-        val cellCaptor = argumentCaptor<Leaderboard.Cell>()
-        verify(cache).cacheCell(eq(contest.id), cellCaptor.capture())
-        assertEquals(member.id, cellCaptor.firstValue.memberId)
-        assertEquals(problem.id, cellCaptor.firstValue.problemId)
-        assertTrue(cellCaptor.firstValue.isAccepted)
     }
 
     @Test
@@ -120,6 +98,5 @@ class ApiSubmissionUpdatedEventListenerTest {
         }
 
         verify(producer, never()).produce(any())
-        verify(cache, never()).cacheCell(any(), any())
     }
 }

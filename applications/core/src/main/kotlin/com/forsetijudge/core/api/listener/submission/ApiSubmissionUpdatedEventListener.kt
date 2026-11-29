@@ -5,14 +5,11 @@ import com.forsetijudge.core.api.http.sse.SSERoomBuilder
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutMessage
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutRedisMessageProducer
 import com.forsetijudge.core.application.helper.leaderboard.LeaderboardCellBuilder
-import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
-import com.forsetijudge.core.port.dto.response.leaderboard.toResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.toResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.toWithCodeAndExecutionResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.toWithCodeResponseDTO
-import com.forsetijudge.core.port.output.cache.LeaderboardCacheStore
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Component
@@ -26,7 +23,6 @@ class ApiSubmissionUpdatedEventListener(
     private val submissionRepository: SubmissionRepository,
     private val leaderboardCellBuilder: LeaderboardCellBuilder,
     private val sseFanoutRedisMessageProducer: SSEFanoutRedisMessageProducer,
-    private val leaderboardCacheStore: LeaderboardCacheStore,
 ) {
     private val logger = SafeLogger(this::class)
 
@@ -39,14 +35,6 @@ class ApiSubmissionUpdatedEventListener(
             submissionRepository.findByIdNullable(event.submissionId)
                 ?: throw NotFoundException("Could not find submission with id: ${event.submissionId}")
         val contest = submission.contest
-        val cellSubmissions =
-            submissionRepository.findAllByMemberIdAndProblemIdAndStatus(
-                memberId = submission.member.id,
-                problemId = submission.problem.id,
-                status = Submission.Status.JUDGED,
-            )
-        val leaderboardCell =
-            leaderboardCellBuilder.build(submission.contest, submission.member, submission.problem, cellSubmissions)
 
         sseFanoutRedisMessageProducer.produce(
             SSEFanoutMessage(
@@ -92,47 +80,5 @@ class ApiSubmissionUpdatedEventListener(
                 data = submission.toWithCodeResponseDTO(),
             ),
         )
-
-        sseFanoutRedisMessageProducer.produce(
-            SSEFanoutMessage(
-                room = SSERoomBuilder.buildAdminDashboardRoom(submission.contest.id),
-                eventName = SSE.LEADERBOARD_UPDATED.name,
-                data = leaderboardCell.toResponseDTO(),
-            ),
-        )
-        sseFanoutRedisMessageProducer.produce(
-            SSEFanoutMessage(
-                room = SSERoomBuilder.buildJudgeDashboardRoom(submission.contest.id),
-                eventName = SSE.LEADERBOARD_UPDATED.name,
-                data = leaderboardCell.toResponseDTO(),
-            ),
-        )
-        sseFanoutRedisMessageProducer.produce(
-            SSEFanoutMessage(
-                room = SSERoomBuilder.buildStaffDashboardRoom(submission.contest.id),
-                eventName = SSE.LEADERBOARD_UPDATED.name,
-                data = leaderboardCell.toResponseDTO(),
-            ),
-        )
-        if (!contest.isFrozen()) {
-            sseFanoutRedisMessageProducer.produce(
-                SSEFanoutMessage(
-                    room = SSERoomBuilder.buildContestantDashboardRoom(submission.contest.id),
-                    eventName = SSE.LEADERBOARD_UPDATED.name,
-                    data = leaderboardCell.toResponseDTO(),
-                ),
-            )
-            sseFanoutRedisMessageProducer.produce(
-                SSEFanoutMessage(
-                    room = SSERoomBuilder.buildSpectatorDashboardRoom(submission.contest.id),
-                    eventName = SSE.LEADERBOARD_UPDATED.name,
-                    data = leaderboardCell.toResponseDTO(),
-                ),
-            )
-        }
-
-        if (!contest.isFrozen()) {
-            leaderboardCacheStore.cacheCell(submission.contest.id, leaderboardCell)
-        }
     }
 }

@@ -30,29 +30,29 @@ data class LeaderboardResponseDTO(
     )
 }
 
+fun Leaderboard.Cell.toResponseDTO(): LeaderboardResponseDTO.Cell =
+    LeaderboardResponseDTO.Cell(
+        memberId = this.memberId,
+        problemId = this.problemId,
+        isAccepted = this.isAccepted,
+        acceptedAt = this.acceptedAt,
+        wrongSubmissions = this.wrongSubmissions,
+        penalty = this.penalty,
+    )
+
+fun Leaderboard.Row.toResponseDTO(): LeaderboardResponseDTO.Row =
+    LeaderboardResponseDTO.Row(
+        memberId = this.memberId,
+        memberName = this.memberName,
+        memberType = this.memberType,
+        score = this.score,
+        penalty = this.penalty,
+        cells = this.cells.map { it.toResponseDTO() },
+    )
+
 fun Leaderboard.toResponseDTO(): LeaderboardResponseDTO =
     LeaderboardResponseDTO(
         contestId = this.contestId,
         contestStartAt = this.contestStartAt,
-        rows =
-            this.rows.map { row ->
-                LeaderboardResponseDTO.Row(
-                    memberId = row.memberId,
-                    memberName = row.memberName,
-                    memberType = row.memberType,
-                    score = row.score,
-                    penalty = row.penalty,
-                    cells =
-                        row.cells.map { cell ->
-                            LeaderboardResponseDTO.Cell(
-                                memberId = cell.memberId,
-                                problemId = cell.problemId,
-                                isAccepted = cell.isAccepted,
-                                acceptedAt = cell.acceptedAt,
-                                wrongSubmissions = cell.wrongSubmissions,
-                                penalty = cell.penalty,
-                            )
-                        },
-                )
-            },
+        rows = this.rows.map { it.toResponseDTO() },
     )
