@@ -3,6 +3,7 @@ package com.forsetijudge.core.application.helper.leaderboard
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.factory.MockEntityFactory
 import java.time.Duration
+import java.time.OffsetDateTime
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -52,6 +53,7 @@ class LeaderboardCellBuilderTest {
         assertNull(cell.acceptedAt)
         assertEquals(0, cell.wrongSubmissions)
         assertEquals(0, cell.penalty)
+        assertEquals(1, cell.judgingSubmissions)
     }
 
     @Test
@@ -76,6 +78,7 @@ class LeaderboardCellBuilderTest {
         assertNull(cell.acceptedAt)
         assertEquals(2, cell.wrongSubmissions)
         assertEquals(0, cell.penalty)
+        assertEquals(1, cell.judgingSubmissions)
     }
 
     @Test
@@ -87,7 +90,10 @@ class LeaderboardCellBuilderTest {
             listOf(
                 MockEntityFactory.submission(answer = Submission.Answer.ACCEPTED),
                 MockEntityFactory.submission(answer = Submission.Answer.ACCEPTED),
-                MockEntityFactory.submission(status = Submission.Status.JUDGING),
+                MockEntityFactory.submission(
+                    status = Submission.Status.JUDGING,
+                    createdAt = OffsetDateTime.now().plusHours(1),
+                ),
             )
 
         val cell = leaderboardCellBuilder.build(contest, member, problem, submissions)
@@ -100,6 +106,7 @@ class LeaderboardCellBuilderTest {
         assertNotNull(submissions.first().createdAt)
         assertEquals(0, cell.wrongSubmissions)
         assertEquals(Duration.between(contest.startAt, submissions.first().createdAt).toMinutes().toInt(), cell.penalty)
+        assertEquals(0, cell.judgingSubmissions)
     }
 
     @Test
@@ -112,7 +119,10 @@ class LeaderboardCellBuilderTest {
                 MockEntityFactory.submission(answer = Submission.Answer.WRONG_ANSWER),
                 MockEntityFactory.submission(answer = Submission.Answer.TIME_LIMIT_EXCEEDED),
                 MockEntityFactory.submission(answer = Submission.Answer.ACCEPTED),
-                MockEntityFactory.submission(status = Submission.Status.JUDGING),
+                MockEntityFactory.submission(
+                    status = Submission.Status.JUDGING,
+                    createdAt = OffsetDateTime.now().plusHours(1),
+                ),
             )
 
         val cell = leaderboardCellBuilder.build(contest, member, problem, submissions)
@@ -125,5 +135,6 @@ class LeaderboardCellBuilderTest {
         assertNotNull(submissions[2].createdAt)
         assertEquals(2, cell.wrongSubmissions)
         assertEquals(40 + Duration.between(contest.startAt, submissions[2].createdAt).toMinutes().toInt(), cell.penalty)
+        assertEquals(0, cell.judgingSubmissions)
     }
 }

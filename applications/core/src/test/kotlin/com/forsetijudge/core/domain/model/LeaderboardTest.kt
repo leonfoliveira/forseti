@@ -33,6 +33,7 @@ class LeaderboardTest {
                                         isAccepted = true,
                                         acceptedAt = OffsetDateTime.now(),
                                         wrongSubmissions = 1,
+                                        judgingSubmissions = 0,
                                         penalty = 5,
                                     ),
                                 ),

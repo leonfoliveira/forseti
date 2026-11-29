@@ -46,7 +46,8 @@ data class Leaderboard(
      * @param problemColor The hexadecimal color representing the status of the problem for the contestant.
      * @param isAccepted Whether the problem was accepted by the contestant.
      * @param acceptedAt The time when the problem was accepted. This is only relevant if `isAccepted` is true.
-     * @param wrongSubmissions The number of wrong submissions made for this problem before it was accepted. This is only relevant if `isAccepted` is true.
+     * @param wrongSubmissions The number of wrong submissions made for this problem before it was accepted.
+     * @param judgingSubmissions The number of submissions that are currently being judged for this problem.
      * @param penalty The penalty time in minutes for this problem, which is calculated based on the time of acceptance and the number of wrong submissions. This is only relevant if `isAccepted` is true.
      */
     data class Cell(
@@ -57,6 +58,7 @@ data class Leaderboard(
         val isAccepted: Boolean,
         val acceptedAt: OffsetDateTime?,
         val wrongSubmissions: Int,
+        val judgingSubmissions: Int,
         val penalty: Int,
     )
 }

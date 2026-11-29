@@ -41,8 +41,12 @@ class LeaderboardCellBuilder {
                 .firstOrNull { it.answer == Submission.Answer.ACCEPTED }
         val wrongSubmissionsBeforeAccepted =
             sortedSubmissions
-                .filter { it.status != Submission.Status.JUDGING }
                 .takeWhile { it.answer != Submission.Answer.ACCEPTED }
+                .count { it.status != Submission.Status.JUDGING }
+        val judgingSubmissions =
+            sortedSubmissions
+                .takeWhile { it.answer != Submission.Answer.ACCEPTED }
+                .count { it.status == Submission.Status.JUDGING }
 
         val isAccepted = firstAcceptedSubmission != null
 
@@ -55,7 +59,7 @@ class LeaderboardCellBuilder {
             }
         val wrongAnswersPenalty =
             if (isAccepted) {
-                wrongSubmissionsBeforeAccepted.size * WRONG_SUBMISSION_PENALTY_MINUTES
+                wrongSubmissionsBeforeAccepted * WRONG_SUBMISSION_PENALTY_MINUTES
             } else {
                 0
             }
@@ -67,7 +71,8 @@ class LeaderboardCellBuilder {
             problemColor = problem.color,
             isAccepted = isAccepted,
             acceptedAt = if (isAccepted) firstAcceptedSubmission.createdAt else null,
-            wrongSubmissions = wrongSubmissionsBeforeAccepted.size,
+            wrongSubmissions = wrongSubmissionsBeforeAccepted,
+            judgingSubmissions = judgingSubmissions,
             penalty = acceptationPenalty + wrongAnswersPenalty,
         )
     }

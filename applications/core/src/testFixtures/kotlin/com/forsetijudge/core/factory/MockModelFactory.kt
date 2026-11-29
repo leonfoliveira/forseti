@@ -28,6 +28,7 @@ object MockModelFactory {
         isAccepted: Boolean = false,
         acceptedAt: OffsetDateTime? = null,
         wrongSubmissions: Int = 0,
+        judgingSubmissions: Int = 0,
         penalty: Int = 0,
     ) = Leaderboard.Cell(
         memberId = memberId,
@@ -37,6 +38,7 @@ object MockModelFactory {
         isAccepted = isAccepted,
         acceptedAt = acceptedAt,
         wrongSubmissions = wrongSubmissions,
+        judgingSubmissions = judgingSubmissions,
         penalty = penalty,
     )
 

@@ -26,6 +26,7 @@ data class LeaderboardResponseDTO(
         val isAccepted: Boolean,
         val acceptedAt: OffsetDateTime?,
         val wrongSubmissions: Int,
+        val judgingSubmissions: Int,
         val penalty: Int,
     )
 }
@@ -37,6 +38,7 @@ fun Leaderboard.Cell.toResponseDTO(): LeaderboardResponseDTO.Cell =
         isAccepted = this.isAccepted,
         acceptedAt = this.acceptedAt,
         wrongSubmissions = this.wrongSubmissions,
+        judgingSubmissions = this.judgingSubmissions,
         penalty = this.penalty,
     )
 
