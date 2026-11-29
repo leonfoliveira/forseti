@@ -11,10 +11,13 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToOne
 import jakarta.persistence.Table
-import org.hibernate.annotations.SQLRestriction
 import java.time.OffsetDateTime
 import java.util.UUID
+import org.hibernate.annotations.SQLRestriction
 
+/**
+ * A frozen submission is a snapshot of a submission at a specific point in time, typically used for contest freezing scenarios.
+ */
 @Entity
 @Table(name = "frozen_submission")
 @SQLRestriction("deleted_at IS NULL")
