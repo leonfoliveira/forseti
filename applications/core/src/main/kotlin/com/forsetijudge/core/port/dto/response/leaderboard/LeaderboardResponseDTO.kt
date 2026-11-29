@@ -9,6 +9,7 @@ import java.util.UUID
 data class LeaderboardResponseDTO(
     val contestId: UUID,
     val contestStartAt: OffsetDateTime,
+    val isFrozen: Boolean,
     val rows: List<Row>,
 ) : Serializable {
     data class Row(
@@ -17,6 +18,7 @@ data class LeaderboardResponseDTO(
         val memberType: Member.Type,
         val score: Int,
         val penalty: Int,
+        val latestAcceptedMinute: Int?,
         val cells: List<Cell>,
     )
 
@@ -49,6 +51,7 @@ fun Leaderboard.Row.toResponseDTO(): LeaderboardResponseDTO.Row =
         memberType = this.memberType,
         score = this.score,
         penalty = this.penalty,
+        latestAcceptedMinute = this.latestAcceptedMinute,
         cells = this.cells.map { it.toResponseDTO() },
     )
 
@@ -56,5 +59,6 @@ fun Leaderboard.toResponseDTO(): LeaderboardResponseDTO =
     LeaderboardResponseDTO(
         contestId = this.contestId,
         contestStartAt = this.contestStartAt,
+        isFrozen = this.isFrozen,
         rows = this.rows.map { it.toResponseDTO() },
     )

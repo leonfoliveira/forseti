@@ -7,5 +7,6 @@ export type LeaderboardCellResponseDTO = {
   isAccepted: boolean;
   acceptedAt?: string;
   wrongSubmissions: number;
+  judgingSubmissions: number;
   penalty: number;
 };

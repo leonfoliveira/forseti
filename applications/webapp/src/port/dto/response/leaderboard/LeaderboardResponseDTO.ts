@@ -1,22 +1,8 @@
-import { MemberType } from "@/domain/enumerate/MemberType";
+import { LeaderboardRowResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardRowResponseDTO";
 
 export type LeaderboardResponseDTO = {
   contestId: string;
   contestStartAt: string;
-  rows: {
-    memberId: string;
-    memberName: string;
-    memberType: MemberType;
-    score: number;
-    penalty: number;
-    cells: {
-      problemId: string;
-      problemLetter: string;
-      problemColor: string;
-      isAccepted: boolean;
-      acceptedAt?: string;
-      wrongSubmissions: number;
-      penalty: number;
-    }[];
-  }[];
+  isFrozen: boolean;
+  rows: LeaderboardRowResponseDTO[];
 };
