@@ -4,6 +4,7 @@ import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.application.helper.MetricsCollector
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.entity.freeze
+import com.forsetijudge.core.domain.event.FrozenSubmissionEvent
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.input.usecase.submission.FailSubmissionUseCase
@@ -41,10 +42,11 @@ class FailSubmissionService(
         submission.status = Submission.Status.FAILED
 
         submissionRepository.saveAndFlush(submission)
+        businessEventPublisher.publish(SubmissionEvent.Created(submission.id))
         if (!submission.contest.isFrozen()) {
             frozenSubmissionRepository.saveAndFlush(submission.freeze())
+            businessEventPublisher.publish(FrozenSubmissionEvent.Updated(submission.id))
         }
-        businessEventPublisher.publish(SubmissionEvent.Created(submission.id))
 
         metricsCollector.incrementSubmissionsFailed(submission.contest.id)
 

@@ -9,6 +9,7 @@ import com.forsetijudge.core.domain.entity.Attachment
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.entity.freeze
+import com.forsetijudge.core.domain.event.FrozenSubmissionEvent
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
@@ -91,8 +92,9 @@ class CreateSubmissionService(
                 code = code,
             )
         submissionRepository.saveAndFlush(submission)
-        frozenSubmissionRepository.saveAndFlush(submission.freeze())
         businessEventPublisher.publish(SubmissionEvent.Created(submission.id))
+        frozenSubmissionRepository.saveAndFlush(submission.freeze())
+        businessEventPublisher.publish(FrozenSubmissionEvent.Created(submission.id))
 
         metricsCollector.incrementSubmissionsCreated(contest.id)
 

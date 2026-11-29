@@ -6,6 +6,7 @@ import com.forsetijudge.core.application.helper.ContestAuthorizer
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.entity.freeze
+import com.forsetijudge.core.domain.event.FrozenSubmissionEvent
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeAndExecutionsResponseDTO
@@ -55,10 +56,11 @@ class ResubmitSubmissionService(
         submission.answer = null
 
         submissionRepository.saveAndFlush(submission)
+        businessEventPublisher.publish(SubmissionEvent.Resubmitted(submission.id))
         if (!submission.contest.isFrozen()) {
             frozenSubmissionRepository.saveAndFlush(submission.freeze())
+            businessEventPublisher.publish(FrozenSubmissionEvent.Updated(submission.id))
         }
-        businessEventPublisher.publish(SubmissionEvent.Resubmitted(submission.id))
 
         logger.info("Submission reset successfully")
         return submission.toWithCodeAndExecutionResponseDTO()

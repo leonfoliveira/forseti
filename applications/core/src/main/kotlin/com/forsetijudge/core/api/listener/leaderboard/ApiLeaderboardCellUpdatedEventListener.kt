@@ -26,7 +26,7 @@ class ApiLeaderboardCellUpdatedEventListener(
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
     fun handle(event: LeaderboardEvent.CellUpdated) {
         logger.info(
-            "Handling leaderboard cell updated event for member with id: ${event.leaderboardCell.memberId}, problem with id: ${event.leaderboardCell.problemId}",
+            "Handling leaderboard cell updated event for member with id: ${event.cell.memberId}, problem with id: ${event.cell.problemId}",
         )
 
         val contest =
@@ -37,21 +37,21 @@ class ApiLeaderboardCellUpdatedEventListener(
             SSEFanoutMessage(
                 room = SSERoomBuilder.buildAdminDashboardRoom(event.contestId),
                 eventName = SSE.LEADERBOARD_CELL_UPDATED.name,
-                data = event.leaderboardCell.toResponseDTO(),
+                data = event.cell.toResponseDTO(),
             ),
         )
         sseFanoutRedisMessageProducer.produce(
             SSEFanoutMessage(
                 room = SSERoomBuilder.buildJudgeDashboardRoom(event.contestId),
                 eventName = SSE.LEADERBOARD_CELL_UPDATED.name,
-                data = event.leaderboardCell.toResponseDTO(),
+                data = event.cell.toResponseDTO(),
             ),
         )
         sseFanoutRedisMessageProducer.produce(
             SSEFanoutMessage(
                 room = SSERoomBuilder.buildStaffDashboardRoom(event.contestId),
                 eventName = SSE.LEADERBOARD_CELL_UPDATED.name,
-                data = event.leaderboardCell.toResponseDTO(),
+                data = event.cell.toResponseDTO(),
             ),
         )
         if (!contest.isFrozen()) {
@@ -59,14 +59,14 @@ class ApiLeaderboardCellUpdatedEventListener(
                 SSEFanoutMessage(
                     room = SSERoomBuilder.buildContestantDashboardRoom(event.contestId),
                     eventName = SSE.LEADERBOARD_CELL_UPDATED.name,
-                    data = event.leaderboardCell.toResponseDTO(),
+                    data = event.cell.toResponseDTO(),
                 ),
             )
             sseFanoutRedisMessageProducer.produce(
                 SSEFanoutMessage(
                     room = SSERoomBuilder.buildSpectatorDashboardRoom(event.contestId),
                     eventName = SSE.LEADERBOARD_CELL_UPDATED.name,
-                    data = event.leaderboardCell.toResponseDTO(),
+                    data = event.cell.toResponseDTO(),
                 ),
             )
         }

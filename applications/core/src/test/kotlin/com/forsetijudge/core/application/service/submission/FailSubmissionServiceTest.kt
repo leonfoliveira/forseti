@@ -4,13 +4,13 @@ import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.application.helper.MetricsCollector
 import com.forsetijudge.core.domain.entity.FrozenSubmission
 import com.forsetijudge.core.domain.entity.Submission
+import com.forsetijudge.core.domain.event.FrozenSubmissionEvent
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.input.usecase.submission.FailSubmissionUseCase
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
-import java.time.OffsetDateTime
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -21,13 +21,20 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import java.time.OffsetDateTime
 
 class FailSubmissionServiceTest {
-    private val submissions = mock<SubmissionRepository>()
-    private val frozenSubmissions = mock<FrozenSubmissionRepository>()
-    private val events = mock<BusinessEventPublisher>()
+    private val submissionRepository = mock<SubmissionRepository>()
+    private val frozenSubmissionRepository = mock<FrozenSubmissionRepository>()
+    private val businessEventPublisher = mock<BusinessEventPublisher>()
     private val metricsCollector = mock<MetricsCollector>()
-    private val service = FailSubmissionService(submissions, frozenSubmissions, events, metricsCollector)
+    private val service =
+        FailSubmissionService(
+            submissionRepository,
+            frozenSubmissionRepository,
+            businessEventPublisher,
+            metricsCollector,
+        )
 
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
@@ -36,30 +43,32 @@ class FailSubmissionServiceTest {
         val problem = MockEntityFactory.problem(contest = contest)
         val submission =
             MockEntityFactory.submission(status = Submission.Status.JUDGING, answer = null, problem = problem)
-        whenever(submissions.findByIdNullable(submission.id)).thenReturn(submission)
+        whenever(submissionRepository.findByIdNullable(submission.id)).thenReturn(submission)
 
         service.execute(FailSubmissionUseCase.Command(submission.id))
 
         assertEquals(Submission.Status.FAILED, submission.status)
-        verify(submissions).saveAndFlush(submission)
+        verify(submissionRepository).saveAndFlush(submission)
+        verify(businessEventPublisher).publish(SubmissionEvent.Created(submission.id))
         if (!isFrozen) {
-            verify(frozenSubmissions).saveAndFlush(any<FrozenSubmission>())
+            verify(frozenSubmissionRepository).saveAndFlush(any<FrozenSubmission>())
+            verify(businessEventPublisher).publish(FrozenSubmissionEvent.Updated(submission.id))
         } else {
-            verify(frozenSubmissions, never()).saveAndFlush(any())
+            verify(frozenSubmissionRepository, never()).saveAndFlush(any<FrozenSubmission>())
+            verify(businessEventPublisher, never()).publish(any<FrozenSubmissionEvent.Updated>())
         }
-        verify(events).publish(SubmissionEvent.Created(submission.id))
     }
 
     @Test
     fun `does nothing if submission is not judging and errors when missing`() {
         val judged = MockEntityFactory.submission(status = Submission.Status.JUDGED)
-        whenever(submissions.findByIdNullable(judged.id)).thenReturn(judged)
+        whenever(submissionRepository.findByIdNullable(judged.id)).thenReturn(judged)
         service.execute(FailSubmissionUseCase.Command(judged.id))
-        verify(submissions, never()).saveAndFlush(any())
-        verify(events, never()).publish(any())
+        verify(submissionRepository, never()).saveAndFlush(any())
+        verify(businessEventPublisher, never()).publish(any())
 
         val missingId = java.util.UUID.randomUUID()
-        whenever(submissions.findByIdNullable(missingId)).thenReturn(null)
+        whenever(submissionRepository.findByIdNullable(missingId)).thenReturn(null)
         assertThrows(NotFoundException::class.java) {
             service.execute(FailSubmissionUseCase.Command(missingId))
         }

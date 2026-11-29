@@ -40,6 +40,11 @@ class SubmissionUpdatedEventListener(
                 isFrozen = false,
             )
 
-        businessEventPublisher.publish(LeaderboardEvent.CellUpdated(submission.contest.id, leaderboardCell))
+        businessEventPublisher.publish(
+            LeaderboardEvent.CellUpdated(
+                submission.contest.id,
+                leaderboardCell,
+            ),
+        )
     }
 }

@@ -5,6 +5,7 @@ import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.domain.entity.FrozenSubmission
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Submission
+import com.forsetijudge.core.domain.event.FrozenSubmissionEvent
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
@@ -14,7 +15,6 @@ import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.IdGenerator
-import java.time.OffsetDateTime
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -27,13 +27,20 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import java.time.OffsetDateTime
 
 class ResubmitSubmissionServiceTest {
-    private val submissions = mock<SubmissionRepository>()
-    private val frozenSubmissions = mock<FrozenSubmissionRepository>()
-    private val members = mock<MemberRepository>()
-    private val events = mock<BusinessEventPublisher>()
-    private val service = ResubmitSubmissionService(submissions, frozenSubmissions, members, events)
+    private val submissionRepository = mock<SubmissionRepository>()
+    private val frozenSubmissionRepository = mock<FrozenSubmissionRepository>()
+    private val memberRepository = mock<MemberRepository>()
+    private val businessEventPublisher = mock<BusinessEventPublisher>()
+    private val service =
+        ResubmitSubmissionService(
+            submissionRepository,
+            frozenSubmissionRepository,
+            memberRepository,
+            businessEventPublisher,
+        )
 
     @AfterEach
     fun clearAuthentication() = TestAuthentication.clear()
@@ -51,21 +58,23 @@ class ResubmitSubmissionServiceTest {
             )
         val judge = MockEntityFactory.member(contest = contest, type = Member.Type.JUDGE)
         TestAuthentication.setMember(judge)
-        whenever(submissions.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
-        whenever(members.findByIdAndContestIdOrContestIsNull(judge.id, contest.id)).thenReturn(judge)
+        whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
+        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(judge.id, contest.id)).thenReturn(judge)
 
         val response = service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))
 
         assertEquals(Submission.Status.JUDGING, submission.status)
         assertNull(submission.answer)
         assertEquals(submission.id, response.id)
-        verify(submissions).saveAndFlush(submission)
+        verify(submissionRepository).saveAndFlush(submission)
+        verify(businessEventPublisher).publish(SubmissionEvent.Resubmitted(submission.id))
         if (!isFrozen) {
-            verify(frozenSubmissions).saveAndFlush(any<FrozenSubmission>())
+            verify(frozenSubmissionRepository).saveAndFlush(any<FrozenSubmission>())
+            verify(businessEventPublisher).publish(FrozenSubmissionEvent.Updated(submission.id))
         } else {
-            verify(frozenSubmissions, never()).saveAndFlush(any())
+            verify(frozenSubmissionRepository, never()).saveAndFlush(any<FrozenSubmission>())
+            verify(businessEventPublisher, never()).publish(any<FrozenSubmissionEvent.Updated>())
         }
-        verify(events).publish(SubmissionEvent.Resubmitted(submission.id))
     }
 
     @Test
@@ -73,13 +82,13 @@ class ResubmitSubmissionServiceTest {
         val contest = MockEntityFactory.contest()
         val judge = MockEntityFactory.member(contest = contest, type = Member.Type.JUDGE)
         TestAuthentication.setMember(judge)
-        whenever(submissions.findByIdAndContestId(any(), any())).thenReturn(null)
+        whenever(submissionRepository.findByIdAndContestId(any(), any())).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(ResubmitSubmissionUseCase.Command(contest.id, IdGenerator.getUUID()))
         }
-        verify(submissions, never()).saveAndFlush(any())
-        verify(events, never()).publish(any())
+        verify(submissionRepository, never()).saveAndFlush(any())
+        verify(businessEventPublisher, never()).publish(any())
     }
 
     @Test
@@ -93,14 +102,14 @@ class ResubmitSubmissionServiceTest {
             )
         val judge = MockEntityFactory.member(contest = contest, type = Member.Type.JUDGE)
         TestAuthentication.setMember(judge)
-        whenever(submissions.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
-        whenever(members.findByIdAndContestIdOrContestIsNull(judge.id, contest.id)).thenReturn(null)
+        whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
+        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(judge.id, contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))
         }
-        verify(submissions, never()).saveAndFlush(any())
-        verify(events, never()).publish(any())
+        verify(submissionRepository, never()).saveAndFlush(any())
+        verify(businessEventPublisher, never()).publish(any())
     }
 
     @Test
@@ -114,14 +123,14 @@ class ResubmitSubmissionServiceTest {
             )
         val contestant = MockEntityFactory.member(contest = contest, type = Member.Type.CONTESTANT)
         TestAuthentication.setMember(contestant)
-        whenever(submissions.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
-        whenever(members.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
+        whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
+        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))
         }
-        verify(submissions, never()).saveAndFlush(any())
-        verify(events, never()).publish(any())
+        verify(submissionRepository, never()).saveAndFlush(any())
+        verify(businessEventPublisher, never()).publish(any())
     }
 
     @Test
@@ -135,14 +144,14 @@ class ResubmitSubmissionServiceTest {
             )
         val judge = MockEntityFactory.member(type = Member.Type.JUDGE, contest = MockEntityFactory.contest())
         TestAuthentication.setMember(judge)
-        whenever(submissions.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
-        whenever(members.findByIdAndContestIdOrContestIsNull(judge.id, contest.id)).thenReturn(judge)
+        whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
+        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(judge.id, contest.id)).thenReturn(judge)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))
         }
-        verify(submissions, never()).saveAndFlush(any())
-        verify(events, never()).publish(any())
+        verify(submissionRepository, never()).saveAndFlush(any())
+        verify(businessEventPublisher, never()).publish(any())
     }
 
     @Test
@@ -156,13 +165,13 @@ class ResubmitSubmissionServiceTest {
             )
         val staff = MockEntityFactory.member(contest = contest, type = Member.Type.STAFF)
         TestAuthentication.setMember(staff)
-        whenever(submissions.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
-        whenever(members.findByIdAndContestIdOrContestIsNull(staff.id, contest.id)).thenReturn(staff)
+        whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
+        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(staff.id, contest.id)).thenReturn(staff)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))
         }
-        verify(submissions, never()).saveAndFlush(any())
-        verify(events, never()).publish(any())
+        verify(submissionRepository, never()).saveAndFlush(any())
+        verify(businessEventPublisher, never()).publish(any())
     }
 }

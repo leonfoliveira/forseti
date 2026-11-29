@@ -4,6 +4,7 @@ import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.application.helper.MetricsCollector
 import com.forsetijudge.core.domain.entity.FrozenSubmission
 import com.forsetijudge.core.domain.entity.Submission
+import com.forsetijudge.core.domain.event.FrozenSubmissionEvent
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
@@ -12,7 +13,6 @@ import com.forsetijudge.core.port.input.usecase.submission.JudgeSubmissionUseCas
 import com.forsetijudge.core.port.output.repository.ExecutionRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
-import java.time.OffsetDateTime
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -23,6 +23,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import java.time.OffsetDateTime
 
 class JudgeSubmissionAnswerServiceTest {
     private val submissionRepository = mock<SubmissionRepository>()
@@ -65,12 +66,14 @@ class JudgeSubmissionAnswerServiceTest {
         assertEquals(Submission.Status.JUDGED, submission.status)
         assertEquals(Submission.Answer.ACCEPTED, submission.answer)
         verify(submissionRepository).saveAndFlush(submission)
+        verify(businessEventPublisher).publish(SubmissionEvent.Updated(submission.id))
         if (!isFrozen) {
             verify(frozenSubmissionRepository).saveAndFlush(any<FrozenSubmission>())
+            verify(businessEventPublisher).publish(FrozenSubmissionEvent.Updated(submission.id))
         } else {
-            verify(frozenSubmissionRepository, never()).saveAndFlush(any())
+            verify(frozenSubmissionRepository, never()).saveAndFlush(any<FrozenSubmission>())
+            verify(businessEventPublisher, never()).publish(any<FrozenSubmissionEvent.Updated>())
         }
-        verify(businessEventPublisher).publish(SubmissionEvent.Updated(submission.id))
         verify(executionRepository).saveAndFlush(any())
     }
 

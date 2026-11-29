@@ -28,7 +28,7 @@ class ApiLeaderboardCellUpdatedEventListenerTest {
     private val event =
         LeaderboardEvent.CellUpdated(
             contestId = IdGenerator.getUUID(),
-            leaderboardCell = MockModelFactory.leaderboardCell(),
+            cell = MockModelFactory.leaderboardCell(),
         )
 
     @Test
