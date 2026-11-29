@@ -121,7 +121,7 @@ class ContestControllerTest {
                             "isSpectatorEnabled":true
                           },
                           "members":[{"id":"$memberId","type":"ADMIN","name":"Coach","login":"coach","password":"pw"}],
-                          "problems":[{"letter":"A","color":"#123456","title":"Warmup","description":{"id":"$descriptionId"},"timeLimit":1000,"memoryLimit":256,"testCases":{"id":"$testCasesId"}}]
+                          "problems":[{"letter":"A","color":"#123456","title":"Warmup","description":{"id":"$descriptionId"},"timeLimitMs":1000,"memoryLimitMb":256,"testCases":{"id":"$testCasesId"}}]
                         }
                         """.trimIndent(),
                     ),

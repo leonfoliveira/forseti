@@ -15,6 +15,7 @@ import com.forsetijudge.core.port.input.usecase.contest.FindContestBySlugUseCase
 import com.forsetijudge.core.port.input.usecase.member.FindMemberByIdUseCase
 import com.forsetijudge.core.port.input.usecase.session.FindSessionByIdUseCase
 import jakarta.servlet.FilterChain
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -30,7 +31,7 @@ import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.security.core.Authentication
 import org.springframework.security.core.context.SecurityContextHolder
-import java.util.UUID
+import org.springframework.web.servlet.HandlerExceptionResolver
 
 class AuthenticationFilterTest {
     private val findContestBySlugUseCase = mock<FindContestBySlugUseCase>()
@@ -39,6 +40,7 @@ class AuthenticationFilterTest {
     private val findMemberByIdUseCase = mock<FindMemberByIdUseCase>()
     private val sessionCookieBuilder = mock<SessionCookieBuilder>()
     private val csrfCookieBuilder = mock<CsrfCookieBuilder>()
+    private val handlerExceptionResolver = mock<HandlerExceptionResolver>()
 
     private val filter =
         AuthenticationFilter(
@@ -48,6 +50,7 @@ class AuthenticationFilterTest {
             findMemberByIdUseCase,
             sessionCookieBuilder,
             csrfCookieBuilder,
+            handlerExceptionResolver,
         )
 
     @BeforeEach
