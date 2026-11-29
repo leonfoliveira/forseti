@@ -17,6 +17,8 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
@@ -47,7 +49,7 @@ class BuildStaffDashboardServiceTest {
         TestAuthentication.setMember(staff)
         whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(staff.id, contest.id)).thenReturn(staff)
-        whenever(leaderboardBuilder.build(contest, contest.isFrozen())).thenReturn(
+        whenever(leaderboardBuilder.build(eq(contest), any())).thenReturn(
             MockModelFactory.leaderboard(
                 contestId = contest.id,
             ),

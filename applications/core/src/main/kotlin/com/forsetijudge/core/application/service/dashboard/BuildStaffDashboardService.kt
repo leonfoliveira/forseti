@@ -54,7 +54,8 @@ class BuildStaffDashboardService(
             .requireMemberType(Member.Type.STAFF)
             .throwIfErrors()
 
-        val leaderboard = leaderboardBuilder.build(contest = contest, isFrozen = contest.isFrozen())
+        val frozenLeaderboard = leaderboardBuilder.build(contest = contest, isFrozen = true)
+        val leaderboard = leaderboardBuilder.build(contest = contest, isFrozen = false)
         val submissions = submissionRepository.findAllByContestId(contest.id)
         val clarifications =
             clarificationRepository.findAllByContestIdAndIsPublic(contest.id)
@@ -63,6 +64,7 @@ class BuildStaffDashboardService(
         val dashboard =
             StaffDashboard(
                 contest = contest,
+                frozenLeaderboard = frozenLeaderboard,
                 leaderboard = leaderboard,
                 members = contest.members,
                 problems = contest.problems,
