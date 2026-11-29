@@ -32,7 +32,7 @@ class LeaderboardCellBuilder {
         problem: Problem,
         submissions: List<Submission>,
     ): Leaderboard.Cell {
-        logger.info("Building leaderboard cell for problem with id: ${problem.id}")
+        logger.info("Building leaderboard cell for member with id: ${member.id} and problem with id: ${problem.id}")
 
         val sortedSubmissions = submissions.sortedBy { it.createdAt }
 
@@ -53,7 +53,6 @@ class LeaderboardCellBuilder {
             } else {
                 0
             }
-        // Same here, only count wrong submissions if the problem was eventually accepted
         val wrongAnswersPenalty =
             if (isAccepted) {
                 wrongSubmissionsBeforeAccepted.size * WRONG_SUBMISSION_PENALTY_MINUTES
