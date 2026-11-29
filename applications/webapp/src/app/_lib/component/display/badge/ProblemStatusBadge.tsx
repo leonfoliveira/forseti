@@ -7,6 +7,7 @@ type Props = React.ComponentProps<typeof Badge> & {
   isAccepted: boolean;
   acceptedAt?: string;
   wrongSubmissions: number;
+  judgingSubmissions: number;
 };
 
 /**
@@ -20,6 +21,7 @@ export function ProblemStatusBadge({
   isAccepted,
   acceptedAt,
   wrongSubmissions,
+  judgingSubmissions,
   ...props
 }: Props) {
   const contest = useAppSelector((state) => state.contest);
@@ -37,10 +39,10 @@ export function ProblemStatusBadge({
         className="text-sm text-green-700 dark:text-green-300"
       >
         {Math.floor(diffMs / 1000 / 60)}
-        {wrongSubmissions > 0 && ` (+${wrongSubmissions})`}
+        {wrongSubmissions > 0 && ` +${wrongSubmissions}`}
       </Badge>
     );
-  } else if (wrongSubmissions > 0) {
+  } else if (wrongSubmissions > 0 && judgingSubmissions === 0) {
     return (
       <Badge
         data-testid="badge-refused"
@@ -49,6 +51,28 @@ export function ProblemStatusBadge({
         className="text-sm text-red-600"
       >
         {`+${wrongSubmissions}`}
+      </Badge>
+    );
+  } else if (wrongSubmissions > 0 && judgingSubmissions > 0) {
+    return (
+      <Badge
+        data-testid="badge-refused-judging"
+        variant="ghost"
+        {...props}
+        className="text-sm text-yellow-600"
+      >
+        {`+${wrongSubmissions} (${judgingSubmissions})`}
+      </Badge>
+    );
+  } else if (wrongSubmissions === 0 && judgingSubmissions > 0) {
+    return (
+      <Badge
+        data-testid="badge-judging"
+        variant="ghost"
+        {...props}
+        className="text-sm text-yellow-600"
+      >
+        {`(${judgingSubmissions})`}
       </Badge>
     );
   } else {

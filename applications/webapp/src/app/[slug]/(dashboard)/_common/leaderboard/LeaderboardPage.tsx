@@ -206,6 +206,7 @@ export function LeaderboardPage({
                         isAccepted={cell.isAccepted}
                         acceptedAt={cell.acceptedAt}
                         wrongSubmissions={cell.wrongSubmissions}
+                        judgingSubmissions={cell.judgingSubmissions}
                       />
                     </TableCell>
                   ))}
