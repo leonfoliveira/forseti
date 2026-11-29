@@ -51,10 +51,9 @@ interface SubmissionRepository : BaseRepository<Submission> {
         contestId: UUID,
     ): Submission?
 
-    @Query("SELECT s FROM Submission s WHERE s.member.id = ?1 AND s.problem.id = ?2 AND s.status = ?3 AND deletedAt IS NULL")
-    fun findAllByMemberIdAndProblemIdAndStatus(
+    @Query("SELECT s FROM Submission s WHERE s.member.id = ?1 AND s.problem.id = ?2 AND deletedAt IS NULL")
+    fun findAllByMemberIdAndProblemId(
         memberId: UUID,
         problemId: UUID,
-        status: Submission.Status,
     ): List<Submission>
 }

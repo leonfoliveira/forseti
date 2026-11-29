@@ -49,7 +49,7 @@ class BuildStaffDashboardServiceTest {
         TestAuthentication.setMember(staff)
         whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(staff.id, contest.id)).thenReturn(staff)
-        whenever(leaderboardBuilder.build(eq(contest), any())).thenReturn(
+        whenever(leaderboardBuilder.get(eq(contest), any())).thenReturn(
             MockModelFactory.leaderboard(
                 contestId = contest.id,
             ),

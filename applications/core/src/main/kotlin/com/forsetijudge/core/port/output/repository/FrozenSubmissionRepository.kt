@@ -23,4 +23,12 @@ interface FrozenSubmissionRepository : BaseRepository<FrozenSubmission> {
         contestId: UUID,
         status: Submission.Status,
     ): List<FrozenSubmission>
+
+    @Query(
+        """SELECT f FROM FrozenSubmission f WHERE f.member.id = ?1 AND f.problem.id = ?2 AND f.deletedAt IS NULL""",
+    )
+    fun findAllByMemberIdAndProblemId(
+        memberId: UUID,
+        problemId: UUID,
+    ): List<FrozenSubmission>
 }

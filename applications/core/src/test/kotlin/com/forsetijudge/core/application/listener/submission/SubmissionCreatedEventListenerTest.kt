@@ -3,13 +3,11 @@ package com.forsetijudge.core.application.listener.submission
 import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.application.helper.leaderboard.LeaderboardCellBuilder
 import com.forsetijudge.core.domain.entity.Contest
-import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.event.LeaderboardEvent
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.factory.MockModelFactory
-import com.forsetijudge.core.port.output.cache.LeaderboardCellCacheStore
 import com.forsetijudge.core.port.output.queue.SubmissionQueueProducer
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import java.util.UUID
@@ -24,14 +22,12 @@ import org.mockito.kotlin.whenever
 class SubmissionCreatedEventListenerTest {
     private val submissionRepository = mock<SubmissionRepository>()
     private val leaderboardCellBuilder = mock<LeaderboardCellBuilder>()
-    private val leaderboardCellCacheStore = mock<LeaderboardCellCacheStore>()
     private val submissionQueueProducer = mock<SubmissionQueueProducer>()
     private val businessEventPublisher = mock<BusinessEventPublisher>()
     private val listener =
         SubmissionCreatedEventListener(
             submissionRepository,
             leaderboardCellBuilder,
-            leaderboardCellCacheStore,
             submissionQueueProducer,
             businessEventPublisher,
         )
@@ -44,14 +40,13 @@ class SubmissionCreatedEventListenerTest {
         val submission = MockEntityFactory.submission(member = member, problem = problem)
         whenever(submissionRepository.findByIdNullable(submission.id)).thenReturn(submission)
         whenever(
-            submissionRepository.findAllByMemberIdAndProblemIdAndStatus(
+            submissionRepository.findAllByMemberIdAndProblemId(
                 member.id,
                 problem.id,
-                Submission.Status.JUDGED,
             ),
         ).thenReturn(listOf(submission))
         val leaderboardCell = MockModelFactory.leaderboardCell()
-        whenever(leaderboardCellBuilder.build(contest, member, problem, listOf(submission))).thenReturn(
+        whenever(leaderboardCellBuilder.refresh(contest, member, problem, false)).thenReturn(
             leaderboardCell,
         )
 
@@ -91,14 +86,13 @@ class SubmissionCreatedEventListenerTest {
         val submission = MockEntityFactory.submission(member = member, problem = problem)
         whenever(submissionRepository.findByIdNullable(submission.id)).thenReturn(submission)
         whenever(
-            submissionRepository.findAllByMemberIdAndProblemIdAndStatus(
+            submissionRepository.findAllByMemberIdAndProblemId(
                 member.id,
                 problem.id,
-                Submission.Status.JUDGED,
             ),
         ).thenReturn(listOf(submission))
         val leaderboardCell = MockModelFactory.leaderboardCell()
-        whenever(leaderboardCellBuilder.build(contest, member, problem, listOf(submission))).thenReturn(
+        whenever(leaderboardCellBuilder.refresh(contest, member, problem, false)).thenReturn(
             leaderboardCell,
         )
 
@@ -115,20 +109,18 @@ class SubmissionCreatedEventListenerTest {
         val submission = MockEntityFactory.submission(member = member, problem = problem)
         whenever(submissionRepository.findByIdNullable(submission.id)).thenReturn(submission)
         whenever(
-            submissionRepository.findAllByMemberIdAndProblemIdAndStatus(
+            submissionRepository.findAllByMemberIdAndProblemId(
                 member.id,
                 problem.id,
-                Submission.Status.JUDGED,
             ),
         ).thenReturn(listOf(submission))
         val leaderboardCell = MockModelFactory.leaderboardCell()
-        whenever(leaderboardCellBuilder.build(contest, member, problem, listOf(submission))).thenReturn(
+        whenever(leaderboardCellBuilder.refresh(contest, member, problem, false)).thenReturn(
             leaderboardCell,
         )
 
         listener.handle(SubmissionEvent.Created(submission.id))
 
-        verify(leaderboardCellCacheStore).cache(contestId = contest.id, cell = leaderboardCell, isFrozen = false)
         verify(businessEventPublisher).publish(LeaderboardEvent.CellUpdated(contest.id, leaderboardCell))
     }
 }

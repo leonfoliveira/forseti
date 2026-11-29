@@ -4,7 +4,6 @@ import com.forsetijudge.core.api.http.sse.SSE
 import com.forsetijudge.core.api.http.sse.SSERoomBuilder
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutMessage
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutRedisMessageProducer
-import com.forsetijudge.core.application.helper.leaderboard.LeaderboardCellBuilder
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.dto.response.submission.toResponseDTO
@@ -21,7 +20,6 @@ import org.springframework.transaction.event.TransactionalEventListener
 @Suppress("unused")
 class ApiSubmissionUpdatedEventListener(
     private val submissionRepository: SubmissionRepository,
-    private val leaderboardCellBuilder: LeaderboardCellBuilder,
     private val sseFanoutRedisMessageProducer: SSEFanoutRedisMessageProducer,
 ) {
     private val logger = SafeLogger(this::class)

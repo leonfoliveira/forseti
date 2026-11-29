@@ -18,16 +18,20 @@ interface LeaderboardCellCacheStore {
     )
 
     /**
-     * Retrieves all cached cells of the leaderboard for a given contest.
+     * Retrieves a cached cell of the leaderboard.
      *
      * @param contestId The ID of the contest for which to retrieve the cached cells.
+     * @param memberId The ID of the member for which to retrieve the cached cells.
+     * @param problemId The ID of the problem for which to retrieve the cached cells.
      * @param isFrozen A boolean indicating whether to retrieve frozen cells or not.
-     * @return A list of cached cells for the specified contest.
+     * @return The cached cell of the leaderboard, or null if not found.
      */
-    fun getAll(
+    fun get(
         contestId: UUID,
+        memberId: UUID,
+        problemId: UUID,
         isFrozen: Boolean,
-    ): List<Leaderboard.Cell>
+    ): Leaderboard.Cell?
 
     /**
      * Evicts all cached cells of the leaderboard for a given contest.

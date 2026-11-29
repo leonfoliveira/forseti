@@ -2,7 +2,6 @@ package com.forsetijudge.core.application.helper.leaderboard
 
 import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
-import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.model.Leaderboard
 import com.forsetijudge.core.util.SafeLogger
 import java.time.Duration
@@ -15,28 +14,75 @@ class LeaderboardRowBuilder(
     private val logger = SafeLogger(this::class)
 
     /**
+     * Retrieves a leaderboard row for a given member, either from cache or by building it.
+     *
+     * @param contest The contest in which the member participated.
+     * @param member The member for whom the leaderboard row is being built.
+     * @param isFrozen A flag indicating whether the leaderboard is frozen or live.
+     * @return A Leaderboard.Row object containing the relevant information for the leaderboard.
+     */
+    fun get(
+        contest: Contest,
+        member: Member,
+        isFrozen: Boolean,
+    ): Leaderboard.Row {
+        logger.info("Getting leaderboard row for member with id: ${member.id} and contest id: ${contest.id}")
+
+        val cells =
+            contest.problems.map { problem ->
+                leaderboardCellBuilder.get(
+                    contest,
+                    member,
+                    problem,
+                    isFrozen,
+                )
+            }
+
+        return make(contest, member, cells)
+    }
+
+    /**
      * Builds a leaderboard row for a given member based on their submissions in a contest.
      *
      * @param contest The contest in which the member participated.
      * @param member The member for whom the leaderboard row is being built.
-     * @param submissions The list of submissions made by the member in the contest.
+     * @param isFrozen A flag indicating whether the leaderboard is frozen or live.
      * @return A Leaderboard.Row object containing the relevant information for the leaderboard.
      */
-    fun build(
+    fun refresh(
         contest: Contest,
         member: Member,
-        submissions: List<Submission>,
+        isFrozen: Boolean,
     ): Leaderboard.Row {
         logger.info("Building leaderboard row for member with id: ${member.id} and contest id: ${contest.id}")
 
-        val submissionsByProblem = submissions.groupBy { it.problem.id }
-
         val cells =
             contest.problems.map { problem ->
-                leaderboardCellBuilder.build(contest, member, problem, submissionsByProblem[problem.id] ?: emptyList())
+                leaderboardCellBuilder.refresh(
+                    contest,
+                    member,
+                    problem,
+                    isFrozen,
+                )
             }
 
-        return Leaderboard.Row(
+        return make(contest, member, cells)
+    }
+
+    /**
+     * Builds a leaderboard row for a given member based on their cells in a contest.
+     *
+     * @param contest The contest in which the member participated.
+     * @param member The member for whom the leaderboard row is being built.
+     * @param cells The list of leaderboard cells corresponding to the member's submissions.
+     * @return A Leaderboard.Row object containing the relevant information for the leaderboard.
+     */
+    private fun make(
+        contest: Contest,
+        member: Member,
+        cells: List<Leaderboard.Cell>,
+    ): Leaderboard.Row =
+        Leaderboard.Row(
             memberId = member.id,
             memberName = member.name,
             memberType = member.type,
@@ -48,5 +94,4 @@ class LeaderboardRowBuilder(
                     .maxOfOrNull { Duration.between(contest.startAt, it.acceptedAt).toMinutes().toInt() },
             cells = cells,
         )
-    }
 }

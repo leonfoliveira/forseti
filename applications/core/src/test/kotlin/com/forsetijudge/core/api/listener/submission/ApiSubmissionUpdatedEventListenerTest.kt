@@ -2,7 +2,6 @@ package com.forsetijudge.core.api.listener.submission
 
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutMessage
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutRedisMessageProducer
-import com.forsetijudge.core.application.helper.leaderboard.LeaderboardCellBuilder
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
@@ -27,10 +26,8 @@ import org.mockito.kotlin.whenever
 
 class ApiSubmissionUpdatedEventListenerTest {
     private val submissions = mock<SubmissionRepository>()
-    private val cellBuilder =
-        LeaderboardCellBuilder()
     private val producer = mock<SSEFanoutRedisMessageProducer>()
-    private val listener = ApiSubmissionUpdatedEventListener(submissions, cellBuilder, producer)
+    private val listener = ApiSubmissionUpdatedEventListener(submissions, producer)
 
     @Test
     fun `fans out submission and leaderboard update and caches recomputed cell`() {
@@ -48,10 +45,9 @@ class ApiSubmissionUpdatedEventListenerTest {
         val memberSubmissions = listOf(submission)
         whenever(submissions.findByIdNullable(submission.id)).thenReturn(submission)
         whenever(
-            submissions.findAllByMemberIdAndProblemIdAndStatus(
+            submissions.findAllByMemberIdAndProblemId(
                 memberId = member.id,
                 problemId = problem.id,
-                status = Submission.Status.JUDGED,
             ),
         ).thenReturn(memberSubmissions)
 

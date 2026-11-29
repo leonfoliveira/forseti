@@ -52,7 +52,7 @@ class BuildAdminDashboardServiceTest {
         whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(root.id, contest.id)).thenReturn(root)
         whenever(
-            leaderboardBuilder.build(
+            leaderboardBuilder.get(
                 eq(contest),
                 any(),
             ),
@@ -64,8 +64,8 @@ class BuildAdminDashboardServiceTest {
         val result = service.execute(BuildAdminDashboardUseCase.Command(contest.id))
 
         assertEquals(contest.id, result.contest.id)
-        verify(leaderboardBuilder).build(contest, false)
-        verify(leaderboardBuilder).build(contest, true)
+        verify(leaderboardBuilder).get(contest, false)
+        verify(leaderboardBuilder).get(contest, true)
         verify(submissionRepository).findAllByContestId(contest.id)
     }
 
@@ -78,7 +78,7 @@ class BuildAdminDashboardServiceTest {
         assertThrows(NotFoundException::class.java) {
             service.execute(BuildAdminDashboardUseCase.Command(MockEntityFactory.contest().id))
         }
-        verify(leaderboardBuilder, never()).build(any(), any())
+        verify(leaderboardBuilder, never()).get(any(), any())
     }
 
     @Test
@@ -91,7 +91,7 @@ class BuildAdminDashboardServiceTest {
         assertThrows(NotFoundException::class.java) {
             service.execute(BuildAdminDashboardUseCase.Command(contest.id))
         }
-        verify(leaderboardBuilder, never()).build(any(), any())
+        verify(leaderboardBuilder, never()).get(any(), any())
     }
 
     @Test
@@ -105,7 +105,7 @@ class BuildAdminDashboardServiceTest {
         assertThrows(ForbiddenException::class.java) {
             service.execute(BuildAdminDashboardUseCase.Command(contest.id))
         }
-        verify(leaderboardBuilder, never()).build(any(), any())
+        verify(leaderboardBuilder, never()).get(any(), any())
     }
 
     @Test
@@ -119,6 +119,6 @@ class BuildAdminDashboardServiceTest {
         assertThrows(ForbiddenException::class.java) {
             service.execute(BuildAdminDashboardUseCase.Command(contest.id))
         }
-        verify(leaderboardBuilder, never()).build(any(), any())
+        verify(leaderboardBuilder, never()).get(any(), any())
     }
 }

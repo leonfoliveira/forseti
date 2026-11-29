@@ -49,7 +49,7 @@ class BuildJudgeDashboardServiceTest {
         whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(judge.id, contest.id)).thenReturn(judge)
         whenever(
-            leaderboardBuilder.build(
+            leaderboardBuilder.get(
                 eq(contest),
                 any(),
             ),

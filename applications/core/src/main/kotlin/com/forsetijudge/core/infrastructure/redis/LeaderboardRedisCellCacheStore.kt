@@ -42,34 +42,18 @@ class LeaderboardRedisCellCacheStore(
         logger.info("Leaderboard cell cached successfully")
     }
 
-    override fun getAll(
+    override fun get(
         contestId: UUID,
+        memberId: UUID,
+        problemId: UUID,
         isFrozen: Boolean,
-    ): List<Leaderboard.Cell> {
+    ): Leaderboard.Cell? {
         val storeKey = if (isFrozen) FROZEN_STORE_KEY else STORE_KEY
-        val contestKey = "$storeKey:$contestId"
-        logger.info("Retrieving all leaderboard cells for contestKey: $contestKey")
+        val cellKey = "$storeKey:$contestId:cell:$memberId:$problemId"
+        logger.info("Retrieving leaderboard cell with cellKey = $cellKey")
 
-        val cellKeys = redisTemplate.opsForSet().members(contestKey)
-        if (cellKeys.isNullOrEmpty()) {
-            logger.info("No cell keys found for contestKey: $contestKey")
-            return emptyList()
-        }
-        setExpiration(contestKey)
-        cellKeys.forEach { setExpiration(it) }
-        val rawCells = redisTemplate.opsForValue().multiGet(cellKeys)
-        if (rawCells.isNullOrEmpty()) {
-            logger.info("No leaderboard cells found for contestKey: $contestKey")
-            return emptyList()
-        }
-
-        val cells =
-            rawCells.map { rawCell ->
-                objectMapper.readValue(rawCell, Leaderboard.Cell::class.java)
-            }
-
-        logger.info("Retrieved ${cells.size} leaderboard cells")
-        return cells
+        val rawCell = redisTemplate.opsForValue().get(cellKey)
+        return rawCell?.let { objectMapper.readValue(it, Leaderboard.Cell::class.java) }
     }
 
     override fun evict(

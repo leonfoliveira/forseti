@@ -53,7 +53,7 @@ class BuildContestantDashboardServiceTest {
         TestAuthentication.setMember(contestant)
         whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
-        whenever(leaderboardBuilder.build(contest, contest.isFrozen())).thenReturn(
+        whenever(leaderboardBuilder.get(contest, contest.isFrozen())).thenReturn(
             MockModelFactory.leaderboard(
                 contestId = contest.id,
             ),
@@ -85,7 +85,7 @@ class BuildContestantDashboardServiceTest {
         TestAuthentication.setMember(contestant)
         whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
-        whenever(leaderboardBuilder.build(contest, contest.isFrozen())).thenReturn(
+        whenever(leaderboardBuilder.get(contest, contest.isFrozen())).thenReturn(
             MockModelFactory.leaderboard(
                 contestId = contest.id,
             ),

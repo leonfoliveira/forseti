@@ -1,12 +1,12 @@
 package com.forsetijudge.core.infrastructure.redis
 
-import com.forsetijudge.core.domain.model.Leaderboard
 import com.forsetijudge.core.factory.MockModelFactory
 import com.forsetijudge.core.testcontainer.TestContainerFloci
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertNull
 import org.testcontainers.junit.jupiter.Testcontainers
 
 @Testcontainers
@@ -16,46 +16,38 @@ class LeaderboardRedisCacheStoreIntegrationTest : TestContainerFloci() {
     @Test
     fun `caches cells and retrieves all by contest`() {
         val contestId = UUID.randomUUID()
-        val cellA = MockModelFactory.leaderboardCell(isAccepted = true, penalty = 10)
-        val cellB = MockModelFactory.leaderboardCell(problemLetter = 'B', wrongSubmissions = 2)
-        val otherContestCell = MockModelFactory.leaderboardCell()
+        val cell = MockModelFactory.leaderboardCell(isAccepted = true, penalty = 10)
 
-        store.cache(contestId, cellA, false)
-        store.cache(contestId, cellB, false)
-        store.cache(UUID.randomUUID(), otherContestCell, false)
+        store.cache(contestId, cell, false)
 
-        val cells = store.getAll(contestId, false)
+        val cachedCell = store.get(contestId, cell.memberId, cell.problemId, false)
 
-        assertEquals(setOf(cellA, cellB), cells.toSet())
+        assertEquals(cell, cachedCell)
         assertTrue(redisTemplate.getExpire("${LeaderboardRedisCellCacheStore.STORE_KEY}:$contestId") > 0)
 
         store.evict(contestId, false)
 
-        val cellsAfterEviction = store.getAll(contestId, false)
+        val cachedCellAfterEviction = store.get(contestId, cell.memberId, cell.problemId, false)
 
-        assertEquals(emptyList<Leaderboard.Cell>(), cellsAfterEviction)
+        assertNull(cachedCellAfterEviction)
     }
 
     @Test
     fun `caches frozen cells and retrieves all by contest`() {
         val contestId = UUID.randomUUID()
-        val cellA = MockModelFactory.leaderboardCell(isAccepted = true, penalty = 10)
-        val cellB = MockModelFactory.leaderboardCell(problemLetter = 'B', wrongSubmissions = 2)
-        val otherContestCell = MockModelFactory.leaderboardCell()
+        val cell = MockModelFactory.leaderboardCell(isAccepted = true, penalty = 10)
 
-        store.cache(contestId, cellA, true)
-        store.cache(contestId, cellB, true)
-        store.cache(UUID.randomUUID(), otherContestCell, true)
+        store.cache(contestId, cell, true)
 
-        val cells = store.getAll(contestId, true)
+        val cachedCell = store.get(contestId, cell.memberId, cell.problemId, true)
 
-        assertEquals(setOf(cellA, cellB), cells.toSet())
-        assertTrue(redisTemplate.getExpire("${LeaderboardRedisCellCacheStore.FROZEN_STORE_KEY}:$contestId") > 0)
+        assertEquals(cell, cachedCell)
+        assertTrue(redisTemplate.getExpire("${LeaderboardRedisCellCacheStore.STORE_KEY}:$contestId") > 0)
 
         store.evict(contestId, true)
 
-        val cellsAfterEviction = store.getAll(contestId, true)
+        val cachedCellAfterEviction = store.get(contestId, cell.memberId, cell.problemId, true)
 
-        assertEquals(emptyList<Leaderboard.Cell>(), cellsAfterEviction)
+        assertNull(cachedCellAfterEviction)
     }
 }

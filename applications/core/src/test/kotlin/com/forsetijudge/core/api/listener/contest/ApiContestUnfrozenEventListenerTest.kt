@@ -59,7 +59,7 @@ class ApiContestUnfrozenEventListenerTest {
         val frozenSubmissions = listOf(MockEntityFactory.submission())
         val event = ContestEvent.Unfrozen(contestId = contest.id, frozenAt = freezeAt)
         whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
-        whenever(leaderboardBuilder.build(contest, false)).thenReturn(leaderboard)
+        whenever(leaderboardBuilder.refresh(contest, false)).thenReturn(leaderboard)
         whenever(submissionRepository.findAllByContestAndUpdatedAtAfter(contest.id, freezeAt)).thenReturn(
             frozenSubmissions,
         )
