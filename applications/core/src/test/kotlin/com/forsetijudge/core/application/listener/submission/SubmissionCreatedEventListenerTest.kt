@@ -9,7 +9,7 @@ import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.factory.MockModelFactory
-import com.forsetijudge.core.port.output.cache.LeaderboardCacheStore
+import com.forsetijudge.core.port.output.cache.LeaderboardCellCacheStore
 import com.forsetijudge.core.port.output.queue.SubmissionQueueProducer
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import java.util.UUID
@@ -24,14 +24,14 @@ import org.mockito.kotlin.whenever
 class SubmissionCreatedEventListenerTest {
     private val submissionRepository = mock<SubmissionRepository>()
     private val leaderboardCellBuilder = mock<LeaderboardCellBuilder>()
-    private val leaderboardCacheStore = mock<LeaderboardCacheStore>()
+    private val leaderboardCellCacheStore = mock<LeaderboardCellCacheStore>()
     private val submissionQueueProducer = mock<SubmissionQueueProducer>()
     private val businessEventPublisher = mock<BusinessEventPublisher>()
     private val listener =
         SubmissionCreatedEventListener(
             submissionRepository,
             leaderboardCellBuilder,
-            leaderboardCacheStore,
+            leaderboardCellCacheStore,
             submissionQueueProducer,
             businessEventPublisher,
         )
@@ -128,7 +128,7 @@ class SubmissionCreatedEventListenerTest {
 
         listener.handle(SubmissionEvent.Created(submission.id))
 
-        verify(leaderboardCacheStore).cacheCell(contestId = contest.id, cell = leaderboardCell)
+        verify(leaderboardCellCacheStore).cache(contestId = contest.id, cell = leaderboardCell, isFrozen = false)
         verify(businessEventPublisher).publish(LeaderboardEvent.CellUpdated(contest.id, leaderboardCell))
     }
 }
