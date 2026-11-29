@@ -1,13 +1,13 @@
 package com.forsetijudge.core.domain.entity
 
 import com.forsetijudge.core.factory.MockEntityFactory
+import java.time.OffsetDateTime
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertNotNull
 import org.junit.jupiter.api.assertNull
 import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.whenever
-import java.time.OffsetDateTime
 
 class FrozenSubmissionTest {
     private val now = OffsetDateTime.now()
@@ -22,14 +22,14 @@ class FrozenSubmissionTest {
             val code = MockEntityFactory.attachment()
 
             val frozenSubmission =
-                FrozenSubmission(
+                Submission(
                     member = member,
                     problem = problem,
                     language = Submission.Language.JAVA_21,
                     status = Submission.Status.JUDGED,
                     answer = Submission.Answer.ACCEPTED,
                     code = code,
-                )
+                ).freeze()
 
             assertNotNull(frozenSubmission.id)
             assertEquals(now, frozenSubmission.createdAt)
@@ -52,14 +52,14 @@ class FrozenSubmissionTest {
         val code = MockEntityFactory.attachment()
 
         val frozenSubmission =
-            FrozenSubmission(
+            Submission(
                 member = member,
                 problem = problem,
                 language = Submission.Language.JAVA_21,
                 status = Submission.Status.JUDGED,
                 answer = Submission.Answer.ACCEPTED,
                 code = code,
-            )
+            ).freeze()
 
         val submission = frozenSubmission.unfreeze()
 

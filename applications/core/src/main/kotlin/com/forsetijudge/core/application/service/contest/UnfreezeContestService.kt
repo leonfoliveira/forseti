@@ -65,11 +65,8 @@ class UnfreezeContestService(
 
         val submissionsUpdated =
             submissionRepository.findAllByContestAndUpdatedAtAfter(contestId = contest.id, updatedAt = currentFrozenAt)
-        frozenSubmissionRepository.saveAllAndFlush(
-            submissionsUpdated.map { submission ->
-                submission.freeze()
-            },
-        )
+        val frozenSubmissionsUpdated = submissionsUpdated.map { it.freeze() }
+        frozenSubmissionRepository.saveAllAndFlush(frozenSubmissionsUpdated)
 
         contest.frozenAt = null
         contestRepository.saveAndFlush(contest)

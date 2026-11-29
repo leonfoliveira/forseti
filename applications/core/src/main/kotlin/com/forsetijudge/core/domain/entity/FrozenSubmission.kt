@@ -1,29 +1,34 @@
 package com.forsetijudge.core.domain.entity
 
-import com.forsetijudge.core.util.IdGenerator
 import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.FetchType
+import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToOne
 import jakarta.persistence.Table
-import org.hibernate.annotations.SQLRestriction
 import java.time.OffsetDateTime
 import java.util.UUID
+import org.hibernate.annotations.SQLRestriction
 
 @Entity
 @Table(name = "frozen_submission")
 @SQLRestriction("deleted_at IS NULL")
 class FrozenSubmission(
-    id: UUID = IdGenerator.getUUID(),
-    createdAt: OffsetDateTime = OffsetDateTime.now(),
-    updatedAt: OffsetDateTime = OffsetDateTime.now(),
-    deletedAt: OffsetDateTime? = null,
-    version: Long = 1L,
+    @Id
+    val id: UUID,
+    @Column(name = "created_at", nullable = false)
+    val createdAt: OffsetDateTime,
+    @Column(name = "updated_at", nullable = false)
+    var updatedAt: OffsetDateTime,
+    @Column(name = "deleted_at")
+    var deletedAt: OffsetDateTime? = null,
+    @Column(name = "version", nullable = false)
+    var version: Long,
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(nullable = false)
     val member: Member,
@@ -42,7 +47,7 @@ class FrozenSubmission(
     @OneToOne(fetch = FetchType.EAGER, cascade = [CascadeType.ALL])
     @JoinColumn(name = "code_id", nullable = false)
     val code: Attachment,
-) : BaseEntity(id, createdAt, updatedAt, deletedAt, version) {
+) {
     val contest get() = problem.contest
 
     fun unfreeze(): Submission =

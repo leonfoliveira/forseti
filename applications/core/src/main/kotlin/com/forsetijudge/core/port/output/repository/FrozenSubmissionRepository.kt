@@ -1,14 +1,15 @@
 package com.forsetijudge.core.port.output.repository
 
 import com.forsetijudge.core.domain.entity.FrozenSubmission
-import org.springframework.data.jpa.repository.EntityGraph
-import org.springframework.data.jpa.repository.Query
 import java.util.UUID
+import org.springframework.data.jpa.repository.EntityGraph
+import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Query
 
 /**
  * Accessor for persistence operations related to FrozenSubmission entity
  */
-interface FrozenSubmissionRepository : BaseRepository<FrozenSubmission> {
+interface FrozenSubmissionRepository : JpaRepository<FrozenSubmission, UUID> {
     @Query(
         """SELECT f FROM FrozenSubmission f WHERE f.id = ?1 AND f.deletedAt IS NULL""",
     )
