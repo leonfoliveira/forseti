@@ -13,6 +13,7 @@ import java.util.UUID
 data class Leaderboard(
     val contestId: UUID,
     val contestStartAt: OffsetDateTime,
+    val isFrozen: Boolean,
     val rows: List<Row>,
 ) {
     /**

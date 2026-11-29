@@ -53,7 +53,11 @@ class BuildContestantDashboardServiceTest {
         TestAuthentication.setMember(contestant)
         whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
-        whenever(leaderboardBuilder.build(contest)).thenReturn(MockModelFactory.leaderboard(contestId = contest.id))
+        whenever(leaderboardBuilder.build(contest, contest.isFrozen())).thenReturn(
+            MockModelFactory.leaderboard(
+                contestId = contest.id,
+            ),
+        )
         whenever(submissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
         whenever(frozenSubmissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
         whenever(submissionRepository.findAllByContestIdAndMemberId(contest.id, contestant.id)).thenReturn(emptyList())
@@ -81,7 +85,11 @@ class BuildContestantDashboardServiceTest {
         TestAuthentication.setMember(contestant)
         whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
-        whenever(leaderboardBuilder.build(contest)).thenReturn(MockModelFactory.leaderboard(contestId = contest.id))
+        whenever(leaderboardBuilder.build(contest, contest.isFrozen())).thenReturn(
+            MockModelFactory.leaderboard(
+                contestId = contest.id,
+            ),
+        )
         whenever(submissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
         whenever(frozenSubmissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
         whenever(submissionRepository.findAllByContestIdAndMemberId(contest.id, contestant.id)).thenReturn(emptyList())

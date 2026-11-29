@@ -58,6 +58,7 @@ object MockModelFactory {
     fun leaderboard(
         contestId: UUID = UUID.randomUUID(),
         contestStartAt: OffsetDateTime = OffsetDateTime.now().minusHours(1),
+        isFrozen: Boolean = false,
         rows: List<Leaderboard.Row> = emptyList(),
-    ) = Leaderboard(contestId, contestStartAt, rows)
+    ) = Leaderboard(contestId, contestStartAt, isFrozen, rows)
 }

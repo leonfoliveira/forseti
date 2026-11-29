@@ -57,7 +57,7 @@ class BuildContestantDashboardService(
             .requireContestStarted()
             .throwIfErrors()
 
-        val leaderboard = leaderboardBuilder.build(contest = contest)
+        val leaderboard = leaderboardBuilder.build(contest = contest, isFrozen = contest.isFrozen())
         val submissions =
             if (contest.isFrozen()) {
                 frozenSubmissionRepository.findAllByContestId(contest.id).map { it.unfreeze() }

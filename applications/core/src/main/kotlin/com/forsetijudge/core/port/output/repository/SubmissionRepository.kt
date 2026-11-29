@@ -1,10 +1,10 @@
 package com.forsetijudge.core.port.output.repository
 
 import com.forsetijudge.core.domain.entity.Submission
-import org.springframework.data.jpa.repository.EntityGraph
-import org.springframework.data.jpa.repository.Query
 import java.time.OffsetDateTime
 import java.util.UUID
+import org.springframework.data.jpa.repository.EntityGraph
+import org.springframework.data.jpa.repository.Query
 
 /**
  * Accessor for persistence operations related to Submission entity
@@ -37,13 +37,11 @@ interface SubmissionRepository : BaseRepository<Submission> {
     ): List<Submission>
 
     @Query(
-        """SELECT s FROM Submission s WHERE s.problem.contest.id = :contestId AND s.status = :status AND deletedAt IS NULL
-           AND CONCAT(s.member.id, ':', s.problem.id) NOT IN :excludedPairs""",
+        """SELECT s FROM Submission s WHERE s.problem.contest.id = :contestId AND s.status = :status AND deletedAt IS NULL""",
     )
-    fun findByContestIdAndStatusAndMemberAndProblemPairsNotIn(
+    fun findByContestIdAndStatus(
         contestId: UUID,
         status: Submission.Status,
-        excludedPairs: Collection<String>,
     ): List<Submission>
 
     @Query("SELECT s FROM Submission s WHERE s.id = ?1 AND s.problem.contest.id = ?2 AND deletedAt IS NULL")

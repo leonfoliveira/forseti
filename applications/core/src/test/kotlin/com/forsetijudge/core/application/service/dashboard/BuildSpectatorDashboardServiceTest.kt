@@ -40,13 +40,17 @@ class BuildSpectatorDashboardServiceTest {
         TestAuthentication.clear()
         val contest = MockEntityFactory.contest(startAt = OffsetDateTime.now().minusMinutes(1))
         whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
-        whenever(leaderboardBuilder.build(contest)).thenReturn(MockModelFactory.leaderboard(contestId = contest.id))
+        whenever(leaderboardBuilder.build(contest, contest.isFrozen())).thenReturn(
+            MockModelFactory.leaderboard(
+                contestId = contest.id,
+            ),
+        )
         whenever(submissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
         whenever(frozenSubmissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
         whenever(clarificationRepository.findAllByContestIdAndIsPublic(contest.id)).thenReturn(emptyList())
 
         assertEquals(contest.id, service.execute(BuildSpectatorDashboardUseCase.Command(contest.id)).contest.id)
-        verify(leaderboardBuilder).build(contest)
+        verify(leaderboardBuilder).build(contest, contest.isFrozen())
     }
 
     @Test
@@ -58,13 +62,17 @@ class BuildSpectatorDashboardServiceTest {
                 frozenAt = OffsetDateTime.now().minusMinutes(1),
             )
         whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
-        whenever(leaderboardBuilder.build(contest)).thenReturn(MockModelFactory.leaderboard(contestId = contest.id))
+        whenever(leaderboardBuilder.build(contest, contest.isFrozen())).thenReturn(
+            MockModelFactory.leaderboard(
+                contestId = contest.id,
+            ),
+        )
         whenever(submissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
         whenever(frozenSubmissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
         whenever(clarificationRepository.findAllByContestIdAndIsPublic(contest.id)).thenReturn(emptyList())
 
         assertEquals(contest.id, service.execute(BuildSpectatorDashboardUseCase.Command(contest.id)).contest.id)
-        verify(leaderboardBuilder).build(contest)
+        verify(leaderboardBuilder).build(contest, contest.isFrozen())
         verify(frozenSubmissionRepository).findAllByContestId(contest.id)
     }
 

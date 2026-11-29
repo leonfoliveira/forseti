@@ -13,6 +13,7 @@ class LeaderboardTest {
             Leaderboard(
                 contestId = IdGenerator.getUUID(),
                 contestStartAt = OffsetDateTime.now(),
+                isFrozen = false,
                 rows =
                     listOf(
                         Leaderboard.Row(

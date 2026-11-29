@@ -52,8 +52,8 @@ class BuildJudgeDashboardService(
             .requireMemberType(Member.Type.JUDGE)
             .throwIfErrors()
 
-        val frozenLeaderboard = leaderboardBuilder.build(contest = contest, shouldBypassFreeze = false)
-        val leaderboard = leaderboardBuilder.build(contest = contest, shouldBypassFreeze = true)
+        val frozenLeaderboard = leaderboardBuilder.build(contest = contest, isFrozen = true)
+        val leaderboard = leaderboardBuilder.build(contest = contest, isFrozen = false)
         val submissions = submissionRepository.findAllByContestId(contest.id)
         val clarifications = clarificationRepository.findAllByContestId(contest.id)
 
