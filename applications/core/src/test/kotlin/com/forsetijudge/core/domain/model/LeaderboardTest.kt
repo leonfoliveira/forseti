@@ -2,9 +2,9 @@ package com.forsetijudge.core.domain.model
 
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.util.IdGenerator
-import java.time.OffsetDateTime
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import java.time.OffsetDateTime
 
 class LeaderboardTest {
     @Test

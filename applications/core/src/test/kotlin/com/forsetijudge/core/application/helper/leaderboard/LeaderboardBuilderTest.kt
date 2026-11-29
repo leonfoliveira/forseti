@@ -6,14 +6,14 @@ import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.factory.MockModelFactory
 import com.forsetijudge.core.port.output.concurrency.LeaderboardBuilderLocker
 import com.forsetijudge.core.port.output.repository.MemberRepository
-import java.time.OffsetDateTime
-import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import java.time.OffsetDateTime
+import java.util.UUID
 
 class LeaderboardBuilderTest {
     private val memberRepository = mock<MemberRepository>()

@@ -1,13 +1,13 @@
 package com.forsetijudge.core.domain.entity
 
 import com.forsetijudge.core.factory.MockEntityFactory
-import java.time.OffsetDateTime
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertNotNull
 import org.junit.jupiter.api.assertNull
 import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.whenever
+import java.time.OffsetDateTime
 
 class ClarificationTest {
     private val now = OffsetDateTime.now()

@@ -2,7 +2,6 @@ package com.forsetijudge.core.domain.entity.aud
 
 import com.forsetijudge.core.domain.model.SessionAuthentication
 import com.forsetijudge.core.factory.MockModelFactory
-import java.util.UUID
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -11,6 +10,7 @@ import org.junit.jupiter.api.Test
 import org.slf4j.MDC
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
+import java.util.UUID
 
 class SessionRevisionListenerTest {
     private val listener = SessionRevisionListener()
