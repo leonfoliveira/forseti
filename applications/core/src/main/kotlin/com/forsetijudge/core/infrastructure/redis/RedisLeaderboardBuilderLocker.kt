@@ -18,6 +18,7 @@ class RedisLeaderboardBuilderLocker(
         const val STORE_KEY = "lock:leaderboard_builder"
         val TIME_OUT: Duration = Duration.ofMillis(5000)
         val ATTEMPT_DELAY: Duration = Duration.ofMillis(100)
+        val TTL: Duration = Duration.ofMillis(5000)
     }
 
     override fun acquire(contestId: UUID) {
@@ -31,11 +32,18 @@ class RedisLeaderboardBuilderLocker(
                 throw ServiceUnavailableException("Could not acquire lock within timeout of ${TIME_OUT.toMillis()}ms")
             }
         }
+
+        setExpiration(lockKey)
     }
 
     override fun release(contestId: UUID) {
         val lockKey = "$STORE_KEY:$contestId"
         logger.info("Releasing lock for lockKey: $lockKey")
         redisTemplate.delete(lockKey)
+    }
+
+    fun setExpiration(lockKey: String) {
+        logger.info("Setting expiration for lockKey: $lockKey to ${TTL.toMillis()}ms")
+        redisTemplate.expire(lockKey, TTL)
     }
 }

@@ -3,12 +3,11 @@ package com.forsetijudge.core.infrastructure.redis
 import com.forsetijudge.core.domain.model.Leaderboard
 import com.forsetijudge.core.port.output.cache.LeaderboardCellCacheStore
 import com.forsetijudge.core.util.SafeLogger
+import java.time.Duration
 import java.util.UUID
 import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.stereotype.Component
 import tools.jackson.databind.ObjectMapper
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.toJavaDuration
 
 @Component
 class LeaderboardRedisCellCacheStore(
@@ -20,7 +19,7 @@ class LeaderboardRedisCellCacheStore(
     companion object {
         const val STORE_KEY = "leaderboard"
         const val FROZEN_STORE_KEY = "frozen_leaderboard"
-        const val CELL_TTL_MILLIS = 6 * 60 * 60 * 1000L
+        val CELL_TTL: Duration = Duration.ofHours(6)
     }
 
     override fun cache(
@@ -81,6 +80,6 @@ class LeaderboardRedisCellCacheStore(
      * @param contestKey The key of the contest for which to set the expiration time.
      */
     private fun setExpiration(contestKey: String) {
-        redisTemplate.expire(contestKey, CELL_TTL_MILLIS.milliseconds.toJavaDuration())
+        redisTemplate.expire(contestKey, CELL_TTL)
     }
 }

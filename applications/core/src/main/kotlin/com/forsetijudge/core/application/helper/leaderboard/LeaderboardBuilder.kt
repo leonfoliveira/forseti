@@ -3,6 +3,7 @@ package com.forsetijudge.core.application.helper.leaderboard
 import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.model.Leaderboard
+import com.forsetijudge.core.port.output.concurrency.LeaderboardBuilderLocker
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.util.SafeLogger
 import java.time.Duration
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service
 class LeaderboardBuilder(
     private val memberRepository: MemberRepository,
     private val leaderboardRowBuilder: LeaderboardRowBuilder,
+    private val leaderboardBuilderLocker: LeaderboardBuilderLocker,
 ) {
     private val logger = SafeLogger(this::class)
 
@@ -61,23 +63,29 @@ class LeaderboardBuilder(
     ): Leaderboard {
         logger.info("Building leaderboard for contest with id: ${contest.id}, isFrozen: $isFrozen")
 
-        val contestants =
-            memberRepository.findAllByContestIdAndTypeIn(
-                contest.id,
-                setOf(Member.Type.CONTESTANT, Member.Type.UNOFFICIAL_CONTESTANT),
-            )
+        leaderboardBuilderLocker.acquire(contest.id)
 
-        val rows =
-            contestants
-                .map {
-                    leaderboardRowBuilder.refresh(
-                        contest = contest,
-                        member = it,
-                        isFrozen,
-                    )
-                }
+        try {
+            val contestants =
+                memberRepository.findAllByContestIdAndTypeIn(
+                    contest.id,
+                    setOf(Member.Type.CONTESTANT, Member.Type.UNOFFICIAL_CONTESTANT),
+                )
 
-        return make(contest, rows, isFrozen)
+            val rows =
+                contestants
+                    .map {
+                        leaderboardRowBuilder.refresh(
+                            contest = contest,
+                            member = it,
+                            isFrozen,
+                        )
+                    }
+
+            return make(contest, rows, isFrozen)
+        } finally {
+            leaderboardBuilderLocker.release(contest.id)
+        }
     }
 
     private fun make(

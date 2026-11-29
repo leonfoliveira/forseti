@@ -4,6 +4,7 @@ import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.model.Leaderboard
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.factory.MockModelFactory
+import com.forsetijudge.core.port.output.concurrency.LeaderboardBuilderLocker
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -11,16 +12,19 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 class LeaderboardBuilderTest {
     private val memberRepository = mock<MemberRepository>()
     private val leaderboardRowBuilder = mock<LeaderboardRowBuilder>()
+    private val leaderboardBuilderLocker = mock<LeaderboardBuilderLocker>()
 
     private val leaderboardBuilder =
         LeaderboardBuilder(
             memberRepository,
             leaderboardRowBuilder,
+            leaderboardBuilderLocker,
         )
 
     @ParameterizedTest
@@ -157,6 +161,8 @@ class LeaderboardBuilderTest {
             ),
             leaderboard,
         )
+        verify(leaderboardBuilderLocker).acquire(contest.id)
+        verify(leaderboardBuilderLocker).release(contest.id)
     }
 
     private fun buildRow(
