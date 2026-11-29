@@ -69,10 +69,8 @@ interface UpdateContestUseCase {
         @field:Valid
         val settings: Settings,
         @field:Valid
-        @field:Size(max = Params.CONTEST_MAX_MEMBERS, message = "'members' must have at most {max} members")
         val members: List<Member>,
         @field:Valid
-        @field:Size(max = Params.CONTEST_MAX_PROBLEMS, message = "'problems' must have at most {max} problems")
         val problems: List<Problem>,
     ) {
         @get:JsonIgnore

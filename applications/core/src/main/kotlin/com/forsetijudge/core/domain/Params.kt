@@ -18,8 +18,6 @@ class Params {
         const val CONTEST_IP_CIDR_PATTERN =
             "^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.){3}" +
                 "([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])/([0-9]|[1-2][0-9]|3[0-2])$"
-        const val CONTEST_MAX_MEMBERS = 1000
-        const val CONTEST_MAX_PROBLEMS = 100
         const val MEMBER_NAME_MAX_LENGTH = 50
         const val MEMBER_LOGIN_MAX_LENGTH = 30
         const val MEMBER_LOGIN_PATTERN = "^[a-zA-Z0-9_-]+$"
