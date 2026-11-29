@@ -4,7 +4,9 @@ import com.forsetijudge.core.api.http.dto.response.ErrorResponseBodyDTO
 import com.forsetijudge.core.domain.exception.BusinessException
 import com.forsetijudge.core.domain.exception.ConflictException
 import com.forsetijudge.core.domain.exception.ForbiddenException
+import com.forsetijudge.core.domain.exception.InternalServerException
 import com.forsetijudge.core.domain.exception.NotFoundException
+import com.forsetijudge.core.domain.exception.ServiceUnavailableException
 import com.forsetijudge.core.domain.exception.UnauthorizedException
 import com.forsetijudge.core.util.SafeLogger
 import jakarta.validation.ConstraintViolationException
@@ -38,6 +40,11 @@ class GlobalExceptionHandler {
             ConflictException::class to HttpStatus.CONFLICT,
         )
 
+    private val codesByInternalServerException =
+        mapOf(
+            ServiceUnavailableException::class to HttpStatus.SERVICE_UNAVAILABLE,
+        )
+
     /**
      * Handles BusinessException and maps them to appropriate HTTP status codes.
      */
@@ -47,6 +54,23 @@ class GlobalExceptionHandler {
         handlerMethod: HandlerMethod?,
     ): ResponseEntity<ErrorResponseBodyDTO> {
         val status = codesByBusinessException[ex::class] ?: HttpStatus.BAD_REQUEST
+        logger.info(
+            "${ex.javaClass.simpleName} occurred in method: ${handlerMethod?.method?.name}, message: ${ex.message}",
+        )
+        return ResponseEntity
+            .status(status)
+            .body(ErrorResponseBodyDTO(ex.message!!))
+    }
+
+    /**
+     * Handles InternalServerException and maps them to appropriate HTTP status codes.
+     */
+    @ExceptionHandler(InternalServerException::class)
+    fun handleInternalServerException(
+        ex: InternalServerException,
+        handlerMethod: HandlerMethod?,
+    ): ResponseEntity<ErrorResponseBodyDTO> {
+        val status = codesByInternalServerException[ex::class] ?: HttpStatus.INTERNAL_SERVER_ERROR
         logger.info(
             "${ex.javaClass.simpleName} occurred in method: ${handlerMethod?.method?.name}, message: ${ex.message}",
         )
