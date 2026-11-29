@@ -7,7 +7,7 @@ import { SubmissionAnswer } from "@/domain/enumerate/SubmissionAnswer";
 import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
 import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 
-export class I18nUtil {
+export class I18nEnum {
   static getContestStatus(status: ContestStatus): ParseKeys {
     return (
       {

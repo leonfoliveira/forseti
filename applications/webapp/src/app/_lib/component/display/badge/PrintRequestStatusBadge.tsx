@@ -1,6 +1,6 @@
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { Badge } from "@/app/_lib/component/shadcn/badge";
-import { I18nUtil } from "@/app/_lib/util/i18nUtil";
+import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import { PrintRequestStatus } from "@/domain/enumerate/PrintRequestStatus";
 
 type Props = React.ComponentProps<typeof Badge> & {
@@ -8,7 +8,7 @@ type Props = React.ComponentProps<typeof Badge> & {
 };
 
 export function PrintRequestStatusBadge({ status, ...props }: Props) {
-  const text = <FormattedMessage id={I18nUtil.getPrintRequestStatus(status)} />;
+  const text = <FormattedMessage id={I18nEnum.getPrintRequestStatus(status)} />;
 
   switch (status) {
     case PrintRequestStatus.PENDING:

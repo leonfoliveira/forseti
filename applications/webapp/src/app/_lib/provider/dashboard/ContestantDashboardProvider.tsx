@@ -12,7 +12,7 @@ import { BalloonSlice } from "@/app/_lib/store/slice/BalloonSlice";
 import { ContestSlice } from "@/app/_lib/store/slice/ContestSlice";
 import { ContestantDashboardSlice } from "@/app/_lib/store/slice/dashboard/ContestantDashboardSlice";
 import { useAppDispatch, useAppSelector } from "@/app/_lib/store/Store";
-import { I18nUtil } from "@/app/_lib/util/i18nUtil";
+import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import { Composition } from "@/config/composition";
 import { ListenerStatus } from "@/domain/enumerate/ListenerStatus";
 import { SubmissionAnswer } from "@/domain/enumerate/SubmissionAnswer";
@@ -163,7 +163,7 @@ export function ContestantDashboardProvider({
           "_lib.provider.dashboard.ContestDashboardProvider.memberSubmissionUpdate",
           {
             letter: submission.problem.letter,
-            answer: t(I18nUtil.getSubmissionAnswer(submission.answer)),
+            answer: t(I18nEnum.getSubmissionAnswer(submission.answer)),
           },
         );
         dispatch(
@@ -176,7 +176,7 @@ export function ContestantDashboardProvider({
           "_lib.provider.dashboard.ContestDashboardProvider.memberSubmissionUpdate",
           {
             letter: submission.problem.letter,
-            answer: t(I18nUtil.getSubmissionAnswer(submission.answer)),
+            answer: t(I18nEnum.getSubmissionAnswer(submission.answer)),
           },
         );
         break;
@@ -187,7 +187,7 @@ export function ContestantDashboardProvider({
           "_lib.provider.dashboard.ContestDashboardProvider.memberSubmissionUpdate",
           {
             letter: submission.problem.letter,
-            answer: t(I18nUtil.getSubmissionAnswer(submission.answer)),
+            answer: t(I18nEnum.getSubmissionAnswer(submission.answer)),
           },
         );
         break;
@@ -198,7 +198,7 @@ export function ContestantDashboardProvider({
           "_lib.provider.dashboard.ContestDashboardProvider.memberSubmissionUpdate",
           {
             letter: submission.problem.letter,
-            answer: t(I18nUtil.getSubmissionAnswer(submission.answer)),
+            answer: t(I18nEnum.getSubmissionAnswer(submission.answer)),
           },
         );
         break;

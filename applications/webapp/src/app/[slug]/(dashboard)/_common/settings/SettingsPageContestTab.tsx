@@ -23,7 +23,7 @@ import { useToast } from "@/app/_lib/hook/useToast";
 import { ContestSlice } from "@/app/_lib/store/slice/ContestSlice";
 import { AdminDashboardSlice } from "@/app/_lib/store/slice/dashboard/AdminDashboardSlice";
 import { useAppDispatch } from "@/app/_lib/store/Store";
-import { I18nUtil } from "@/app/_lib/util/i18nUtil";
+import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import {
   SettingsForm,
   SettingsFormType,
@@ -222,7 +222,7 @@ export function SettingsPageContestTab({
                         key={lang}
                         form={form}
                         name={`contest.languages.${lang}` as any}
-                        label={I18nUtil.getSubmissionLanguage(
+                        label={I18nEnum.getSubmissionLanguage(
                           lang as SubmissionLanguage,
                         )}
                         field={

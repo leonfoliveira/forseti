@@ -25,7 +25,7 @@ import { Separator } from "@/app/_lib/component/shadcn/separator";
 import { useLoadableState } from "@/app/_lib/hook/useLoadableState";
 import { useToast } from "@/app/_lib/hook/useToast";
 import { useAppSelector } from "@/app/_lib/store/Store";
-import { I18nUtil } from "@/app/_lib/util/i18nUtil";
+import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import {
   SubmissionForm,
   SubmissionFormType,
@@ -121,7 +121,7 @@ export function SubmissionsPageForm({ onClose, problems, onCreate }: Props) {
                   {contest.languages.map((language) => (
                     <NativeSelectOption key={language} value={language}>
                       <FormattedMessage
-                        id={I18nUtil.getSubmissionLanguage(
+                        id={I18nEnum.getSubmissionLanguage(
                           language as SubmissionLanguage,
                         )}
                       />

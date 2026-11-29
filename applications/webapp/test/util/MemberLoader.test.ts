@@ -1,6 +1,6 @@
 import Papa from "papaparse";
 
-import { MemberLoader } from "@/app/_lib/util/MemberLoader";
+import { MemberLoader } from "@/util/MemberLoader";
 import { MemberType } from "@/domain/enumerate/MemberType";
 
 describe("MemberLoader", () => {

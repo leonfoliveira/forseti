@@ -1,4 +1,4 @@
-import { ColorUtil } from "@/app/_lib/util/ColorUtil";
+import { ColorUtil } from "@/util/ColorUtil";
 
 describe("ColorUtil", () => {
   it("generates six-digit hexadecimal colors", () => {

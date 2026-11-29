@@ -15,8 +15,8 @@ import {
 import { useContestStatusWatcher } from "@/app/_lib/hook/useContestStatusWatcher";
 import { Theme, useTheme } from "@/app/_lib/provider/ThemeProvider";
 import { useAppSelector } from "@/app/_lib/store/Store";
-import { I18nUtil } from "@/app/_lib/util/i18nUtil";
-import { PathUtil } from "@/app/_lib/util/PathUtil";
+import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
+import { PathUtil } from "@/util/PathUtil";
 import { Composition } from "@/config/composition";
 import { routes } from "@/config/routes";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
@@ -45,7 +45,7 @@ export function Header() {
     routes.CONTEST_SIGN_IN(contest.slug),
   );
   const memberType = isAuthorized ? (
-    <FormattedMessage id={I18nUtil.getMemberType(session.member.type)} />
+    <FormattedMessage id={I18nEnum.getMemberType(session.member.type)} />
   ) : (
     ""
   );

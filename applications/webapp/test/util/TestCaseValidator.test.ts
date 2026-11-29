@@ -1,6 +1,6 @@
 import Papa from "papaparse";
 
-import { TestCaseValidator } from "@/app/_lib/util/TestCaseValidator";
+import { TestCaseValidator } from "@/util/TestCaseValidator";
 
 describe("TestCaseValidator", () => {
   it("rejects on parse errors", async () => {

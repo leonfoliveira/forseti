@@ -2,7 +2,7 @@ import React from "react";
 
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { Badge } from "@/app/_lib/component/shadcn/badge";
-import { I18nUtil } from "@/app/_lib/util/i18nUtil";
+import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import { SubmissionAnswer } from "@/domain/enumerate/SubmissionAnswer";
 
 type Props = React.ComponentProps<typeof Badge> & {
@@ -13,7 +13,7 @@ type Props = React.ComponentProps<typeof Badge> & {
  * Displays a badge component styled according to the submission answer status.
  */
 export function SubmissionAnswerBadge({ answer, ...props }: Props) {
-  const text = <FormattedMessage id={I18nUtil.getSubmissionAnswer(answer)} />;
+  const text = <FormattedMessage id={I18nEnum.getSubmissionAnswer(answer)} />;
 
   switch (answer) {
     case SubmissionAnswer.ACCEPTED:

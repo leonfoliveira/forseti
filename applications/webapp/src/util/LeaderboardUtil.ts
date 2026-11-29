@@ -1,10 +1,55 @@
-import { DateTimeUtil } from "@/app/_lib/util/DateTimeUtil";
+import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardCellResponseDTO";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
+import { DateTimeUtil } from "@/util/DateTimeUtil";
 
 /**
  * Utility class for handling leaderboard operations.
  */
 export class LeaderboardUtil {
+  /**
+   * Replaces a leaderboard cell and recalculates the ranks based on the new data.
+   *
+   * @param leaderboard The current leaderboard to be updated.
+   * @param leaderboardCell The updated leaderboard cell containing the new data.
+   * @returns The updated and sorted leaderboard.
+   */
+  public static merge(
+    leaderboard: LeaderboardResponseDTO,
+    leaderboardCell: LeaderboardCellResponseDTO,
+  ): LeaderboardResponseDTO {
+    const row = leaderboard.rows.find(
+      (it) => it.memberId === leaderboardCell.memberId,
+    );
+
+    if (!row) {
+      console.warn(
+        `Received leaderboard cell for member ${leaderboardCell.memberId} which is not in the current leaderboard`,
+      );
+      return leaderboard;
+    }
+
+    const cell = row.cells.find(
+      (it) => it.problemId === leaderboardCell.problemId,
+    );
+
+    if (!cell) {
+      console.warn(
+        `Received leaderboard cell for problem ${leaderboardCell.problemId} which is not in the current leaderboard`,
+      );
+      return leaderboard;
+    }
+
+    cell.isAccepted = leaderboardCell.isAccepted;
+    cell.acceptedAt = leaderboardCell.acceptedAt;
+    cell.wrongSubmissions = leaderboardCell.wrongSubmissions;
+    cell.penalty = leaderboardCell.penalty;
+
+    row.score = row.cells.filter((it) => it.isAccepted).length;
+    row.penalty = row.cells.reduce((sum, it) => sum + (it.penalty || 0), 0);
+
+    return LeaderboardUtil.toSorted(leaderboard);
+  }
+
   /**
    * Sorts the leaderboard rows based on:
    * 1. score (descending)

@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
-import { I18nUtil } from "@/app/_lib/util/i18nUtil";
+import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { MemberType } from "@/domain/enumerate/MemberType";
 import { PrintRequestStatus } from "@/domain/enumerate/PrintRequestStatus";
@@ -10,14 +10,14 @@ import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
 import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 import { renderWithProviders } from "@/test/render-with-providers";
 
-describe("I18nUtil", () => {
+describe("I18nEnum", () => {
   it.each([
     [ContestStatus.NOT_STARTED, "Not Started"],
     [ContestStatus.IN_PROGRESS, "In Progress"],
     [ContestStatus.ENDED, "Ended"],
   ])("should render ContestStatus correctly", async (value, expected) => {
     await renderWithProviders(
-      <FormattedMessage id={I18nUtil.getContestStatus(value)} />,
+      <FormattedMessage id={I18nEnum.getContestStatus(value)} />,
     );
     expect(screen.getByText(expected)).toBeInTheDocument();
   });
@@ -31,7 +31,7 @@ describe("I18nUtil", () => {
     [MemberType.UNOFFICIAL_CONTESTANT, "Unofficial Contestant"],
   ])("should render MemberType correctly", async (value, expected) => {
     await renderWithProviders(
-      <FormattedMessage id={I18nUtil.getMemberType(value)} />,
+      <FormattedMessage id={I18nEnum.getMemberType(value)} />,
     );
     expect(screen.getByText(expected)).toBeInTheDocument();
   });
@@ -42,7 +42,7 @@ describe("I18nUtil", () => {
     [SubmissionStatus.JUDGING, "Judging"],
   ])("should render SubmissionStatus correctly", async (value, expected) => {
     await renderWithProviders(
-      <FormattedMessage id={I18nUtil.getSubmissionStatus(value)} />,
+      <FormattedMessage id={I18nEnum.getSubmissionStatus(value)} />,
     );
     expect(screen.getByText(expected)).toBeInTheDocument();
   });
@@ -56,7 +56,7 @@ describe("I18nUtil", () => {
     [SubmissionAnswer.TIME_LIMIT_EXCEEDED, "Time Limit Exceeded"],
   ])("should render SubmissionAnswer correctly", async (value, expected) => {
     await renderWithProviders(
-      <FormattedMessage id={I18nUtil.getSubmissionAnswer(value)} />,
+      <FormattedMessage id={I18nEnum.getSubmissionAnswer(value)} />,
     );
     expect(screen.getByText(expected)).toBeInTheDocument();
   });
@@ -68,7 +68,7 @@ describe("I18nUtil", () => {
     [SubmissionLanguage.NODE_22, "Node 22"],
   ])("should render SubmissionLanguage correctly", async (value, expected) => {
     await renderWithProviders(
-      <FormattedMessage id={I18nUtil.getSubmissionLanguage(value)} />,
+      <FormattedMessage id={I18nEnum.getSubmissionLanguage(value)} />,
     );
     expect(screen.getByText(expected)).toBeInTheDocument();
   });
@@ -79,7 +79,7 @@ describe("I18nUtil", () => {
     [PrintRequestStatus.REFUSED, "Refused"],
   ])("should render PrintRequestStatus correctly", async (value, expected) => {
     await renderWithProviders(
-      <FormattedMessage id={I18nUtil.getPrintRequestStatus(value)} />,
+      <FormattedMessage id={I18nEnum.getPrintRequestStatus(value)} />,
     );
     expect(screen.getByText(expected)).toBeInTheDocument();
   });

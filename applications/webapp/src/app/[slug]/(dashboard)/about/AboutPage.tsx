@@ -8,7 +8,7 @@ import { Badge } from "@/app/_lib/component/shadcn/badge";
 import { Card, CardContent } from "@/app/_lib/component/shadcn/card";
 import { Separator } from "@/app/_lib/component/shadcn/separator";
 import { useAppSelector } from "@/app/_lib/store/Store";
-import { I18nUtil } from "@/app/_lib/util/i18nUtil";
+import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 
 /**
  * Page displaying information about the contest.
@@ -93,7 +93,7 @@ export default function DashboardAboutPage() {
                           data-testid={`language-${lang}`}
                         >
                           <FormattedMessage
-                            id={I18nUtil.getSubmissionLanguage(lang)}
+                            id={I18nEnum.getSubmissionLanguage(lang)}
                           />
                         </Badge>
                       ))}

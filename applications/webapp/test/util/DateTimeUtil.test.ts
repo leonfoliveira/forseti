@@ -1,4 +1,4 @@
-import { DateTimeUtil } from "@/app/_lib/util/DateTimeUtil";
+import { DateTimeUtil } from "@/util/DateTimeUtil";
 
 describe("DateTimeUtil", () => {
   it("converts ISO timestamps to datetime-local values and back", () => {

@@ -23,7 +23,7 @@ import {
 import { Toggle } from "@/app/_lib/component/shadcn/toggle";
 import { useContestStatusWatcher } from "@/app/_lib/hook/useContestStatusWatcher";
 import { useAppSelector } from "@/app/_lib/store/Store";
-import { I18nUtil } from "@/app/_lib/util/i18nUtil";
+import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import { SubmissionsPageActionsMenu } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageActionsMenu";
 import { SubmissionsPageForm } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageForm";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
@@ -179,7 +179,7 @@ export function SubmissionsPage({
                     </TableCell>
                     <TableCell data-testid="submission-language">
                       <FormattedMessage
-                        id={I18nUtil.getSubmissionLanguage(submission.language)}
+                        id={I18nEnum.getSubmissionLanguage(submission.language)}
                       />
                     </TableCell>
                     <TableCell

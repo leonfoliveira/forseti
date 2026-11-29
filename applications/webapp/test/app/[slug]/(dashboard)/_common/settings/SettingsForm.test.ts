@@ -1,4 +1,4 @@
-import { DateTimeUtil } from "@/app/_lib/util/DateTimeUtil";
+import { DateTimeUtil } from "@/util/DateTimeUtil";
 import {
   SettingsForm,
   SettingsFormType,

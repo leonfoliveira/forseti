@@ -1,4 +1,4 @@
-import { EntityUtil } from "@/app/_lib/store/util/EntityUtil";
+import { EntityUtil } from "@/util/EntityUtil";
 import { SubmissionResponseDTO } from "@/port/dto/response/submission/SubmissionResponseDTO";
 import { MockSubmissionResponseDTO } from "@/test/mock/response/MockDTOs";
 
