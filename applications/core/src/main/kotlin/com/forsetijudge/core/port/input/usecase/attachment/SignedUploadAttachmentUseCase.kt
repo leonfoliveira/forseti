@@ -1,8 +1,8 @@
 package com.forsetijudge.core.port.input.usecase.attachment
 
 import com.fasterxml.jackson.annotation.JsonIgnore
+import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.entity.Attachment
-import com.forsetijudge.core.domain.rules.Rules
 import com.forsetijudge.core.port.dto.response.attachment.SignedUploadAttachmentResponseDTO
 import jakarta.validation.Valid
 import jakarta.validation.constraints.AssertTrue
@@ -34,16 +34,16 @@ interface SignedUploadAttachmentUseCase {
         val contestId: UUID,
         @field:NotBlank(message = "'filename' must not be blank")
         @field:Size(
-            max = Rules.ATTACHMENT_FILENAME_MAX_LENGTH,
+            max = Params.ATTACHMENT_FILENAME_MAX_LENGTH,
             message = "'filename' must be at most {max} characters long",
         )
         val filename: String?,
         @field:Pattern(
-            regexp = Rules.ATTACHMENT_CONTENT_TYPE_PATTERN,
+            regexp = Params.ATTACHMENT_CONTENT_TYPE_PATTERN,
             message = "'contentType' must be a valid MIME type",
         )
         @field:Size(
-            max = Rules.ATTACHMENT_CONTENT_TYPE_MAX_LENGTH,
+            max = Params.ATTACHMENT_CONTENT_TYPE_MAX_LENGTH,
             message = "'contentType' must be at most {max} characters long",
         )
         val contentType: String,
@@ -52,37 +52,37 @@ interface SignedUploadAttachmentUseCase {
         @get:JsonIgnore
         @get:AssertTrue(
             message =
-                "'contentType' must be '${Rules.ATTACHMENT_CONTEXT_PROBLEM_DESCRIPTION_CONTENT_TYPE}' " +
+                "'contentType' must be '${Params.ATTACHMENT_CONTEXT_PROBLEM_DESCRIPTION_CONTENT_TYPE}' " +
                     "for PROBLEM_DESCRIPTION attachments",
         )
         val isProblemDescriptionContentTypeValid: Boolean
             get() {
                 return context != Attachment.Context.PROBLEM_DESCRIPTION ||
-                    contentType == Rules.ATTACHMENT_CONTEXT_PROBLEM_DESCRIPTION_CONTENT_TYPE
+                    contentType == Params.ATTACHMENT_CONTEXT_PROBLEM_DESCRIPTION_CONTENT_TYPE
             }
 
         @get:JsonIgnore
         @get:AssertTrue(
             message =
-                "'contentType' must be '${Rules.ATTACHMENT_CONTEXT_PROBLEM_TEST_CASES_CONTENT_TYPE}' " +
+                "'contentType' must be '${Params.ATTACHMENT_CONTEXT_PROBLEM_TEST_CASES_CONTENT_TYPE}' " +
                     "for PROBLEM_TEST_CASES attachments",
         )
         val isProblemTestCaseContentTypeValid: Boolean
             get() {
                 return context != Attachment.Context.PROBLEM_TEST_CASES ||
-                    contentType == Rules.ATTACHMENT_CONTEXT_PROBLEM_TEST_CASES_CONTENT_TYPE
+                    contentType == Params.ATTACHMENT_CONTEXT_PROBLEM_TEST_CASES_CONTENT_TYPE
             }
 
         @get:JsonIgnore
         @get:AssertTrue(
             message =
-                "'contentType' must start with '${Rules.ATTACHMENT_CONTEXT_SUBMISSION_CODE_CONTENT_TYPE_PREFIX}'" +
+                "'contentType' must start with '${Params.ATTACHMENT_CONTEXT_SUBMISSION_CODE_CONTENT_TYPE_PREFIX}'" +
                     " for SUBMISSION_CODE attachments",
         )
         val isSubmissionCodeContentTypeValid: Boolean
             get() {
                 return context != Attachment.Context.SUBMISSION_CODE ||
-                    contentType.startsWith(Rules.ATTACHMENT_CONTEXT_SUBMISSION_CODE_CONTENT_TYPE_PREFIX)
+                    contentType.startsWith(Params.ATTACHMENT_CONTEXT_SUBMISSION_CODE_CONTENT_TYPE_PREFIX)
             }
     }
 }

@@ -1,9 +1,9 @@
 package com.forsetijudge.core.port.input.usecase.contest
 
 import com.fasterxml.jackson.annotation.JsonIgnore
+import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Submission
-import com.forsetijudge.core.domain.rules.Rules
 import com.forsetijudge.core.port.dto.command.AttachmentCommandDTO
 import com.forsetijudge.core.port.dto.response.contest.ContestWithMembersAndProblemsResponseDTO
 import jakarta.validation.Valid
@@ -45,14 +45,14 @@ interface UpdateContestUseCase {
     data class Command(
         val contestId: UUID,
         @field:NotBlank(message = "'slug' must not be blank")
-        @field:Size(max = Rules.CONTEST_SLUG_MAX_LENGTH, message = "'slug' must be at most {max} characters long")
+        @field:Size(max = Params.CONTEST_SLUG_MAX_LENGTH, message = "'slug' must be at most {max} characters long")
         @field:Pattern(
-            regexp = Rules.CONTEST_SLUG_PATTERN,
+            regexp = Params.CONTEST_SLUG_PATTERN,
             message = "'slug' can only contain letters, numbers, and hyphens",
         )
         val slug: String,
         @field:NotBlank(message = "'title' must not be blank")
-        @field:Size(max = Rules.CONTEST_TITLE_MAX_LENGTH, message = "'title' must be at most {max} characters long")
+        @field:Size(max = Params.CONTEST_TITLE_MAX_LENGTH, message = "'title' must be at most {max} characters long")
         val title: String,
         @field:NotEmpty(message = "'languages' must not be empty")
         val languages: List<Submission.Language>,
@@ -61,7 +61,7 @@ interface UpdateContestUseCase {
         val autoFreezeAt: OffsetDateTime?,
         val ipCIDRs: List<
             @Pattern(
-                regexp = Rules.CONTEST_IP_CIDR_PATTERN,
+                regexp = Params.CONTEST_IP_CIDR_PATTERN,
                 message = "Invalid IPv4 CIDR format (expected format: xxx.xxx.xxx.xxx/xx)",
             )
             String,
@@ -69,10 +69,10 @@ interface UpdateContestUseCase {
         @field:Valid
         val settings: Settings,
         @field:Valid
-        @field:Size(max = Rules.CONTEST_MAX_MEMBERS, message = "'members' must have at most {max} members")
+        @field:Size(max = Params.CONTEST_MAX_MEMBERS, message = "'members' must have at most {max} members")
         val members: List<Member>,
         @field:Valid
-        @field:Size(max = Rules.CONTEST_MAX_PROBLEMS, message = "'problems' must have at most {max} problems")
+        @field:Size(max = Params.CONTEST_MAX_PROBLEMS, message = "'problems' must have at most {max} problems")
         val problems: List<Problem>,
     ) {
         @get:JsonIgnore
@@ -90,27 +90,27 @@ interface UpdateContestUseCase {
             val type: Member.Type,
             @field:NotBlank(message = "'members.name' must not be blank")
             @field:Size(
-                max = Rules.MEMBER_NAME_MAX_LENGTH,
+                max = Params.MEMBER_NAME_MAX_LENGTH,
                 message = "'members.name' must be at most {max} characters long",
             )
             val name: String,
             @field:NotBlank(message = "'members.login' must not be blank")
             @field:Size(
-                max = Rules.MEMBER_LOGIN_MAX_LENGTH,
+                max = Params.MEMBER_LOGIN_MAX_LENGTH,
                 message = "'members.login' must be at most {max} characters long",
             )
             @field:Pattern(
-                regexp = Rules.MEMBER_LOGIN_PATTERN,
+                regexp = Params.MEMBER_LOGIN_PATTERN,
                 message = "'members.login' can only contain letters, numbers, underscores, and hyphens",
             )
             val login: String,
             @field:Size(
-                max = Rules.MEMBER_PASSWORD_MAX_LENGTH,
+                max = Params.MEMBER_PASSWORD_MAX_LENGTH,
                 message = "'members.password' must be at most {max} characters long",
             )
             val password: String? = null,
             @field:Pattern(
-                regexp = Rules.MEMBER_IP_PATTERN,
+                regexp = Params.MEMBER_IP_PATTERN,
                 message = "'members.ip' must be a valid IPv4 address",
             )
             val ip: String? = null,
@@ -130,13 +130,13 @@ interface UpdateContestUseCase {
             val id: UUID? = null,
             val letter: Char,
             @field:Pattern(
-                Rules.PROBLEM_COLOR_PATTERN,
+                Params.PROBLEM_COLOR_PATTERN,
                 message = "'problems.color' must be a valid hexadecimal color code starting with # (e.g., #FFFFFF)",
             )
             val color: String,
             @field:NotBlank(message = "'problems.title' must not be blank")
             @field:Size(
-                max = Rules.PROBLEM_TITLE_MAX_LENGTH,
+                max = Params.PROBLEM_TITLE_MAX_LENGTH,
                 message = "'problems.title' must be at most {max} characters long",
             )
             val title: String,

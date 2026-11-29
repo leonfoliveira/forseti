@@ -1,6 +1,6 @@
 package com.forsetijudge.core.port.input.usecase.clarification
 
-import com.forsetijudge.core.domain.rules.Rules
+import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.port.dto.response.clarification.ClarificationResponseDTO
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
@@ -30,7 +30,7 @@ interface AnswerClarificationUseCase {
         val clarificationId: UUID,
         @field:NotBlank(message = "'text' must not be blank")
         @field:Size(
-            max = Rules.CLARIFICATION_ANSWER_TEXT_MAX_LENGTH,
+            max = Params.CLARIFICATION_ANSWER_TEXT_MAX_LENGTH,
             message = "'text' must be at most {max} characters long",
         )
         val text: String,
