@@ -5,20 +5,23 @@ import com.forsetijudge.core.application.helper.MetricsCollector
 import com.forsetijudge.core.domain.entity.Attachment
 import com.forsetijudge.core.domain.entity.Execution
 import com.forsetijudge.core.domain.entity.Submission
+import com.forsetijudge.core.domain.entity.freeze
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.input.usecase.submission.JudgeSubmissionUseCase
 import com.forsetijudge.core.port.output.repository.ExecutionRepository
+import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.SafeLogger
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.util.UUID
 
 @Service
 class JudgeSubmissionAnswerService(
     private val submissionRepository: SubmissionRepository,
+    private val frozenSubmissionRepository: FrozenSubmissionRepository,
     private val executionRepository: ExecutionRepository,
     private val businessEventPublisher: BusinessEventPublisher,
     private val metricsCollector: MetricsCollector,
@@ -53,6 +56,9 @@ class JudgeSubmissionAnswerService(
         }
 
         submissionRepository.saveAndFlush(submission)
+        if (!submission.contest.isFrozen()) {
+            frozenSubmissionRepository.saveAndFlush(submission.freeze())
+        }
         businessEventPublisher.publish(SubmissionEvent.Updated(submission.id))
 
         metricsCollector.incrementSubmissionsJudged(submission.contest.id)

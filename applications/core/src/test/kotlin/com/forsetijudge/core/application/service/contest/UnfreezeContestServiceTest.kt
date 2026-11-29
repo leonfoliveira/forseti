@@ -2,6 +2,7 @@ package com.forsetijudge.core.application.service.contest
 
 import com.forsetijudge.core.application.TestAuthentication
 import com.forsetijudge.core.application.helper.BusinessEventPublisher
+import com.forsetijudge.core.domain.entity.FrozenSubmission
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.event.ContestEvent
 import com.forsetijudge.core.domain.exception.ForbiddenException
@@ -11,20 +12,25 @@ import com.forsetijudge.core.port.input.usecase.contest.UnfreezeContestUseCase
 import com.forsetijudge.core.port.output.cache.LeaderboardCellCacheStore
 import com.forsetijudge.core.port.output.queue.AutoFreezeQueueProducer
 import com.forsetijudge.core.port.output.repository.ContestRepository
+import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import java.time.OffsetDateTime
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import java.time.OffsetDateTime
 
 class UnfreezeContestServiceTest {
     private val contestRepository = mock<ContestRepository>()
     private val memberRepository = mock<MemberRepository>()
+    private val submissionRepository = mock<SubmissionRepository>()
+    private val frozenSubmissionRepository = mock<FrozenSubmissionRepository>()
     private val leaderboardCellCacheStore = mock<LeaderboardCellCacheStore>()
     private val autoFreezeQueueProducer = mock<AutoFreezeQueueProducer>()
     private val businessEventPublisher = mock<BusinessEventPublisher>()
@@ -32,6 +38,8 @@ class UnfreezeContestServiceTest {
         UnfreezeContestService(
             contestRepository,
             memberRepository,
+            submissionRepository,
+            frozenSubmissionRepository,
             leaderboardCellCacheStore,
             autoFreezeQueueProducer,
             businessEventPublisher,
@@ -107,12 +115,17 @@ class UnfreezeContestServiceTest {
         TestAuthentication.setMember(member)
         whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
+        val updatedSubmissions = listOf(MockEntityFactory.submission())
+        whenever(submissionRepository.findAllByContestAndUpdatedAtAfter(contest.id, contest.frozenAt!!)).thenReturn(
+            updatedSubmissions,
+        )
 
         val result = service.execute(UnfreezeContestUseCase.Command(contestId = contest.id))
 
         assertEquals(contest.id, result.id)
         assertFalse(contest.isFrozen())
         verify(contestRepository).saveAndFlush(contest)
+        verify(frozenSubmissionRepository).saveAllAndFlush(any<List<FrozenSubmission>>())
         verify(autoFreezeQueueProducer).cancel(contestId = contest.id)
         verify(leaderboardCellCacheStore).evict(contestId = contest.id, isFrozen = true)
         verify(businessEventPublisher).publish(

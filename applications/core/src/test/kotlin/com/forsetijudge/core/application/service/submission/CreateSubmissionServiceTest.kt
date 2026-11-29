@@ -5,6 +5,7 @@ import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.application.helper.MetricsCollector
 import com.forsetijudge.core.application.helper.attachment.AttachmentCommiter
 import com.forsetijudge.core.domain.entity.Attachment
+import com.forsetijudge.core.domain.entity.FrozenSubmission
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.event.SubmissionEvent
@@ -14,10 +15,12 @@ import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.dto.command.AttachmentCommandDTO
 import com.forsetijudge.core.port.input.usecase.submission.CreateSubmissionUseCase
 import com.forsetijudge.core.port.output.repository.ContestRepository
+import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.IdGenerator
+import java.time.OffsetDateTime
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -26,18 +29,27 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import java.time.OffsetDateTime
 
 class CreateSubmissionServiceTest {
     private val contests = mock<ContestRepository>()
     private val members = mock<MemberRepository>()
     private val problems = mock<ProblemRepository>()
     private val submissions = mock<SubmissionRepository>()
+    private val frozenSubmissions = mock<FrozenSubmissionRepository>()
     private val committer = mock<AttachmentCommiter>()
     private val events = mock<BusinessEventPublisher>()
     private val metricsCollector = mock<MetricsCollector>()
     private val service =
-        CreateSubmissionService(contests, members, problems, submissions, committer, events, metricsCollector)
+        CreateSubmissionService(
+            contests,
+            members,
+            problems,
+            submissions,
+            frozenSubmissions,
+            committer,
+            events,
+            metricsCollector,
+        )
 
     @AfterEach
     fun clearAuthentication() = TestAuthentication.clear()
@@ -72,6 +84,7 @@ class CreateSubmissionServiceTest {
         assertEquals(problem.id, response.problem.id)
         assertEquals(Submission.Status.JUDGING, response.status)
         verify(submissions).saveAndFlush(any())
+        verify(frozenSubmissions).saveAndFlush(any<FrozenSubmission>())
         verify(events).publish(
             org.mockito.kotlin.check { event ->
                 assertEquals(SubmissionEvent.Created(response.id), event)

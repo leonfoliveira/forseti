@@ -2,6 +2,7 @@ package com.forsetijudge.core.application.service.submission
 
 import com.forsetijudge.core.application.TestAuthentication
 import com.forsetijudge.core.application.helper.BusinessEventPublisher
+import com.forsetijudge.core.domain.entity.FrozenSubmission
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.event.SubmissionEvent
@@ -9,14 +10,18 @@ import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.input.usecase.submission.ResubmitSubmissionUseCase
+import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.IdGenerator
+import java.time.OffsetDateTime
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -25,20 +30,23 @@ import org.mockito.kotlin.whenever
 
 class ResubmitSubmissionServiceTest {
     private val submissions = mock<SubmissionRepository>()
+    private val frozenSubmissions = mock<FrozenSubmissionRepository>()
     private val members = mock<MemberRepository>()
     private val events = mock<BusinessEventPublisher>()
-    private val service = ResubmitSubmissionService(submissions, members, events)
+    private val service = ResubmitSubmissionService(submissions, frozenSubmissions, members, events)
 
     @AfterEach
     fun clearAuthentication() = TestAuthentication.clear()
 
-    @Test
-    fun `resets submission and publishes resubmitted event for judge`() {
-        val contest = MockEntityFactory.contest()
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `resets submission and publishes resubmitted event for judge`(isFrozen: Boolean) {
+        val contest = MockEntityFactory.contest(frozenAt = if (isFrozen) OffsetDateTime.now() else null)
+        val problem = MockEntityFactory.problem(contest = contest)
         val submission =
             MockEntityFactory.submission(
                 member = MockEntityFactory.member(contest = contest),
-                problem = MockEntityFactory.problem(contest = contest),
+                problem = problem,
                 status = Submission.Status.FAILED,
             )
         val judge = MockEntityFactory.member(contest = contest, type = Member.Type.JUDGE)
@@ -52,6 +60,11 @@ class ResubmitSubmissionServiceTest {
         assertNull(submission.answer)
         assertEquals(submission.id, response.id)
         verify(submissions).saveAndFlush(submission)
+        if (!isFrozen) {
+            verify(frozenSubmissions).saveAndFlush(any<FrozenSubmission>())
+        } else {
+            verify(frozenSubmissions, never()).saveAndFlush(any())
+        }
         verify(events).publish(SubmissionEvent.Resubmitted(submission.id))
     }
 
