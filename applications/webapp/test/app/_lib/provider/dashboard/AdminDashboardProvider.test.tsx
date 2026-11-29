@@ -133,7 +133,7 @@ describe("AdminDashboardProvider", () => {
       const targetRow = dashboardData.leaderboard.rows[0];
       const targetCell = targetRow.cells[0];
 
-      const handler = getListener("LEADERBOARD_UPDATED");
+      const handler = getListener("LEADERBOARD_CELL_UPDATED");
       const leaderboardCell = MockLeaderboardCellResponseDTO({
         memberId: targetRow.memberId,
         problemId: targetCell.problemId,

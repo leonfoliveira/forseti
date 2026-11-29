@@ -59,7 +59,7 @@ export function AdminDashboardProvider({
         await Composition.adminDashboardRoomListener.subscribe(
           contest.id,
           {
-            LEADERBOARD_UPDATED: receiveLeaderboardCell,
+            LEADERBOARD_CELL_UPDATED: receiveLeaderboardCell,
             SUBMISSION_CREATED: receiveSubmission,
             SUBMISSION_UPDATED: receiveSubmission,
             ANNOUNCEMENT_CREATED: receiveAnnouncement,

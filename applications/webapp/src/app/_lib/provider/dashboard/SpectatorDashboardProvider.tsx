@@ -57,7 +57,7 @@ export function SpectatorDashboardProvider({
         await Composition.spectatorDashboardRoomListener.subscribe(
           contest.id,
           {
-            LEADERBOARD_UPDATED: receiveLeaderboardPartial,
+            LEADERBOARD_CELL_UPDATED: receiveLeaderboardPartial,
             SUBMISSION_CREATED: receiveSubmission,
             SUBMISSION_UPDATED: receiveSubmission,
             ANNOUNCEMENT_CREATED: receiveAnnouncement,

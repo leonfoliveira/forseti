@@ -19,7 +19,7 @@ export interface AdminDashboardRoomListener {
   subscribe(
     contestId: string,
     listeners: {
-      LEADERBOARD_UPDATED: (
+      LEADERBOARD_CELL_UPDATED: (
         leaderboardCell: LeaderboardCellResponseDTO,
       ) => void;
       SUBMISSION_CREATED: (
