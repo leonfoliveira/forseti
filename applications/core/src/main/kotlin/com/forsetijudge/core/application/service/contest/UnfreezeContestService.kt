@@ -10,6 +10,7 @@ import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.dto.response.contest.ContestWithMembersAndProblemsResponseDTO
 import com.forsetijudge.core.port.dto.response.contest.toWithMembersAndProblemsResponseDTO
 import com.forsetijudge.core.port.input.usecase.contest.UnfreezeContestUseCase
+import com.forsetijudge.core.port.output.cache.LeaderboardCellCacheStore
 import com.forsetijudge.core.port.output.queue.AutoFreezeQueueProducer
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional
 class UnfreezeContestService(
     private val contestRepository: ContestRepository,
     private val memberRepository: MemberRepository,
+    private val leaderboardCellCacheStore: LeaderboardCellCacheStore,
     private val autoFreezeQueueProducer: AutoFreezeQueueProducer,
     private val businessEventPublisher: BusinessEventPublisher,
 ) : UnfreezeContestUseCase {
@@ -58,6 +60,7 @@ class UnfreezeContestService(
         contest.frozenAt = null
         contestRepository.saveAndFlush(contest)
         autoFreezeQueueProducer.cancel(contestId = contest.id)
+        leaderboardCellCacheStore.evict(contestId = contest.id, isFrozen = true)
         businessEventPublisher.publish(ContestEvent.Unfrozen(contestId = contest.id, frozenAt = currentFrozenAt))
 
         logger.info("Unfrozen contest with id: ${command.contestId} created")
