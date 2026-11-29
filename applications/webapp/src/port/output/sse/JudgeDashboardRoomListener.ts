@@ -21,6 +21,9 @@ export interface JudgeDashboardRoomListener {
       LEADERBOARD_CELL_UPDATED: (
         leaderboardCell: LeaderboardCellResponseDTO,
       ) => void;
+      FROZEN_LEADERBOARD_CELL_UPDATED: (
+        leaderboardCell: LeaderboardCellResponseDTO,
+      ) => void;
       SUBMISSION_CREATED: (
         submission: SubmissionWithCodeAndExecutionsResponseDTO,
       ) => void;

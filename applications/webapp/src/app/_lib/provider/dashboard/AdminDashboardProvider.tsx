@@ -60,6 +60,7 @@ export function AdminDashboardProvider({
           contest.id,
           {
             LEADERBOARD_CELL_UPDATED: receiveLeaderboardCell,
+            FROZEN_LEADERBOARD_CELL_UPDATED: receiveFrozenLeaderboardCell,
             SUBMISSION_CREATED: receiveSubmission,
             SUBMISSION_UPDATED: receiveSubmission,
             ANNOUNCEMENT_CREATED: receiveAnnouncement,
@@ -117,6 +118,15 @@ export function AdminDashboardProvider({
   function receiveLeaderboardCell(leaderboardCell: LeaderboardCellResponseDTO) {
     console.debug("Received leaderboard cell update:", leaderboardCell);
     dispatch(AdminDashboardSlice.actions.mergeLeaderboard(leaderboardCell));
+  }
+
+  function receiveFrozenLeaderboardCell(
+    leaderboardCell: LeaderboardCellResponseDTO,
+  ) {
+    console.debug("Received frozen leaderboard cell update:", leaderboardCell);
+    dispatch(
+      AdminDashboardSlice.actions.mergeFrozenLeaderboard(leaderboardCell),
+    );
   }
 
   function receiveSubmission(

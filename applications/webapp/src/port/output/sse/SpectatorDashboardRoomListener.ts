@@ -21,6 +21,9 @@ export interface SpectatorDashboardRoomListener {
       LEADERBOARD_CELL_UPDATED: (
         leaderboardCell: LeaderboardCellResponseDTO,
       ) => void;
+      FROZEN_LEADERBOARD_CELL_UPDATED: (
+        leaderboardCell: LeaderboardCellResponseDTO,
+      ) => void;
       SUBMISSION_CREATED: (submission: SubmissionResponseDTO) => void;
       SUBMISSION_UPDATED: (submission: SubmissionResponseDTO) => void;
       ANNOUNCEMENT_CREATED: (announcement: AnnouncementResponseDTO) => void;

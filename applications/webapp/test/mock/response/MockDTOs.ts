@@ -194,9 +194,9 @@ export const MockLeaderboardCellResponseDTO = (
   problemId: randomUUID(),
   problemLetter: "A",
   problemColor: "#336699",
-  letter: "A",
   isAccepted: false,
   wrongSubmissions: 0,
+  judgingSubmissions: 0,
   penalty: 0,
   ...overrides,
 });
@@ -206,6 +206,7 @@ export const MockLeaderboardResponseDTO = (
 ): LeaderboardResponseDTO => ({
   contestId: randomUUID(),
   contestStartAt: "2026-01-01T00:00:00.000Z",
+  isFrozen: false,
   rows: [
     {
       memberId: randomUUID(),
@@ -215,11 +216,13 @@ export const MockLeaderboardResponseDTO = (
       penalty: 0,
       cells: [
         {
+          memberId: randomUUID(),
           problemId: randomUUID(),
           problemLetter: "A",
           problemColor: "#336699",
           isAccepted: false,
           wrongSubmissions: 0,
+          judgingSubmissions: 0,
           penalty: 0,
         },
       ],
@@ -349,6 +352,7 @@ export const MockStaffDashboardResponseDTO = (
 ): StaffDashboardResponseDTO => ({
   contest: MockContestResponseDTO(),
   leaderboard: MockLeaderboardResponseDTO(),
+  frozenLeaderboard: MockLeaderboardResponseDTO(),
   members: [MockMemberResponseDTO({ type: MemberType.STAFF })],
   problems: [MockProblemResponseDTO()],
   submissions: [MockSubmissionWithCodeResponseDTO()],

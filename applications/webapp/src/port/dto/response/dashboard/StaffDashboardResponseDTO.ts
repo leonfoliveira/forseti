@@ -9,6 +9,7 @@ import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/Su
 
 export type StaffDashboardResponseDTO = {
   contest: ContestResponseDTO;
+  frozenLeaderboard: LeaderboardResponseDTO;
   leaderboard: LeaderboardResponseDTO;
   members: MemberResponseDTO[];
   problems: ProblemResponseDTO[];

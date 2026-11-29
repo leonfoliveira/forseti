@@ -63,7 +63,7 @@ describe("SpectatorDashboardProvider", () => {
     );
   }
 
-  function getListener(event: string) {
+  function getDashboardListener(event: string) {
     const handlers = (
       Composition.spectatorDashboardRoomListener.subscribe as jest.Mock
     ).mock.calls[0][1];
@@ -127,14 +127,38 @@ describe("SpectatorDashboardProvider", () => {
     expect(screen.getByTestId("freeze-banner")).toBeInTheDocument();
   });
 
-  describe("receiveLeaderboardPartial", () => {
+  describe("receiveLeaderboardCell", () => {
     it("receives leaderboard cell update", async () => {
       const { store } = await renderDashboardProvider();
 
       const targetRow = dashboardData.leaderboard.rows[0];
       const targetCell = targetRow.cells[0];
 
-      const handler = getListener("LEADERBOARD_CELL_UPDATED");
+      const handler = getDashboardListener("LEADERBOARD_CELL_UPDATED");
+      const leaderboardCell = MockLeaderboardCellResponseDTO({
+        memberId: targetRow.memberId,
+        problemId: targetCell.problemId,
+        isAccepted: true,
+        acceptedAt: new Date().toISOString(),
+      });
+
+      handler(leaderboardCell);
+
+      expect(
+        store.getState().spectatorDashboard.leaderboard.rows[0].cells[0]
+          .isAccepted,
+      ).toBe(true);
+    });
+  });
+
+  describe("receiveFrozenLeaderboardCell", () => {
+    it("receives frozen leaderboard cell update", async () => {
+      const { store } = await renderDashboardProvider();
+
+      const targetRow = dashboardData.leaderboard.rows[0];
+      const targetCell = targetRow.cells[0];
+
+      const handler = getDashboardListener("FROZEN_LEADERBOARD_CELL_UPDATED");
       const leaderboardCell = MockLeaderboardCellResponseDTO({
         memberId: targetRow.memberId,
         problemId: targetCell.problemId,
@@ -155,7 +179,7 @@ describe("SpectatorDashboardProvider", () => {
     it("receives submission created", async () => {
       const { store } = await renderDashboardProvider();
 
-      const handler = getListener("SUBMISSION_CREATED");
+      const handler = getDashboardListener("SUBMISSION_CREATED");
       const submission = MockSubmissionResponseDTO();
 
       handler(submission);
@@ -168,7 +192,7 @@ describe("SpectatorDashboardProvider", () => {
     it("receives submission updated", async () => {
       const { store } = await renderDashboardProvider();
 
-      const handler = getListener("SUBMISSION_UPDATED");
+      const handler = getDashboardListener("SUBMISSION_UPDATED");
       const submission = MockSubmissionResponseDTO();
 
       handler(submission);
@@ -183,7 +207,7 @@ describe("SpectatorDashboardProvider", () => {
     it("receives announcement created", async () => {
       const { store } = await renderDashboardProvider();
 
-      const handler = getListener("ANNOUNCEMENT_CREATED");
+      const handler = getDashboardListener("ANNOUNCEMENT_CREATED");
       const announcement = MockAnnouncementResponseDTO({
         member: MockMemberResponseDTO({ id: session.member.id }),
       });
@@ -199,7 +223,7 @@ describe("SpectatorDashboardProvider", () => {
     it("shows toast when announcement is created for other member", async () => {
       await renderDashboardProvider();
 
-      const handler = getListener("ANNOUNCEMENT_CREATED");
+      const handler = getDashboardListener("ANNOUNCEMENT_CREATED");
       const announcement = MockAnnouncementResponseDTO({});
 
       handler(announcement);
@@ -212,7 +236,7 @@ describe("SpectatorDashboardProvider", () => {
     it("receives clarification published", async () => {
       const { store } = await renderDashboardProvider();
 
-      const handler = getListener("CLARIFICATION_PUBLISHED");
+      const handler = getDashboardListener("CLARIFICATION_PUBLISHED");
       const clarification = MockClarificationResponseDTO();
 
       handler(clarification);
@@ -228,7 +252,7 @@ describe("SpectatorDashboardProvider", () => {
     it("receives contest updated", async () => {
       const { store } = await renderDashboardProvider();
 
-      const handler = getListener("CONTEST_UPDATED");
+      const handler = getDashboardListener("CONTEST_UPDATED");
       const updatedContest = MockContestResponseDTO();
 
       handler(updatedContest);
@@ -244,7 +268,7 @@ describe("SpectatorDashboardProvider", () => {
     it("receives contest frozen", async () => {
       const { store } = await renderDashboardProvider();
 
-      const handler = getListener("CONTEST_FROZEN");
+      const handler = getDashboardListener("CONTEST_FROZEN");
       const frozenContest = MockContestResponseDTO();
 
       handler(frozenContest);
@@ -260,7 +284,7 @@ describe("SpectatorDashboardProvider", () => {
     it("receives contest unfrozen", async () => {
       const { store } = await renderDashboardProvider();
 
-      const handler = getListener("CONTEST_UNFROZEN");
+      const handler = getDashboardListener("CONTEST_UNFROZEN");
       const unfrozenContest = MockContestResponseDTO();
       const leaderboard = MockLeaderboardResponseDTO();
       const submissions = [MockSubmissionResponseDTO()];

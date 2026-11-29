@@ -64,7 +64,8 @@ export function ContestantDashboardProvider({
         await Composition.contestantDashboardRoomListener.subscribe(
           contest.id,
           {
-            LEADERBOARD_CELL_UPDATED: receiveLeaderboardPartial,
+            LEADERBOARD_CELL_UPDATED: receiveLeaderboardCell,
+            FROZEN_LEADERBOARD_CELL_UPDATED: receiveFrozenLeaderboardCell,
             SUBMISSION_CREATED: receiveSubmission,
             SUBMISSION_UPDATED: receiveSubmission,
             ANNOUNCEMENT_CREATED: receiveAnnouncement,
@@ -129,8 +130,15 @@ export function ContestantDashboardProvider({
     };
   }, [session, contest.id]);
 
-  function receiveLeaderboardPartial(leaderboard: LeaderboardCellResponseDTO) {
+  function receiveLeaderboardCell(leaderboard: LeaderboardCellResponseDTO) {
     console.debug("Received leaderboard cell update:", leaderboard);
+    dispatch(ContestantDashboardSlice.actions.mergeLeaderboard(leaderboard));
+  }
+
+  function receiveFrozenLeaderboardCell(
+    leaderboard: LeaderboardCellResponseDTO,
+  ) {
+    console.debug("Received frozen leaderboard cell update:", leaderboard);
     dispatch(ContestantDashboardSlice.actions.mergeLeaderboard(leaderboard));
   }
 

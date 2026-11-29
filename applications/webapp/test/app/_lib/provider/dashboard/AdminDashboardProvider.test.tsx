@@ -149,6 +149,30 @@ describe("AdminDashboardProvider", () => {
     });
   });
 
+  describe("receiveFrozenLeaderboardCell", () => {
+    it("receives frozen leaderboard cell update", async () => {
+      const { store } = await renderDashboardProvider();
+
+      const targetRow = dashboardData.frozenLeaderboard.rows[0];
+      const targetCell = targetRow.cells[0];
+
+      const handler = getListener("FROZEN_LEADERBOARD_CELL_UPDATED");
+      const leaderboardCell = MockLeaderboardCellResponseDTO({
+        memberId: targetRow.memberId,
+        problemId: targetCell.problemId,
+        isAccepted: true,
+        acceptedAt: new Date().toISOString(),
+      });
+
+      handler(leaderboardCell);
+
+      expect(
+        store.getState().adminDashboard.frozenLeaderboard.rows[0].cells[0]
+          .isAccepted,
+      ).toBe(true);
+    });
+  });
+
   describe("receiveSubmissionUpdate", () => {
     it("receives submission update", async () => {
       const { store } = await renderDashboardProvider();

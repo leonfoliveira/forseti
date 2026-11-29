@@ -54,7 +54,7 @@ describe("StaffDashboardSlice", () => {
     expect(state.leaderboard).toEqual(newLeaderboard);
   });
 
-  it("should merge a partial leaderboard", () => {
+  it("should merge a leaderboard cell", () => {
     const leaderboardCell = MockLeaderboardCellResponseDTO({
       memberId: stateWithData.leaderboard.rows[0].memberId,
       problemId: stateWithData.leaderboard.rows[0].cells[0].problemId,
@@ -68,6 +68,23 @@ describe("StaffDashboardSlice", () => {
 
     expect(state.leaderboard.rows[0].cells[0].isAccepted).toBe(
       leaderboardCell.isAccepted,
+    );
+  });
+
+  it("should merge a frozen leaderboard cell", () => {
+    const frozenLeaderboardCell = MockLeaderboardCellResponseDTO({
+      memberId: stateWithData.frozenLeaderboard.rows[0].memberId,
+      problemId: stateWithData.frozenLeaderboard.rows[0].cells[0].problemId,
+      isAccepted: !stateWithData.frozenLeaderboard.rows[0].cells[0].isAccepted,
+    });
+
+    const state = StaffDashboardSlice.reducer(
+      stateWithData,
+      StaffDashboardSlice.actions.mergeFrozenLeaderboard(frozenLeaderboardCell),
+    );
+
+    expect(state.frozenLeaderboard.rows[0].cells[0].isAccepted).toBe(
+      frozenLeaderboardCell.isAccepted,
     );
   });
 

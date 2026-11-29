@@ -41,6 +41,15 @@ export const AdminDashboardSlice = createSlice({
         action.payload,
       );
     },
+    mergeFrozenLeaderboard(
+      state,
+      action: { payload: LeaderboardCellResponseDTO },
+    ) {
+      state.frozenLeaderboard = LeaderboardMerger.merge(
+        state.frozenLeaderboard,
+        action.payload,
+      );
+    },
     mergeSubmission(
       state,
       action: { payload: SubmissionWithCodeAndExecutionsResponseDTO },

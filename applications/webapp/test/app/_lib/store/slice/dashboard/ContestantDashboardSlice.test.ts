@@ -56,7 +56,7 @@ describe("ContestantDashboardSlice", () => {
     expect(state.leaderboard).toEqual(newLeaderboard);
   });
 
-  it("should merge a partial leaderboard", () => {
+  it("should merge a leaderboard cell", () => {
     const leaderboardCell = MockLeaderboardCellResponseDTO({
       memberId: stateWithData.leaderboard.rows[0].memberId,
       problemId: stateWithData.leaderboard.rows[0].cells[0].problemId,

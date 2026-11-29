@@ -38,6 +38,15 @@ export const StaffDashboardSlice = createSlice({
         action.payload,
       );
     },
+    mergeFrozenLeaderboard(
+      state,
+      action: { payload: LeaderboardCellResponseDTO },
+    ) {
+      state.frozenLeaderboard = LeaderboardMerger.merge(
+        state.frozenLeaderboard,
+        action.payload,
+      );
+    },
     mergeSubmission(state, action: { payload: SubmissionWithCodeResponseDTO }) {
       state.submissions = EntityUtil.merge(state.submissions, action.payload);
     },

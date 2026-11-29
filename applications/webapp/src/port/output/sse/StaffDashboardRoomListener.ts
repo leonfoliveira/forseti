@@ -22,6 +22,9 @@ export interface StaffDashboardRoomListener {
       LEADERBOARD_CELL_UPDATED: (
         leaderboardCell: LeaderboardCellResponseDTO,
       ) => void;
+      FROZEN_LEADERBOARD_CELL_UPDATED: (
+        leaderboardCell: LeaderboardCellResponseDTO,
+      ) => void;
       SUBMISSION_CREATED: (submission: SubmissionWithCodeResponseDTO) => void;
       SUBMISSION_UPDATED: (submission: SubmissionWithCodeResponseDTO) => void;
       ANNOUNCEMENT_CREATED: (announcement: AnnouncementResponseDTO) => void;
