@@ -1,9 +1,15 @@
 package com.forsetijudge.core.application.listener.submission
 
+import com.forsetijudge.core.application.helper.BusinessEventPublisher
+import com.forsetijudge.core.application.helper.leaderboard.LeaderboardCellBuilder
 import com.forsetijudge.core.domain.entity.Contest
+import com.forsetijudge.core.domain.entity.Submission
+import com.forsetijudge.core.domain.event.LeaderboardEvent
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
+import com.forsetijudge.core.factory.MockModelFactory
+import com.forsetijudge.core.port.output.cache.LeaderboardCacheStore
 import com.forsetijudge.core.port.output.queue.SubmissionQueueProducer
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import java.util.UUID
@@ -16,9 +22,19 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 class SubmissionCreatedEventListenerTest {
-    private val submissions = mock<SubmissionRepository>()
-    private val producer = mock<SubmissionQueueProducer>()
-    private val listener = SubmissionCreatedEventListener(submissions, producer)
+    private val submissionRepository = mock<SubmissionRepository>()
+    private val leaderboardCellBuilder = mock<LeaderboardCellBuilder>()
+    private val leaderboardCacheStore = mock<LeaderboardCacheStore>()
+    private val submissionQueueProducer = mock<SubmissionQueueProducer>()
+    private val businessEventPublisher = mock<BusinessEventPublisher>()
+    private val listener =
+        SubmissionCreatedEventListener(
+            submissionRepository,
+            leaderboardCellBuilder,
+            leaderboardCacheStore,
+            submissionQueueProducer,
+            businessEventPublisher,
+        )
 
     @Test
     fun `publishes judge message with submission and problem metadata`() {
@@ -26,11 +42,22 @@ class SubmissionCreatedEventListenerTest {
         val member = MockEntityFactory.member(contest = contest)
         val problem = MockEntityFactory.problem(contest = contest)
         val submission = MockEntityFactory.submission(member = member, problem = problem)
-        whenever(submissions.findByIdNullable(submission.id)).thenReturn(submission)
+        whenever(submissionRepository.findByIdNullable(submission.id)).thenReturn(submission)
+        whenever(
+            submissionRepository.findAllByMemberIdAndProblemIdAndStatus(
+                member.id,
+                problem.id,
+                Submission.Status.JUDGED,
+            ),
+        ).thenReturn(listOf(submission))
+        val leaderboardCell = MockModelFactory.leaderboardCell()
+        whenever(leaderboardCellBuilder.build(contest, member, problem, listOf(submission))).thenReturn(
+            leaderboardCell,
+        )
 
         listener.handle(SubmissionEvent.Created(submission.id))
 
-        verify(producer).produce(
+        verify(submissionQueueProducer).produce(
             SubmissionQueueProducer.Message(
                 contestId = contest.id,
                 submissionId = submission.id,
@@ -47,13 +74,13 @@ class SubmissionCreatedEventListenerTest {
     @Test
     fun `throws when submission does not exist`() {
         val submissionId = UUID.randomUUID()
-        whenever(submissions.findByIdNullable(submissionId)).thenReturn(null)
+        whenever(submissionRepository.findByIdNullable(submissionId)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             listener.handle(SubmissionEvent.Created(submissionId))
         }
 
-        verify(producer, never()).produce(any())
+        verify(submissionQueueProducer, never()).produce(any())
     }
 
     @Test
@@ -62,10 +89,46 @@ class SubmissionCreatedEventListenerTest {
         val member = MockEntityFactory.member(contest = contest)
         val problem = MockEntityFactory.problem(contest = contest)
         val submission = MockEntityFactory.submission(member = member, problem = problem)
-        whenever(submissions.findByIdNullable(submission.id)).thenReturn(submission)
+        whenever(submissionRepository.findByIdNullable(submission.id)).thenReturn(submission)
+        whenever(
+            submissionRepository.findAllByMemberIdAndProblemIdAndStatus(
+                member.id,
+                problem.id,
+                Submission.Status.JUDGED,
+            ),
+        ).thenReturn(listOf(submission))
+        val leaderboardCell = MockModelFactory.leaderboardCell()
+        whenever(leaderboardCellBuilder.build(contest, member, problem, listOf(submission))).thenReturn(
+            leaderboardCell,
+        )
 
         listener.handle(SubmissionEvent.Created(submission.id))
 
-        verify(producer, never()).produce(any())
+        verify(submissionQueueProducer, never()).produce(any())
+    }
+
+    @Test
+    fun `caches leaderboard cell and publishes cell updated event`() {
+        val contest = MockEntityFactory.contest()
+        val member = MockEntityFactory.member(contest = contest)
+        val problem = MockEntityFactory.problem(contest = contest)
+        val submission = MockEntityFactory.submission(member = member, problem = problem)
+        whenever(submissionRepository.findByIdNullable(submission.id)).thenReturn(submission)
+        whenever(
+            submissionRepository.findAllByMemberIdAndProblemIdAndStatus(
+                member.id,
+                problem.id,
+                Submission.Status.JUDGED,
+            ),
+        ).thenReturn(listOf(submission))
+        val leaderboardCell = MockModelFactory.leaderboardCell()
+        whenever(leaderboardCellBuilder.build(contest, member, problem, listOf(submission))).thenReturn(
+            leaderboardCell,
+        )
+
+        listener.handle(SubmissionEvent.Created(submission.id))
+
+        verify(leaderboardCacheStore).cacheCell(contestId = contest.id, cell = leaderboardCell)
+        verify(businessEventPublisher).publish(LeaderboardEvent.CellUpdated(contest.id, leaderboardCell))
     }
 }
