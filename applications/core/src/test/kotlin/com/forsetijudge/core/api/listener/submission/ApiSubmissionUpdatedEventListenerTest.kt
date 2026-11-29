@@ -8,12 +8,14 @@ import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.domain.model.Leaderboard
 import com.forsetijudge.core.factory.MockEntityFactory
-import com.forsetijudge.core.port.dto.response.leaderboard.LeaderboardCellResponseDTO
+import com.forsetijudge.core.port.dto.response.leaderboard.LeaderboardResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.SubmissionResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeAndExecutionsResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeResponseDTO
 import com.forsetijudge.core.port.output.cache.LeaderboardCacheStore
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import java.time.OffsetDateTime
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -26,8 +28,6 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import java.time.OffsetDateTime
-import java.util.UUID
 
 class ApiSubmissionUpdatedEventListenerTest {
     private val submissions = mock<SubmissionRepository>()
@@ -101,7 +101,7 @@ class ApiSubmissionUpdatedEventListenerTest {
         assertTrue(messages.allValues[3].data is SubmissionResponseDTO)
         assertTrue(messages.allValues[4].data is SubmissionResponseDTO)
         assertTrue(messages.allValues[5].data is SubmissionWithCodeResponseDTO)
-        assertTrue(messages.allValues.drop(6).all { it.data is LeaderboardCellResponseDTO })
+        assertTrue(messages.allValues.drop(6).all { it.data is LeaderboardResponseDTO.Cell })
 
         val cellCaptor = argumentCaptor<Leaderboard.Cell>()
         verify(cache).cacheCell(eq(contest.id), cellCaptor.capture())

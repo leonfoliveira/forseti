@@ -33,6 +33,7 @@ class LeaderboardRowBuilderTest {
         assertEquals(member.type, row.memberType)
         assertEquals(0, row.score)
         assertEquals(0, row.penalty)
+        assertEquals(null, row.latestAcceptedMinute)
         assertEquals(2, row.cells.size)
     }
 }

@@ -24,6 +24,7 @@ data class Leaderboard(
      * @param memberType The type of the contestant, which can be either CONTESTANT or UNOFFICIAL_CONTESTANT.
      * @param score The total score of the contestant, which is typically the number of problems they have solved.
      * @param penalty The total penalty time in minutes for the contestant, which is calculated based on the time of acceptance and the number of wrong submissions for each problem.
+     * @param latestAcceptedMinute The time in minutes from the contest start when the contestant last accepted a problem. This is null if the contestant has not accepted any problems.
      * @param cells A list of cells corresponding to each problem in the contest, containing information about the contestant's performance on each problem.
      */
     data class Row(
@@ -32,6 +33,7 @@ data class Leaderboard(
         val memberType: Member.Type,
         val score: Int,
         val penalty: Int,
+        val latestAcceptedMinute: Int?,
         val cells: List<Cell>,
     )
 

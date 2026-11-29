@@ -21,6 +21,7 @@ data class LeaderboardResponseDTO(
     )
 
     data class Cell(
+        val memberId: UUID,
         val problemId: UUID,
         val isAccepted: Boolean,
         val acceptedAt: OffsetDateTime?,
@@ -44,6 +45,7 @@ fun Leaderboard.toResponseDTO(): LeaderboardResponseDTO =
                     cells =
                         row.cells.map { cell ->
                             LeaderboardResponseDTO.Cell(
+                                memberId = cell.memberId,
                                 problemId = cell.problemId,
                                 isAccepted = cell.isAccepted,
                                 acceptedAt = cell.acceptedAt,

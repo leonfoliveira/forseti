@@ -5,6 +5,7 @@ import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.model.Leaderboard
 import com.forsetijudge.core.util.SafeLogger
+import java.time.Duration
 import org.springframework.stereotype.Service
 
 @Service
@@ -41,6 +42,10 @@ class LeaderboardRowBuilder(
             memberType = member.type,
             score = cells.count { it.isAccepted },
             penalty = cells.sumOf { it.penalty },
+            latestAcceptedMinute =
+                cells
+                    .filter { it.acceptedAt != null }
+                    .maxOfOrNull { Duration.between(contest.startAt, it.acceptedAt).toMinutes().toInt() },
             cells = cells,
         )
     }

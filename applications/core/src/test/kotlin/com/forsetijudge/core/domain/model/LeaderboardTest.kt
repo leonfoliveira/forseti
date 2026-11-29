@@ -22,6 +22,7 @@ class LeaderboardTest {
                             memberType = Member.Type.CONTESTANT,
                             score = 5,
                             penalty = 10,
+                            latestAcceptedMinute = 30,
                             cells =
                                 listOf(
                                     Leaderboard.Cell(

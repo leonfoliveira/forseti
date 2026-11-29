@@ -1,4 +1,4 @@
-package com.forsetijudge.core.application.listener
+package com.forsetijudge.core.application.listener.submission
 
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.NotFoundException

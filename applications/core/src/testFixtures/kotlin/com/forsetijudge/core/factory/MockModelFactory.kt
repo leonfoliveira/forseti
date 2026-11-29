@@ -45,6 +45,7 @@ object MockModelFactory {
         memberName: String = "Sample member",
         score: Int = 0,
         penalty: Int = 0,
+        latestAcceptedMinute: Int? = null,
         cells: List<Leaderboard.Cell> = emptyList(),
     ) = Leaderboard.Row(
         memberId = memberId,
@@ -52,6 +53,7 @@ object MockModelFactory {
         memberType = Member.Type.CONTESTANT,
         score = score,
         penalty = penalty,
+        latestAcceptedMinute = latestAcceptedMinute,
         cells = cells,
     )
 

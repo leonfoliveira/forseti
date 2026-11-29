@@ -1,4 +1,4 @@
-package com.forsetijudge.core.application.listener
+package com.forsetijudge.core.application.listener.submission
 
 import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.event.SubmissionEvent
@@ -6,6 +6,7 @@ import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.output.queue.SubmissionQueueProducer
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -13,46 +14,44 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import java.util.UUID
 
-class SubmissionsCreatedEventListenerTest {
+class SubmissionResubmittedEventListenerTest {
     private val submissions = mock<SubmissionRepository>()
     private val producer = mock<SubmissionQueueProducer>()
-    private val listener = SubmissionCreatedEventListener(submissions, producer)
+    private val listener = SubmissionResubmittedEventListener(submissions, producer)
 
     @Test
-    fun `publishes judge message with submission and problem metadata`() {
+    fun `queues a resubmitted submission for judging`() {
         val contest = MockEntityFactory.contest()
         val member = MockEntityFactory.member(contest = contest)
         val problem = MockEntityFactory.problem(contest = contest)
         val submission = MockEntityFactory.submission(member = member, problem = problem)
         whenever(submissions.findByIdNullable(submission.id)).thenReturn(submission)
 
-        listener.handle(SubmissionEvent.Created(submission.id))
+        listener.handle(SubmissionEvent.Resubmitted(submission.id))
 
         verify(producer).produce(
             SubmissionQueueProducer.Message(
-                contestId = contest.id,
-                submissionId = submission.id,
-                language = submission.language,
-                codeId = submission.code.id,
-                codeFilename = submission.code.filename,
-                timeLimitMs = problem.timeLimitMs,
-                memoryLimitMb = problem.memoryLimitMb,
-                testCasesId = problem.testCases.id,
+                contest.id,
+                submission.id,
+                submission.language,
+                submission.code.id,
+                submission.code.filename,
+                problem.timeLimitMs,
+                problem.memoryLimitMb,
+                problem.testCases.id,
             ),
         )
     }
 
     @Test
-    fun `throws when submission does not exist`() {
+    fun `does not queue a missing submission`() {
         val submissionId = UUID.randomUUID()
         whenever(submissions.findByIdNullable(submissionId)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
-            listener.handle(SubmissionEvent.Created(submissionId))
+            listener.handle(SubmissionEvent.Resubmitted(submissionId))
         }
-
         verify(producer, never()).produce(any())
     }
 
@@ -64,7 +63,7 @@ class SubmissionsCreatedEventListenerTest {
         val submission = MockEntityFactory.submission(member = member, problem = problem)
         whenever(submissions.findByIdNullable(submission.id)).thenReturn(submission)
 
-        listener.handle(SubmissionEvent.Created(submission.id))
+        listener.handle(SubmissionEvent.Resubmitted(submission.id))
 
         verify(producer, never()).produce(any())
     }
