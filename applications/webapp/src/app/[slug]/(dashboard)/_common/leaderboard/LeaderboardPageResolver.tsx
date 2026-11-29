@@ -217,6 +217,7 @@ export const LeaderboardPageResolver = ({
     <Dialog open onOpenChange={onClose}>
       <DialogContent
         className="flex h-full w-full max-w-[1920px]! flex-col"
+        onOpenAutoFocus={(event) => event.preventDefault()}
         data-testid="revealer-dialog"
       >
         <DialogHeader>
