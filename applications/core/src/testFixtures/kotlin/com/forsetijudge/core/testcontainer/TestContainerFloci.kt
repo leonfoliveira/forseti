@@ -2,9 +2,13 @@ package com.forsetijudge.core.testcontainer
 
 import com.forsetijudge.core.config.JacksonConfig
 import io.floci.testcontainers.FlociContainer
+import java.net.Socket
+import java.net.URI
+import java.time.OffsetDateTime
 import org.springframework.data.redis.connection.RedisStandaloneConfiguration
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory
 import org.springframework.data.redis.core.StringRedisTemplate
+import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.utility.MountableFile
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider
@@ -20,13 +24,11 @@ import tools.jackson.databind.ObjectMapper
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.databind.module.SimpleModule
 import tools.jackson.module.kotlin.KotlinModule
-import java.net.Socket
-import java.net.URI
-import java.time.OffsetDateTime
 
 abstract class TestContainerFloci {
     companion object {
         @JvmStatic
+        @Container
         val floci: FlociContainer =
             FlociContainer("floci/floci:2.4.0-compat")
                 .withSecretsManagerConfig { it.enabled(true) }

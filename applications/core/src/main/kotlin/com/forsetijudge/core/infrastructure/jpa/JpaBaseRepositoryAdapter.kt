@@ -6,7 +6,9 @@ import java.time.OffsetDateTime
 import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.NoRepositoryBean
 
+@NoRepositoryBean
 interface JpaBaseRepository<TBaseEntity : BaseEntity> : JpaRepository<TBaseEntity, UUID> {
     @Query(
         """SELECT e FROM #{#entityName} e WHERE e.id = ?1 AND e.deletedAt IS NULL""",

@@ -18,7 +18,7 @@ import org.springframework.scheduling.annotation.EnableScheduling
 )
 @EnableJpaRepositories(
     basePackages = [
-        "com.forsetijudge.core.port.output.repository",
+        "com.forsetijudge.core.infrastructure.jpa",
     ],
 )
 @EnableScheduling
