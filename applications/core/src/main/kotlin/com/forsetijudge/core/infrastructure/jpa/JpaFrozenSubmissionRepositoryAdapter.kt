@@ -5,11 +5,11 @@ import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import jakarta.persistence.EntityManager
-import java.util.UUID
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
+import java.util.UUID
 
 interface JpaFrozenSubmissionRepository : JpaRepository<FrozenSubmission, UUID> {
     @Query(

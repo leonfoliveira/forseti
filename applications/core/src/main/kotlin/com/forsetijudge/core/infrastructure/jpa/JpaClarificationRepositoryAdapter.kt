@@ -2,10 +2,10 @@ package com.forsetijudge.core.infrastructure.jpa
 
 import com.forsetijudge.core.domain.entity.Clarification
 import com.forsetijudge.core.port.output.repository.ClarificationRepository
-import java.util.UUID
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
+import java.util.UUID
 
 interface JpaClarificationRepository : JpaBaseRepository<Clarification> {
     @Query("SELECT c FROM Clarification c WHERE c.id = ?1 AND c.contest.id = ?2 AND deletedAt IS NULL")

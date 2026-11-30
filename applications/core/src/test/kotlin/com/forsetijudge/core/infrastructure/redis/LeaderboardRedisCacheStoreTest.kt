@@ -2,7 +2,6 @@ package com.forsetijudge.core.infrastructure.redis
 
 import com.forsetijudge.core.factory.MockModelFactory
 import com.forsetijudge.core.testcontainer.TestContainerFloci
-import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertNull
@@ -10,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.data.redis.core.StringRedisTemplate
 import org.testcontainers.junit.jupiter.Testcontainers
 import tools.jackson.databind.ObjectMapper
+import java.util.UUID
 
 @Testcontainers
 @SpringBootTest

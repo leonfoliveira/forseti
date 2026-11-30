@@ -2,10 +2,10 @@ package com.forsetijudge.core.infrastructure.jpa
 
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.factory.MockEntityFactory
-import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import java.util.UUID
 
 class JpaMemberRepositoryAdapterTest(
     private val adapter: JpaMemberRepositoryAdapter,

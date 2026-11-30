@@ -11,11 +11,11 @@ import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.testcontainer.TestContainerFloci
-import java.time.OffsetDateTime
-import java.util.UUID
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.testcontainers.junit.jupiter.Testcontainers
+import java.time.OffsetDateTime
+import java.util.UUID
 
 /**
  * Base class for JPA adapter integration tests. Tests share a single database, so every fixture is created with

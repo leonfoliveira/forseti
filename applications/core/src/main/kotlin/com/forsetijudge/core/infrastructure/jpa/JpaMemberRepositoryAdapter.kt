@@ -2,9 +2,9 @@ package com.forsetijudge.core.infrastructure.jpa
 
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.port.output.repository.MemberRepository
-import java.util.UUID
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
+import java.util.UUID
 
 interface JpaMemberRepository : JpaBaseRepository<Member> {
     @Query("SELECT m FROM Member m WHERE m.id = ?1 AND m.contest.id = ?2 AND m.deletedAt IS NULL")

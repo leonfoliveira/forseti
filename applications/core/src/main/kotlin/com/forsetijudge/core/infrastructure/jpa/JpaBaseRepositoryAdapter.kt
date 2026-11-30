@@ -2,11 +2,11 @@ package com.forsetijudge.core.infrastructure.jpa
 
 import com.forsetijudge.core.domain.entity.BaseEntity
 import com.forsetijudge.core.port.output.repository.BaseRepository
-import java.time.OffsetDateTime
-import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.NoRepositoryBean
+import java.time.OffsetDateTime
+import java.util.UUID
 
 @NoRepositoryBean
 interface JpaBaseRepository<TBaseEntity : BaseEntity> : JpaRepository<TBaseEntity, UUID> {

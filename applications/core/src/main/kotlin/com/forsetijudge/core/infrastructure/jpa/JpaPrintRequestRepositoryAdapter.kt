@@ -2,10 +2,10 @@ package com.forsetijudge.core.infrastructure.jpa
 
 import com.forsetijudge.core.domain.entity.PrintRequest
 import com.forsetijudge.core.port.output.repository.PrintRequestRepository
-import java.util.UUID
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
+import java.util.UUID
 
 interface JpaPrintRequestRepository : JpaBaseRepository<PrintRequest> {
     @Query("SELECT pr FROM PrintRequest pr WHERE pr.id = :id AND pr.submission.problem.contest.id = :contestId AND pr.deletedAt IS NULL")

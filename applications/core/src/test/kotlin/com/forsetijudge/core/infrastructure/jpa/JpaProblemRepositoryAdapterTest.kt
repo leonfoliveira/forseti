@@ -1,9 +1,9 @@
 package com.forsetijudge.core.infrastructure.jpa
 
-import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import java.util.UUID
 
 class JpaProblemRepositoryAdapterTest(
     private val adapter: JpaProblemRepositoryAdapter,

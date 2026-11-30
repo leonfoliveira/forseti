@@ -1,13 +1,13 @@
 package com.forsetijudge.core.infrastructure.jpa
 
 import com.forsetijudge.core.domain.entity.Submission
-import java.time.OffsetDateTime
-import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.time.OffsetDateTime
+import java.util.UUID
 
 class JpaSubmissionRepositoryAdapterTest(
     private val adapter: JpaSubmissionRepositoryAdapter,

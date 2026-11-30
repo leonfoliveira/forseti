@@ -2,16 +2,16 @@ package com.forsetijudge.core.infrastructure.s3
 
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.testcontainer.TestContainerFloci
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.boot.test.context.SpringBootTest
 import org.testcontainers.junit.jupiter.Testcontainers
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
 
 @Testcontainers
 @SpringBootTest

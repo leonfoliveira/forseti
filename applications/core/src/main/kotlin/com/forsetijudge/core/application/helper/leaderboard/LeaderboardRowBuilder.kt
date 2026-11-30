@@ -4,8 +4,8 @@ import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.model.Leaderboard
 import com.forsetijudge.core.util.SafeLogger
-import java.time.Duration
 import org.springframework.stereotype.Service
+import java.time.Duration
 
 @Service
 class LeaderboardRowBuilder(

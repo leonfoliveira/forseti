@@ -2,9 +2,9 @@ package com.forsetijudge.core.infrastructure.jpa
 
 import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.port.output.repository.ContestRepository
-import java.util.UUID
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
+import java.util.UUID
 
 interface JpaContestRepository : JpaBaseRepository<Contest> {
     @Query("SELECT c FROM Contest c WHERE c.slug = ?1 AND c.deletedAt IS NULL")

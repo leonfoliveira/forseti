@@ -5,11 +5,11 @@ import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import jakarta.persistence.EntityManager
-import java.time.OffsetDateTime
-import java.util.UUID
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
+import java.time.OffsetDateTime
+import java.util.UUID
 
 interface JpaSubmissionRepository : JpaBaseRepository<Submission> {
     @Query("SELECT s FROM Submission s WHERE s.problem.contest.id = ?1 AND deletedAt IS NULL")

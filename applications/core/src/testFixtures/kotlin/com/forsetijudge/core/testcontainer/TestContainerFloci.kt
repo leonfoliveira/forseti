@@ -1,7 +1,6 @@
 package com.forsetijudge.core.testcontainer
 
 import io.floci.testcontainers.FlociContainer
-import java.net.URI
 import org.flywaydb.core.Flyway
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
@@ -18,6 +17,7 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner
 import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient
 import software.amazon.awssdk.services.sqs.SqsAsyncClient
 import software.amazon.awssdk.services.sqs.SqsClient
+import java.net.URI
 
 abstract class TestContainerFloci {
     companion object {
