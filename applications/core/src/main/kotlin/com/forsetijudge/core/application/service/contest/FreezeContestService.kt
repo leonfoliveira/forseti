@@ -40,7 +40,7 @@ class FreezeContestService(
         logger.info("Freezing contest with id: ${command.contestId} by member with id: $contextMemberId")
 
         val contest =
-            contestRepository.findByIdNullable(command.contestId)
+            contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id ${command.contestId}")
         val member =
             memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
@@ -58,7 +58,7 @@ class FreezeContestService(
 
         contest.autoFreezeAt = null
         contest.frozenAt = OffsetDateTime.now()
-        contestRepository.saveAndFlush(contest)
+        contestRepository.save(contest)
         autoFreezeQueueProducer.cancel(contestId = contest.id)
         businessEventPublisher.publish(ContestEvent.Frozen(contestId = contest.id))
 

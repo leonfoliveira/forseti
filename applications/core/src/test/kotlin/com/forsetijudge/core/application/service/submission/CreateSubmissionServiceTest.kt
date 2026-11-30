@@ -21,6 +21,7 @@ import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.IdGenerator
+import java.time.OffsetDateTime
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -29,7 +30,6 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import java.time.OffsetDateTime
 
 class CreateSubmissionServiceTest {
     private val contestRepository = mock<ContestRepository>()
@@ -74,7 +74,7 @@ class CreateSubmissionServiceTest {
                 code = AttachmentCommandDTO(id = code.id),
             )
         TestAuthentication.setMember(member)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
         whenever(problemRepository.findByIdAndContestId(problem.id, contest.id)).thenReturn(problem)
         whenever(attachmentCommiter.commit(code.id, contest.id, Attachment.Context.SUBMISSION_CODE)).thenReturn(code)
@@ -84,9 +84,9 @@ class CreateSubmissionServiceTest {
         assertEquals(member.id, response.member.id)
         assertEquals(problem.id, response.problem.id)
         assertEquals(Submission.Status.JUDGING, response.status)
-        verify(submissionRepository).saveAndFlush(any())
+        verify(submissionRepository).save(any())
         verify(businessEventPublisher).publish(SubmissionEvent.Created(response.id))
-        verify(frozenSubmissionRepository).saveAndFlush(any<FrozenSubmission>())
+        verify(frozenSubmissionRepository).save(any<FrozenSubmission>())
         verify(businessEventPublisher).publish(FrozenSubmissionEvent.Created(response.id))
     }
 
@@ -95,7 +95,7 @@ class CreateSubmissionServiceTest {
         val contestId = IdGenerator.getUUID()
         val member = MockEntityFactory.member()
         TestAuthentication.setMember(member)
-        whenever(contestRepository.findByIdNullable(contestId)).thenReturn(null)
+        whenever(contestRepository.findById(contestId)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(
@@ -114,7 +114,7 @@ class CreateSubmissionServiceTest {
         val contest = MockEntityFactory.contest()
         val member = MockEntityFactory.member(contest = contest)
         TestAuthentication.setMember(member)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
@@ -134,7 +134,7 @@ class CreateSubmissionServiceTest {
         val contest = MockEntityFactory.contest()
         val member = MockEntityFactory.member(contest = MockEntityFactory.contest())
         TestAuthentication.setMember(member)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
 
         assertThrows(ForbiddenException::class.java) {
@@ -154,7 +154,7 @@ class CreateSubmissionServiceTest {
         val contest = MockEntityFactory.contest()
         val member = MockEntityFactory.member(contest = contest, type = Member.Type.STAFF)
         TestAuthentication.setMember(member)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
 
         assertThrows(ForbiddenException::class.java) {
@@ -178,7 +178,7 @@ class CreateSubmissionServiceTest {
             )
         val member = MockEntityFactory.member(contest = contest)
         TestAuthentication.setMember(member)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
 
         assertThrows(ForbiddenException::class.java) {
@@ -198,7 +198,7 @@ class CreateSubmissionServiceTest {
         val contest = MockEntityFactory.contest()
         val member = MockEntityFactory.member(contest = contest)
         TestAuthentication.setMember(member)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
         whenever(problemRepository.findByIdAndContestId(IdGenerator.getUUID(), contest.id)).thenReturn(null)
 
@@ -220,7 +220,7 @@ class CreateSubmissionServiceTest {
         val member = MockEntityFactory.member(contest = contest)
         val problem = MockEntityFactory.problem(contest = contest)
         TestAuthentication.setMember(member)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
         whenever(problemRepository.findByIdAndContestId(problem.id, contest.id)).thenReturn(problem)
 

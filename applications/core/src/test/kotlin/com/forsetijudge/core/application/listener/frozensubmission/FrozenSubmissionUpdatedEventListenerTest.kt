@@ -33,7 +33,7 @@ class FrozenSubmissionUpdatedEventListenerTest {
 
     @Test
     fun `should throw NotFoundException when submission is not found`() {
-        whenever(frozenSubmissionRepository.findByIdNullable(event.submissionId)).thenReturn(null)
+        whenever(frozenSubmissionRepository.findById(event.submissionId)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             submissionUpdatedEventListener.handle(event)
@@ -45,7 +45,7 @@ class FrozenSubmissionUpdatedEventListenerTest {
     @Test
     fun `should cache leaderboard cell and publish event when submission is found`() {
         val submission = MockEntityFactory.submission().freeze()
-        whenever(frozenSubmissionRepository.findByIdNullable(event.submissionId)).thenReturn(submission)
+        whenever(frozenSubmissionRepository.findById(event.submissionId)).thenReturn(submission)
         whenever(
             frozenSubmissionRepository.findAllByMemberIdAndProblemId(
                 memberId = submission.member.id,

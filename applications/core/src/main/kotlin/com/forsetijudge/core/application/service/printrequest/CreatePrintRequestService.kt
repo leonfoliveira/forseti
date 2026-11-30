@@ -36,7 +36,7 @@ class CreatePrintRequestService(
         logger.info("Creating PrintRequest for submission with id: ${command.submissionId} by member with id: $contextMemberId")
 
         val contest =
-            contestRepository.findByIdNullable(command.contestId)
+            contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Contest with id ${command.contestId} not found")
         val member =
             memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
@@ -64,7 +64,7 @@ class CreatePrintRequestService(
                 submission = submission,
             )
 
-        printRequestRepository.saveAndFlush(printRequest)
+        printRequestRepository.save(printRequest)
         businessEventPublisher.publish(PrintRequestEvent.Created(printRequest.id))
 
         logger.info("Successfully created PrintRequest with id: ${printRequest.id}")

@@ -30,7 +30,7 @@ class ApiSubmissionUpdatedEventListener(
         logger.info("Handling submission updated event for submission with id: ${event.submissionId}")
 
         val submission =
-            submissionRepository.findByIdNullable(event.submissionId)
+            submissionRepository.findById(event.submissionId)
                 ?: throw NotFoundException("Could not find submission with id: ${event.submissionId}")
         val contest = submission.contest
 

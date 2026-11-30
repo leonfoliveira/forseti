@@ -29,7 +29,7 @@ class SubmissionUpdatedEventListener(
         )
 
         val submission =
-            submissionRepository.findByIdNullable(event.submissionId)
+            submissionRepository.findById(event.submissionId)
                 ?: throw NotFoundException("Submission with id ${event.submissionId} not found")
 
         val leaderboardCell =

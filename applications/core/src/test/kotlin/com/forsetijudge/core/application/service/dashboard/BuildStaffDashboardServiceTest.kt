@@ -47,7 +47,7 @@ class BuildStaffDashboardServiceTest {
         val contest = MockEntityFactory.contest()
         val staff = MockEntityFactory.member(contest = contest, type = Member.Type.STAFF)
         TestAuthentication.setMember(staff)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(staff.id, contest.id)).thenReturn(staff)
         whenever(leaderboardBuilder.get(eq(contest), any())).thenReturn(
             MockModelFactory.leaderboard(
@@ -71,7 +71,7 @@ class BuildStaffDashboardServiceTest {
         val contest = MockEntityFactory.contest()
         val staff = MockEntityFactory.member(type = Member.Type.STAFF)
         TestAuthentication.setMember(staff)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(null)
+        whenever(contestRepository.findById(contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(BuildStaffDashboardUseCase.Command(contest.id))
@@ -83,7 +83,7 @@ class BuildStaffDashboardServiceTest {
         val contest = MockEntityFactory.contest()
         val staff = MockEntityFactory.member(type = Member.Type.STAFF)
         TestAuthentication.setMember(staff)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(staff.id, contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
@@ -96,7 +96,7 @@ class BuildStaffDashboardServiceTest {
         val contest = MockEntityFactory.contest()
         val staff = MockEntityFactory.member(type = Member.Type.STAFF, contest = MockEntityFactory.contest())
         TestAuthentication.setMember(staff)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(staff.id, contest.id)).thenReturn(staff)
 
         assertThrows(ForbiddenException::class.java) {
@@ -109,7 +109,7 @@ class BuildStaffDashboardServiceTest {
         val contest = MockEntityFactory.contest()
         val contestant = MockEntityFactory.member(contest = contest, type = Member.Type.CONTESTANT)
         TestAuthentication.setMember(contestant)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
 
         assertThrows(ForbiddenException::class.java) {

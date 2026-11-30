@@ -9,8 +9,8 @@ import com.forsetijudge.core.port.output.cache.LeaderboardCellCacheStore
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.SafeLogger
-import org.springframework.stereotype.Service
 import java.time.Duration
+import org.springframework.stereotype.Service
 
 @Service
 class LeaderboardCellBuilder(
@@ -81,6 +81,32 @@ class LeaderboardCellBuilder(
                     )
             }
 
+        return make(
+            contest = contest,
+            member = member,
+            problem = problem,
+            isFrozen = isFrozen,
+            submissions = submissions,
+        )
+    }
+
+    /**
+     * Constructs a leaderboard cell based on the provided contest, member, problem, and submissions.
+     *
+     * @param contest The contest in which the problem was attempted.
+     * @param member The member who attempted the problem.
+     * @param problem The problem for which the leaderboard cell is being constructed.
+     * @param isFrozen A flag indicating whether the leaderboard is in a frozen state or live.
+     * @param submissions A list of submissions made by the member for the given problem.
+     * @return A Leaderboard.Cell object containing the relevant information for the leaderboard.
+     */
+    private fun make(
+        contest: Contest,
+        member: Member,
+        problem: Problem,
+        isFrozen: Boolean,
+        submissions: List<Submission>,
+    ): Leaderboard.Cell {
         val sortedSubmissions = submissions.sortedBy { it.createdAt }
 
         val firstAcceptedSubmission =

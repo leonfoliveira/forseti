@@ -19,7 +19,7 @@ class FindMemberByIdServiceTest {
 
     @Test
     fun `should throw NotFoundException when member is not found`() {
-        whenever(memberRepository.findByIdNullable(any())).thenReturn(null)
+        whenever(memberRepository.findById(any())).thenReturn(null)
 
         assertThrows<NotFoundException> {
             service.execute(FindMemberByIdUseCase.Command(memberId = IdGenerator.getUUID()))
@@ -29,7 +29,7 @@ class FindMemberByIdServiceTest {
     @Test
     fun `should return member when found`() {
         val member = MockEntityFactory.member()
-        whenever(memberRepository.findByIdNullable(member.id)).thenReturn(member)
+        whenever(memberRepository.findById(member.id)).thenReturn(member)
 
         val result = service.execute(FindMemberByIdUseCase.Command(memberId = member.id))
 

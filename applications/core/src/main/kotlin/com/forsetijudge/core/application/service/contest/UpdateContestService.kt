@@ -19,17 +19,18 @@ import com.forsetijudge.core.port.dto.response.contest.toWithMembersAndProblemsR
 import com.forsetijudge.core.port.input.usecase.contest.UpdateContestUseCase
 import com.forsetijudge.core.port.output.cryptography.Hasher
 import com.forsetijudge.core.port.output.queue.AutoFreezeQueueProducer
+import com.forsetijudge.core.port.output.repository.AttachmentRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.util.SafeLogger
 import jakarta.validation.Valid
-import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
-import org.springframework.validation.annotation.Validated
 import java.time.OffsetDateTime
 import java.time.temporal.ChronoUnit
 import java.util.UUID
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.validation.annotation.Validated
 
 @Service
 @Validated
@@ -37,6 +38,7 @@ class UpdateContestService(
     private val contestRepository: ContestRepository,
     private val problemRepository: ProblemRepository,
     private val memberRepository: MemberRepository,
+    private val attachmentRepository: AttachmentRepository,
     private val hasher: Hasher,
     private val testCasesValidator: TestCasesValidator,
     private val attachmentCommiter: AttachmentCommiter,
@@ -62,7 +64,7 @@ class UpdateContestService(
 
         val contest =
             contestRepository
-                .findByIdNullable(command.contestId)
+                .findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id = ${command.contestId}")
         val member =
             memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
@@ -166,7 +168,7 @@ class UpdateContestService(
 
         contest.members = createdMembers + updatedMembers
         contest.problems = createdProblems + updatedProblems
-        contestRepository.saveAndFlush(contest)
+        contestRepository.save(contest)
         businessEventPublisher.publish(ContestEvent.Updated(contest.id))
 
         logger.info("Contest updated successfully with id: ${contest.id}")
@@ -305,10 +307,7 @@ class UpdateContestService(
      */
     private fun deleteMembers(members: List<Member>) {
         logger.info("Deleting members with ids: ${members.map { it.id }}")
-        val now = OffsetDateTime.now()
-
-        members.forEach { it.deletedAt = now }
-        memberRepository.saveAllAndFlush(members)
+        memberRepository.deleteAll(members)
     }
 
     /**
@@ -318,13 +317,8 @@ class UpdateContestService(
      */
     private fun deleteProblems(problems: List<Problem>) {
         logger.info("Deleting problems with ids: ${problems.map { it.id }}")
-        val now = OffsetDateTime.now()
-
-        problems.forEach {
-            it.deletedAt = now
-            it.description.isCommited = false
-            it.testCases.isCommited = false
-        }
-        problemRepository.saveAllAndFlush(problems)
+        val attachments = problems.flatMap { listOf(it.description, it.testCases) }
+        attachmentRepository.saveAll(attachments)
+        problemRepository.deleteAll(problems)
     }
 }

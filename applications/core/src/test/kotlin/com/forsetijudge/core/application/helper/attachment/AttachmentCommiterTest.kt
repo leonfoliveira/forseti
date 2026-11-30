@@ -59,6 +59,6 @@ class AttachmentCommiterTest {
         val committedAttachment = attachmentCommitter.commit(attachmentId, contestId, context)
 
         assertTrue(committedAttachment.isCommited)
-        verify(attachmentRepository).saveAndFlush(committedAttachment)
+        verify(attachmentRepository).save(committedAttachment)
     }
 }

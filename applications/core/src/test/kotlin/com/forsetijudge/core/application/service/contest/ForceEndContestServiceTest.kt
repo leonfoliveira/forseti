@@ -37,14 +37,14 @@ class ForceEndContestServiceTest {
         val contest = MockEntityFactory.contest()
         val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
         TestAuthentication.setMember(admin)
-        whenever(contests.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
         whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
 
         val response = service.execute(ForceEndContestUseCase.Command(contest.id))
 
         assertEquals(contest.id, response.id)
         assertTrue(contest.hasEnded())
-        verify(contests).saveAndFlush(contest)
+        verify(contests).save(contest)
         verify(events).publish(ContestEvent.Updated(contest.id))
     }
 
@@ -53,12 +53,12 @@ class ForceEndContestServiceTest {
         val contestId = IdGenerator.getUUID()
         val admin = MockEntityFactory.member(type = Member.Type.ADMIN)
         TestAuthentication.setMember(admin)
-        whenever(contests.findByIdNullable(contestId)).thenReturn(null)
+        whenever(contests.findById(contestId)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(ForceEndContestUseCase.Command(contestId))
         }
-        verify(contests, never()).saveAndFlush(any())
+        verify(contests, never()).save(any())
     }
 
     @Test
@@ -66,13 +66,13 @@ class ForceEndContestServiceTest {
         val contest = MockEntityFactory.contest()
         val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
         TestAuthentication.setMember(admin)
-        whenever(contests.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
         whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(ForceEndContestUseCase.Command(contest.id))
         }
-        verify(contests, never()).saveAndFlush(any())
+        verify(contests, never()).save(any())
     }
 
     @Test
@@ -80,13 +80,13 @@ class ForceEndContestServiceTest {
         val contest = MockEntityFactory.contest()
         val admin = MockEntityFactory.member(type = Member.Type.ADMIN, contest = MockEntityFactory.contest())
         TestAuthentication.setMember(admin)
-        whenever(contests.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
         whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(ForceEndContestUseCase.Command(contest.id))
         }
-        verify(contests, never()).saveAndFlush(any())
+        verify(contests, never()).save(any())
     }
 
     @Test
@@ -94,13 +94,13 @@ class ForceEndContestServiceTest {
         val contest = MockEntityFactory.contest()
         val contestant = MockEntityFactory.member(contest = contest, type = Member.Type.CONTESTANT)
         TestAuthentication.setMember(contestant)
-        whenever(contests.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
         whenever(members.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(ForceEndContestUseCase.Command(contest.id))
         }
-        verify(contests, never()).saveAndFlush(any())
+        verify(contests, never()).save(any())
     }
 
     @Test
@@ -112,12 +112,12 @@ class ForceEndContestServiceTest {
             )
         val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
         TestAuthentication.setMember(admin)
-        whenever(contests.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
         whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(ForceEndContestUseCase.Command(contest.id))
         }
-        verify(contests, never()).saveAndFlush(any())
+        verify(contests, never()).save(any())
     }
 }

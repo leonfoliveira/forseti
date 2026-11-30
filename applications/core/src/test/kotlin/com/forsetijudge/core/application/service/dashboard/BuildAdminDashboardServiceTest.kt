@@ -49,7 +49,7 @@ class BuildAdminDashboardServiceTest {
         val contest = MockEntityFactory.contest()
         val root = MockEntityFactory.member(type = Member.Type.ROOT)
         TestAuthentication.setMember(root)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(root.id, contest.id)).thenReturn(root)
         whenever(
             leaderboardBuilder.get(
@@ -73,7 +73,7 @@ class BuildAdminDashboardServiceTest {
     fun `throws NotFoundException when contest does not exist`() {
         val root = MockEntityFactory.member(type = Member.Type.ROOT)
         TestAuthentication.setMember(root)
-        whenever(contestRepository.findByIdNullable(any())).thenReturn(null)
+        whenever(contestRepository.findById(any())).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(BuildAdminDashboardUseCase.Command(MockEntityFactory.contest().id))
@@ -85,7 +85,7 @@ class BuildAdminDashboardServiceTest {
     fun `throws NotFoundException when member is not found`() {
         val contest = MockEntityFactory.contest()
         TestAuthentication.setMember(MockEntityFactory.member(type = Member.Type.ROOT))
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(any(), any())).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
@@ -99,7 +99,7 @@ class BuildAdminDashboardServiceTest {
         val contest = MockEntityFactory.contest()
         val admin = MockEntityFactory.member(type = Member.Type.ADMIN, contest = MockEntityFactory.contest())
         TestAuthentication.setMember(admin)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
 
         assertThrows(ForbiddenException::class.java) {
@@ -113,7 +113,7 @@ class BuildAdminDashboardServiceTest {
         val contest = MockEntityFactory.contest()
         val contestant = MockEntityFactory.member(type = Member.Type.CONTESTANT, contest = contest)
         TestAuthentication.setMember(contestant)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
 
         assertThrows(ForbiddenException::class.java) {

@@ -1,17 +1,19 @@
 package com.forsetijudge.core.port.output.repository
 
 import com.forsetijudge.core.domain.entity.Attachment
-import org.springframework.data.jpa.repository.Query
 import java.util.UUID
 
 /**
  * Accessor for persistence operations related to Attachment entity
  */
 interface AttachmentRepository : BaseRepository<Attachment> {
-    @Query("SELECT a FROM Attachment a WHERE a.id = :id AND a.deletedAt IS NULL")
-    fun findByIdNullable(id: UUID): Attachment?
-
-    @Query("SELECT a FROM Attachment a WHERE a.id = :id AND a.contest.id = :contestId AND a.deletedAt IS NULL")
+    /**
+     * Finds an attachment by its ID and contest ID.
+     *
+     * @param id The ID of the attachment.
+     * @param contestId The ID of the contest.
+     * @return The attachment if found, or null if not found.
+     */
     fun findByIdAndContestId(
         id: UUID,
         contestId: UUID,

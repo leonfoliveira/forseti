@@ -56,7 +56,7 @@ class CreateSubmissionService(
         logger.info("Creating submission for member with id: $contextMemberId and problem with id: ${command.problemId}")
 
         val contest =
-            contestRepository.findByIdNullable(command.contestId)
+            contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest for member with id = $contextMemberId")
         val member =
             memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
@@ -91,9 +91,9 @@ class CreateSubmissionService(
                 status = Submission.Status.JUDGING,
                 code = code,
             )
-        submissionRepository.saveAndFlush(submission)
+        submissionRepository.save(submission)
         businessEventPublisher.publish(SubmissionEvent.Created(submission.id))
-        frozenSubmissionRepository.saveAndFlush(submission.freeze())
+        frozenSubmissionRepository.save(submission.freeze())
         businessEventPublisher.publish(FrozenSubmissionEvent.Created(submission.id))
 
         metricsCollector.incrementSubmissionsCreated(contest.id)

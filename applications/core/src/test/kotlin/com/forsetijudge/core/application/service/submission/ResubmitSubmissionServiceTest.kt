@@ -66,13 +66,13 @@ class ResubmitSubmissionServiceTest {
         assertEquals(Submission.Status.JUDGING, submission.status)
         assertNull(submission.answer)
         assertEquals(submission.id, response.id)
-        verify(submissionRepository).saveAndFlush(submission)
+        verify(submissionRepository).save(submission)
         verify(businessEventPublisher).publish(SubmissionEvent.Resubmitted(submission.id))
         if (!isFrozen) {
-            verify(frozenSubmissionRepository).saveAndFlush(any<FrozenSubmission>())
+            verify(frozenSubmissionRepository).save(any<FrozenSubmission>())
             verify(businessEventPublisher).publish(FrozenSubmissionEvent.Updated(submission.id))
         } else {
-            verify(frozenSubmissionRepository, never()).saveAndFlush(any<FrozenSubmission>())
+            verify(frozenSubmissionRepository, never()).save(any<FrozenSubmission>())
             verify(businessEventPublisher, never()).publish(any<FrozenSubmissionEvent.Updated>())
         }
     }
@@ -87,7 +87,7 @@ class ResubmitSubmissionServiceTest {
         assertThrows(NotFoundException::class.java) {
             service.execute(ResubmitSubmissionUseCase.Command(contest.id, IdGenerator.getUUID()))
         }
-        verify(submissionRepository, never()).saveAndFlush(any())
+        verify(submissionRepository, never()).save(any())
         verify(businessEventPublisher, never()).publish(any())
     }
 
@@ -108,7 +108,7 @@ class ResubmitSubmissionServiceTest {
         assertThrows(NotFoundException::class.java) {
             service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))
         }
-        verify(submissionRepository, never()).saveAndFlush(any())
+        verify(submissionRepository, never()).save(any())
         verify(businessEventPublisher, never()).publish(any())
     }
 
@@ -129,7 +129,7 @@ class ResubmitSubmissionServiceTest {
         assertThrows(ForbiddenException::class.java) {
             service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))
         }
-        verify(submissionRepository, never()).saveAndFlush(any())
+        verify(submissionRepository, never()).save(any())
         verify(businessEventPublisher, never()).publish(any())
     }
 
@@ -150,7 +150,7 @@ class ResubmitSubmissionServiceTest {
         assertThrows(ForbiddenException::class.java) {
             service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))
         }
-        verify(submissionRepository, never()).saveAndFlush(any())
+        verify(submissionRepository, never()).save(any())
         verify(businessEventPublisher, never()).publish(any())
     }
 
@@ -171,7 +171,7 @@ class ResubmitSubmissionServiceTest {
         assertThrows(ForbiddenException::class.java) {
             service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))
         }
-        verify(submissionRepository, never()).saveAndFlush(any())
+        verify(submissionRepository, never()).save(any())
         verify(businessEventPublisher, never()).publish(any())
     }
 }

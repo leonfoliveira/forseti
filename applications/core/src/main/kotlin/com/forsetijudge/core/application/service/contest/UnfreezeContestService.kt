@@ -46,7 +46,7 @@ class UnfreezeContestService(
         logger.info("Unfreezing contest with id: ${command.contestId} by member with id: $contextMemberId")
 
         val contest =
-            contestRepository.findByIdNullable(command.contestId)
+            contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id ${command.contestId}")
         val member =
             memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
@@ -66,10 +66,10 @@ class UnfreezeContestService(
         val submissionsUpdated =
             submissionRepository.findAllByContestAndUpdatedAtAfter(contestId = contest.id, updatedAt = currentFrozenAt)
         val frozenSubmissionsUpdated = submissionsUpdated.map { it.freeze() }
-        frozenSubmissionRepository.saveAllAndFlush(frozenSubmissionsUpdated)
+        frozenSubmissionRepository.saveAll(frozenSubmissionsUpdated)
 
         contest.frozenAt = null
-        contestRepository.saveAndFlush(contest)
+        contestRepository.save(contest)
         autoFreezeQueueProducer.cancel(contestId = contest.id)
         leaderboardCellCacheStore.evict(contestId = contest.id, isFrozen = true)
         businessEventPublisher.publish(ContestEvent.Unfrozen(contestId = contest.id, frozenAt = currentFrozenAt))

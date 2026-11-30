@@ -18,6 +18,7 @@ import com.forsetijudge.core.port.dto.response.submission.toWithCodeResponseDTO
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.IdGenerator
+import java.time.OffsetDateTime
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -26,7 +27,6 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import java.time.OffsetDateTime
 
 class ApiContestUnfrozenEventListenerTest {
     private val contestRepository = mock<ContestRepository>()
@@ -44,7 +44,7 @@ class ApiContestUnfrozenEventListenerTest {
     @Test
     fun `should throw NotFoundException when contest does not exist`() {
         val event = ContestEvent.Unfrozen(contestId = IdGenerator.getUUID(), frozenAt = OffsetDateTime.now())
-        whenever(contestRepository.findByIdNullable(event.contestId)).thenReturn(null)
+        whenever(contestRepository.findById(event.contestId)).thenReturn(null)
 
         assertThrows<NotFoundException> {
             listener.handle(event)
@@ -58,7 +58,7 @@ class ApiContestUnfrozenEventListenerTest {
         val leaderboard = MockModelFactory.leaderboard()
         val frozenSubmissions = listOf(MockEntityFactory.submission())
         val event = ContestEvent.Unfrozen(contestId = contest.id, frozenAt = freezeAt)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(leaderboardBuilder.refresh(contest, false)).thenReturn(leaderboard)
         whenever(submissionRepository.findAllByContestAndUpdatedAtAfter(contest.id, freezeAt)).thenReturn(
             frozenSubmissions,

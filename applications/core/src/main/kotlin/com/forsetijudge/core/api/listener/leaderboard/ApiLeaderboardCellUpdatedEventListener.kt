@@ -30,7 +30,7 @@ class ApiLeaderboardCellUpdatedEventListener(
         )
 
         val contest =
-            contestRepository.findByIdNullable(event.contestId)
+            contestRepository.findById(event.contestId)
                 ?: throw NotFoundException("Could not find contest with id: ${event.contestId}")
 
         sseFanoutRedisMessageProducer.produce(

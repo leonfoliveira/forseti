@@ -15,9 +15,9 @@ import com.forsetijudge.core.port.output.repository.ExecutionRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.SafeLogger
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.util.UUID
 
 @Service
 class JudgeSubmissionAnswerService(
@@ -42,7 +42,7 @@ class JudgeSubmissionAnswerService(
         )
 
         val submission =
-            submissionRepository.findByIdNullable(command.submissionId)
+            submissionRepository.findById(command.submissionId)
                 ?: throw NotFoundException("Could not find submission with id: ${command.submissionId}")
 
         if (submission.status != Submission.Status.JUDGING) {
@@ -56,10 +56,10 @@ class JudgeSubmissionAnswerService(
             createExecution(command, submission, command.detailsId)
         }
 
-        submissionRepository.saveAndFlush(submission)
+        submissionRepository.save(submission)
         businessEventPublisher.publish(SubmissionEvent.Updated(submission.id))
         if (!submission.contest.isFrozen()) {
-            frozenSubmissionRepository.saveAndFlush(submission.freeze())
+            frozenSubmissionRepository.save(submission.freeze())
             businessEventPublisher.publish(FrozenSubmissionEvent.Updated(submission.id))
         }
 
@@ -96,6 +96,6 @@ class JudgeSubmissionAnswerService(
                 details = detailsAttachment,
             )
 
-        executionRepository.saveAndFlush(execution)
+        executionRepository.save(execution)
     }
 }

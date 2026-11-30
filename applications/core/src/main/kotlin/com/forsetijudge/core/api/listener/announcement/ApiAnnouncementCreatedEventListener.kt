@@ -28,7 +28,7 @@ class ApiAnnouncementCreatedEventListener(
         logger.info("Handling announcement created event for announcement with id: ${event.announcementId}")
 
         val announcement =
-            announcementRepository.findByIdNullable(event.announcementId)
+            announcementRepository.findById(event.announcementId)
                 ?: throw NotFoundException("Could not find announcement with id: ${event.announcementId}")
         val contest = announcement.contest
 

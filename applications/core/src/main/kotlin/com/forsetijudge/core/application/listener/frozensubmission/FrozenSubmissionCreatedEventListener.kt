@@ -27,7 +27,7 @@ class FrozenSubmissionCreatedEventListener(
         logger.info("Handling frozen submission created event for frozen submission with id: ${event.submissionId}")
 
         val submission =
-            frozenSubmissionRepository.findByIdNullable(event.submissionId)
+            frozenSubmissionRepository.findById(event.submissionId)
                 ?: throw NotFoundException("Could not find frozen submission with id: ${event.submissionId}")
 
         val leaderboardCell =

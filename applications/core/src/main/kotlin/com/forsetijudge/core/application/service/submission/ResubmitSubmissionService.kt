@@ -55,10 +55,10 @@ class ResubmitSubmissionService(
         submission.status = Submission.Status.JUDGING
         submission.answer = null
 
-        submissionRepository.saveAndFlush(submission)
+        submissionRepository.save(submission)
         businessEventPublisher.publish(SubmissionEvent.Resubmitted(submission.id))
         if (!submission.contest.isFrozen()) {
-            frozenSubmissionRepository.saveAndFlush(submission.freeze())
+            frozenSubmissionRepository.save(submission.freeze())
             businessEventPublisher.publish(FrozenSubmissionEvent.Updated(submission.id))
         }
 

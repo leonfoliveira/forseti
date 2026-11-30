@@ -59,36 +59,36 @@ class JudgeSubmissionAnswerServiceTest {
         val problem = MockEntityFactory.problem(contest = contest)
         val submission =
             MockEntityFactory.submission(status = Submission.Status.JUDGING, answer = null, problem = problem)
-        whenever(submissionRepository.findByIdNullable(command.submissionId)).thenReturn(submission)
+        whenever(submissionRepository.findById(command.submissionId)).thenReturn(submission)
 
         service.execute(command)
 
         assertEquals(Submission.Status.JUDGED, submission.status)
         assertEquals(Submission.Answer.ACCEPTED, submission.answer)
-        verify(submissionRepository).saveAndFlush(submission)
+        verify(submissionRepository).save(submission)
         verify(businessEventPublisher).publish(SubmissionEvent.Updated(submission.id))
         if (!isFrozen) {
-            verify(frozenSubmissionRepository).saveAndFlush(any<FrozenSubmission>())
+            verify(frozenSubmissionRepository).save(any<FrozenSubmission>())
             verify(businessEventPublisher).publish(FrozenSubmissionEvent.Updated(submission.id))
         } else {
-            verify(frozenSubmissionRepository, never()).saveAndFlush(any<FrozenSubmission>())
+            verify(frozenSubmissionRepository, never()).save(any<FrozenSubmission>())
             verify(businessEventPublisher, never()).publish(any<FrozenSubmissionEvent.Updated>())
         }
-        verify(executionRepository).saveAndFlush(any())
+        verify(executionRepository).save(any())
     }
 
     @Test
     fun `rejects missing or already judged submission`() {
-        whenever(submissionRepository.findByIdNullable(command.submissionId)).thenReturn(null)
+        whenever(submissionRepository.findById(command.submissionId)).thenReturn(null)
         assertThrows(NotFoundException::class.java) {
             service.execute(command)
         }
 
         val judged = MockEntityFactory.submission(status = Submission.Status.JUDGED)
-        whenever(submissionRepository.findByIdNullable(command.submissionId)).thenReturn(judged)
+        whenever(submissionRepository.findById(command.submissionId)).thenReturn(judged)
         assertThrows(ForbiddenException::class.java) {
             service.execute(command)
         }
-        verify(submissionRepository, never()).saveAndFlush(any())
+        verify(submissionRepository, never()).save(any())
     }
 }

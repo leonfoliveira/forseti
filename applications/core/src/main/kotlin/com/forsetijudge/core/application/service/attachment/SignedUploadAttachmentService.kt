@@ -47,7 +47,7 @@ class SignedUploadAttachmentService(
         logger.info("Creating attachment for contest with id = ${command.contestId} by member with id = $contextMemberId")
 
         val contest =
-            contestRepository.findByIdNullable(command.contestId)
+            contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id = ${command.contestId}")
         val member =
             memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
@@ -76,7 +76,7 @@ class SignedUploadAttachmentService(
                 contentType = command.contentType,
                 context = command.context,
             )
-        attachmentRepository.saveAndFlush(attachment)
+        attachmentRepository.save(attachment)
         val uploadUrl = attachmentBucket.getUploadUrl(attachment)
 
         logger.info("Attachment created successfully with id = ${attachment.id}")

@@ -10,12 +10,12 @@ import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.factory.MockModelFactory
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import java.util.UUID
 
 class FrozenSubmissionCreatedEventListenerTest {
     private val frozenSubmissionRepository = mock<FrozenSubmissionRepository>()
@@ -34,7 +34,7 @@ class FrozenSubmissionCreatedEventListenerTest {
         val member = MockEntityFactory.member(contest = contest)
         val problem = MockEntityFactory.problem(contest = contest)
         val submission = MockEntityFactory.submission(member = member, problem = problem).freeze()
-        whenever(frozenSubmissionRepository.findByIdNullable(submission.id)).thenReturn(submission)
+        whenever(frozenSubmissionRepository.findById(submission.id)).thenReturn(submission)
         whenever(
             frozenSubmissionRepository.findAllByMemberIdAndProblemId(
                 member.id,
@@ -52,7 +52,7 @@ class FrozenSubmissionCreatedEventListenerTest {
     @Test
     fun `throws when submission does not exist`() {
         val submissionId = UUID.randomUUID()
-        whenever(frozenSubmissionRepository.findByIdNullable(submissionId)).thenReturn(null)
+        whenever(frozenSubmissionRepository.findById(submissionId)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             listener.handle(FrozenSubmissionEvent.Created(submissionId))
@@ -65,7 +65,7 @@ class FrozenSubmissionCreatedEventListenerTest {
         val member = MockEntityFactory.member(contest = contest)
         val problem = MockEntityFactory.problem(contest = contest)
         val submission = MockEntityFactory.submission(member = member, problem = problem).freeze()
-        whenever(frozenSubmissionRepository.findByIdNullable(submission.id)).thenReturn(submission)
+        whenever(frozenSubmissionRepository.findById(submission.id)).thenReturn(submission)
         whenever(
             frozenSubmissionRepository.findAllByMemberIdAndProblemId(
                 member.id,
@@ -86,7 +86,7 @@ class FrozenSubmissionCreatedEventListenerTest {
         val member = MockEntityFactory.member(contest = contest)
         val problem = MockEntityFactory.problem(contest = contest)
         val submission = MockEntityFactory.submission(member = member, problem = problem).freeze()
-        whenever(frozenSubmissionRepository.findByIdNullable(submission.id)).thenReturn(submission)
+        whenever(frozenSubmissionRepository.findById(submission.id)).thenReturn(submission)
         whenever(
             frozenSubmissionRepository.findAllByMemberIdAndProblemId(
                 member.id,

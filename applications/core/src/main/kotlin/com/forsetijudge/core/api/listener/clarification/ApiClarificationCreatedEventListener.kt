@@ -28,7 +28,7 @@ class ApiClarificationCreatedEventListener(
         logger.info("Handling clarification created event for clarification with id: ${event.clarificationId}")
 
         val clarification =
-            clarificationRepository.findByIdNullable(event.clarificationId)
+            clarificationRepository.findById(event.clarificationId)
                 ?: throw NotFoundException("Could not find clarification with id: ${event.clarificationId}")
         val contest = clarification.contest
         val member = clarification.member

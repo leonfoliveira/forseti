@@ -1,0 +1,97 @@
+package com.forsetijudge.core.infrastructure.jpa
+
+import com.forsetijudge.core.domain.entity.Submission
+import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import java.time.OffsetDateTime
+import java.util.UUID
+import org.springframework.data.jpa.repository.EntityGraph
+import org.springframework.data.jpa.repository.Query
+import org.springframework.stereotype.Repository
+
+interface JpaSubmissionRepository : JpaBaseRepository<Submission> {
+    @Query("SELECT s FROM Submission s WHERE s.problem.contest.id = ?1 AND deletedAt IS NULL")
+    @EntityGraph(attributePaths = ["member", "problem", "code"])
+    fun findAllByContestId(contestId: UUID): List<Submission>
+
+    @Query(
+        """SELECT s FROM Submission s WHERE s.problem.contest.id = ?1 AND s.member.id = ?2 AND deletedAt IS NULL""",
+    )
+    @EntityGraph(attributePaths = ["member", "problem", "code"])
+    fun findAllByContestIdAndMemberId(
+        contestId: UUID,
+        memberId: UUID,
+    ): List<Submission>
+
+    @Query(
+        """SELECT s FROM Submission s WHERE s.problem.contest.id = :contestId AND s.updatedAt > :updatedAt AND deletedAt IS NULL""",
+    )
+    @EntityGraph(attributePaths = ["member", "problem", "code"])
+    fun findAllByContestAndUpdatedAtAfter(
+        contestId: UUID,
+        updatedAt: OffsetDateTime,
+    ): List<Submission>
+
+    @Query(
+        """SELECT s FROM Submission s WHERE s.problem.contest.id = :contestId AND s.status = :status AND deletedAt IS NULL""",
+    )
+    fun findByContestIdAndStatus(
+        contestId: UUID,
+        status: Submission.Status,
+    ): List<Submission>
+
+    @Query("SELECT s FROM Submission s WHERE s.id = ?1 AND s.problem.contest.id = ?2 AND deletedAt IS NULL")
+    @EntityGraph(attributePaths = ["member", "problem", "code"])
+    fun findByIdAndContestId(
+        id: UUID,
+        contestId: UUID,
+    ): Submission?
+
+    @Query("SELECT s FROM Submission s WHERE s.member.id = ?1 AND s.problem.id = ?2 AND deletedAt IS NULL")
+    fun findAllByMemberIdAndProblemId(
+        memberId: UUID,
+        problemId: UUID,
+    ): List<Submission>
+
+    fun findAllByMemberIdAndProblemIdIn(
+        memberId: UUID,
+        problemIds: List<UUID>,
+    ): List<Submission>
+}
+
+@Repository
+class JpaSubmissionRepositoryAdapter(
+    private val jpaSubmissionRepository: JpaSubmissionRepository,
+) : JpaBaseRepositoryAdapter<Submission>(jpaSubmissionRepository),
+    SubmissionRepository {
+    override fun findAllByContestId(contestId: UUID): List<Submission> = jpaSubmissionRepository.findAllByContestId(contestId)
+
+    override fun findAllByContestIdAndMemberId(
+        contestId: UUID,
+        memberId: UUID,
+    ): List<Submission> = jpaSubmissionRepository.findAllByContestIdAndMemberId(contestId, memberId)
+
+    override fun findAllByContestAndUpdatedAtAfter(
+        contestId: UUID,
+        updatedAt: OffsetDateTime,
+    ): List<Submission> = jpaSubmissionRepository.findAllByContestAndUpdatedAtAfter(contestId, updatedAt)
+
+    override fun findByContestIdAndStatus(
+        contestId: UUID,
+        status: Submission.Status,
+    ): List<Submission> = jpaSubmissionRepository.findByContestIdAndStatus(contestId, status)
+
+    override fun findByIdAndContestId(
+        id: UUID,
+        contestId: UUID,
+    ): Submission? = jpaSubmissionRepository.findByIdAndContestId(id, contestId)
+
+    override fun findAllByMemberIdAndProblemId(
+        memberId: UUID,
+        problemId: UUID,
+    ): List<Submission> = jpaSubmissionRepository.findAllByMemberIdAndProblemId(memberId, problemId)
+
+    override fun findAllByMemberIdAndProblemIdIn(
+        memberId: UUID,
+        problemIds: List<UUID>,
+    ): List<Submission> = jpaSubmissionRepository.findAllByMemberIdAndProblemIdIn(memberId, problemIds)
+}

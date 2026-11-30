@@ -38,7 +38,7 @@ class BuildSpectatorDashboardService(
         logger.info("Building spectator dashboard")
 
         val contest =
-            contestRepository.findByIdNullable(command.contestId)
+            contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id ${command.contestId}")
 
         ContestAuthorizer(contest)

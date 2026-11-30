@@ -15,6 +15,7 @@ import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.IdGenerator
+import java.time.OffsetDateTime
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -26,7 +27,6 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import java.time.OffsetDateTime
 
 class UpdateSubmissionAnswerServiceTest {
     private val submissionRepository = mock<SubmissionRepository>()
@@ -62,13 +62,13 @@ class UpdateSubmissionAnswerServiceTest {
 
         assertEquals(Submission.Status.JUDGED, submission.status)
         assertEquals(Submission.Answer.ACCEPTED, response.answer)
-        verify(submissionRepository).saveAndFlush(submission)
+        verify(submissionRepository).save(submission)
         verify(businessEventPublisher).publish(SubmissionEvent.Updated(submission.id))
         if (!isFrozen) {
-            verify(frozenSubmissionRepository).saveAndFlush(any<FrozenSubmission>())
+            verify(frozenSubmissionRepository).save(any<FrozenSubmission>())
             verify(businessEventPublisher).publish(FrozenSubmissionEvent.Updated(submission.id))
         } else {
-            verify(frozenSubmissionRepository, never()).saveAndFlush(any<FrozenSubmission>())
+            verify(frozenSubmissionRepository, never()).save(any<FrozenSubmission>())
             verify(businessEventPublisher, never()).publish(any<FrozenSubmissionEvent.Updated>())
         }
     }
@@ -89,7 +89,7 @@ class UpdateSubmissionAnswerServiceTest {
                 ),
             )
         }
-        verify(submissionRepository, never()).saveAndFlush(any())
+        verify(submissionRepository, never()).save(any())
         verify(businessEventPublisher, never()).publish(any())
     }
 
@@ -111,7 +111,7 @@ class UpdateSubmissionAnswerServiceTest {
                 ),
             )
         }
-        verify(submissionRepository, never()).saveAndFlush(any())
+        verify(submissionRepository, never()).save(any())
         verify(businessEventPublisher, never()).publish(any())
     }
 
@@ -138,7 +138,7 @@ class UpdateSubmissionAnswerServiceTest {
                 ),
             )
         }
-        verify(submissionRepository, never()).saveAndFlush(any())
+        verify(submissionRepository, never()).save(any())
         verify(businessEventPublisher, never()).publish(any())
     }
 
@@ -165,7 +165,7 @@ class UpdateSubmissionAnswerServiceTest {
                 ),
             )
         }
-        verify(submissionRepository, never()).saveAndFlush(any())
+        verify(submissionRepository, never()).save(any())
         verify(businessEventPublisher, never()).publish(any())
     }
 
@@ -192,7 +192,7 @@ class UpdateSubmissionAnswerServiceTest {
                 ),
             )
         }
-        verify(submissionRepository, never()).saveAndFlush(any())
+        verify(submissionRepository, never()).save(any())
         verify(businessEventPublisher, never()).publish(any())
     }
 }

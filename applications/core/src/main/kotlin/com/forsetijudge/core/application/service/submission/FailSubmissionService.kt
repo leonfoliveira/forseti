@@ -31,7 +31,7 @@ class FailSubmissionService(
         logger.info("Failing submission with id: ${command.submissionId}")
 
         val submission =
-            submissionRepository.findByIdNullable(command.submissionId)
+            submissionRepository.findById(command.submissionId)
                 ?: throw NotFoundException("Could not find submission with id: ${command.submissionId} in this contest")
 
         if (submission.status != Submission.Status.JUDGING) {
@@ -41,10 +41,10 @@ class FailSubmissionService(
 
         submission.status = Submission.Status.FAILED
 
-        submissionRepository.saveAndFlush(submission)
+        submissionRepository.save(submission)
         businessEventPublisher.publish(SubmissionEvent.Created(submission.id))
         if (!submission.contest.isFrozen()) {
-            frozenSubmissionRepository.saveAndFlush(submission.freeze())
+            frozenSubmissionRepository.save(submission.freeze())
             businessEventPublisher.publish(FrozenSubmissionEvent.Updated(submission.id))
         }
 

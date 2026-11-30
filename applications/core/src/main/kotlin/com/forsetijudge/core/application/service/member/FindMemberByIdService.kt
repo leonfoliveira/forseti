@@ -20,7 +20,7 @@ class FindMemberByIdService(
         logger.info("Finding member by ID: ${command.memberId}")
 
         val member =
-            memberRepository.findByIdNullable(command.memberId)
+            memberRepository.findById(command.memberId)
                 ?: throw NotFoundException("Could not find member with ID: ${command.memberId}")
 
         return member.toResponseDTO()

@@ -15,6 +15,7 @@ import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import java.time.OffsetDateTime
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
@@ -24,7 +25,6 @@ import org.mockito.kotlin.argThat
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import java.time.OffsetDateTime
 
 class UnfreezeContestServiceTest {
     private val contestRepository = mock<ContestRepository>()
@@ -52,7 +52,7 @@ class UnfreezeContestServiceTest {
     @Test
     fun `should throw NotFoundException when contest does not exist`() {
         TestAuthentication.setMember(member)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(null)
+        whenever(contestRepository.findById(contest.id)).thenReturn(null)
 
         assertThrows<NotFoundException> {
             service.execute(UnfreezeContestUseCase.Command(contestId = contest.id))
@@ -62,7 +62,7 @@ class UnfreezeContestServiceTest {
     @Test
     fun `should throw NotFoundException when member does not exist`() {
         TestAuthentication.setMember(member)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(null)
 
         assertThrows<NotFoundException> {
@@ -73,7 +73,7 @@ class UnfreezeContestServiceTest {
     @Test
     fun `should throw ForbiddenException when member does not belongs to contest`() {
         TestAuthentication.setMember(member)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(
             MockEntityFactory.member(type = Member.Type.ADMIN, contest = MockEntityFactory.contest()),
         )
@@ -86,7 +86,7 @@ class UnfreezeContestServiceTest {
     @Test
     fun `should throw ForbiddenException when member is not admin or root`() {
         TestAuthentication.setMember(member)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(
             MockEntityFactory.member(type = Member.Type.CONTESTANT, contest = contest),
         )
@@ -100,7 +100,7 @@ class UnfreezeContestServiceTest {
     fun `should throw ForbiddenException when contest is not frozen`() {
         TestAuthentication.setMember(member)
         val unfrozenContest = MockEntityFactory.contest(frozenAt = null)
-        whenever(contestRepository.findByIdNullable(unfrozenContest.id)).thenReturn(unfrozenContest)
+        whenever(contestRepository.findById(unfrozenContest.id)).thenReturn(unfrozenContest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, unfrozenContest.id)).thenReturn(
             MockEntityFactory.member(type = Member.Type.ADMIN, contest = unfrozenContest),
         )
@@ -113,7 +113,7 @@ class UnfreezeContestServiceTest {
     @Test
     fun `should unfreeze contest successfully`() {
         TestAuthentication.setMember(member)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
         val updatedSubmissions = listOf(MockEntityFactory.submission())
         whenever(submissionRepository.findAllByContestAndUpdatedAtAfter(contest.id, contest.frozenAt!!)).thenReturn(
@@ -124,8 +124,8 @@ class UnfreezeContestServiceTest {
 
         assertEquals(contest.id, result.id)
         assertFalse(contest.isFrozen())
-        verify(contestRepository).saveAndFlush(contest)
-        verify(frozenSubmissionRepository).saveAllAndFlush(any<List<FrozenSubmission>>())
+        verify(contestRepository).save(contest)
+        verify(frozenSubmissionRepository).saveAll(any<List<FrozenSubmission>>())
         verify(autoFreezeQueueProducer).cancel(contestId = contest.id)
         verify(leaderboardCellCacheStore).evict(contestId = contest.id, isFrozen = true)
         verify(businessEventPublisher).publish(

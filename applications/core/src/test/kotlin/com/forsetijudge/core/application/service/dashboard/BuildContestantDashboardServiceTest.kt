@@ -14,6 +14,7 @@ import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.PrintRequestRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import java.time.OffsetDateTime
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -22,7 +23,6 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import java.time.OffsetDateTime
 
 class BuildContestantDashboardServiceTest {
     private val contestRepository = mock<ContestRepository>()
@@ -51,7 +51,7 @@ class BuildContestantDashboardServiceTest {
         val contest = MockEntityFactory.contest()
         val contestant = MockEntityFactory.member(contest = contest)
         TestAuthentication.setMember(contestant)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
         whenever(leaderboardBuilder.get(contest, contest.isFrozen())).thenReturn(
             MockModelFactory.leaderboard(
@@ -83,7 +83,7 @@ class BuildContestantDashboardServiceTest {
         val contest = MockEntityFactory.contest(frozenAt = OffsetDateTime.now().minusDays(1))
         val contestant = MockEntityFactory.member(contest = contest)
         TestAuthentication.setMember(contestant)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
         whenever(leaderboardBuilder.get(contest, contest.isFrozen())).thenReturn(
             MockModelFactory.leaderboard(
@@ -114,7 +114,7 @@ class BuildContestantDashboardServiceTest {
     fun `throws NotFoundException when contest does not exist`() {
         val contestant = MockEntityFactory.member()
         TestAuthentication.setMember(contestant)
-        whenever(contestRepository.findByIdNullable(any())).thenReturn(null)
+        whenever(contestRepository.findById(any())).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(BuildContestantDashboardUseCase.Command(MockEntityFactory.contest().id))
@@ -125,7 +125,7 @@ class BuildContestantDashboardServiceTest {
     fun `throws NotFoundException when member does not exist`() {
         val contest = MockEntityFactory.contest()
         TestAuthentication.setMember(MockEntityFactory.member())
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(any(), any())).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
@@ -138,7 +138,7 @@ class BuildContestantDashboardServiceTest {
         val contest = MockEntityFactory.contest()
         val contestant = MockEntityFactory.member(type = Member.Type.CONTESTANT, contest = MockEntityFactory.contest())
         TestAuthentication.setMember(contestant)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
 
         assertThrows(ForbiddenException::class.java) {
@@ -151,7 +151,7 @@ class BuildContestantDashboardServiceTest {
         val contest = MockEntityFactory.contest()
         val judge = MockEntityFactory.member(contest = contest, type = Member.Type.JUDGE)
         TestAuthentication.setMember(judge)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(judge.id, contest.id)).thenReturn(judge)
 
         assertThrows(ForbiddenException::class.java) {
@@ -164,7 +164,7 @@ class BuildContestantDashboardServiceTest {
         val contest = MockEntityFactory.contest(startAt = OffsetDateTime.now().plusDays(1))
         val contestant = MockEntityFactory.member(contest = contest, type = Member.Type.CONTESTANT)
         TestAuthentication.setMember(contestant)
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
 
         assertThrows(ForbiddenException::class.java) {

@@ -57,10 +57,10 @@ class UpdateSubmissionAnswerService(
         submission.status = Submission.Status.JUDGED
         submission.answer = command.answer
 
-        submissionRepository.saveAndFlush(submission)
+        submissionRepository.save(submission)
         businessEventPublisher.publish(SubmissionEvent.Updated(submission.id))
         if (!submission.contest.isFrozen()) {
-            frozenSubmissionRepository.saveAndFlush(submission.freeze())
+            frozenSubmissionRepository.save(submission.freeze())
             businessEventPublisher.publish(FrozenSubmissionEvent.Updated(submission.id))
         }
 

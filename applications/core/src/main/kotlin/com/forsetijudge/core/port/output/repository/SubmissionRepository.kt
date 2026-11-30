@@ -1,8 +1,6 @@
 package com.forsetijudge.core.port.output.repository
 
 import com.forsetijudge.core.domain.entity.Submission
-import org.springframework.data.jpa.repository.EntityGraph
-import org.springframework.data.jpa.repository.Query
 import java.time.OffsetDateTime
 import java.util.UUID
 
@@ -10,50 +8,83 @@ import java.util.UUID
  * Accessor for persistence operations related to Submission entity
  */
 interface SubmissionRepository : BaseRepository<Submission> {
-    @Query("SELECT s FROM Submission s WHERE s.id = ?1 AND deletedAt IS NULL")
-    @EntityGraph(attributePaths = ["member", "problem", "code"])
-    fun findByIdNullable(id: UUID): Submission?
-
-    @Query("SELECT s FROM Submission s WHERE s.problem.contest.id = ?1 AND deletedAt IS NULL")
-    @EntityGraph(attributePaths = ["member", "problem", "code"])
+    /**
+     * Finds all submissions by contest ID.
+     *
+     * @param contestId The ID of the contest.
+     * @return A list of submissions for the given contest ID.
+     */
     fun findAllByContestId(contestId: UUID): List<Submission>
 
-    @Query(
-        """SELECT s FROM Submission s WHERE s.problem.contest.id = ?1 AND s.member.id = ?2 AND deletedAt IS NULL""",
-    )
-    @EntityGraph(attributePaths = ["member", "problem", "code"])
+    /**
+     * Finds all submissions by contest ID and member ID.
+     *
+     * @param contestId The ID of the contest.
+     * @param memberId The ID of the member.
+     * @return A list of submissions for the given contest ID and member ID.
+     */
     fun findAllByContestIdAndMemberId(
         contestId: UUID,
         memberId: UUID,
     ): List<Submission>
 
-    @Query(
-        """SELECT s FROM Submission s WHERE s.problem.contest.id = :contestId AND s.updatedAt > :updatedAt AND deletedAt IS NULL""",
-    )
-    @EntityGraph(attributePaths = ["member", "problem", "code"])
+    /**
+     * Finds all submissions by contest ID and updated after a specific date.
+     *
+     * @param contestId The ID of the contest.
+     * @param updatedAt The date to filter submissions updated after.
+     * @return A list of submissions for the given contest ID and updated after the specified date.
+     */
     fun findAllByContestAndUpdatedAtAfter(
         contestId: UUID,
         updatedAt: OffsetDateTime,
     ): List<Submission>
 
-    @Query(
-        """SELECT s FROM Submission s WHERE s.problem.contest.id = :contestId AND s.status = :status AND deletedAt IS NULL""",
-    )
+    /**
+     * Finds all submissions by contest ID and status.
+     *
+     * @param contestId The ID of the contest.
+     * @param status The status of the submission.
+     * @return A list of submissions for the given contest ID and status.
+     */
     fun findByContestIdAndStatus(
         contestId: UUID,
         status: Submission.Status,
     ): List<Submission>
 
-    @Query("SELECT s FROM Submission s WHERE s.id = ?1 AND s.problem.contest.id = ?2 AND deletedAt IS NULL")
-    @EntityGraph(attributePaths = ["member", "problem", "code"])
+    /**
+     * Finds a submission by its ID and contest ID.
+     *
+     * @param id The ID of the submission.
+     * @param contestId The ID of the contest.
+     * @return The submission if found, or null if not found.
+     */
     fun findByIdAndContestId(
         id: UUID,
         contestId: UUID,
     ): Submission?
 
-    @Query("SELECT s FROM Submission s WHERE s.member.id = ?1 AND s.problem.id = ?2 AND deletedAt IS NULL")
+    /**
+     * Finds all submissions by member ID and problem ID.
+     *
+     * @param memberId The ID of the member.
+     * @param problemId The ID of the problem.
+     * @return A list of submissions for the given member ID and problem ID.
+     */
     fun findAllByMemberIdAndProblemId(
         memberId: UUID,
         problemId: UUID,
+    ): List<Submission>
+
+    /**
+     * Finds all submissions by member ID and a list of problem IDs.
+     *
+     * @param memberId The ID of the member.
+     * @param problemIds The list of problem IDs.
+     * @return A list of submissions for the given member ID and problem IDs.
+     */
+    fun findAllByMemberIdAndProblemIdIn(
+        memberId: UUID,
+        problemIds: List<UUID>,
     ): List<Submission>
 }
