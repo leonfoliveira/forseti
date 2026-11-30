@@ -22,8 +22,8 @@ import org.springframework.scheduling.annotation.EnableScheduling
     ],
 )
 @EnableScheduling
-class AppKt
+class App
 
 fun main(args: Array<String>) {
-    runApplication<AppKt>(*args)
+    runApplication<App>(*args)
 }

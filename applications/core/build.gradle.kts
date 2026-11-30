@@ -45,6 +45,9 @@ dependencies {
     implementation(libs.springBootStarterValidation)
     implementation(libs.springBootStarterWeb)
 
+    testFixturesImplementation(libs.awsSdkCloudformation)
+    testFixturesImplementation(libs.awsSdkElasticache)
+    testFixturesImplementation(libs.awsSdkRds)
     testFixturesImplementation(libs.awsSdkS3)
     testFixturesImplementation(libs.awsSdkScheduler)
     testFixturesImplementation(libs.awsSdkSecretsManager)
@@ -118,8 +121,8 @@ kover {
                     "com.forsetijudge.core.util.SkipCoverage",
                 )
                 classes(
+                    "com.forsetijudge.core.App",
                     "com.forsetijudge.core.AppKt",
-                    "com.forsetijudge.core.AppKtKt",
                 )
                 packages(
                     "com.forsetijudge.core.port",

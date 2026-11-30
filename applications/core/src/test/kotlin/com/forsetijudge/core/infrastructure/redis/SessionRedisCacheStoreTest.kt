@@ -2,17 +2,24 @@ package com.forsetijudge.core.infrastructure.redis
 
 import com.forsetijudge.core.factory.MockModelFactory
 import com.forsetijudge.core.testcontainer.TestContainerFloci
+import java.time.Duration
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.data.redis.core.StringRedisTemplate
 import org.testcontainers.junit.jupiter.Testcontainers
-import java.time.Duration
-import java.util.UUID
+import tools.jackson.databind.ObjectMapper
 
 @Testcontainers
-class SessionRedisCacheStoreIntegrationTest : TestContainerFloci() {
+@SpringBootTest
+class SessionRedisCacheStoreTest(
+    private val redisTemplate: StringRedisTemplate,
+    objectMapper: ObjectMapper,
+) : TestContainerFloci() {
     private val store = SessionRedisCacheStore(redisTemplate, objectMapper)
 
     @Test

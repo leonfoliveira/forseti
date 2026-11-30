@@ -27,6 +27,9 @@ testcontainers = "1.21.4"
 testcontainersFlociAWS = "2.17.0"
 
 [libraries]
+awsSdkCloudformation = { module = "software.amazon.awssdk:cloudformation", version.ref = "awsSdk" }
+awsSdkElasticache = { module = "software.amazon.awssdk:elasticache", version.ref = "awsSdk" }
+awsSdkRds = { module = "software.amazon.awssdk:rds", version.ref = "awsSdk" }
 awsSdkS3 = { module = "software.amazon.awssdk:s3", version.ref = "awsSdk" }
 awsSdkScheduler = { module = "software.amazon.awssdk:scheduler", version.ref = "awsSdk" }
 awsSdkSecretsManager = { module = "software.amazon.awssdk:secretsmanager", version.ref = "awsSdk" }

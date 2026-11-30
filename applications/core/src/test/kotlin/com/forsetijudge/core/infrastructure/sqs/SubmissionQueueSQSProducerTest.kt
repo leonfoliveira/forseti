@@ -3,14 +3,19 @@ package com.forsetijudge.core.infrastructure.sqs
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.output.queue.SubmissionQueueProducer
 import com.forsetijudge.core.testcontainer.TestContainerFloci
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.springframework.boot.test.context.SpringBootTest
 import org.testcontainers.junit.jupiter.Testcontainers
-import java.util.UUID
+import tools.jackson.databind.ObjectMapper
 
 @Testcontainers
-class SubmissionQueueSQSProducerIntegrationTest : TestContainerFloci() {
+@SpringBootTest
+class SubmissionQueueSQSProducerTest(
+    objectMapper: ObjectMapper,
+) : TestContainerFloci() {
     private val queueName = "test-submission-queue"
     private val producer = SubmissionQueueSQSProducer(sqsClient, objectMapper, queueName)
 

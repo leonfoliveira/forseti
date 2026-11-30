@@ -6,10 +6,17 @@ import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertNull
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.data.redis.core.StringRedisTemplate
 import org.testcontainers.junit.jupiter.Testcontainers
+import tools.jackson.databind.ObjectMapper
 
 @Testcontainers
-class LeaderboardRedisCacheStoreIntegrationTest : TestContainerFloci() {
+@SpringBootTest
+class LeaderboardRedisCacheStoreTest(
+    redisTemplate: StringRedisTemplate,
+    objectMapper: ObjectMapper,
+) : TestContainerFloci() {
     private val store = LeaderboardRedisCellCacheStore(redisTemplate, objectMapper)
 
     @Test

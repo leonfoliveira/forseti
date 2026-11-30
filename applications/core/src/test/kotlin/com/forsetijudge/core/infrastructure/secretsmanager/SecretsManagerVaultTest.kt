@@ -3,10 +3,12 @@ package com.forsetijudge.core.infrastructure.secretsmanager
 import com.forsetijudge.core.testcontainer.TestContainerFloci
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.springframework.boot.test.context.SpringBootTest
 import org.testcontainers.junit.jupiter.Testcontainers
 
 @Testcontainers
-class SecretsManagerVaultIntegrationTest : TestContainerFloci() {
+@SpringBootTest
+class SecretsManagerVaultTest : TestContainerFloci() {
     private val vault = SecretsManagerVault(secretsManagerClient)
 
     @Test

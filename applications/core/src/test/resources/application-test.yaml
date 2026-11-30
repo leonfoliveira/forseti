@@ -3,6 +3,8 @@ spring:
   datasource:
     driver-class-name: org.postgresql.Driver
     url:
+    username: forseti
+    password: forsetijudge
   jpa:
     show-sql: false
     open-in-view: false

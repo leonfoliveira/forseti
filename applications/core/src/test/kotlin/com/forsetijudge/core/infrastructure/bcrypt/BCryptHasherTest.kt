@@ -3,10 +3,12 @@ package com.forsetijudge.core.infrastructure.bcrypt
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.springframework.boot.test.context.SpringBootTest
 
-class BCryptHasherTest {
-    private val hasher = BCryptHasher()
-
+@SpringBootTest
+class BCryptHasherTest(
+    private val hasher: BCryptHasher,
+) {
     @Test
     fun `hash should return a non-empty string`() {
         val value = "password"
