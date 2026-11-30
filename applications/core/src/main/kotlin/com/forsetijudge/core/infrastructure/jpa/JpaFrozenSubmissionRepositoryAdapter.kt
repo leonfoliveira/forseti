@@ -2,6 +2,7 @@ package com.forsetijudge.core.infrastructure.jpa
 
 import com.forsetijudge.core.domain.entity.FrozenSubmission
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
+import jakarta.persistence.EntityManager
 import java.util.UUID
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.JpaRepository
@@ -32,6 +33,7 @@ interface JpaFrozenSubmissionRepository : JpaRepository<FrozenSubmission, UUID> 
 @Repository
 class JpaFrozenSubmissionRepositoryAdapter(
     private val jpaFrozenSubmissionRepository: JpaFrozenSubmissionRepository,
+    private val entityManager: EntityManager,
 ) : FrozenSubmissionRepository {
     override fun save(frozenSubmission: FrozenSubmission): FrozenSubmission = jpaFrozenSubmissionRepository.saveAndFlush(frozenSubmission)
 
@@ -46,4 +48,24 @@ class JpaFrozenSubmissionRepositoryAdapter(
         memberId: UUID,
         problemId: UUID,
     ): List<FrozenSubmission> = jpaFrozenSubmissionRepository.findAllByMemberIdAndProblemId(memberId, problemId)
+
+    override fun findAllByMemberIdAndProblemIdIn(pairs: List<Pair<UUID, UUID>>): List<FrozenSubmission> {
+        if (pairs.isEmpty()) return emptyList()
+
+        val cb = entityManager.criteriaBuilder
+        val query = cb.createQuery(FrozenSubmission::class.java)
+        val root = query.from(FrozenSubmission::class.java)
+
+        val predicates =
+            pairs.map { (a, b) ->
+                cb.and(
+                    cb.equal(root.get<String>("a"), a),
+                    cb.equal(root.get<String>("b"), b),
+                )
+            }
+
+        query.select(root).where(cb.or(*predicates.toTypedArray()))
+
+        return entityManager.createQuery(query).resultList
+    }
 }

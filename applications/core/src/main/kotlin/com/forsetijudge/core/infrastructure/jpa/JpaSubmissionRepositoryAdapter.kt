@@ -2,6 +2,7 @@ package com.forsetijudge.core.infrastructure.jpa
 
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import jakarta.persistence.EntityManager
 import java.time.OffsetDateTime
 import java.util.UUID
 import org.springframework.data.jpa.repository.EntityGraph
@@ -51,16 +52,12 @@ interface JpaSubmissionRepository : JpaBaseRepository<Submission> {
         memberId: UUID,
         problemId: UUID,
     ): List<Submission>
-
-    fun findAllByMemberIdAndProblemIdIn(
-        memberId: UUID,
-        problemIds: List<UUID>,
-    ): List<Submission>
 }
 
 @Repository
 class JpaSubmissionRepositoryAdapter(
     private val jpaSubmissionRepository: JpaSubmissionRepository,
+    private val entityManager: EntityManager,
 ) : JpaBaseRepositoryAdapter<Submission>(jpaSubmissionRepository),
     SubmissionRepository {
     override fun findAllByContestId(contestId: UUID): List<Submission> = jpaSubmissionRepository.findAllByContestId(contestId)
@@ -90,8 +87,23 @@ class JpaSubmissionRepositoryAdapter(
         problemId: UUID,
     ): List<Submission> = jpaSubmissionRepository.findAllByMemberIdAndProblemId(memberId, problemId)
 
-    override fun findAllByMemberIdAndProblemIdIn(
-        memberId: UUID,
-        problemIds: List<UUID>,
-    ): List<Submission> = jpaSubmissionRepository.findAllByMemberIdAndProblemIdIn(memberId, problemIds)
+    override fun findAllByMemberIdAndProblemIdIn(pairs: List<Pair<UUID, UUID>>): List<Submission> {
+        if (pairs.isEmpty()) return emptyList()
+
+        val cb = entityManager.criteriaBuilder
+        val query = cb.createQuery(Submission::class.java)
+        val root = query.from(Submission::class.java)
+
+        val predicates =
+            pairs.map { (a, b) ->
+                cb.and(
+                    cb.equal(root.get<String>("a"), a),
+                    cb.equal(root.get<String>("b"), b),
+                )
+            }
+
+        query.select(root).where(cb.or(*predicates.toTypedArray()))
+
+        return entityManager.createQuery(query).resultList
+    }
 }

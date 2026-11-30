@@ -77,14 +77,10 @@ interface SubmissionRepository : BaseRepository<Submission> {
     ): List<Submission>
 
     /**
-     * Finds all submissions by member ID and a list of problem IDs.
+     * Finds all submissions by pairs memberId and problemId.
      *
-     * @param memberId The ID of the member.
-     * @param problemIds The list of problem IDs.
-     * @return A list of submissions for the given member ID and problem IDs.
+     * @param pairs A list of pairs containing member IDs to problem IDs.
+     * @return A list of submissions for the given pairs.
      */
-    fun findAllByMemberIdAndProblemIdIn(
-        memberId: UUID,
-        problemIds: List<UUID>,
-    ): List<Submission>
+    fun findAllByMemberIdAndProblemIdIn(pairs: List<Pair<UUID, UUID>>): List<Submission>
 }

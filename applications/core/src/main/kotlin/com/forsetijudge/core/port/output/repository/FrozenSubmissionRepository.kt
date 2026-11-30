@@ -50,4 +50,12 @@ interface FrozenSubmissionRepository {
         memberId: UUID,
         problemId: UUID,
     ): List<FrozenSubmission>
+
+    /**
+     * Finds all frozen submissions by pairs memberId and problemId.
+     *
+     * @param pairs A list of pairs containing member IDs to problem IDs.
+     * @return A list of frozen submissions for the given pairs.
+     */
+    fun findAllByMemberIdAndProblemIdIn(pairs: List<Pair<UUID, UUID>>): List<FrozenSubmission>
 }
