@@ -17,6 +17,8 @@ class LeaderboardTest {
                 rows =
                     listOf(
                         Leaderboard.Row(
+                            overallRank = 1,
+                            rank = 1,
                             memberId = IdGenerator.getUUID(),
                             memberName = "Contestant 1",
                             memberType = Member.Type.CONTESTANT,

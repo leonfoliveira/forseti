@@ -181,7 +181,10 @@ export const LeaderboardPageResolver = ({
     };
   }, [handleUp, handleDown]);
 
-  function getMedal(rank: number) {
+  function getMedal(rank?: number) {
+    if (rank === undefined) {
+      return null;
+    }
     if (rank > 12) {
       return rank;
     }
@@ -206,12 +209,6 @@ export const LeaderboardPageResolver = ({
   const rows = currentRows.filter(
     (row) => row.memberType === MemberType.CONTESTANT,
   );
-  const ranks: Record<string, number> = {};
-  let currentRank = 1;
-  for (let i = 0; i < rows.length; i++) {
-    ranks[rows[i].memberId] = currentRank;
-    currentRank++;
-  }
 
   return (
     <Dialog open onOpenChange={onClose}>
@@ -293,8 +290,7 @@ export const LeaderboardPageResolver = ({
                   data-testid="revealer-member-row"
                 >
                   <TableCell data-testid="revealer-member-rank">
-                    {ranks[row.memberId] !== undefined &&
-                      getMedal(ranks[row.memberId])}
+                    {getMedal(row.rank)}
                   </TableCell>
                   <TableCell data-testid="revealer-member-name">
                     {row.memberName}

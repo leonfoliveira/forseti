@@ -20,10 +20,10 @@ import { useContestStatusWatcher } from "@/app/_lib/hook/useContestStatusWatcher
 import { useDialog } from "@/app/_lib/hook/useDialog";
 import { useLoadableState } from "@/app/_lib/hook/useLoadableState";
 import { useToast } from "@/app/_lib/hook/useToast";
+import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import { ContestSlice } from "@/app/_lib/store/slice/ContestSlice";
 import { AdminDashboardSlice } from "@/app/_lib/store/slice/dashboard/AdminDashboardSlice";
 import { useAppDispatch } from "@/app/_lib/store/Store";
-import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import {
   SettingsForm,
   SettingsFormType,

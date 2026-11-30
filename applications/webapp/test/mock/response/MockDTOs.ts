@@ -209,6 +209,8 @@ export const MockLeaderboardResponseDTO = (
   isFrozen: false,
   rows: [
     {
+      overallRank: 1,
+      rank: 1,
       memberId: randomUUID(),
       memberName: "Ada Lovelace",
       memberType: MemberType.CONTESTANT,

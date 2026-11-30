@@ -1,5 +1,7 @@
+import { MemberType } from "@/domain/enumerate/MemberType";
 import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardCellResponseDTO";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
+import { LeaderboardRowResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardRowResponseDTO";
 import { DateTimeUtil } from "@/util/DateTimeUtil";
 
 /**
@@ -78,12 +80,17 @@ export class LeaderboardUtil {
   }
 
   /**
-   * Sorts the leaderboard rows following the same criteria as the backend LeaderboardBuilder:
+   * Sorts the leaderboard rows following the same criteria as the backend LeaderboardBuilder
+   * and updates their ranks:
    * 1. score (descending)
    * 2. penalty (ascending)
    * 3. latest accepted minute (ascending)
    * 4. member name (ascending)
    * 5. member id (ascending)
+   *
+   * Rows tied on the first three criteria share the same rank, and the following rank skips
+   * the tied positions (e.g. 1, 2, 2, 4). `overallRank` considers all rows, while `rank`
+   * considers only official contestants and is undefined for the others.
    *
    * @param leaderboard The leaderboard to sort.
    * @returns The sorted leaderboard.
@@ -92,29 +99,62 @@ export class LeaderboardUtil {
     const compareStrings = (a: string, b: string) =>
       a < b ? -1 : a > b ? 1 : 0;
 
+    const comparePerformance = (
+      a: LeaderboardRowResponseDTO,
+      b: LeaderboardRowResponseDTO,
+    ) => {
+      if (a.score !== b.score) {
+        return b.score - a.score;
+      }
+      if (a.penalty !== b.penalty) {
+        return a.penalty - b.penalty;
+      }
+
+      // Rows without accepted cells come before any row with accepted ones
+      const aLatestAccepted = a.latestAcceptedMinute ?? -Infinity;
+      const bLatestAccepted = b.latestAcceptedMinute ?? -Infinity;
+      if (aLatestAccepted !== bLatestAccepted) {
+        return aLatestAccepted < bLatestAccepted ? -1 : 1;
+      }
+
+      return 0;
+    };
+
+    const sortedRows = [...leaderboard.rows].sort(
+      (a, b) =>
+        comparePerformance(a, b) ||
+        compareStrings(a.memberName, b.memberName) ||
+        compareStrings(a.memberId, b.memberId),
+    );
+
+    const buildRanks = (rows: LeaderboardRowResponseDTO[]) => {
+      const ranks: number[] = [];
+      rows.forEach((row, index) => {
+        const isTied =
+          index > 0 && comparePerformance(rows[index - 1], row) === 0;
+        ranks.push(isTied ? ranks[index - 1] : index + 1);
+      });
+      return ranks;
+    };
+
+    const overallRanks = buildRanks(sortedRows);
+    const contestants = sortedRows.filter(
+      (row) => row.memberType === MemberType.CONTESTANT,
+    );
+    const contestantRanks = new Map(
+      buildRanks(contestants).map((rank, index) => [
+        contestants[index].memberId,
+        rank,
+      ]),
+    );
+
     return {
       ...leaderboard,
-      rows: leaderboard.rows.sort((a, b) => {
-        if (a.score !== b.score) {
-          return b.score - a.score;
-        }
-        if (a.penalty !== b.penalty) {
-          return a.penalty - b.penalty;
-        }
-
-        // Rows without accepted cells come before any row with accepted ones
-        const aLatestAccepted = a.latestAcceptedMinute ?? -Infinity;
-        const bLatestAccepted = b.latestAcceptedMinute ?? -Infinity;
-        if (aLatestAccepted !== bLatestAccepted) {
-          return aLatestAccepted < bLatestAccepted ? -1 : 1;
-        }
-
-        if (a.memberName !== b.memberName) {
-          return compareStrings(a.memberName, b.memberName);
-        }
-
-        return compareStrings(a.memberId, b.memberId);
-      }),
+      rows: sortedRows.map((row, index) => ({
+        ...row,
+        overallRank: overallRanks[index],
+        rank: contestantRanks.get(row.memberId),
+      })),
     };
   }
 }

@@ -13,7 +13,6 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import java.time.OffsetDateTime
 import java.util.UUID
 
 class LeaderboardBuilderTest {
@@ -28,71 +27,109 @@ class LeaderboardBuilderTest {
             leaderboardBuilderLocker,
         )
 
-    private val now = OffsetDateTime.now()
-    private val contest = MockEntityFactory.contest(startAt = now.minusHours(3))
+    private val contest = MockEntityFactory.contest()
 
-    private val member1 = MockEntityFactory.member(contest = contest, name = "E") // Worst score
-    private val member2 = MockEntityFactory.member(contest = contest, name = "D") // Worst penalty
-    private val member3 = MockEntityFactory.member(contest = contest, name = "C") // Worst lastAcceptedAt
-    private val member4 = MockEntityFactory.member(contest = contest, name = "B") // Worst name
-    private val member5 =
-        MockEntityFactory.member(
-            contest = contest,
-            id = UUID.fromString("00000000-0000-0000-0000-000000000002"),
-            name = "A",
-        ) // Worst id
-    private val member6 =
-        MockEntityFactory.member(
-            contest = contest,
-            id = UUID.fromString("00000000-0000-0000-0000-000000000001"),
-            name = "A",
-        )
-    private val members = listOf(member1, member2, member3, member4, member5, member6)
+    private fun id(value: Int) = UUID.fromString("00000000-0000-0000-0000-00000000000$value")
 
-    private val row1 = buildRow(member1, 0, 0, emptyList())
-    private val row2 = buildRow(member2, 1, 10, emptyList())
-    private val row3 = buildRow(member3, 1, 1, listOf(MockModelFactory.leaderboardCell(acceptedAt = now.minusHours(1))))
-    private val row4 = buildRow(member4, 1, 1, listOf(MockModelFactory.leaderboardCell(acceptedAt = now.minusHours(2))))
-    private val row5 = buildRow(member5, 1, 1, listOf(MockModelFactory.leaderboardCell(acceptedAt = now.minusHours(2))))
-    private val row6 = buildRow(member6, 1, 1, listOf(MockModelFactory.leaderboardCell(acceptedAt = now.minusHours(2))))
+    private fun row(
+        name: String,
+        score: Int = 1,
+        penalty: Int = 1,
+        latestAcceptedMinute: Int? = 10,
+        type: Member.Type = Member.Type.CONTESTANT,
+        id: UUID = UUID.randomUUID(),
+    ) = MockModelFactory.leaderboardRow(
+        memberId = id,
+        memberName = name,
+        memberType = type,
+        score = score,
+        penalty = penalty,
+        latestAcceptedMinute = latestAcceptedMinute,
+    )
 
-    init {
-        contest.problems = listOf(MockEntityFactory.problem(contest = contest))
+    private fun stubMembers(rows: List<Leaderboard.Row>): List<Member> {
+        val members = rows.map { MockEntityFactory.member(id = it.memberId, contest = contest) }
         whenever(
             memberRepository.findAllByContestIdAndTypeIn(
                 contest.id,
                 setOf(Member.Type.CONTESTANT, Member.Type.UNOFFICIAL_CONTESTANT),
             ),
         ).thenReturn(members)
+        return members
     }
 
-    private val rows = listOf(row1, row2, row3, row4, row5, row6)
+    private fun ranksOf(leaderboard: Leaderboard) = leaderboard.rows.map { Triple(it.memberName, it.overallRank, it.rank) }
 
-    private fun assertSortedLeaderboard(
+    // Each row is worse than the next one in a single criterion, and the last two are only distinguished by id
+    private val sortableRows =
+        listOf(
+            row("E", score = 0, penalty = 0, latestAcceptedMinute = null),
+            row("D", penalty = 10),
+            row("C", latestAcceptedMinute = 20),
+            row("B"),
+            row("A", id = id(2)),
+            row("A", id = id(1)),
+        )
+    private val sortedRanks =
+        listOf(
+            Triple("A", 1, 1),
+            Triple("A", 1, 1),
+            Triple("B", 1, 1),
+            Triple("C", 4, 4),
+            Triple("D", 5, 5),
+            Triple("E", 6, 6),
+        )
+
+    private val mixedRows =
+        listOf(
+            row("C", score = 1),
+            row("U2", score = 2, type = Member.Type.UNOFFICIAL_CONTESTANT),
+            row("B", score = 2),
+            row("U1", score = 3, type = Member.Type.UNOFFICIAL_CONTESTANT),
+            row("A", score = 2),
+        )
+    private val mixedRanks =
+        listOf(
+            Triple("U1", 1, null),
+            Triple("A", 2, 1),
+            Triple("B", 2, 1),
+            Triple("U2", 2, null),
+            Triple("C", 5, 3),
+        )
+
+    private fun assertSorted(
         leaderboard: Leaderboard,
         isFrozen: Boolean,
     ) {
-        assertEquals(
-            Leaderboard(
-                contestId = contest.id,
-                contestStartAt = contest.startAt,
-                isFrozen = isFrozen,
-                rows = listOf(row6, row5, row4, row3, row2, row1),
-            ),
-            leaderboard,
-        )
+        assertEquals(contest.id, leaderboard.contestId)
+        assertEquals(contest.startAt, leaderboard.contestStartAt)
+        assertEquals(isFrozen, leaderboard.isFrozen)
+        assertEquals(sortedRanks, ranksOf(leaderboard))
+        assertEquals(listOf(id(1), id(2)), leaderboard.rows.take(2).map { it.memberId })
     }
 
     @Nested
     inner class Get {
         @ParameterizedTest
         @ValueSource(booleans = [true, false])
-        fun `should get leaderboard for contest`(isFrozen: Boolean) {
-            whenever(leaderboardRowBuilder.getAll(contest, members, isFrozen)).thenReturn(rows)
+        fun `should sort rows and rank them with ties sharing the same rank`(isFrozen: Boolean) {
+            val members = stubMembers(sortableRows)
+            whenever(leaderboardRowBuilder.getAll(contest, members, isFrozen)).thenReturn(sortableRows)
 
             val leaderboard = leaderboardBuilder.get(contest, isFrozen)
 
-            assertSortedLeaderboard(leaderboard, isFrozen)
+            assertSorted(leaderboard, isFrozen)
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = [true, false])
+        fun `should rank unofficial contestants overall but not among contestants`(isFrozen: Boolean) {
+            val members = stubMembers(mixedRows)
+            whenever(leaderboardRowBuilder.getAll(contest, members, isFrozen)).thenReturn(mixedRows)
+
+            val leaderboard = leaderboardBuilder.get(contest, isFrozen)
+
+            assertEquals(mixedRanks, ranksOf(leaderboard))
         }
     }
 
@@ -100,30 +137,15 @@ class LeaderboardBuilderTest {
     inner class Refresh {
         @ParameterizedTest
         @ValueSource(booleans = [true, false])
-        fun `should refresh leaderboard for contest`(isFrozen: Boolean) {
-            whenever(leaderboardRowBuilder.refreshAll(contest, members, isFrozen)).thenReturn(rows)
+        fun `should refresh, sort and rank rows while holding the lock`(isFrozen: Boolean) {
+            val members = stubMembers(sortableRows)
+            whenever(leaderboardRowBuilder.refreshAll(contest, members, isFrozen)).thenReturn(sortableRows)
 
             val leaderboard = leaderboardBuilder.refresh(contest, isFrozen)
 
-            assertSortedLeaderboard(leaderboard, isFrozen)
+            assertSorted(leaderboard, isFrozen)
             verify(leaderboardBuilderLocker).acquire(contest.id)
             verify(leaderboardBuilderLocker).release(contest.id)
         }
     }
-
-    private fun buildRow(
-        member: Member,
-        score: Int,
-        penalty: Int,
-        cells: List<Leaderboard.Cell>,
-    ) = MockModelFactory
-        .leaderboardRow(
-            memberId = member.id,
-            score = score,
-            penalty = penalty,
-            cells = cells,
-        ).copy(
-            memberName = member.name,
-            memberType = member.type,
-        )
 }

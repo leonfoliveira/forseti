@@ -1,3 +1,4 @@
+import { MemberType } from "@/domain/enumerate/MemberType";
 import { MockDate } from "@/test/mock/MockDate";
 import {
   MockLeaderboardCellResponseDTO,
@@ -62,6 +63,39 @@ describe("LeaderboardUtil", () => {
       expect(result.rows[0].penalty).toBe(1);
       expect(result.rows[0].cells[0].isAccepted).toBe(true);
       expect(result.rows[0].cells[0].penalty).toBe(1);
+    });
+
+    it("should update the ranks of the rows", () => {
+      const leaderboard = MockLeaderboardResponseDTO();
+      const base = leaderboard.rows[0];
+      const buildMergeRow = (memberName: string) => ({
+        ...base,
+        memberId: crypto.randomUUID(),
+        memberName,
+        overallRank: 0,
+        rank: 0,
+        cells: [{ ...base.cells[0], problemId: crypto.randomUUID() }],
+      });
+      const rowA = buildMergeRow("A");
+      const rowB = buildMergeRow("B");
+      leaderboard.rows = [rowA, rowB];
+
+      const result = LeaderboardUtil.merge(
+        leaderboard,
+        MockLeaderboardCellResponseDTO({
+          memberId: rowB.memberId,
+          problemId: rowB.cells[0].problemId,
+          isAccepted: true,
+          acceptedAt: "2026-01-01T00:10:00.000Z",
+          penalty: 10,
+        }),
+      );
+
+      expect(result.rows.map((it) => [it.memberName, it.overallRank])).toEqual([
+        ["B", 1],
+        ["A", 2],
+      ]);
+      expect(result.rows.map((it) => it.rank)).toEqual([1, 2]);
     });
 
     describe("latestAcceptedMinute", () => {
@@ -147,9 +181,11 @@ describe("LeaderboardUtil", () => {
       penalty: number,
       latestAcceptedMinute?: number,
       memberId?: string,
+      memberType = MemberType.CONTESTANT,
     ) => ({
       ...MockLeaderboardResponseDTO().rows[0],
       ...(memberId ? { memberId } : {}),
+      memberType,
       memberName,
       score,
       penalty,
@@ -209,6 +245,78 @@ describe("LeaderboardUtil", () => {
         "00000000-0000-0000-0000-000000000001",
         "00000000-0000-0000-0000-000000000002",
       ]);
+    });
+
+    describe("ranks", () => {
+      const ranksOf = (rows: ReturnType<typeof buildRow>[]) =>
+        LeaderboardUtil.toSorted(MockLeaderboardResponseDTO({ rows })).rows.map(
+          (it) => [it.memberName, it.overallRank, it.rank],
+        );
+
+      it("should rank rows sequentially when there are no ties", () => {
+        expect(
+          ranksOf([
+            buildRow("C", 0, 0),
+            buildRow("A", 2, 10, 20),
+            buildRow("B", 1, 5, 10),
+          ]),
+        ).toEqual([
+          ["A", 1, 1],
+          ["B", 2, 2],
+          ["C", 3, 3],
+        ]);
+      });
+
+      it("should give the same rank to rows that only differ by member name and id", () => {
+        expect(
+          ranksOf([
+            buildRow("D", 0, 0),
+            buildRow("C", 1, 5, 10),
+            buildRow("B", 1, 5, 10),
+            buildRow("A", 2, 10, 20),
+            buildRow("E", 0, 0),
+          ]),
+        ).toEqual([
+          ["A", 1, 1],
+          ["B", 2, 2],
+          ["C", 2, 2],
+          ["D", 4, 4],
+          ["E", 4, 4],
+        ]);
+      });
+
+      it("should not tie rows with different latest accepted minute", () => {
+        expect(
+          ranksOf([buildRow("A", 1, 5, 10), buildRow("B", 1, 5, 11)]),
+        ).toEqual([
+          ["A", 1, 1],
+          ["B", 2, 2],
+        ]);
+      });
+
+      it("should compute contestant rank only among official contestants", () => {
+        const unofficial = MemberType.UNOFFICIAL_CONTESTANT;
+
+        expect(
+          ranksOf([
+            buildRow("C", 1, 0, 10),
+            buildRow("U2", 2, 0, 10, undefined, unofficial),
+            buildRow("B", 2, 0, 10),
+            buildRow("U1", 3, 0, 10, undefined, unofficial),
+            buildRow("A", 2, 0, 10),
+          ]),
+        ).toEqual([
+          ["U1", 1, undefined],
+          ["A", 2, 1],
+          ["B", 2, 1],
+          ["U2", 2, undefined],
+          ["C", 5, 3],
+        ]);
+      });
+
+      it("should return no rows for an empty leaderboard", () => {
+        expect(ranksOf([])).toEqual([]);
+      });
     });
   });
 });

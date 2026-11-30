@@ -1,4 +1,3 @@
-import { DateTimeUtil } from "@/util/DateTimeUtil";
 import {
   SettingsForm,
   SettingsFormType,
@@ -9,6 +8,7 @@ import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
 import { MockDate } from "@/test/mock/MockDate";
 import { MockContestWithMembersAndProblemsDTO } from "@/test/mock/response/MockDTOs";
 import { ArrayUtil } from "@/util/ArrayUtil";
+import { DateTimeUtil } from "@/util/DateTimeUtil";
 
 describe("SettingsForm", () => {
   const validData: SettingsFormType = {

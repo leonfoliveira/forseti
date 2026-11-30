@@ -1,7 +1,7 @@
 import Papa from "papaparse";
 
-import { MemberLoader } from "@/util/MemberLoader";
 import { MemberType } from "@/domain/enumerate/MemberType";
+import { MemberLoader } from "@/util/MemberLoader";
 
 describe("MemberLoader", () => {
   it("rejects on parse errors", async () => {

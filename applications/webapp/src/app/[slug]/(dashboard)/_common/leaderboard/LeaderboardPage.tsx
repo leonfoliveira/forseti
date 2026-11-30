@@ -69,7 +69,10 @@ export function LeaderboardPage({
         row.memberType === MemberType.UNOFFICIAL_CONTESTANT),
   );
 
-  function getMedal(rank: number) {
+  function getMedal(rank?: number) {
+    if (rank === undefined) {
+      return null;
+    }
     if (rank > 12) {
       return rank;
     }
@@ -87,13 +90,6 @@ export function LeaderboardPage({
         {rank}
       </>
     );
-  }
-
-  const ranks: Record<string, number> = {};
-  let currentRank = 1;
-  for (let i = 0; i < rows.length; i++) {
-    ranks[rows[i].memberId] = currentRank;
-    currentRank++;
   }
 
   return (
@@ -177,8 +173,7 @@ export function LeaderboardPage({
                   data-testid="leaderboard-member-row"
                 >
                   <TableCell data-testid="member-rank">
-                    {ranks[row.memberId] !== undefined &&
-                      getMedal(ranks[row.memberId])}
+                    {getMedal(doesShowUnofficial ? row.overallRank : row.rank)}
                   </TableCell>
                   <TableCell data-testid="member-name">
                     {row.memberType === MemberType.UNOFFICIAL_CONTESTANT ? (

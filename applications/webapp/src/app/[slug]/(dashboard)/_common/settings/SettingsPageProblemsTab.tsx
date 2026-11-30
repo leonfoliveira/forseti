@@ -28,12 +28,12 @@ import {
 import { useContestStatusWatcher } from "@/app/_lib/hook/useContestStatusWatcher";
 import { useErrorHandler } from "@/app/_lib/hook/useErrorHandler";
 import { useToast } from "@/app/_lib/hook/useToast";
-import { ColorUtil } from "@/util/ColorUtil";
 import { SettingsFormType } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
 import { Composition } from "@/config/composition";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { AttachmentResponseDTO } from "@/port/dto/response/attachment/AttachmentResponseDTO";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
+import { ColorUtil } from "@/util/ColorUtil";
 
 type Props = {
   contest: ContestWithMembersAndProblemsResponseDTO;

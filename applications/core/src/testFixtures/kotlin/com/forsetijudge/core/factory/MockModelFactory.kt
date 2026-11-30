@@ -43,16 +43,21 @@ object MockModelFactory {
     )
 
     fun leaderboardRow(
+        overallRank: Int = 1,
+        rank: Int? = 1,
         memberId: UUID = UUID.randomUUID(),
         memberName: String = "Sample member",
+        memberType: Member.Type = Member.Type.CONTESTANT,
         score: Int = 0,
         penalty: Int = 0,
         latestAcceptedMinute: Int? = null,
         cells: List<Leaderboard.Cell> = emptyList(),
     ) = Leaderboard.Row(
+        overallRank = overallRank,
+        rank = rank,
         memberId = memberId,
         memberName = memberName,
-        memberType = Member.Type.CONTESTANT,
+        memberType = memberType,
         score = score,
         penalty = penalty,
         latestAcceptedMinute = latestAcceptedMinute,

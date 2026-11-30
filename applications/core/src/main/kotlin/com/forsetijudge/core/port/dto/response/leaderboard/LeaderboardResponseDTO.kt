@@ -13,6 +13,8 @@ data class LeaderboardResponseDTO(
     val rows: List<Row>,
 ) : Serializable {
     data class Row(
+        val overallRank: Int,
+        val rank: Int?,
         val memberId: UUID,
         val memberName: String,
         val memberType: Member.Type,
@@ -46,6 +48,8 @@ fun Leaderboard.Cell.toResponseDTO(): LeaderboardResponseDTO.Cell =
 
 fun Leaderboard.Row.toResponseDTO(): LeaderboardResponseDTO.Row =
     LeaderboardResponseDTO.Row(
+        overallRank = this.overallRank,
+        rank = this.rank,
         memberId = this.memberId,
         memberName = this.memberName,
         memberType = this.memberType,

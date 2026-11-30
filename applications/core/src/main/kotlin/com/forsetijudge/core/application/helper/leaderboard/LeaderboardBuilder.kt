@@ -7,8 +7,6 @@ import com.forsetijudge.core.port.output.concurrency.LeaderboardBuilderLocker
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Service
-import java.time.Duration
-import java.time.OffsetDateTime
 
 @Service
 class LeaderboardBuilder(
@@ -86,55 +84,58 @@ class LeaderboardBuilder(
         contest: Contest,
         rows: List<Leaderboard.Row>,
         isFrozen: Boolean,
-    ): Leaderboard =
-        Leaderboard(
+    ): Leaderboard {
+        val performanceComparator = buildPerformanceComparator()
+        val sortedRows =
+            rows.sortedWith(
+                performanceComparator
+                    .thenComparing(Leaderboard.Row::memberName)
+                    .thenComparing(Leaderboard.Row::memberId),
+            )
+
+        val overallRanks = buildRanks(sortedRows, performanceComparator)
+        val contestants = sortedRows.filter { it.memberType == Member.Type.CONTESTANT }
+        val contestantRanks = contestants.map { it.memberId }.zip(buildRanks(contestants, performanceComparator)).toMap()
+
+        return Leaderboard(
             contestId = contest.id,
             contestStartAt = contest.startAt,
             isFrozen = isFrozen,
             rows =
-                rows.sortedWith { a, b ->
-                    buildRowComparator(contest.startAt).compare(a, b)
+                sortedRows.mapIndexed { index, row ->
+                    row.copy(overallRank = overallRanks[index], rank = contestantRanks[row.memberId])
                 },
         )
+    }
 
     /**
-     * Builds a comparator for sorting leaderboard rows based on score, penalty, and last accepted time.
+     * Builds the rank of each row using standard competition ranking: rows that are tied share the same rank
+     * and the following rank skips the tied positions (e.g. 1, 2, 2, 4).
      *
-     * @param contestStartAt the start time of the contest
-     * @return a comparator for sorting leaderboard rows
+     * @param sortedRows the rows already sorted by the full row order
+     * @param performanceComparator the comparator that defines when two rows are tied
+     * @return the rank of each row, in the same order as the given rows
      */
-    private fun buildRowComparator(contestStartAt: OffsetDateTime): Comparator<Leaderboard.Row> {
-        return Comparator { o1, o2 ->
-            // 1. Sort by score in descending order
-            if (o1.score != o2.score) {
-                return@Comparator -o1.score.compareTo(o2.score)
-            }
-
-            // 2. Sort by penalty in ascending order
-            if (o1.penalty != o2.penalty) {
-                return@Comparator o1.penalty.compareTo(o2.penalty)
-            }
-
-            // 3. Sort by last accepted time in ascending order
-            val o1LastAcceptedAt =
-                o1.cells.maxOfOrNull { it.acceptedAt ?: OffsetDateTime.MIN } ?: OffsetDateTime.MIN
-            val o2LastAcceptedAt =
-                o2.cells.maxOfOrNull { it.acceptedAt ?: OffsetDateTime.MIN } ?: OffsetDateTime.MIN
-
-            val o1LastAcceptedAtDiffMin = Duration.between(contestStartAt, o1LastAcceptedAt).toMinutes()
-            val o2LastAcceptedAtDiffMin = Duration.between(contestStartAt, o2LastAcceptedAt).toMinutes()
-
-            if (o1LastAcceptedAtDiffMin != o2LastAcceptedAtDiffMin) {
-                return@Comparator o1LastAcceptedAtDiffMin.compareTo(o2LastAcceptedAtDiffMin)
-            }
-
-            // 4. Sort by member name in ascending order
-            if (o1.memberName != o2.memberName) {
-                return@Comparator o1.memberName.compareTo(o2.memberName)
-            }
-
-            // 5. Sort by member ID in ascending order
-            return@Comparator o1.memberId.compareTo(o2.memberId)
+    private fun buildRanks(
+        sortedRows: List<Leaderboard.Row>,
+        performanceComparator: Comparator<Leaderboard.Row>,
+    ): List<Int> {
+        val ranks = mutableListOf<Int>()
+        sortedRows.forEachIndexed { index, row ->
+            val isTied = index > 0 && performanceComparator.compare(sortedRows[index - 1], row) == 0
+            ranks.add(if (isTied) ranks[index - 1] else index + 1)
         }
+        return ranks
     }
+
+    /**
+     * Builds a comparator for sorting leaderboard rows based on score, penalty, and latest accepted minute.
+     * Rows that are equal under this comparator are tied.
+     *
+     * @return a comparator for sorting leaderboard rows by performance
+     */
+    private fun buildPerformanceComparator(): Comparator<Leaderboard.Row> =
+        compareByDescending<Leaderboard.Row> { it.score }
+            .thenBy { it.penalty }
+            .thenBy { it.latestAcceptedMinute } // Rows without accepted problems come first
 }

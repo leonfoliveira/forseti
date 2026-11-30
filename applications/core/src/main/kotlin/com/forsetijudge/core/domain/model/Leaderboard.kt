@@ -19,6 +19,8 @@ data class Leaderboard(
     /**
      * Represents a row in the leaderboard, which corresponds to a contestant and contains information about their performance in the contest.
      *
+     * @param overallRank The position of the row among all rows, including unofficial contestants. Rows with the same score, penalty and latest accepted minute share the same rank (e.g. 1, 2, 2, 4).
+     * @param rank The position of the row among official contestants only, following the same tie rules as `overallRank`. This is null for unofficial contestants.
      * @param memberId The ID of the contestant.
      * @param memberName The name of the contestant.
      * @param memberType The type of the contestant, which can be either CONTESTANT or UNOFFICIAL_CONTESTANT.
@@ -28,6 +30,8 @@ data class Leaderboard(
      * @param cells A list of cells corresponding to each problem in the contest, containing information about the contestant's performance on each problem.
      */
     data class Row(
+        val overallRank: Int,
+        val rank: Int?,
         val memberId: UUID,
         val memberName: String,
         val memberType: Member.Type,

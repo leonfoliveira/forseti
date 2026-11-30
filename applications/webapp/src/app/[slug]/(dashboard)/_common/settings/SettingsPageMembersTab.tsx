@@ -30,10 +30,10 @@ import { useContestStatusWatcher } from "@/app/_lib/hook/useContestStatusWatcher
 import { useLoadableState } from "@/app/_lib/hook/useLoadableState";
 import { useToast } from "@/app/_lib/hook/useToast";
 import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
-import { MemberLoader } from "@/util/MemberLoader";
 import { SettingsFormType } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { MemberType } from "@/domain/enumerate/MemberType";
+import { MemberLoader } from "@/util/MemberLoader";
 
 type Props = {
   form: UseFormReturn<SettingsFormType>;

@@ -147,6 +147,9 @@ class LeaderboardRowBuilder(
         cells: List<Leaderboard.Cell>,
     ): Leaderboard.Row =
         Leaderboard.Row(
+            // Ranks depend on the other rows, so they are assigned later by the LeaderboardBuilder
+            overallRank = 0,
+            rank = null,
             memberId = member.id,
             memberName = member.name,
             memberType = member.type,
