@@ -1,5 +1,7 @@
 package com.forsetijudge.core.infrastructure.jpa
 
+import com.forsetijudge.core.domain.entity.Member
+import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import jakarta.persistence.EntityManager
@@ -95,10 +97,10 @@ class JpaSubmissionRepositoryAdapter(
         val root = query.from(Submission::class.java)
 
         val predicates =
-            pairs.map { (a, b) ->
+            pairs.map { (memberId, problemId) ->
                 cb.and(
-                    cb.equal(root.get<String>("a"), a),
-                    cb.equal(root.get<String>("b"), b),
+                    cb.equal(root.get<Member>("member").get<UUID>("id"), memberId),
+                    cb.equal(root.get<Problem>("problem").get<UUID>("id"), problemId),
                 )
             }
 

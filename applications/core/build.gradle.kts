@@ -52,12 +52,15 @@ dependencies {
     testFixturesImplementation(libs.awsSdkScheduler)
     testFixturesImplementation(libs.awsSdkSecretsManager)
     testFixturesImplementation(libs.awsSdkSqs)
+    testFixturesImplementation(libs.flyway)
     testFixturesImplementation(libs.jacksonModuleKotlin)
     testFixturesImplementation(libs.springBootStarterDataRedis)
     testFixturesImplementation(libs.springBootStarterTest)
     testFixturesImplementation(libs.springBootTestcontainersFloci)
     testFixturesImplementation(libs.testcontainersJunitJupiter)
     testFixturesImplementation(libs.testcontainersFlociAWS)
+
+    testFixturesRuntimeOnly(libs.flywayDatabasePostgresql)
 
     testImplementation(libs.jacksonModuleKotlin)
     testImplementation(libs.junitJupiterApi)

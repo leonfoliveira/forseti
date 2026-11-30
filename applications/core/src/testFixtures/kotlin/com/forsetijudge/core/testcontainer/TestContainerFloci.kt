@@ -2,6 +2,7 @@ package com.forsetijudge.core.testcontainer
 
 import io.floci.testcontainers.FlociContainer
 import java.net.URI
+import org.flywaydb.core.Flyway
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.testcontainers.utility.MountableFile
@@ -20,6 +21,10 @@ import software.amazon.awssdk.services.sqs.SqsClient
 
 abstract class TestContainerFloci {
     companion object {
+        private const val DB_PASSWORD = "forsetijudge"
+        private const val MIGRATION_MAX_ATTEMPTS = 30
+        private const val MIGRATION_RETRY_DELAY_MS = 1000L
+
         // Singleton container shared by all test classes; started once below and cleaned up by Ryuk
         @JvmStatic
         val floci: FlociContainer =
@@ -148,10 +153,13 @@ abstract class TestContainerFloci {
             val rdsHost = floci.host
             val rdsPort = dbInstance.endpoint().port()
 
+            val jdbcUrl = "jdbc:postgresql://$rdsHost:$rdsPort/${dbInstance.dbName()}"
+            migrateDatabase(jdbcUrl, dbInstance.masterUsername(), DB_PASSWORD)
+
             val awsQueueUrl = "${floci.endpoint}/queue/${floci.region}/000000000000"
             properties =
                 mapOf(
-                    "spring.datasource.url" to "jdbc:postgresql://$rdsHost:$rdsPort/${dbInstance.dbName()}",
+                    "spring.datasource.url" to jdbcUrl,
                     "spring.data.redis.host" to elastiCacheHost,
                     "spring.data.redis.port" to elastiCachePort.toString(),
                     "aws.endpoint" to floci.endpoint,
@@ -162,6 +170,35 @@ abstract class TestContainerFloci {
                     "aws.sqs.submission-judged-queue-url" to "$awsQueueUrl/test-submission-judged-queue",
                     "aws.sqs.auto-freeze-queue-url" to "$awsQueueUrl/test-auto-freeze-queue",
                 )
+        }
+
+        /**
+         * Applies the application migrations to the RDS instance. The database may still be booting when the
+         * instance is described, so the migration is retried until the connection is accepted.
+         */
+        private fun migrateDatabase(
+            url: String,
+            user: String,
+            password: String,
+        ) {
+            val flyway =
+                Flyway
+                    .configure()
+                    .dataSource(url, user, password)
+                    .locations("classpath:migration")
+                    .load()
+
+            var attempt = 1
+            while (true) {
+                try {
+                    flyway.migrate()
+                    return
+                } catch (e: Exception) {
+                    if (attempt >= MIGRATION_MAX_ATTEMPTS) throw e
+                    attempt++
+                    Thread.sleep(MIGRATION_RETRY_DELAY_MS)
+                }
+            }
         }
 
         /**

@@ -14,6 +14,8 @@ import java.util.UUID
 object MockEntityFactory {
     fun contest(
         id: UUID = UUID.randomUUID(),
+        slug: String = "sample-contest",
+        createdAt: OffsetDateTime = OffsetDateTime.now(),
         languages: List<Submission.Language> = listOf(Submission.Language.CPP_17),
         startAt: OffsetDateTime = OffsetDateTime.now().minusHours(1),
         endAt: OffsetDateTime = OffsetDateTime.now().plusHours(1),
@@ -24,7 +26,8 @@ object MockEntityFactory {
         problems: List<Problem> = emptyList(),
     ) = Contest(
         id = id,
-        slug = "sample-contest",
+        createdAt = createdAt,
+        slug = slug,
         title = "Sample contest",
         languages = languages,
         startAt = startAt,
@@ -41,13 +44,14 @@ object MockEntityFactory {
         contest: Contest? = null,
         type: Member.Type = Member.Type.CONTESTANT,
         name: String = "Sample member",
+        login: String = "sample-login",
         ip: String? = null,
     ) = Member(
         id = id,
         contest = contest,
         type = type,
         name = name,
-        login = "sample-login",
+        login = login,
         password = "sample-password",
         ip = ip,
     )
