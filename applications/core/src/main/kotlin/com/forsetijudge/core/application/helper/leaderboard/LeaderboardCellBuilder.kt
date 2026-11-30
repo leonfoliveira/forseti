@@ -5,12 +5,19 @@ import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.model.Leaderboard
+import com.forsetijudge.core.port.output.cache.LeaderboardCellCacheStore
+import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
+import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.SafeLogger
-import java.time.Duration
 import org.springframework.stereotype.Service
+import java.time.Duration
 
 @Service
-class LeaderboardCellBuilder {
+class LeaderboardCellBuilder(
+    private val submissionsRepository: SubmissionRepository,
+    private val frozenSubmissionRepository: FrozenSubmissionRepository,
+    private val leaderboardCellCacheStore: LeaderboardCellCacheStore,
+) {
     private val logger = SafeLogger(this::class)
 
     companion object {
@@ -18,22 +25,159 @@ class LeaderboardCellBuilder {
     }
 
     /**
-     * Builds a leaderboard cell for a given problem and member based on their submissions.
+     * Retrieves a leaderboard cell for a given problem and member, either from cache or by building it.
+     *
+     * @param contest The contest in which the problem was attempted.
+     * @param member The member who attempted the problem.
+     * @param problem The problem for which the leaderboard cell is being retrieved.
+     * @param isFrozen A flag indicating whether the leaderboard is in a frozen state or live.
+     * @return A Leaderboard.Cell object containing the relevant information for the leaderboard.
+     */
+    fun get(
+        contest: Contest,
+        member: Member,
+        problem: Problem,
+        isFrozen: Boolean,
+    ): Leaderboard.Cell {
+        val cachedCell = leaderboardCellCacheStore.get(contest.id, member.id, problem.id, isFrozen)
+
+        if (cachedCell != null) {
+            logger.info("Retrieved cached leaderboard cell for member with id: ${member.id} and problem with id: ${problem.id}")
+            return cachedCell
+        }
+
+        return refresh(contest, member, problem, isFrozen)
+    }
+
+    /**
+     * Retrieves leaderboard cells for a batch of member-problem pairs, either from cache or by building them.
+     *
+     * @param contest The contest in which the problems were attempted.
+     * @param pairs A list of pairs, each containing a member and a problem.
+     * @param isFrozen A flag indicating whether the leaderboard is in a frozen state or live.
+     * @return A list of Leaderboard.Cell objects containing the relevant information for the leaderboard.
+     */
+    fun getAll(
+        contest: Contest,
+        pairs: List<Pair<Member, Problem>>,
+        isFrozen: Boolean,
+    ): List<Leaderboard.Cell> {
+        val cachedCells = leaderboardCellCacheStore.getAll(contest.id, isFrozen)
+        val cachedPairs = cachedCells.map { it.memberId to it.problemId }.toSet()
+
+        val missingPairs = pairs.filter { (member, problem) -> member.id to problem.id !in cachedPairs }
+
+        if (missingPairs.isEmpty()) {
+            logger.info("Retrieved all cached leaderboard cells for ${pairs.size} member-problem pairs")
+            return cachedCells
+        }
+
+        val refreshedCells = refreshBatch(contest, missingPairs, isFrozen)
+        return cachedCells + refreshedCells
+    }
+
+    /**
+     * Builds a leaderboard cell for a given problem and member.
      *
      * @param contest The contest in which the problem was attempted.
      * @param member The member who attempted the problem.
      * @param problem The problem for which the leaderboard cell is being built.
-     * @param submissions The list of submissions made by the member for the problem.
+     * @param isFrozen A flag indicating whether the leaderboard is in a frozen state or live.
      * @return A Leaderboard.Cell object containing the relevant information for the leaderboard.
      */
-    fun build(
+    fun refresh(
+        contest: Contest,
+        member: Member,
+        problem: Problem,
+        isFrozen: Boolean,
+    ): Leaderboard.Cell {
+        logger.info("Building leaderboard cell for member with id: ${member.id} and problem with id: ${problem.id}")
+
+        val submissions =
+            if (isFrozen) {
+                frozenSubmissionRepository
+                    .findAllByMemberIdAndProblemId(
+                        memberId = member.id,
+                        problemId = problem.id,
+                    ).map { it.unfreeze() }
+            } else {
+                submissionsRepository
+                    .findAllByMemberIdAndProblemId(
+                        memberId = member.id,
+                        problemId = problem.id,
+                    )
+            }
+
+        val cell =
+            make(
+                contest = contest,
+                member = member,
+                problem = problem,
+                submissions = submissions,
+            )
+        leaderboardCellCacheStore.cache(contest.id, cell, isFrozen)
+
+        return cell
+    }
+
+    /**
+     * Builds leaderboard cells for a batch of member-problem pairs.
+     *
+     * @param contest The contest in which the problems were attempted.
+     * @param pairs A list of pairs, each containing a member and a problem.
+     * @param isFrozen A flag indicating whether the leaderboard is in a frozen state or live.
+     * @return A list of Leaderboard.Cell objects containing the relevant information for the leaderboard.
+     */
+    fun refreshBatch(
+        contest: Contest,
+        pairs: List<Pair<Member, Problem>>,
+        isFrozen: Boolean,
+    ): List<Leaderboard.Cell> {
+        logger.info("Building leaderboard cells for ${pairs.size} member-problem pairs")
+
+        val submissions =
+            if (isFrozen) {
+                frozenSubmissionRepository
+                    .findAllByMemberIdAndProblemIdIn(
+                        pairs = pairs.map { (member, problem) -> member.id to problem.id },
+                    ).map { it.unfreeze() }
+            } else {
+                submissionsRepository
+                    .findAllByMemberIdAndProblemIdIn(
+                        pairs = pairs.map { (member, problem) -> member.id to problem.id },
+                    )
+            }
+
+        val submissionsByPair = submissions.groupBy { it.member.id to it.problem.id }
+        val cells =
+            pairs.map { (member, problem) ->
+                make(
+                    contest = contest,
+                    member = member,
+                    problem = problem,
+                    submissions = submissionsByPair[member.id to problem.id] ?: emptyList(),
+                )
+            }
+        leaderboardCellCacheStore.cacheAll(contest.id, cells, isFrozen)
+
+        return cells
+    }
+
+    /**
+     * Constructs a leaderboard cell based on the provided contest, member, problem, and submissions.
+     *
+     * @param contest The contest in which the problem was attempted.
+     * @param member The member who attempted the problem.
+     * @param problem The problem for which the leaderboard cell is being constructed.
+     * @param submissions A list of submissions made by the member for the given problem.
+     * @return A Leaderboard.Cell object containing the relevant information for the leaderboard.
+     */
+    private fun make(
         contest: Contest,
         member: Member,
         problem: Problem,
         submissions: List<Submission>,
     ): Leaderboard.Cell {
-        logger.info("Building leaderboard cell for problem with id: ${problem.id}")
-
         val sortedSubmissions = submissions.sortedBy { it.createdAt }
 
         val firstAcceptedSubmission =
@@ -41,8 +185,12 @@ class LeaderboardCellBuilder {
                 .firstOrNull { it.answer == Submission.Answer.ACCEPTED }
         val wrongSubmissionsBeforeAccepted =
             sortedSubmissions
-                .filter { it.status != Submission.Status.JUDGING }
                 .takeWhile { it.answer != Submission.Answer.ACCEPTED }
+                .count { it.status != Submission.Status.JUDGING }
+        val judgingSubmissions =
+            sortedSubmissions
+                .takeWhile { it.answer != Submission.Answer.ACCEPTED }
+                .count { it.status == Submission.Status.JUDGING }
 
         val isAccepted = firstAcceptedSubmission != null
 
@@ -53,10 +201,9 @@ class LeaderboardCellBuilder {
             } else {
                 0
             }
-        // Same here, only count wrong submissions if the problem was eventually accepted
         val wrongAnswersPenalty =
             if (isAccepted) {
-                wrongSubmissionsBeforeAccepted.size * WRONG_SUBMISSION_PENALTY_MINUTES
+                wrongSubmissionsBeforeAccepted * WRONG_SUBMISSION_PENALTY_MINUTES
             } else {
                 0
             }
@@ -68,7 +215,8 @@ class LeaderboardCellBuilder {
             problemColor = problem.color,
             isAccepted = isAccepted,
             acceptedAt = if (isAccepted) firstAcceptedSubmission.createdAt else null,
-            wrongSubmissions = wrongSubmissionsBeforeAccepted.size,
+            wrongSubmissions = wrongSubmissionsBeforeAccepted,
+            judgingSubmissions = judgingSubmissions,
             penalty = acceptationPenalty + wrongAnswersPenalty,
         )
     }

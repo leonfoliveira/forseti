@@ -18,7 +18,10 @@ export interface SpectatorDashboardRoomListener {
   subscribe(
     contestId: string,
     listeners: {
-      LEADERBOARD_UPDATED: (
+      LEADERBOARD_CELL_UPDATED: (
+        leaderboardCell: LeaderboardCellResponseDTO,
+      ) => void;
+      FROZEN_LEADERBOARD_CELL_UPDATED: (
         leaderboardCell: LeaderboardCellResponseDTO,
       ) => void;
       SUBMISSION_CREATED: (submission: SubmissionResponseDTO) => void;

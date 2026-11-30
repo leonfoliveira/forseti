@@ -3,14 +3,14 @@ package com.forsetijudge.core.domain.model
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.util.IdGenerator
-import java.time.OffsetDateTime
-import java.time.ZoneOffset
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.whenever
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 
 class SessionTest {
     private val now = OffsetDateTime.of(2024, 6, 1, 12, 0, 0, 0, ZoneOffset.UTC)

@@ -32,7 +32,7 @@ class AutoFreezeContestService(
         logger.info("Auto freezing contest with id: ${command.contestId}")
 
         val contest =
-            contestRepository.findByIdNullable(command.contestId)
+            contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id ${command.contestId}")
 
         if (contest.isFrozen()) {
@@ -44,10 +44,10 @@ class AutoFreezeContestService(
             submissionRepository
                 .findAllByContestId(contest.id)
                 .map { submission -> submission.freeze() }
-        frozenSubmissionRepository.saveAllAndFlush(frozenSubmissions)
+        frozenSubmissionRepository.saveAll(frozenSubmissions)
 
         contest.frozenAt = OffsetDateTime.now()
-        contestRepository.saveAndFlush(contest)
+        contestRepository.save(contest)
         businessEventPublisher.publish(ContestEvent.Frozen(contestId = contest.id))
 
         logger.info("Auto frozen contest with id: ${command.contestId}")

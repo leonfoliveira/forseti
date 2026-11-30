@@ -43,7 +43,7 @@ class BuildStaffDashboardService(
         logger.info("Building staff dashboard")
 
         val contest =
-            contestRepository.findByIdNullable(command.contestId)
+            contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id ${command.contestId}")
         val member =
             memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
@@ -54,7 +54,8 @@ class BuildStaffDashboardService(
             .requireMemberType(Member.Type.STAFF)
             .throwIfErrors()
 
-        val leaderboard = leaderboardBuilder.build(contest = contest)
+        val frozenLeaderboard = leaderboardBuilder.get(contest = contest, isFrozen = true)
+        val leaderboard = leaderboardBuilder.get(contest = contest, isFrozen = false)
         val submissions = submissionRepository.findAllByContestId(contest.id)
         val clarifications =
             clarificationRepository.findAllByContestIdAndIsPublic(contest.id)
@@ -63,6 +64,7 @@ class BuildStaffDashboardService(
         val dashboard =
             StaffDashboard(
                 contest = contest,
+                frozenLeaderboard = frozenLeaderboard,
                 leaderboard = leaderboard,
                 members = contest.members,
                 problems = contest.problems,

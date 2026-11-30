@@ -38,7 +38,7 @@ class BuildSpectatorDashboardService(
         logger.info("Building spectator dashboard")
 
         val contest =
-            contestRepository.findByIdNullable(command.contestId)
+            contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id ${command.contestId}")
 
         ContestAuthorizer(contest)
@@ -49,7 +49,7 @@ class BuildSpectatorDashboardService(
             throw ForbiddenException("Spectator is not enabled for contest with id ${command.contestId}")
         }
 
-        val leaderboard = leaderboardBuilder.build(contest = contest)
+        val leaderboard = leaderboardBuilder.get(contest = contest, isFrozen = contest.isFrozen())
         val submissions =
             if (contest.isFrozen()) {
                 frozenSubmissionRepository.findAllByContestId(contest.id).map { it.unfreeze() }

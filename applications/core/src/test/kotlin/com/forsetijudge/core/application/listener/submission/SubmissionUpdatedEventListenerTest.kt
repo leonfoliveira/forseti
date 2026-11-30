@@ -1,0 +1,68 @@
+package com.forsetijudge.core.application.listener.submission
+
+import com.forsetijudge.core.application.helper.BusinessEventPublisher
+import com.forsetijudge.core.application.helper.leaderboard.LeaderboardCellBuilder
+import com.forsetijudge.core.domain.event.LeaderboardEvent
+import com.forsetijudge.core.domain.event.SubmissionEvent
+import com.forsetijudge.core.domain.exception.NotFoundException
+import com.forsetijudge.core.factory.MockEntityFactory
+import com.forsetijudge.core.factory.MockModelFactory
+import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.IdGenerator
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+
+class SubmissionUpdatedEventListenerTest {
+    private val submissionRepository = mock<SubmissionRepository>()
+    private val leaderboardCellBuilder = mock<LeaderboardCellBuilder>()
+    private val businessEventPublisher = mock<BusinessEventPublisher>()
+    private val submissionUpdatedEventListener =
+        SubmissionUpdatedEventListener(
+            submissionRepository = submissionRepository,
+            leaderboardCellBuilder = leaderboardCellBuilder,
+            businessEventPublisher = businessEventPublisher,
+        )
+
+    val event = SubmissionEvent.Updated(submissionId = IdGenerator.getUUID())
+
+    @Test
+    fun `should throw NotFoundException when submission is not found`() {
+        whenever(submissionRepository.findById(event.submissionId)).thenReturn(null)
+
+        assertThrows(NotFoundException::class.java) {
+            submissionUpdatedEventListener.handle(event)
+        }
+
+        verify(businessEventPublisher, never()).publish(any())
+    }
+
+    @Test
+    fun `should cache leaderboard cell and publish event when submission is found`() {
+        val submission = MockEntityFactory.submission()
+        whenever(submissionRepository.findById(event.submissionId)).thenReturn(submission)
+        whenever(
+            submissionRepository.findAllByMemberIdAndProblemId(
+                memberId = submission.member.id,
+                problemId = submission.problem.id,
+            ),
+        ).thenReturn(listOf(submission))
+        val leaderboardCell = MockModelFactory.leaderboardCell()
+        whenever(
+            leaderboardCellBuilder.refresh(
+                contest = submission.contest,
+                member = submission.member,
+                problem = submission.problem,
+                false,
+            ),
+        ).thenReturn(leaderboardCell)
+
+        submissionUpdatedEventListener.handle(event)
+
+        verify(businessEventPublisher).publish(LeaderboardEvent.CellUpdated(submission.contest.id, leaderboardCell))
+    }
+}

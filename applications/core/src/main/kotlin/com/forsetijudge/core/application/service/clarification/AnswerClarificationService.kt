@@ -47,7 +47,7 @@ class AnswerClarificationService(
         )
 
         val contest =
-            contestRepository.findByIdNullable(command.contestId)
+            contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id = ${command.contestId}")
         val member =
             memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
@@ -76,7 +76,7 @@ class AnswerClarificationService(
                 member = member,
                 text = command.text,
             )
-        clarificationRepository.saveAndFlush(clarification)
+        clarificationRepository.save(clarification)
         businessEventPublisher.publish(ClarificationEvent.Answered(clarification.id))
 
         logger.info("Answered clarification with id: ${command.clarificationId}")

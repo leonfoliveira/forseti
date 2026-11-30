@@ -45,22 +45,32 @@ dependencies {
     implementation(libs.springBootStarterValidation)
     implementation(libs.springBootStarterWeb)
 
-    testFixturesApi(libs.junitJupiterApi)
-    testFixturesApi(libs.testcontainersJunitJupiter)
-    testFixturesApi(libs.testcontainersFlociAWS)
+    testFixturesImplementation(libs.awsSdkCloudformation)
+    testFixturesImplementation(libs.awsSdkElasticache)
+    testFixturesImplementation(libs.awsSdkRds)
     testFixturesImplementation(libs.awsSdkS3)
     testFixturesImplementation(libs.awsSdkScheduler)
     testFixturesImplementation(libs.awsSdkSecretsManager)
     testFixturesImplementation(libs.awsSdkSqs)
+    testFixturesImplementation(libs.flyway)
     testFixturesImplementation(libs.jacksonModuleKotlin)
     testFixturesImplementation(libs.springBootStarterDataRedis)
     testFixturesImplementation(libs.springBootStarterTest)
+    testFixturesImplementation(libs.springBootTestcontainersFloci)
+    testFixturesImplementation(libs.testcontainersJunitJupiter)
+    testFixturesImplementation(libs.testcontainersFlociAWS)
+
+    testFixturesRuntimeOnly(libs.flywayDatabasePostgresql)
 
     testImplementation(libs.jacksonModuleKotlin)
+    testImplementation(libs.junitJupiterApi)
     testImplementation(libs.mockitoKotlin)
     testImplementation(libs.opentelemetrySdkTesting)
     testImplementation(libs.springBootStarterTest)
     testImplementation(libs.springBootTestcontainers)
+    testImplementation(libs.springBootTestcontainersFloci)
+    testImplementation(libs.testcontainersJunitJupiter)
+    testImplementation(libs.testcontainersFlociAWS)
 
     developmentOnly(libs.springBootDevTools)
 }
@@ -114,8 +124,8 @@ kover {
                     "com.forsetijudge.core.util.SkipCoverage",
                 )
                 classes(
+                    "com.forsetijudge.core.App",
                     "com.forsetijudge.core.AppKt",
-                    "com.forsetijudge.core.AppKtKt",
                 )
                 packages(
                     "com.forsetijudge.core.port",
@@ -136,4 +146,5 @@ tasks.bootJar {
 
 tasks.test {
     useJUnitPlatform()
+    systemProperty("spring.profiles.active", "test")
 }

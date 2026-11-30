@@ -1,31 +1,31 @@
 package com.forsetijudge.core.testcontainer
 
-import com.forsetijudge.core.config.JacksonConfig
 import io.floci.testcontainers.FlociContainer
-import org.springframework.data.redis.connection.RedisStandaloneConfiguration
-import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory
-import org.springframework.data.redis.core.StringRedisTemplate
+import org.flywaydb.core.Flyway
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
 import org.testcontainers.utility.MountableFile
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider
 import software.amazon.awssdk.regions.Region
+import software.amazon.awssdk.services.cloudformation.CloudFormationClient
+import software.amazon.awssdk.services.elasticache.ElastiCacheClient
+import software.amazon.awssdk.services.rds.RdsClient
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.S3Configuration
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
 import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient
 import software.amazon.awssdk.services.sqs.SqsAsyncClient
 import software.amazon.awssdk.services.sqs.SqsClient
-import tools.jackson.databind.DeserializationFeature
-import tools.jackson.databind.ObjectMapper
-import tools.jackson.databind.json.JsonMapper
-import tools.jackson.databind.module.SimpleModule
-import tools.jackson.module.kotlin.KotlinModule
-import java.net.Socket
 import java.net.URI
-import java.time.OffsetDateTime
 
 abstract class TestContainerFloci {
     companion object {
+        private const val DB_PASSWORD = "forsetijudge"
+        private const val MIGRATION_MAX_ATTEMPTS = 30
+        private const val MIGRATION_RETRY_DELAY_MS = 1000L
+
+        // Singleton container shared by all test classes; started once below and cleaned up by Ryuk
         @JvmStatic
         val floci: FlociContainer =
             FlociContainer("floci/floci:2.4.0-compat")
@@ -37,98 +37,178 @@ abstract class TestContainerFloci {
                 .withEventBridgeConfig { it.enabled(true) }
                 .withDockerSocket(true)
                 .withCreateContainerCmdModifier { it.withUser("root") }
-                .withExposedPorts(4566, *(6379..6399).toList().toTypedArray(), *(7001..7099).toList().toTypedArray())
                 .withCopyToContainer(
                     MountableFile.forClasspathResource("floci/"),
                     "/etc/floci",
-                ).also {
-                    it.start()
-                    awaitRedis(it)
-                }
+                )
 
-        private fun awaitRedis(container: FlociContainer) {
-            val deadline = System.currentTimeMillis() + 60_000
-            while (System.currentTimeMillis() < deadline) {
+        val cloudFormationClient: CloudFormationClient
+        val elastiCacheClient: ElastiCacheClient
+        val rdsClient: RdsClient
+        val s3Client: S3Client
+        val s3Presigner: S3Presigner
+        val secretsManagerClient: SecretsManagerClient
+        val sqsClient: SqsClient
+        val sqsAsyncClient: SqsAsyncClient
+        private val properties: Map<String, String>
+
+        init {
+            floci.start()
+
+            val credentials: StaticCredentialsProvider =
+                StaticCredentialsProvider.create(
+                    AwsBasicCredentials.create(
+                        floci.accessKey,
+                        floci.secretKey,
+                    ),
+                )
+
+            cloudFormationClient =
+                CloudFormationClient
+                    .builder()
+                    .endpointOverride(URI.create(floci.endpoint))
+                    .credentialsProvider(credentials)
+                    .region(Region.of(floci.region))
+                    .build()
+
+            elastiCacheClient =
+                ElastiCacheClient
+                    .builder()
+                    .endpointOverride(URI.create(floci.endpoint))
+                    .credentialsProvider(credentials)
+                    .region(Region.of(floci.region))
+                    .build()
+
+            rdsClient =
+                RdsClient
+                    .builder()
+                    .endpointOverride(URI.create(floci.endpoint))
+                    .credentialsProvider(credentials)
+                    .region(Region.of(floci.region))
+                    .build()
+
+            s3Client =
+                S3Client
+                    .builder()
+                    .endpointOverride(URI.create(floci.endpoint))
+                    .region(Region.of(floci.region))
+                    .credentialsProvider(credentials)
+                    .forcePathStyle(true)
+                    .build()
+
+            s3Presigner =
+                S3Presigner
+                    .builder()
+                    .endpointOverride(URI.create(floci.endpoint))
+                    .credentialsProvider(credentials)
+                    .region(Region.of(floci.region))
+                    .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build())
+                    .build()
+
+            secretsManagerClient =
+                SecretsManagerClient
+                    .builder()
+                    .endpointOverride(URI.create(floci.endpoint))
+                    .credentialsProvider(credentials)
+                    .region(Region.of(floci.region))
+                    .build()
+
+            sqsClient =
+                SqsClient
+                    .builder()
+                    .endpointOverride(URI.create(floci.endpoint))
+                    .credentialsProvider(credentials)
+                    .region(Region.of(floci.region))
+                    .build()
+
+            sqsAsyncClient =
+                SqsAsyncClient
+                    .builder()
+                    .endpointOverride(URI.create(floci.endpoint))
+                    .credentialsProvider(credentials)
+                    .region(Region.of(floci.region))
+                    .build()
+
+            val cacheEndpoint =
+                elastiCacheClient
+                    .describeCacheClusters {
+                        it.cacheClusterId("test-core-cache").showCacheNodeInfo(true)
+                    }.cacheClusters()
+                    .first()
+                    .cacheNodes()
+                    .first()
+                    .endpoint()
+
+            val elastiCacheHost = floci.host
+            val elastiCachePort = floci.getMappedPort(cacheEndpoint.port())
+
+            val dbInstance =
+                rdsClient
+                    .describeDBInstances {
+                        it.dbInstanceIdentifier("test-core-db")
+                    }.dbInstances()
+                    .first()
+
+            // FlociContainer publishes the RDS endpoint with the host-mapped port, but the address is container-internal
+            val rdsHost = floci.host
+            val rdsPort = dbInstance.endpoint().port()
+
+            val jdbcUrl = "jdbc:postgresql://$rdsHost:$rdsPort/${dbInstance.dbName()}"
+            migrateDatabase(jdbcUrl, dbInstance.masterUsername(), DB_PASSWORD)
+
+            val awsQueueUrl = "${floci.endpoint}/queue/${floci.region}/000000000000"
+            properties =
+                mapOf(
+                    "spring.datasource.url" to jdbcUrl,
+                    "spring.data.redis.host" to elastiCacheHost,
+                    "spring.data.redis.port" to elastiCachePort.toString(),
+                    "aws.endpoint" to floci.endpoint,
+                    "aws.access-key-id" to floci.accessKey,
+                    "aws.secret-access-key" to floci.secretKey,
+                    "aws.sqs.submission-queue-url" to "$awsQueueUrl/test-submission-queue",
+                    "aws.sqs.submission-failed-queue-url" to "$awsQueueUrl/test-submission-failed-queue",
+                    "aws.sqs.submission-judged-queue-url" to "$awsQueueUrl/test-submission-judged-queue",
+                    "aws.sqs.auto-freeze-queue-url" to "$awsQueueUrl/test-auto-freeze-queue",
+                )
+        }
+
+        /**
+         * Applies the application migrations to the RDS instance. The database may still be booting when the
+         * instance is described, so the migration is retried until the connection is accepted.
+         */
+        private fun migrateDatabase(
+            url: String,
+            user: String,
+            password: String,
+        ) {
+            val flyway =
+                Flyway
+                    .configure()
+                    .dataSource(url, user, password)
+                    .locations("classpath:migration")
+                    .load()
+
+            var attempt = 1
+            while (true) {
                 try {
-                    Socket(container.host, container.getMappedPort(6379)).use { socket ->
-                        socket.soTimeout = 2_000
-                        socket.getOutputStream().write("*1\r\n\$4\r\nPING\r\n".toByteArray())
-                        if (socket.getInputStream().read() == '+'.code) return
-                    }
-                } catch (_: Exception) {
+                    flyway.migrate()
+                    return
+                } catch (e: Exception) {
+                    if (attempt >= MIGRATION_MAX_ATTEMPTS) throw e
+                    attempt++
+                    Thread.sleep(MIGRATION_RETRY_DELAY_MS)
                 }
-                Thread.sleep(500)
             }
-            error("Redis did not become available in Floci:\n${container.logs}")
+        }
+
+        /**
+         * Registers the container connection properties before the Spring context is created.
+         * Accessing the companion object here also guarantees the container is started first.
+         */
+        @JvmStatic
+        @DynamicPropertySource
+        fun registerProperties(registry: DynamicPropertyRegistry) {
+            properties.forEach { (key, value) -> registry.add(key) { value } }
         }
     }
-
-    private val credentials =
-        StaticCredentialsProvider.create(
-            AwsBasicCredentials.create(
-                floci.accessKey,
-                floci.secretKey,
-            ),
-        )
-
-    val s3Client: S3Client =
-        S3Client
-            .builder()
-            .endpointOverride(URI.create(floci.endpoint))
-            .region(Region.of(floci.region))
-            .credentialsProvider(credentials)
-            .forcePathStyle(true)
-            .build()
-
-    val s3Presigner: S3Presigner =
-        S3Presigner
-            .builder()
-            .endpointOverride(URI.create(floci.endpoint))
-            .credentialsProvider(credentials)
-            .region(Region.of(floci.region))
-            .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build())
-            .build()
-
-    val secretsManagerClient: SecretsManagerClient =
-        SecretsManagerClient
-            .builder()
-            .endpointOverride(URI.create(floci.endpoint))
-            .credentialsProvider(credentials)
-            .region(Region.of(floci.region))
-            .build()
-
-    val sqsClient: SqsClient =
-        SqsClient
-            .builder()
-            .endpointOverride(URI.create(floci.endpoint))
-            .credentialsProvider(credentials)
-            .region(Region.of(floci.region))
-            .build()
-
-    val sqsAsyncClient: SqsAsyncClient =
-        SqsAsyncClient
-            .builder()
-            .endpointOverride(URI.create(floci.endpoint))
-            .credentialsProvider(credentials)
-            .region(Region.of(floci.region))
-            .build()
-
-    val redisConnectionFactory: LettuceConnectionFactory =
-        LettuceConnectionFactory(
-            RedisStandaloneConfiguration(
-                floci.host,
-                floci.getMappedPort(6379),
-            ),
-        ).also { it.afterPropertiesSet() }
-
-    val redisTemplate = StringRedisTemplate(redisConnectionFactory).also { it.afterPropertiesSet() }
-
-    val objectMapper: ObjectMapper =
-        JsonMapper
-            .builder()
-            .addModules(
-                KotlinModule.Builder().build(),
-                SimpleModule().addSerializer(OffsetDateTime::class.java, JacksonConfig.OffsetDateTimeSerializer()),
-            ).disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-            .build()
 }

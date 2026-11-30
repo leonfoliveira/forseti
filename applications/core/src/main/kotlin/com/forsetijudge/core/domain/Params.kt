@@ -1,0 +1,31 @@
+package com.forsetijudge.core.domain
+
+class Params {
+    companion object {
+        const val ANNOUNCEMENT_TEXT_MAX_LENGTH = 500
+        const val ATTACHMENT_FILENAME_MAX_LENGTH = 255
+        const val ATTACHMENT_CONTENT_TYPE_PATTERN = "[^/]+/[^/]+"
+        const val ATTACHMENT_CONTENT_TYPE_MAX_LENGTH = 30
+        const val ATTACHMENT_CONTEXT_PROBLEM_DESCRIPTION_CONTENT_TYPE = "application/pdf"
+        const val ATTACHMENT_CONTEXT_PROBLEM_TEST_CASES_CONTENT_TYPE = "text/csv"
+        const val ATTACHMENT_CONTEXT_SUBMISSION_CODE_CONTENT_TYPE_PREFIX = "text/"
+        const val CLARIFICATION_TEXT_MAX_LENGTH = 500
+        const val CLARIFICATION_ANSWER_TEXT_MAX_LENGTH = 500
+        const val CONTEST_SLUG_MAX_LENGTH = 30
+        const val CONTEST_SLUG_PATTERN = "^[a-zA-Z0-9_-]+$"
+        const val CONTEST_TITLE_MAX_LENGTH = 200
+        const val CONTEST_LANGUAGES_MIN_LENGTH = 1
+        const val CONTEST_IP_CIDR_PATTERN =
+            "^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.){3}" +
+                "([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])/([0-9]|[1-2][0-9]|3[0-2])$"
+        const val MEMBER_NAME_MAX_LENGTH = 50
+        const val MEMBER_LOGIN_MAX_LENGTH = 30
+        const val MEMBER_LOGIN_PATTERN = "^[a-zA-Z0-9_-]+$"
+        const val MEMBER_PASSWORD_MAX_LENGTH = 30
+        const val MEMBER_IP_PATTERN =
+            "^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)" +
+                "\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$"
+        const val PROBLEM_COLOR_PATTERN = "^#[0-9a-fA-F]{6}$"
+        const val PROBLEM_TITLE_MAX_LENGTH = 200
+    }
+}

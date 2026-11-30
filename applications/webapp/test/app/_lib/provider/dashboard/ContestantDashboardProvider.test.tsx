@@ -161,14 +161,38 @@ describe("ContestantDashboardProvider", () => {
     expect(screen.getByTestId("freeze-banner")).toBeInTheDocument();
   });
 
-  describe("receiveLeaderboardPartial", () => {
+  describe("receiveLeaderboardCell", () => {
     it("receives leaderboard cell update", async () => {
       const { store } = await renderDashboardProvider();
 
       const targetRow = dashboardData.leaderboard.rows[0];
       const targetCell = targetRow.cells[0];
 
-      const handler = getDashboardListener("LEADERBOARD_UPDATED");
+      const handler = getDashboardListener("LEADERBOARD_CELL_UPDATED");
+      const leaderboardCell = MockLeaderboardCellResponseDTO({
+        memberId: targetRow.memberId,
+        problemId: targetCell.problemId,
+        isAccepted: true,
+        acceptedAt: new Date().toISOString(),
+      });
+
+      handler(leaderboardCell);
+
+      expect(
+        store.getState().contestantDashboard.leaderboard.rows[0].cells[0]
+          .isAccepted,
+      ).toBe(true);
+    });
+  });
+
+  describe("receiveFrozenLeaderboardCell", () => {
+    it("receives frozen leaderboard cell update", async () => {
+      const { store } = await renderDashboardProvider();
+
+      const targetRow = dashboardData.leaderboard.rows[0];
+      const targetCell = targetRow.cells[0];
+
+      const handler = getDashboardListener("FROZEN_LEADERBOARD_CELL_UPDATED");
       const leaderboardCell = MockLeaderboardCellResponseDTO({
         memberId: targetRow.memberId,
         problemId: targetCell.problemId,

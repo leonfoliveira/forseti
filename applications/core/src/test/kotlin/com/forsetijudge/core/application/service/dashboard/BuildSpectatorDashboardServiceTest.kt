@@ -12,13 +12,13 @@ import com.forsetijudge.core.port.output.repository.ClarificationRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
-import java.time.OffsetDateTime
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import java.time.OffsetDateTime
 
 class BuildSpectatorDashboardServiceTest {
     private val contestRepository = mock<ContestRepository>()
@@ -39,14 +39,18 @@ class BuildSpectatorDashboardServiceTest {
     fun `builds public dashboard after contest starts`() {
         TestAuthentication.clear()
         val contest = MockEntityFactory.contest(startAt = OffsetDateTime.now().minusMinutes(1))
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
-        whenever(leaderboardBuilder.build(contest)).thenReturn(MockModelFactory.leaderboard(contestId = contest.id))
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
+        whenever(leaderboardBuilder.get(contest, contest.isFrozen())).thenReturn(
+            MockModelFactory.leaderboard(
+                contestId = contest.id,
+            ),
+        )
         whenever(submissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
         whenever(frozenSubmissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
         whenever(clarificationRepository.findAllByContestIdAndIsPublic(contest.id)).thenReturn(emptyList())
 
         assertEquals(contest.id, service.execute(BuildSpectatorDashboardUseCase.Command(contest.id)).contest.id)
-        verify(leaderboardBuilder).build(contest)
+        verify(leaderboardBuilder).get(contest, contest.isFrozen())
     }
 
     @Test
@@ -57,14 +61,18 @@ class BuildSpectatorDashboardServiceTest {
                 startAt = OffsetDateTime.now().minusMinutes(1),
                 frozenAt = OffsetDateTime.now().minusMinutes(1),
             )
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
-        whenever(leaderboardBuilder.build(contest)).thenReturn(MockModelFactory.leaderboard(contestId = contest.id))
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
+        whenever(leaderboardBuilder.get(contest, contest.isFrozen())).thenReturn(
+            MockModelFactory.leaderboard(
+                contestId = contest.id,
+            ),
+        )
         whenever(submissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
         whenever(frozenSubmissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
         whenever(clarificationRepository.findAllByContestIdAndIsPublic(contest.id)).thenReturn(emptyList())
 
         assertEquals(contest.id, service.execute(BuildSpectatorDashboardUseCase.Command(contest.id)).contest.id)
-        verify(leaderboardBuilder).build(contest)
+        verify(leaderboardBuilder).get(contest, contest.isFrozen())
         verify(frozenSubmissionRepository).findAllByContestId(contest.id)
     }
 
@@ -72,7 +80,7 @@ class BuildSpectatorDashboardServiceTest {
     fun `throws NotFoundException when contest does not exist`() {
         TestAuthentication.clear()
         val contest = MockEntityFactory.contest()
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(null)
+        whenever(contestRepository.findById(contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(BuildSpectatorDashboardUseCase.Command(contest.id))
@@ -83,7 +91,7 @@ class BuildSpectatorDashboardServiceTest {
     fun `throws ForbiddenException when contest has not started`() {
         TestAuthentication.clear()
         val contest = MockEntityFactory.contest(startAt = OffsetDateTime.now().plusMinutes(1))
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(BuildSpectatorDashboardUseCase.Command(contest.id))
@@ -98,7 +106,7 @@ class BuildSpectatorDashboardServiceTest {
                 startAt = OffsetDateTime.now().minusMinutes(1),
                 settings = Contest.Settings(isSpectatorEnabled = false),
             )
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(BuildSpectatorDashboardUseCase.Command(contest.id))

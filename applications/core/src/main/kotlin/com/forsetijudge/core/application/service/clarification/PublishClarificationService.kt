@@ -41,7 +41,7 @@ class PublishClarificationService(
         )
 
         val contest =
-            contestRepository.findByIdNullable(command.contestId)
+            contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id = ${command.contestId}")
         val member =
             memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
@@ -66,7 +66,7 @@ class PublishClarificationService(
         }
 
         clarification.isPublic = true
-        clarificationRepository.saveAndFlush(clarification)
+        clarificationRepository.save(clarification)
         businessEventPublisher.publish(ClarificationEvent.Published(clarification.id))
 
         logger.info("Clarification with id: ${clarification.id} has been published by member with id: $contextMemberId")

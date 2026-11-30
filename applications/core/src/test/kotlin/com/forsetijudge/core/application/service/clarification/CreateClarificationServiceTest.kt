@@ -54,7 +54,7 @@ class CreateClarificationServiceTest {
     @Test
     fun `throws NotFoundException when contest does not exist`() {
         TestAuthentication.setMember(member)
-        whenever(contestRepository.findByIdNullable(command.contestId)).thenReturn(null)
+        whenever(contestRepository.findById(command.contestId)).thenReturn(null)
 
         val exception =
             assertThrows<NotFoundException> {
@@ -67,7 +67,7 @@ class CreateClarificationServiceTest {
     @Test
     fun `throws NotFoundException when member does not exist in contest`() {
         TestAuthentication.setMember(member)
-        whenever(contestRepository.findByIdNullable(command.contestId)).thenReturn(contest)
+        whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(null)
 
         val exception =
@@ -81,7 +81,7 @@ class CreateClarificationServiceTest {
     @Test
     fun `throws NotFoundException when problem does not exist in contest`() {
         TestAuthentication.setMember(member)
-        whenever(contestRepository.findByIdNullable(command.contestId)).thenReturn(contest)
+        whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, command.contestId)).thenReturn(member)
         whenever(problemRepository.findByIdAndContestId(command.problemId!!, contest.id)).thenReturn(null)
 
@@ -97,7 +97,7 @@ class CreateClarificationServiceTest {
     fun `throws ForbiddenException when member is not CONTESTANT`() {
         val nonContestantMember = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
         TestAuthentication.setMember(nonContestantMember)
-        whenever(contestRepository.findByIdNullable(command.contestId)).thenReturn(contest)
+        whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
         whenever(
             memberRepository.findByIdAndContestIdOrContestIsNull(
                 nonContestantMember.id,
@@ -127,7 +127,7 @@ class CreateClarificationServiceTest {
             )
         val memberInInactiveContest = MockEntityFactory.member(contest = inactiveContest, type = Member.Type.CONTESTANT)
         TestAuthentication.setMember(memberInInactiveContest)
-        whenever(contestRepository.findByIdNullable(any())).thenReturn(inactiveContest)
+        whenever(contestRepository.findById(any())).thenReturn(inactiveContest)
         whenever(
             memberRepository.findByIdAndContestIdOrContestIsNull(
                 memberInInactiveContest.id,
@@ -155,7 +155,7 @@ class CreateClarificationServiceTest {
         val memberInContest =
             MockEntityFactory.member(contest = contestWithClarificationsDisabled, type = Member.Type.CONTESTANT)
         TestAuthentication.setMember(memberInContest)
-        whenever(contestRepository.findByIdNullable(any())).thenReturn(contestWithClarificationsDisabled)
+        whenever(contestRepository.findById(any())).thenReturn(contestWithClarificationsDisabled)
         whenever(
             memberRepository.findByIdAndContestIdOrContestIsNull(
                 memberInContest.id,
@@ -179,7 +179,7 @@ class CreateClarificationServiceTest {
     @Test
     fun `saves clarification and publishes event when all conditions are met`() {
         TestAuthentication.setMember(member)
-        whenever(contestRepository.findByIdNullable(any())).thenReturn(contest)
+        whenever(contestRepository.findById(any())).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(any(), any())).thenReturn(member)
         whenever(problemRepository.findByIdAndContestId(any(), any())).thenReturn(
             MockEntityFactory.problem(id = command.problemId!!, contest = contest),
@@ -188,7 +188,7 @@ class CreateClarificationServiceTest {
         service.execute(command)
 
         val savedClarificationCaptor = argumentCaptor<Clarification>()
-        verify(clarificationRepository).saveAndFlush(savedClarificationCaptor.capture())
+        verify(clarificationRepository).save(savedClarificationCaptor.capture())
         val savedClarification = savedClarificationCaptor.firstValue
         assertEquals(command.text, savedClarification.text)
         assertEquals(contest, savedClarification.contest)

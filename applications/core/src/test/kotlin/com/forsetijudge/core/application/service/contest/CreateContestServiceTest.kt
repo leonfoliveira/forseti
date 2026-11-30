@@ -36,7 +36,7 @@ class CreateContestServiceTest {
     fun `creates contest and publishes created event for root`() {
         val root = MockEntityFactory.member(type = Member.Type.ROOT)
         TestAuthentication.setMember(root)
-        whenever(members.findByIdNullable(root.id)).thenReturn(root)
+        whenever(members.findById(root.id)).thenReturn(root)
         whenever(contests.existsBySlug("spring-cup")).thenReturn(false)
         val command =
             CreateContestUseCase.Command(
@@ -51,7 +51,7 @@ class CreateContestServiceTest {
 
         assertEquals(command.slug, result.slug)
         assertEquals(command.title, result.title)
-        verify(contests).saveAndFlush(any())
+        verify(contests).save(any())
         verify(events).publish(
             org.mockito.kotlin.check { event ->
                 assertEquals(ContestEvent.Created(result.id), event)
@@ -63,19 +63,19 @@ class CreateContestServiceTest {
     fun `requires existing root and unused slug`() {
         val user = MockEntityFactory.member(type = Member.Type.CONTESTANT)
         TestAuthentication.setMember(user)
-        whenever(members.findByIdNullable(user.id)).thenReturn(user)
+        whenever(members.findById(user.id)).thenReturn(user)
         val command = createCommand()
         assertThrows(ForbiddenException::class.java) { service.execute(command) }
 
         val root = MockEntityFactory.member(type = Member.Type.ROOT)
         TestAuthentication.setMember(root)
-        whenever(members.findByIdNullable(root.id)).thenReturn(null)
+        whenever(members.findById(root.id)).thenReturn(null)
         assertThrows(NotFoundException::class.java) { service.execute(command) }
 
-        whenever(members.findByIdNullable(root.id)).thenReturn(root)
+        whenever(members.findById(root.id)).thenReturn(root)
         whenever(contests.existsBySlug(command.slug)).thenReturn(true)
         assertThrows(ConflictException::class.java) { service.execute(command) }
-        verify(contests, never()).saveAndFlush(any())
+        verify(contests, never()).save(any())
     }
 
     private fun createCommand() =

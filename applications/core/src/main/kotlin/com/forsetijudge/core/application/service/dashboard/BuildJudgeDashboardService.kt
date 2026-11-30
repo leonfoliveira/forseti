@@ -41,7 +41,7 @@ class BuildJudgeDashboardService(
         logger.info("Building spectator dashboard")
 
         val contest =
-            contestRepository.findByIdNullable(command.contestId)
+            contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id ${command.contestId}")
         val member =
             memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
@@ -52,8 +52,8 @@ class BuildJudgeDashboardService(
             .requireMemberType(Member.Type.JUDGE)
             .throwIfErrors()
 
-        val frozenLeaderboard = leaderboardBuilder.build(contest = contest, shouldBypassFreeze = false)
-        val leaderboard = leaderboardBuilder.build(contest = contest, shouldBypassFreeze = true)
+        val frozenLeaderboard = leaderboardBuilder.get(contest = contest, isFrozen = true)
+        val leaderboard = leaderboardBuilder.get(contest = contest, isFrozen = false)
         val submissions = submissionRepository.findAllByContestId(contest.id)
         val clarifications = clarificationRepository.findAllByContestId(contest.id)
 

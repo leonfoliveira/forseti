@@ -4,7 +4,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/app/_lib/component/shadcn/tooltip";
-import { ColorUtil } from "@/app/_lib/util/ColorUtil";
+import { ColorUtil } from "@/util/ColorUtil";
 
 type Props = React.ComponentProps<typeof Badge> & {
   problem: {

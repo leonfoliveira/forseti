@@ -4,7 +4,6 @@ import com.forsetijudge.core.application.helper.AuthenticationHelper
 import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.application.helper.ContestAuthorizer
 import com.forsetijudge.core.domain.entity.Member
-import com.forsetijudge.core.domain.entity.freeze
 import com.forsetijudge.core.domain.event.ContestEvent
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
@@ -13,9 +12,7 @@ import com.forsetijudge.core.port.dto.response.contest.toWithMembersAndProblemsR
 import com.forsetijudge.core.port.input.usecase.contest.FreezeContestUseCase
 import com.forsetijudge.core.port.output.queue.AutoFreezeQueueProducer
 import com.forsetijudge.core.port.output.repository.ContestRepository
-import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
-import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -25,8 +22,6 @@ import java.time.OffsetDateTime
 class FreezeContestService(
     private val contestRepository: ContestRepository,
     private val memberRepository: MemberRepository,
-    private val submissionRepository: SubmissionRepository,
-    private val frozenSubmissionRepository: FrozenSubmissionRepository,
     private val autoFreezeQueueProducer: AutoFreezeQueueProducer,
     private val businessEventPublisher: BusinessEventPublisher,
 ) : FreezeContestUseCase {
@@ -45,7 +40,7 @@ class FreezeContestService(
         logger.info("Freezing contest with id: ${command.contestId} by member with id: $contextMemberId")
 
         val contest =
-            contestRepository.findByIdNullable(command.contestId)
+            contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id ${command.contestId}")
         val member =
             memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
@@ -61,15 +56,9 @@ class FreezeContestService(
             throw ForbiddenException("Contest with id ${command.contestId} is already frozen")
         }
 
-        val frozenSubmissions =
-            submissionRepository
-                .findAllByContestId(contest.id)
-                .map { submission -> submission.freeze() }
-        frozenSubmissionRepository.saveAllAndFlush(frozenSubmissions)
-
         contest.autoFreezeAt = null
         contest.frozenAt = OffsetDateTime.now()
-        contestRepository.saveAndFlush(contest)
+        contestRepository.save(contest)
         autoFreezeQueueProducer.cancel(contestId = contest.id)
         businessEventPublisher.publish(ContestEvent.Frozen(contestId = contest.id))
 

@@ -1,4 +1,3 @@
-
 import { LeaderboardPage } from "@/app/[slug]/(dashboard)/_common/leaderboard/LeaderboardPage";
 import { StaffLeaderboardPage } from "@/app/[slug]/(dashboard)/leaderboard/StaffLeaderboardPage";
 import { MockStaffDashboardResponseDTO } from "@/test/mock/response/MockDTOs";
@@ -23,6 +22,7 @@ describe("StaffLeaderboardPage", () => {
       {
         problems: staffDashboard.problems,
         leaderboard: staffDashboard.leaderboard,
+        frozenLeaderboard: staffDashboard.frozenLeaderboard,
       },
       undefined,
     );

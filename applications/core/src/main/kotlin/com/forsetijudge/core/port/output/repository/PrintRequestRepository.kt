@@ -1,30 +1,39 @@
 package com.forsetijudge.core.port.output.repository
 
 import com.forsetijudge.core.domain.entity.PrintRequest
-import org.springframework.data.jpa.repository.EntityGraph
-import org.springframework.data.jpa.repository.Query
 import java.util.UUID
 
+/**
+ * Accessor for persistence operations related to PrintRequest entity
+ */
 interface PrintRequestRepository : BaseRepository<PrintRequest> {
-    @Query("SELECT pr FROM PrintRequest pr WHERE pr.id = :id AND pr.deletedAt IS NULL")
-    @EntityGraph(attributePaths = ["submission", "submission.member", "submission.problem", "submission.code"])
-    fun findByIdNullable(id: UUID): PrintRequest?
-
-    @Query("SELECT pr FROM PrintRequest pr WHERE pr.id = :id AND pr.submission.problem.contest.id = :contestId AND pr.deletedAt IS NULL")
-    @EntityGraph(attributePaths = ["submission", "submission.member", "submission.problem", "submission.code"])
+    /**
+     * Finds a print request by its ID and contest ID.
+     *
+     * @param id The ID of the print request.
+     * @param contestId The ID of the contest.
+     * @return The print request if found, or null if not found.
+     */
     fun findByIdAndContestId(
         id: UUID,
         contestId: UUID,
     ): PrintRequest?
 
-    @Query("SELECT pr FROM PrintRequest pr WHERE pr.submission.problem.contest.id = :contestId AND pr.deletedAt IS NULL")
-    @EntityGraph(attributePaths = ["submission", "submission.member", "submission.problem", "submission.code"])
+    /**
+     * Finds all print requests by contest ID.
+     *
+     * @param contestId The ID of the contest.
+     * @return A list of print requests for the given contest ID.
+     */
     fun findAllByContestId(contestId: UUID): List<PrintRequest>
 
-    @Query(
-        "SELECT pr FROM PrintRequest pr WHERE pr.submission.problem.contest.id = :contestId AND pr.submission.member.id = :memberId AND pr.deletedAt IS NULL",
-    )
-    @EntityGraph(attributePaths = ["submission", "submission.member", "submission.problem", "submission.code"])
+    /**
+     * Finds all print requests by contest ID and member ID.
+     *
+     * @param contestId The ID of the contest.
+     * @param memberId The ID of the member.
+     * @return A list of print requests for the given contest ID and member ID.
+     */
     fun findAllByContestIdAndMemberId(
         contestId: UUID,
         memberId: UUID,

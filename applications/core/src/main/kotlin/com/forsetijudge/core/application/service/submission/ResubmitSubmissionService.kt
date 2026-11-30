@@ -5,11 +5,14 @@ import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.application.helper.ContestAuthorizer
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Submission
+import com.forsetijudge.core.domain.entity.freeze
+import com.forsetijudge.core.domain.event.FrozenSubmissionEvent
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeAndExecutionsResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.toWithCodeAndExecutionResponseDTO
 import com.forsetijudge.core.port.input.usecase.submission.ResubmitSubmissionUseCase
+import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.SafeLogger
@@ -19,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class ResubmitSubmissionService(
     private val submissionRepository: SubmissionRepository,
+    private val frozenSubmissionRepository: FrozenSubmissionRepository,
     private val memberRepository: MemberRepository,
     private val businessEventPublisher: BusinessEventPublisher,
 ) : ResubmitSubmissionUseCase {
@@ -51,8 +55,12 @@ class ResubmitSubmissionService(
         submission.status = Submission.Status.JUDGING
         submission.answer = null
 
-        submissionRepository.saveAndFlush(submission)
+        submissionRepository.save(submission)
         businessEventPublisher.publish(SubmissionEvent.Resubmitted(submission.id))
+        if (!submission.contest.isFrozen()) {
+            frozenSubmissionRepository.save(submission.freeze())
+            businessEventPublisher.publish(FrozenSubmissionEvent.Updated(submission.id))
+        }
 
         logger.info("Submission reset successfully")
         return submission.toWithCodeAndExecutionResponseDTO()

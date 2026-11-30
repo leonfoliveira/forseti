@@ -99,6 +99,40 @@ describe("LeaderboardPage", () => {
     expect(screen.getAllByTestId("leaderboard-member-row").length).toBe(1);
   });
 
+  it("displays the overall rank with unofficial contestants and the contestant rank without them", async () => {
+    const baseRow = MockLeaderboardResponseDTO().rows[0];
+    const leaderboard = MockLeaderboardResponseDTO({
+      rows: [
+        {
+          ...baseRow,
+          memberId: "unofficial",
+          memberType: MemberType.UNOFFICIAL_CONTESTANT,
+          overallRank: 1,
+          rank: undefined,
+        },
+        { ...baseRow, overallRank: 2, rank: 1 },
+      ],
+    });
+
+    await renderWithProviders(
+      <LeaderboardPage
+        problems={[MockProblemResponseDTO()]}
+        leaderboard={leaderboard}
+      />,
+      { session: MockSessionResponseDTO(), contest: MockContestResponseDTO() },
+    );
+
+    expect(
+      screen.getAllByTestId("member-rank").map((it) => it.textContent),
+    ).toEqual(["1", "2"]);
+
+    fireEvent.click(screen.getByTestId("does-show-unofficial"));
+
+    expect(
+      screen.getAllByTestId("member-rank").map((it) => it.textContent),
+    ).toEqual(["1"]);
+  });
+
   it("hide the unfrozen leaderboard toggle and revealer button when contest is not frozen", async () => {
     const contest = MockContestResponseDTO({
       frozenAt: undefined,

@@ -32,7 +32,7 @@ class FindAllContestService(
         logger.info("Finding all contests")
 
         val member =
-            memberRepository.findByIdNullable(contextMemberId)
+            memberRepository.findById(contextMemberId)
                 ?: throw NotFoundException("Could not find member with id: $contextMemberId")
 
         if (member.type != Member.Type.ROOT) {

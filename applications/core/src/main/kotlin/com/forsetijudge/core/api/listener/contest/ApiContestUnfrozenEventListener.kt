@@ -37,9 +37,9 @@ class ApiContestUnfrozenEventListener(
         logger.info("Handling contest unfrozen event for contest with id: ${event.contestId}")
 
         val contest =
-            contestRepository.findByIdNullable(event.contestId)
+            contestRepository.findById(event.contestId)
                 ?: throw NotFoundException("Could not find contest with id: ${event.contestId}")
-        val leaderboard = leaderboardBuilder.build(contest = contest)
+        val leaderboard = leaderboardBuilder.refresh(contest = contest, isFrozen = false)
         val submissions =
             submissionRepository
                 .findAllByContestAndUpdatedAtAfter(contest.id, event.frozenAt)

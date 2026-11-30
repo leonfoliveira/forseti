@@ -15,8 +15,8 @@ import {
 import { useDialog } from "@/app/_lib/hook/useDialog";
 import { useLoadableState } from "@/app/_lib/hook/useLoadableState";
 import { useToast } from "@/app/_lib/hook/useToast";
+import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import { useAppSelector } from "@/app/_lib/store/Store";
-import { I18nUtil } from "@/app/_lib/util/i18nUtil";
 import {
   SubmissionJudgeForm,
   SubmissionJudgeFormType,
@@ -110,7 +110,7 @@ export function SubmissionsPageActionJudge({
                     {Object.keys(SubmissionAnswer).map((answer) => (
                       <NativeSelectOption key={answer} value={answer}>
                         <FormattedMessage
-                          id={I18nUtil.getSubmissionAnswer(
+                          id={I18nEnum.getSubmissionAnswer(
                             answer as SubmissionAnswer,
                           )}
                         />

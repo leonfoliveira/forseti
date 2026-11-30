@@ -12,9 +12,9 @@ import com.forsetijudge.core.port.input.usecase.contest.ForceStartContestUseCase
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.util.SafeLogger
-import java.time.OffsetDateTime
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.OffsetDateTime
 
 @Service
 class ForceStartContestService(
@@ -37,7 +37,7 @@ class ForceStartContestService(
         logger.info("Force starting contest with id: ${command.contestId} by member with id: $contextMemberId")
 
         val contest =
-            contestRepository.findByIdNullable(command.contestId)
+            contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id: ${command.contestId}")
         val member =
             memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
@@ -50,7 +50,7 @@ class ForceStartContestService(
             .throwIfErrors()
 
         contest.startAt = OffsetDateTime.now()
-        contestRepository.saveAndFlush(contest)
+        contestRepository.save(contest)
         businessEventPublisher.publish(ContestEvent.Updated(contest.id))
 
         logger.info("Contest force started successfully")

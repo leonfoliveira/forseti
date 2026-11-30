@@ -1,7 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-import { EntityUtil } from "@/app/_lib/store/util/EntityUtil";
-import { LeaderboardMerger } from "@/app/_lib/store/util/LeaderboardMerger";
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
@@ -10,6 +8,8 @@ import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/Lead
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
 import { SubmissionWithCodeAndExecutionsResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeAndExecutionsResponseDTO";
+import { EntityUtil } from "@/util/EntityUtil";
+import { LeaderboardUtil } from "@/util/LeaderboardUtil";
 
 export type AdminDashboardState = AdminDashboardResponseDTO;
 
@@ -36,8 +36,17 @@ export const AdminDashboardSlice = createSlice({
       state.leaderboard = action.payload;
     },
     mergeLeaderboard(state, action: { payload: LeaderboardCellResponseDTO }) {
-      state.leaderboard = LeaderboardMerger.merge(
+      state.leaderboard = LeaderboardUtil.merge(
         state.leaderboard,
+        action.payload,
+      );
+    },
+    mergeFrozenLeaderboard(
+      state,
+      action: { payload: LeaderboardCellResponseDTO },
+    ) {
+      state.frozenLeaderboard = LeaderboardUtil.merge(
+        state.frozenLeaderboard,
         action.payload,
       );
     },

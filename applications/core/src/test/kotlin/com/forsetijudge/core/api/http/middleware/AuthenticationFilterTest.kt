@@ -30,6 +30,7 @@ import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.security.core.Authentication
 import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.web.servlet.HandlerExceptionResolver
 import java.util.UUID
 
 class AuthenticationFilterTest {
@@ -39,6 +40,7 @@ class AuthenticationFilterTest {
     private val findMemberByIdUseCase = mock<FindMemberByIdUseCase>()
     private val sessionCookieBuilder = mock<SessionCookieBuilder>()
     private val csrfCookieBuilder = mock<CsrfCookieBuilder>()
+    private val handlerExceptionResolver = mock<HandlerExceptionResolver>()
 
     private val filter =
         AuthenticationFilter(
@@ -48,6 +50,7 @@ class AuthenticationFilterTest {
             findMemberByIdUseCase,
             sessionCookieBuilder,
             csrfCookieBuilder,
+            handlerExceptionResolver,
         )
 
     @BeforeEach

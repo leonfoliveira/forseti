@@ -37,7 +37,7 @@ class ForceEndContestService(
         logger.info("Force ending contest with id: ${command.contestId} by member with id: $contextMemberId")
 
         val contest =
-            contestRepository.findByIdNullable(command.contestId)
+            contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id: ${command.contestId}")
         val member =
             memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
@@ -50,7 +50,7 @@ class ForceEndContestService(
             .throwIfErrors()
 
         contest.endAt = OffsetDateTime.now()
-        contestRepository.saveAndFlush(contest)
+        contestRepository.save(contest)
         businessEventPublisher.publish(ContestEvent.Updated(contest.id))
 
         logger.info("Contest force ended successfully")

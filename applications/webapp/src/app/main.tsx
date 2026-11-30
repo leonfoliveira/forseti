@@ -1,6 +1,6 @@
 /* istanbul ignore file */
 
-import "@/app/_lib/i18n";
+import "@/app/_lib/i18n/i18n";
 import "./globals.css";
 
 import React, { Suspense } from "react";

@@ -31,7 +31,7 @@ class ApiContestUpdatedEventListenerTest {
     @Test
     fun `should throw NotFoundException when contest does not exist`() {
         val event = ContestEvent.Updated(contestId = IdGenerator.getUUID())
-        whenever(contestRepository.findByIdNullable(event.contestId)).thenReturn(null)
+        whenever(contestRepository.findById(event.contestId)).thenReturn(null)
 
         assertThrows<NotFoundException> {
             listener.handle(event)
@@ -42,7 +42,7 @@ class ApiContestUpdatedEventListenerTest {
     fun `should produce SSEFanoutMessage for all dashboard rooms when contest is frozen`() {
         val contest = MockEntityFactory.contest()
         val event = ContestEvent.Updated(contestId = contest.id)
-        whenever(contestRepository.findByIdNullable(event.contestId)).thenReturn(contest)
+        whenever(contestRepository.findById(event.contestId)).thenReturn(contest)
 
         listener.handle(event)
 
@@ -72,7 +72,7 @@ class ApiContestUpdatedEventListenerTest {
         val contest = MockEntityFactory.contest()
         contest.settings.isSpectatorEnabled = false
         val event = ContestEvent.Updated(contestId = contest.id)
-        whenever(contestRepository.findByIdNullable(event.contestId)).thenReturn(contest)
+        whenever(contestRepository.findById(event.contestId)).thenReturn(contest)
 
         listener.handle(event)
 

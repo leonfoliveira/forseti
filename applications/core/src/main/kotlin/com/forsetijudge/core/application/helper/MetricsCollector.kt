@@ -2,8 +2,8 @@ package com.forsetijudge.core.application.helper
 
 import com.forsetijudge.core.util.Metrics
 import io.opentelemetry.api.common.Attributes
-import java.util.UUID
 import org.springframework.stereotype.Component
+import java.util.UUID
 
 @Component
 class MetricsCollector {

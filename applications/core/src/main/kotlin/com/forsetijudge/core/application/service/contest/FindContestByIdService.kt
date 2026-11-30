@@ -20,7 +20,7 @@ class FindContestByIdService(
         logger.info("Finding contest by ID: ${command.id}")
 
         val contest =
-            contestRepository.findByIdNullable(command.id)
+            contestRepository.findById(command.id)
                 ?: throw NotFoundException("Contest with ID ${command.id} not found")
 
         return contest.toResponseDTO()

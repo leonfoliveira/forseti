@@ -9,7 +9,7 @@ describe("SSEContestantDashboardRoomListener", () => {
   it("should subscribe to SSE", async () => {
     const contestId = "contest-1";
     const listeners = {
-      LEADERBOARD_UPDATED: jest.fn(),
+      LEADERBOARD_CELL_UPDATED: jest.fn(),
       SUBMISSION_CREATED: jest.fn(),
       SUBMISSION_UPDATED: jest.fn(),
       ANNOUNCEMENT_CREATED: jest.fn(),

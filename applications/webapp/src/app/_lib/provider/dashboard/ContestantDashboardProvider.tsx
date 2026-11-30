@@ -8,11 +8,11 @@ import { LoadingPage } from "@/app/_lib/component/page/LoadingPage";
 import { useDashboardReseter } from "@/app/_lib/hook/useDashboardReseter";
 import { useLoadableState } from "@/app/_lib/hook/useLoadableState";
 import { useToast } from "@/app/_lib/hook/useToast";
+import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import { BalloonSlice } from "@/app/_lib/store/slice/BalloonSlice";
 import { ContestSlice } from "@/app/_lib/store/slice/ContestSlice";
 import { ContestantDashboardSlice } from "@/app/_lib/store/slice/dashboard/ContestantDashboardSlice";
 import { useAppDispatch, useAppSelector } from "@/app/_lib/store/Store";
-import { I18nUtil } from "@/app/_lib/util/i18nUtil";
 import { Composition } from "@/config/composition";
 import { ListenerStatus } from "@/domain/enumerate/ListenerStatus";
 import { SubmissionAnswer } from "@/domain/enumerate/SubmissionAnswer";
@@ -64,7 +64,8 @@ export function ContestantDashboardProvider({
         await Composition.contestantDashboardRoomListener.subscribe(
           contest.id,
           {
-            LEADERBOARD_UPDATED: receiveLeaderboardPartial,
+            LEADERBOARD_CELL_UPDATED: receiveLeaderboardCell,
+            FROZEN_LEADERBOARD_CELL_UPDATED: receiveFrozenLeaderboardCell,
             SUBMISSION_CREATED: receiveSubmission,
             SUBMISSION_UPDATED: receiveSubmission,
             ANNOUNCEMENT_CREATED: receiveAnnouncement,
@@ -129,8 +130,15 @@ export function ContestantDashboardProvider({
     };
   }, [session, contest.id]);
 
-  function receiveLeaderboardPartial(leaderboard: LeaderboardCellResponseDTO) {
+  function receiveLeaderboardCell(leaderboard: LeaderboardCellResponseDTO) {
     console.debug("Received leaderboard cell update:", leaderboard);
+    dispatch(ContestantDashboardSlice.actions.mergeLeaderboard(leaderboard));
+  }
+
+  function receiveFrozenLeaderboardCell(
+    leaderboard: LeaderboardCellResponseDTO,
+  ) {
+    console.debug("Received frozen leaderboard cell update:", leaderboard);
     dispatch(ContestantDashboardSlice.actions.mergeLeaderboard(leaderboard));
   }
 
@@ -155,7 +163,7 @@ export function ContestantDashboardProvider({
           "_lib.provider.dashboard.ContestDashboardProvider.memberSubmissionUpdate",
           {
             letter: submission.problem.letter,
-            answer: t(I18nUtil.getSubmissionAnswer(submission.answer)),
+            answer: t(I18nEnum.getSubmissionAnswer(submission.answer)),
           },
         );
         dispatch(
@@ -168,7 +176,7 @@ export function ContestantDashboardProvider({
           "_lib.provider.dashboard.ContestDashboardProvider.memberSubmissionUpdate",
           {
             letter: submission.problem.letter,
-            answer: t(I18nUtil.getSubmissionAnswer(submission.answer)),
+            answer: t(I18nEnum.getSubmissionAnswer(submission.answer)),
           },
         );
         break;
@@ -179,7 +187,7 @@ export function ContestantDashboardProvider({
           "_lib.provider.dashboard.ContestDashboardProvider.memberSubmissionUpdate",
           {
             letter: submission.problem.letter,
-            answer: t(I18nUtil.getSubmissionAnswer(submission.answer)),
+            answer: t(I18nEnum.getSubmissionAnswer(submission.answer)),
           },
         );
         break;
@@ -190,7 +198,7 @@ export function ContestantDashboardProvider({
           "_lib.provider.dashboard.ContestDashboardProvider.memberSubmissionUpdate",
           {
             letter: submission.problem.letter,
-            answer: t(I18nUtil.getSubmissionAnswer(submission.answer)),
+            answer: t(I18nEnum.getSubmissionAnswer(submission.answer)),
           },
         );
         break;

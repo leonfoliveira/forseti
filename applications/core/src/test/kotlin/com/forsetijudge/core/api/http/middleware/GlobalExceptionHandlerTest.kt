@@ -4,7 +4,9 @@ import com.forsetijudge.core.api.http.dto.response.ErrorResponseBodyDTO
 import com.forsetijudge.core.domain.exception.BusinessException
 import com.forsetijudge.core.domain.exception.ConflictException
 import com.forsetijudge.core.domain.exception.ForbiddenException
+import com.forsetijudge.core.domain.exception.InternalServerException
 import com.forsetijudge.core.domain.exception.NotFoundException
+import com.forsetijudge.core.domain.exception.ServiceUnavailableException
 import com.forsetijudge.core.domain.exception.UnauthorizedException
 import jakarta.validation.ConstraintViolationException
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -50,6 +52,16 @@ class GlobalExceptionHandlerTest {
         }
         assertResponse(HttpStatus.BAD_REQUEST, "bad request") {
             handler.handleBusinessException(BusinessException("bad request"), testHandlerMethod())
+        }
+    }
+
+    @Test
+    fun `maps internal server exceptions to their specific status and defaults to internal server error`() {
+        assertResponse(HttpStatus.SERVICE_UNAVAILABLE, "unavailable") {
+            handler.handleInternalServerException(ServiceUnavailableException("unavailable"), testHandlerMethod())
+        }
+        assertResponse(HttpStatus.INTERNAL_SERVER_ERROR, "server error") {
+            handler.handleInternalServerException(InternalServerException("server error"), testHandlerMethod())
         }
     }
 

@@ -8,6 +8,8 @@ import com.forsetijudge.core.application.helper.attachment.AttachmentCommiter
 import com.forsetijudge.core.domain.entity.Attachment
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Submission
+import com.forsetijudge.core.domain.entity.freeze
+import com.forsetijudge.core.domain.event.FrozenSubmissionEvent
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
@@ -15,6 +17,7 @@ import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeResp
 import com.forsetijudge.core.port.dto.response.submission.toWithCodeResponseDTO
 import com.forsetijudge.core.port.input.usecase.submission.CreateSubmissionUseCase
 import com.forsetijudge.core.port.output.repository.ContestRepository
+import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
@@ -31,6 +34,7 @@ class CreateSubmissionService(
     private val memberRepository: MemberRepository,
     private val problemRepository: ProblemRepository,
     private val submissionRepository: SubmissionRepository,
+    private val frozenSubmissionRepository: FrozenSubmissionRepository,
     private val attachmentCommiter: AttachmentCommiter,
     private val businessEventPublisher: BusinessEventPublisher,
     private val metricsCollector: MetricsCollector,
@@ -52,7 +56,7 @@ class CreateSubmissionService(
         logger.info("Creating submission for member with id: $contextMemberId and problem with id: ${command.problemId}")
 
         val contest =
-            contestRepository.findByIdNullable(command.contestId)
+            contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest for member with id = $contextMemberId")
         val member =
             memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
@@ -87,8 +91,10 @@ class CreateSubmissionService(
                 status = Submission.Status.JUDGING,
                 code = code,
             )
-        submissionRepository.saveAndFlush(submission)
+        submissionRepository.save(submission)
         businessEventPublisher.publish(SubmissionEvent.Created(submission.id))
+        frozenSubmissionRepository.save(submission.freeze())
+        businessEventPublisher.publish(FrozenSubmissionEvent.Created(submission.id))
 
         metricsCollector.incrementSubmissionsCreated(contest.id)
 

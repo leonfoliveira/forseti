@@ -1,6 +1,5 @@
 package com.forsetijudge.core.domain.entity
 
-import java.time.OffsetDateTime
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertNotNull
@@ -9,6 +8,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.whenever
+import java.time.OffsetDateTime
 
 class ContestTest {
     private val now = OffsetDateTime.now()

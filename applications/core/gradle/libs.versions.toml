@@ -22,10 +22,14 @@ opentelemetryInstrumentationLogbackMdc = "2.31.1-alpha"
 postgresql = "42.7.13"
 snakeyaml = "2.7"
 springBoot = "4.1.1"
+springBootTestcontainersFloci = "2.16.1"
 testcontainers = "1.21.4"
 testcontainersFlociAWS = "2.17.0"
 
 [libraries]
+awsSdkCloudformation = { module = "software.amazon.awssdk:cloudformation", version.ref = "awsSdk" }
+awsSdkElasticache = { module = "software.amazon.awssdk:elasticache", version.ref = "awsSdk" }
+awsSdkRds = { module = "software.amazon.awssdk:rds", version.ref = "awsSdk" }
 awsSdkS3 = { module = "software.amazon.awssdk:s3", version.ref = "awsSdk" }
 awsSdkScheduler = { module = "software.amazon.awssdk:scheduler", version.ref = "awsSdk" }
 awsSdkSecretsManager = { module = "software.amazon.awssdk:secretsmanager", version.ref = "awsSdk" }
@@ -62,6 +66,7 @@ springBootStarterValidation = { module = "org.springframework.boot:spring-boot-s
 springBootStarterValkey = { module = "org.springframework.boot:spring-boot-starter-valkey", version.ref = "springBoot" }
 springBootStarterWeb = { module = "org.springframework.boot:spring-boot-starter-web", version.ref = "springBoot" }
 springBootTestcontainers = { module = "org.springframework.boot:spring-boot-testcontainers", version.ref = "springBoot" }
+springBootTestcontainersFloci = { module = "io.floci:spring-boot-testcontainers-floci", version.ref = "springBootTestcontainersFloci" }
 testcontainersJunitJupiter = { module = "org.testcontainers:junit-jupiter", version.ref = "testcontainers" }
 testcontainersFlociAWS = { module = "io.floci:testcontainers-floci-aws", version.ref = "testcontainersFlociAWS" }
 

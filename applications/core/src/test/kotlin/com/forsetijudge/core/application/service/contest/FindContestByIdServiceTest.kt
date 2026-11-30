@@ -19,7 +19,7 @@ class FindContestByIdServiceTest {
 
     @Test
     fun `should throw NotFoundException when contest is not found`() {
-        whenever(contestRepository.findByIdNullable(any())).thenReturn(null)
+        whenever(contestRepository.findById(any())).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(FindContestByIdUseCase.Command(id = IdGenerator.getUUID()))
@@ -29,7 +29,7 @@ class FindContestByIdServiceTest {
     @Test
     fun `should return contest when contest is found`() {
         val contest = MockEntityFactory.contest()
-        whenever(contestRepository.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
 
         val result = service.execute(FindContestByIdUseCase.Command(id = contest.id))
 

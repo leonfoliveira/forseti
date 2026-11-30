@@ -41,7 +41,7 @@ class SignInService(
 
         val contest =
             command.contestId?.let {
-                contestRepository.findByIdNullable(command.contestId)
+                contestRepository.findById(command.contestId)
                     ?: throw NotFoundException("Invalid login or password")
             }
 

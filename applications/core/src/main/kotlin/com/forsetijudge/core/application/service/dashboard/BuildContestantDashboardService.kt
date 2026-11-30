@@ -45,7 +45,7 @@ class BuildContestantDashboardService(
         logger.info("Building contestant dashboard")
 
         val contest =
-            contestRepository.findByIdNullable(command.contestId)
+            contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id ${command.contestId}")
         val member =
             memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
@@ -57,7 +57,7 @@ class BuildContestantDashboardService(
             .requireContestStarted()
             .throwIfErrors()
 
-        val leaderboard = leaderboardBuilder.build(contest = contest)
+        val leaderboard = leaderboardBuilder.get(contest = contest, isFrozen = contest.isFrozen())
         val submissions =
             if (contest.isFrozen()) {
                 frozenSubmissionRepository.findAllByContestId(contest.id).map { it.unfreeze() }

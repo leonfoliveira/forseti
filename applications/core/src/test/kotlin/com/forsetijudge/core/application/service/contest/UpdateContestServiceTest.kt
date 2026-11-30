@@ -14,6 +14,7 @@ import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.input.usecase.contest.UpdateContestUseCase
 import com.forsetijudge.core.port.output.cryptography.Hasher
 import com.forsetijudge.core.port.output.queue.AutoFreezeQueueProducer
+import com.forsetijudge.core.port.output.repository.AttachmentRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.ProblemRepository
@@ -32,13 +33,24 @@ class UpdateContestServiceTest {
     private val contests = mock<ContestRepository>()
     private val problems = mock<ProblemRepository>()
     private val members = mock<MemberRepository>()
+    private val attachments = mock<AttachmentRepository>()
     private val hasher = mock<Hasher>()
     private val validator = mock<TestCasesValidator>()
     private val committer = mock<AttachmentCommiter>()
     private val autoFreezeQueueProducer = mock<AutoFreezeQueueProducer>()
     private val events = mock<BusinessEventPublisher>()
     private val service =
-        UpdateContestService(contests, problems, members, hasher, validator, committer, autoFreezeQueueProducer, events)
+        UpdateContestService(
+            contests,
+            problems,
+            members,
+            attachments,
+            hasher,
+            validator,
+            committer,
+            autoFreezeQueueProducer,
+            events,
+        )
 
     @AfterEach
     fun clearAuthentication() = TestAuthentication.clear()
@@ -50,7 +62,7 @@ class UpdateContestServiceTest {
         val contest = MockEntityFactory.contest(startAt = startAt, endAt = endAt)
         val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
         TestAuthentication.setMember(admin)
-        whenever(contests.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
         whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
         whenever(contests.existsBySlugAndIdNot("updated", contest.id)).thenReturn(false)
         val command =
@@ -80,7 +92,7 @@ class UpdateContestServiceTest {
         assertEquals("updated", contest.slug)
         assertEquals("Updated title", contest.title)
         assertEquals(listOf(Submission.Language.JAVA_21), contest.languages)
-        verify(contests).saveAndFlush(contest)
+        verify(contests).save(contest)
         verify(events).publish(ContestEvent.Updated(contest.id))
     }
 
@@ -89,7 +101,7 @@ class UpdateContestServiceTest {
         val contest = MockEntityFactory.contest(startAt = OffsetDateTime.now().plusHours(1))
         val root = MockEntityFactory.member(type = Member.Type.ROOT)
         TestAuthentication.setMember(root)
-        whenever(contests.findByIdNullable(contest.id)).thenReturn(contest)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
         whenever(members.findByIdAndContestIdOrContestIsNull(root.id, contest.id)).thenReturn(root)
         val command =
             UpdateContestUseCase.Command(
@@ -125,7 +137,7 @@ class UpdateContestServiceTest {
         assertThrows<ConflictException> {
             service.execute(command.copy(members = emptyList()))
         }
-        verify(contests, never()).saveAndFlush(any())
+        verify(contests, never()).save(any())
     }
 
     @Test
@@ -133,7 +145,7 @@ class UpdateContestServiceTest {
         val contestId = java.util.UUID.randomUUID()
         val root = MockEntityFactory.member(type = Member.Type.ROOT)
         TestAuthentication.setMember(root)
-        whenever(contests.findByIdNullable(contestId)).thenReturn(null)
+        whenever(contests.findById(contestId)).thenReturn(null)
         val command =
             UpdateContestUseCase.Command(
                 contestId,
