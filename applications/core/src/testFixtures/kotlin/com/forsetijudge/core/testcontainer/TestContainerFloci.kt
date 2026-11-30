@@ -2,7 +2,8 @@ package com.forsetijudge.core.testcontainer
 
 import io.floci.testcontainers.FlociContainer
 import java.net.URI
-import org.testcontainers.junit.jupiter.Container
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
 import org.testcontainers.utility.MountableFile
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider
@@ -19,8 +20,8 @@ import software.amazon.awssdk.services.sqs.SqsClient
 
 abstract class TestContainerFloci {
     companion object {
+        // Singleton container shared by all test classes; started once below and cleaned up by Ryuk
         @JvmStatic
-        @Container
         val floci: FlociContainer =
             FlociContainer("floci/floci:2.4.0-compat")
                 .withSecretsManagerConfig { it.enabled(true) }
@@ -31,7 +32,6 @@ abstract class TestContainerFloci {
                 .withEventBridgeConfig { it.enabled(true) }
                 .withDockerSocket(true)
                 .withCreateContainerCmdModifier { it.withUser("root") }
-                .withExposedPorts(4566, *(6379..6399).toList().toTypedArray(), *(7001..7099).toList().toTypedArray())
                 .withCopyToContainer(
                     MountableFile.forClasspathResource("floci/"),
                     "/etc/floci",
@@ -45,6 +45,7 @@ abstract class TestContainerFloci {
         val secretsManagerClient: SecretsManagerClient
         val sqsClient: SqsClient
         val sqsAsyncClient: SqsAsyncClient
+        private val properties: Map<String, String>
 
         init {
             floci.start()
@@ -143,33 +144,34 @@ abstract class TestContainerFloci {
                     }.dbInstances()
                     .first()
 
-            val rdsHost = dbInstance.endpoint().address()
-            val rdsPort = floci.getMappedPort(dbInstance.endpoint().port())
+            // FlociContainer publishes the RDS endpoint with the host-mapped port, but the address is container-internal
+            val rdsHost = floci.host
+            val rdsPort = dbInstance.endpoint().port()
 
-            System.setProperty("spring.datasource.url", "jdbc:postgresql://$rdsHost:$rdsPort/test-core-db")
-            System.setProperty("spring.data.redis.host", elastiCacheHost)
-            System.setProperty("spring.data.redis.port", elastiCachePort.toString())
-            System.setProperty("aws.endpoint", floci.endpoint)
-            System.setProperty("aws.access-key-id", floci.accessKey)
-            System.setProperty("aws.secret-access-key", floci.secretKey)
+            val awsQueueUrl = "${floci.endpoint}/queue/${floci.region}/000000000000"
+            properties =
+                mapOf(
+                    "spring.datasource.url" to "jdbc:postgresql://$rdsHost:$rdsPort/${dbInstance.dbName()}",
+                    "spring.data.redis.host" to elastiCacheHost,
+                    "spring.data.redis.port" to elastiCachePort.toString(),
+                    "aws.endpoint" to floci.endpoint,
+                    "aws.access-key-id" to floci.accessKey,
+                    "aws.secret-access-key" to floci.secretKey,
+                    "aws.sqs.submission-queue-url" to "$awsQueueUrl/test-submission-queue",
+                    "aws.sqs.submission-failed-queue-url" to "$awsQueueUrl/test-submission-failed-queue",
+                    "aws.sqs.submission-judged-queue-url" to "$awsQueueUrl/test-submission-judged-queue",
+                    "aws.sqs.auto-freeze-queue-url" to "$awsQueueUrl/test-auto-freeze-queue",
+                )
+        }
 
-            val awsUrl = "http://${floci.host}:${floci.getMappedPort(4566)}"
-            System.setProperty(
-                "aws.sqs.submission-queue-url",
-                "$awsUrl/queue/us-east-1/000000000000/test-submission-queue",
-            )
-            System.setProperty(
-                "aws.sqs.submission-failed-queue-url",
-                "$awsUrl/queue/us-east-1/000000000000/test-submission-failed-queue",
-            )
-            System.setProperty(
-                "aws.sqs.submission-judged-queue-url",
-                "$awsUrl/queue/us-east-1/000000000000/test-submission-judged-queue",
-            )
-            System.setProperty(
-                "aws.sqs.auto-freeze-queue-url",
-                "$awsUrl/queue/us-east-1/000000000000/test-auto-freeze-queue",
-            )
+        /**
+         * Registers the container connection properties before the Spring context is created.
+         * Accessing the companion object here also guarantees the container is started first.
+         */
+        @JvmStatic
+        @DynamicPropertySource
+        fun registerProperties(registry: DynamicPropertyRegistry) {
+            properties.forEach { (key, value) -> registry.add(key) { value } }
         }
     }
 }

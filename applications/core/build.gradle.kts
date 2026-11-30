@@ -143,4 +143,5 @@ tasks.bootJar {
 
 tasks.test {
     useJUnitPlatform()
+    systemProperty("spring.profiles.active", "test")
 }

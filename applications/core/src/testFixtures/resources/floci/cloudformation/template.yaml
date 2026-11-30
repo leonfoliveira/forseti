@@ -58,14 +58,14 @@ Resources:
       PubliclyAccessible: true
 
   # --- ElastiCache ---
+  # Floci's CloudFormation stubs AWS::ElastiCache::ReplicationGroup without creating it
   CoreCache:
-    Type: AWS::ElastiCache::ReplicationGroup
+    Type: AWS::ElastiCache::CacheCluster
     Properties:
-      ReplicationGroupId: test-core-cache
-      ReplicationGroupDescription: Forseti core cache
+      ClusterName: test-core-cache
       Engine: redis
       CacheNodeType: cache.t3.micro
-      NumCacheClusters: 1
+      NumCacheNodes: 1
       Port: 6379
 
   # --- SQS ---
