@@ -70,7 +70,7 @@ class LeaderboardBuilder(
                 )
 
             val rows =
-                leaderboardRowBuilder.getAll(
+                leaderboardRowBuilder.refreshAll(
                     contest = contest,
                     members = contestants,
                     isFrozen = isFrozen,
