@@ -46,21 +46,52 @@ export class LeaderboardUtil {
 
     row.score = row.cells.filter((it) => it.isAccepted).length;
     row.penalty = row.cells.reduce((sum, it) => sum + (it.penalty || 0), 0);
+    row.latestAcceptedMinute = LeaderboardUtil.calculateLatestAcceptedMinute(
+      leaderboard.contestStartAt,
+      row.cells,
+    );
 
     return LeaderboardUtil.toSorted(leaderboard);
   }
 
   /**
-   * Sorts the leaderboard rows based on:
+   * Calculates the minute, since the contest start, of the latest accepted cell.
+   *
+   * @param contestStartAt The contest start time.
+   * @param cells The cells of a leaderboard row.
+   * @returns The latest accepted minute, or undefined if there is no accepted cell.
+   */
+  private static calculateLatestAcceptedMinute(
+    contestStartAt: string,
+    cells: LeaderboardCellResponseDTO[],
+  ): number | undefined {
+    const acceptedMinutes = cells
+      .filter((it) => it.acceptedAt)
+      .map((it) =>
+        Math.trunc(
+          DateTimeUtil.diffMs(contestStartAt, it.acceptedAt!) / 1000 / 60,
+        ),
+      );
+    return acceptedMinutes.length > 0
+      ? Math.max(...acceptedMinutes)
+      : undefined;
+  }
+
+  /**
+   * Sorts the leaderboard rows following the same criteria as the backend LeaderboardBuilder:
    * 1. score (descending)
    * 2. penalty (ascending)
-   * 3. accepted times (most recent first)
-   * 4. member name (alphabetical)
+   * 3. latest accepted minute (ascending)
+   * 4. member name (ascending)
+   * 5. member id (ascending)
    *
    * @param leaderboard The leaderboard to sort.
    * @returns The sorted leaderboard.
    */
   static toSorted(leaderboard: LeaderboardResponseDTO): LeaderboardResponseDTO {
+    const compareStrings = (a: string, b: string) =>
+      a < b ? -1 : a > b ? 1 : 0;
+
     return {
       ...leaderboard,
       rows: leaderboard.rows.sort((a, b) => {
@@ -71,44 +102,18 @@ export class LeaderboardUtil {
           return a.penalty - b.penalty;
         }
 
-        const aAcceptedTimes = a.cells
-          .filter((it) => it.isAccepted)
-          .toSorted((a, b) => a.acceptedAt!.localeCompare(b.acceptedAt!))
-          .toReversed();
-        const bAcceptedTimes = b.cells
-          .filter((it) => it.isAccepted)
-          .toSorted((a, b) => a.acceptedAt!.localeCompare(b.acceptedAt!))
-          .toReversed();
-
-        const minLength = Math.min(
-          aAcceptedTimes.length,
-          bAcceptedTimes.length,
-        );
-        for (let i = 0; i < minLength; i++) {
-          const acceptedDiff = Math.floor(
-            DateTimeUtil.diffMs(
-              leaderboard.contestStartAt,
-              aAcceptedTimes[i].acceptedAt!,
-            ) /
-              1000 /
-              60,
-          );
-          const acceptedDiffB = Math.floor(
-            DateTimeUtil.diffMs(
-              leaderboard.contestStartAt,
-              bAcceptedTimes[i].acceptedAt!,
-            ) /
-              1000 /
-              60,
-          );
-
-          const cmp = acceptedDiff - acceptedDiffB;
-          if (cmp !== 0) {
-            return cmp;
-          }
+        // Rows without accepted cells come before any row with accepted ones
+        const aLatestAccepted = a.latestAcceptedMinute ?? -Infinity;
+        const bLatestAccepted = b.latestAcceptedMinute ?? -Infinity;
+        if (aLatestAccepted !== bLatestAccepted) {
+          return aLatestAccepted < bLatestAccepted ? -1 : 1;
         }
 
-        return a.memberName.localeCompare(b.memberName);
+        if (a.memberName !== b.memberName) {
+          return compareStrings(a.memberName, b.memberName);
+        }
+
+        return compareStrings(a.memberId, b.memberId);
       }),
     };
   }

@@ -63,110 +63,152 @@ describe("LeaderboardUtil", () => {
       expect(result.rows[0].cells[0].isAccepted).toBe(true);
       expect(result.rows[0].cells[0].penalty).toBe(1);
     });
+
+    describe("latestAcceptedMinute", () => {
+      const buildLeaderboard = () => {
+        const leaderboard = MockLeaderboardResponseDTO();
+        const base = leaderboard.rows[0];
+        const cells = ["a", "b"].map(() => ({
+          ...base.cells[0],
+          memberId: base.memberId,
+          problemId: crypto.randomUUID(),
+          isAccepted: false,
+          acceptedAt: undefined,
+          penalty: 0,
+        }));
+        leaderboard.rows = [{ ...base, cells }];
+        return leaderboard;
+      };
+
+      const mergeAt = (
+        leaderboard: ReturnType<typeof buildLeaderboard>,
+        cellIndex: number,
+        offsetMs: number,
+      ) => {
+        const row = leaderboard.rows[0];
+        const acceptedAt = new Date(
+          new Date(leaderboard.contestStartAt).getTime() + offsetMs,
+        ).toISOString();
+        return LeaderboardUtil.merge(
+          leaderboard,
+          MockLeaderboardCellResponseDTO({
+            memberId: row.memberId,
+            problemId: row.cells[cellIndex].problemId,
+            isAccepted: true,
+            acceptedAt,
+          }),
+        ).rows[0];
+      };
+
+      it("should set the minute of the first accepted cell", () => {
+        const row = mergeAt(buildLeaderboard(), 0, 30 * 60_000);
+
+        expect(row.latestAcceptedMinute).toBe(30);
+      });
+
+      it("should keep the latest minute among accepted cells", () => {
+        const leaderboard = buildLeaderboard();
+        mergeAt(leaderboard, 0, 50 * 60_000);
+
+        const row = mergeAt(leaderboard, 1, 10 * 60_000);
+
+        expect(row.latestAcceptedMinute).toBe(50);
+      });
+
+      it("should truncate to whole minutes", () => {
+        const row = mergeAt(buildLeaderboard(), 0, 60_000 + 59_000);
+
+        expect(row.latestAcceptedMinute).toBe(1);
+      });
+
+      it("should clear the minute when no cell is accepted anymore", () => {
+        const leaderboard = buildLeaderboard();
+        const row = mergeAt(leaderboard, 0, 30 * 60_000);
+
+        const result = LeaderboardUtil.merge(
+          leaderboard,
+          MockLeaderboardCellResponseDTO({
+            memberId: row.memberId,
+            problemId: row.cells[0].problemId,
+            isAccepted: false,
+            acceptedAt: undefined,
+          }),
+        );
+
+        expect(result.rows[0].latestAcceptedMinute).toBeUndefined();
+      });
+    });
   });
 
   describe("toSorted", () => {
-    it("should sort leaderboard rows correctly", () => {
-      const leaderboard = MockLeaderboardResponseDTO();
-      const problemId = leaderboard.rows[0].cells[0].problemId;
-      const now = MockDate.now();
+    const buildRow = (
+      memberName: string,
+      score: number,
+      penalty: number,
+      latestAcceptedMinute?: number,
+      memberId?: string,
+    ) => ({
+      ...MockLeaderboardResponseDTO().rows[0],
+      ...(memberId ? { memberId } : {}),
+      memberName,
+      score,
+      penalty,
+      latestAcceptedMinute,
+    });
 
-      const row1 = {
-        ...MockLeaderboardResponseDTO().rows[0],
-        memberName: "E",
-        score: 0,
-        penalty: 0,
-      };
-      const row2 = {
-        ...MockLeaderboardResponseDTO().rows[0],
-        memberName: "D",
-        score: 1,
-        penalty: 10,
-      };
-      const row3 = {
-        ...MockLeaderboardResponseDTO().rows[0],
-        memberName: "C",
-        score: 1,
-        penalty: 1,
-      };
-      const row4 = {
-        ...MockLeaderboardResponseDTO().rows[0],
-        memberName: "B",
-        score: 1,
-        penalty: 1,
-      };
-      const row5 = {
-        ...MockLeaderboardResponseDTO().rows[0],
-        memberName: "A",
-        score: 1,
-        penalty: 1,
-      };
+    const sortedNames = (rows: ReturnType<typeof buildRow>[]) =>
+      LeaderboardUtil.toSorted(MockLeaderboardResponseDTO({ rows })).rows.map(
+        (it) => it.memberName,
+      );
 
-      const cell1 = {
-        ...MockLeaderboardResponseDTO().rows[0].cells[0],
-        problemId,
-        isAccepted: false,
-        penalty: 0,
-      };
-      const cell2 = {
-        ...MockLeaderboardResponseDTO().rows[0].cells[0],
-        problemId,
-        isAccepted: true,
-        acceptedAt: now.toISOString(),
-        penalty: 10,
-      };
-      const cell3 = {
-        ...MockLeaderboardResponseDTO().rows[0].cells[0],
-        problemId,
-        isAccepted: true,
-        acceptedAt: now.past(1).toISOString(),
-        penalty: 1,
-      };
-      const cell4 = {
-        ...MockLeaderboardResponseDTO().rows[0].cells[0],
-        problemId,
-        isAccepted: true,
-        acceptedAt: now.past(2).toISOString(),
-        penalty: 1,
-      };
-      const cell5 = {
-        ...MockLeaderboardResponseDTO().rows[0].cells[0],
-        problemId,
-        isAccepted: true,
-        acceptedAt: now.past(2).toISOString(),
-        penalty: 1,
-      };
+    it("should sort by score (descending)", () => {
+      expect(
+        sortedNames([
+          buildRow("A", 0, 0),
+          buildRow("B", 2, 10, 20),
+          buildRow("C", 1, 10, 10),
+        ]),
+      ).toEqual(["B", "C", "A"]);
+    });
 
-      row1.cells = [cell1]; // No score
-      row2.cells = [cell2]; // Has score, but high penalty
-      row3.cells = [cell3]; // Has score, but accepted after
-      row4.cells = [cell4]; // Has score, accepted before, but is alphabetically after
-      row5.cells = [cell5]; // Has score, accepted before and is alphabetically before
-      leaderboard.rows = [row1, row2, row3, row4, row5];
+    it("should sort by penalty (ascending) when scores are equal", () => {
+      expect(
+        sortedNames([buildRow("A", 1, 10, 10), buildRow("B", 1, 1, 20)]),
+      ).toEqual(["B", "A"]);
+    });
 
-      const result = LeaderboardUtil.toSorted(leaderboard);
+    it("should sort by latest accepted minute (ascending) when score and penalty are equal", () => {
+      expect(
+        sortedNames([buildRow("A", 1, 1, 60), buildRow("B", 1, 1, 30)]),
+      ).toEqual(["B", "A"]);
+    });
 
-      expect(result.rows[0].memberName).toBe("A");
-      expect(result.rows[0].score).toBe(1);
-      expect(result.rows[0].penalty).toBe(1);
-      expect(result.rows[0].cells[0].isAccepted).toBe(true);
-      expect(result.rows[0].cells[0].penalty).toBe(1);
+    it("should place rows without latest accepted minute first when otherwise tied", () => {
+      expect(
+        sortedNames([buildRow("A", 0, 0, 10), buildRow("B", 0, 0)]),
+      ).toEqual(["B", "A"]);
+    });
 
-      expect(result.rows[1].memberName).toBe("B");
-      expect(result.rows[1].score).toBe(1);
-      expect(result.rows[1].penalty).toBe(1);
+    it("should sort by member name (ascending) when latest accepted minutes are equal", () => {
+      expect(
+        sortedNames([buildRow("B", 1, 1, 30), buildRow("A", 1, 1, 30)]),
+      ).toEqual(["A", "B"]);
+    });
 
-      expect(result.rows[2].memberName).toBe("C");
-      expect(result.rows[2].score).toBe(1);
-      expect(result.rows[2].penalty).toBe(1);
+    it("should sort by member id (ascending) when member names are equal", () => {
+      const result = LeaderboardUtil.toSorted(
+        MockLeaderboardResponseDTO({
+          rows: [
+            buildRow("A", 1, 1, 30, "00000000-0000-0000-0000-000000000002"),
+            buildRow("A", 1, 1, 30, "00000000-0000-0000-0000-000000000001"),
+          ],
+        }),
+      );
 
-      expect(result.rows[3].memberName).toBe("D");
-      expect(result.rows[3].score).toBe(1);
-      expect(result.rows[3].penalty).toBe(10);
-
-      expect(result.rows[4].memberName).toBe("E");
-      expect(result.rows[4].score).toBe(0);
-      expect(result.rows[4].penalty).toBe(0);
+      expect(result.rows.map((it) => it.memberId)).toEqual([
+        "00000000-0000-0000-0000-000000000001",
+        "00000000-0000-0000-0000-000000000002",
+      ]);
     });
   });
 });
