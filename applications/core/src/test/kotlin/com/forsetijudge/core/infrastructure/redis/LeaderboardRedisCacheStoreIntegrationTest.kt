@@ -2,11 +2,11 @@ package com.forsetijudge.core.infrastructure.redis
 
 import com.forsetijudge.core.factory.MockModelFactory
 import com.forsetijudge.core.testcontainer.TestContainerFloci
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertNull
 import org.testcontainers.junit.jupiter.Testcontainers
-import java.util.UUID
 
 @Testcontainers
 class LeaderboardRedisCacheStoreIntegrationTest : TestContainerFloci() {
@@ -23,7 +23,7 @@ class LeaderboardRedisCacheStoreIntegrationTest : TestContainerFloci() {
 
         assertEquals(cell, cachedCell)
 
-        store.evict(contestId, false)
+        store.evictAll(contestId, false)
 
         val cachedCellAfterEviction = store.get(contestId, cell.memberId, cell.problemId, false)
 
@@ -41,7 +41,7 @@ class LeaderboardRedisCacheStoreIntegrationTest : TestContainerFloci() {
 
         assertEquals(cell, cachedCell)
 
-        store.evict(contestId, true)
+        store.evictAll(contestId, true)
 
         val cachedCellAfterEviction = store.get(contestId, cell.memberId, cell.problemId, true)
 

@@ -6,14 +6,14 @@ import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.factory.MockModelFactory
 import com.forsetijudge.core.port.output.concurrency.LeaderboardBuilderLocker
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import java.time.OffsetDateTime
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import java.time.OffsetDateTime
-import java.util.UUID
 
 class LeaderboardBuilderTest {
     private val memberRepository = mock<MemberRepository>()
@@ -65,6 +65,7 @@ class LeaderboardBuilderTest {
         val row5 = buildRow(member5, 1, 1, listOf(cell5))
         val row6 = buildRow(member6, 1, 1, listOf(cell6))
 
+        val members = listOf(member1, member2, member3, member4, member5, member6)
         whenever(
             memberRepository.findAllByContestIdAndTypeIn(
                 contest.id,
@@ -73,14 +74,10 @@ class LeaderboardBuilderTest {
                     Member.Type.UNOFFICIAL_CONTESTANT,
                 ),
             ),
-        ).thenReturn(listOf(member1, member2, member3, member4, member5, member6))
-
-        whenever(leaderboardRowBuilder.get(contest, member1, isFrozen)).thenReturn(row1)
-        whenever(leaderboardRowBuilder.get(contest, member2, isFrozen)).thenReturn(row2)
-        whenever(leaderboardRowBuilder.get(contest, member3, isFrozen)).thenReturn(row3)
-        whenever(leaderboardRowBuilder.get(contest, member4, isFrozen)).thenReturn(row4)
-        whenever(leaderboardRowBuilder.get(contest, member5, isFrozen)).thenReturn(row5)
-        whenever(leaderboardRowBuilder.get(contest, member6, isFrozen)).thenReturn(row6)
+        ).thenReturn(members)
+        whenever(leaderboardRowBuilder.getAll(contest, members, isFrozen)).thenReturn(
+            listOf(row1, row2, row3, row4, row5, row6),
+        )
 
         val leaderboard = leaderboardBuilder.get(contest, isFrozen)
 
@@ -133,6 +130,7 @@ class LeaderboardBuilderTest {
         val row5 = buildRow(member5, 1, 1, listOf(cell5))
         val row6 = buildRow(member6, 1, 1, listOf(cell6))
 
+        val members = listOf(member1, member2, member3, member4, member5, member6)
         whenever(
             memberRepository.findAllByContestIdAndTypeIn(
                 contest.id,
@@ -141,14 +139,10 @@ class LeaderboardBuilderTest {
                     Member.Type.UNOFFICIAL_CONTESTANT,
                 ),
             ),
-        ).thenReturn(listOf(member1, member2, member3, member4, member5, member6))
-
-        whenever(leaderboardRowBuilder.refresh(contest, member1, isFrozen)).thenReturn(row1)
-        whenever(leaderboardRowBuilder.refresh(contest, member2, isFrozen)).thenReturn(row2)
-        whenever(leaderboardRowBuilder.refresh(contest, member3, isFrozen)).thenReturn(row3)
-        whenever(leaderboardRowBuilder.refresh(contest, member4, isFrozen)).thenReturn(row4)
-        whenever(leaderboardRowBuilder.refresh(contest, member5, isFrozen)).thenReturn(row5)
-        whenever(leaderboardRowBuilder.refresh(contest, member6, isFrozen)).thenReturn(row6)
+        ).thenReturn(members)
+        whenever(leaderboardRowBuilder.getAll(contest, members, isFrozen)).thenReturn(
+            listOf(row1, row2, row3, row4, row5, row6),
+        )
 
         val leaderboard = leaderboardBuilder.refresh(contest, isFrozen)
 

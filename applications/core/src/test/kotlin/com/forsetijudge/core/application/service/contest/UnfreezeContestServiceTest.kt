@@ -127,7 +127,7 @@ class UnfreezeContestServiceTest {
         verify(contestRepository).save(contest)
         verify(frozenSubmissionRepository).saveAll(any<List<FrozenSubmission>>())
         verify(autoFreezeQueueProducer).cancel(contestId = contest.id)
-        verify(leaderboardCellCacheStore).evict(contestId = contest.id, isFrozen = true)
+        verify(leaderboardCellCacheStore).evictAll(contestId = contest.id, isFrozen = true)
         verify(businessEventPublisher).publish(
             argThat {
                 this is ContestEvent.Unfrozen && this.contestId == contest.id

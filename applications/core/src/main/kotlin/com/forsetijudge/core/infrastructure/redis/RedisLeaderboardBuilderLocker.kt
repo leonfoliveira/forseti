@@ -3,10 +3,10 @@ package com.forsetijudge.core.infrastructure.redis
 import com.forsetijudge.core.domain.exception.ServiceUnavailableException
 import com.forsetijudge.core.port.output.concurrency.LeaderboardBuilderLocker
 import com.forsetijudge.core.util.SafeLogger
-import org.springframework.data.redis.core.StringRedisTemplate
-import org.springframework.stereotype.Component
 import java.time.Duration
 import java.util.UUID
+import org.springframework.data.redis.core.StringRedisTemplate
+import org.springframework.stereotype.Component
 
 @Component
 class RedisLeaderboardBuilderLocker(

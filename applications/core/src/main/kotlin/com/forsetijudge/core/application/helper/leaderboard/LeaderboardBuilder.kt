@@ -6,9 +6,9 @@ import com.forsetijudge.core.domain.model.Leaderboard
 import com.forsetijudge.core.port.output.concurrency.LeaderboardBuilderLocker
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.util.SafeLogger
-import org.springframework.stereotype.Service
 import java.time.Duration
 import java.time.OffsetDateTime
+import org.springframework.stereotype.Service
 
 @Service
 class LeaderboardBuilder(
@@ -38,14 +38,11 @@ class LeaderboardBuilder(
             )
 
         val rows =
-            contestants
-                .map {
-                    leaderboardRowBuilder.get(
-                        contest = contest,
-                        member = it,
-                        isFrozen,
-                    )
-                }
+            leaderboardRowBuilder.getAll(
+                contest = contest,
+                members = contestants,
+                isFrozen = isFrozen,
+            )
 
         return make(contest, rows, isFrozen)
     }
@@ -73,14 +70,11 @@ class LeaderboardBuilder(
                 )
 
             val rows =
-                contestants
-                    .map {
-                        leaderboardRowBuilder.refresh(
-                            contest = contest,
-                            member = it,
-                            isFrozen,
-                        )
-                    }
+                leaderboardRowBuilder.getAll(
+                    contest = contest,
+                    members = contestants,
+                    isFrozen = isFrozen,
+                )
 
             return make(contest, rows, isFrozen)
         } finally {

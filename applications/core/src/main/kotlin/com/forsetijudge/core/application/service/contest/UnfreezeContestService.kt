@@ -71,7 +71,7 @@ class UnfreezeContestService(
         contest.frozenAt = null
         contestRepository.save(contest)
         autoFreezeQueueProducer.cancel(contestId = contest.id)
-        leaderboardCellCacheStore.evict(contestId = contest.id, isFrozen = true)
+        leaderboardCellCacheStore.evictAll(contestId = contest.id, isFrozen = true)
         businessEventPublisher.publish(ContestEvent.Unfrozen(contestId = contest.id, frozenAt = currentFrozenAt))
 
         logger.info("Unfrozen contest with id: ${command.contestId} created")
