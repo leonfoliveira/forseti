@@ -2,16 +2,16 @@
 
 ## Layout
 
-- `development/docker-compose.yaml`: local Floci, Flyway migration, core, autojudge and webapp services; all services use Compose profiles.
+- `development/docker-compose.yaml`: local Floci, Flyway migration, core, autojudge and webapp services; Compose starts all of them together.
+- `development/volumes/{alloy,grafana,loki,mimir,tempo}/`: configuration for the telemetry services; see `documentation/docs/telemetry.md`.
 - `development/volumes/floci/`: Floci CloudFormation and initialization assets.
 
 ## Local development
 
-From the repository root, select the Compose file and profiles before using Compose:
+From the repository root, select the Compose file before using Compose:
 
 ```bash
 export COMPOSE_FILE=infrastructure/development/docker-compose.yaml
-export COMPOSE_PROFILES=infra,core,autojudge,webapp
 docker compose config --quiet
 ```
 

@@ -15,8 +15,6 @@ services:
       - 4566:4566
       - 6379-6399:6379-6399
       - 7001-7099:7001-7099
-    profiles:
-      - infra
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./volumes/floci/:/etc/floci
@@ -35,8 +33,6 @@ services:
     image: flyway/flyway:11.9.2-alpine
     networks:
       - dev-forseti-network
-    profiles:
-      - core
     volumes:
       - ../../applications/core/src/main/resources/migration:/flyway/sql
 
@@ -99,8 +95,6 @@ services:
       - dev-forseti-network
     ports:
       - 8080:8080
-    profiles:
-      - core
 
   autojudge:
     build:
@@ -143,8 +137,6 @@ services:
       - dev-forseti-network
     ports:
       - 8081:8081
-    profiles:
-      - autojudge
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - /tmp:/tmp
@@ -172,8 +164,6 @@ services:
       - dev-forseti-network
     ports:
       - 3000:80
-    profiles:
-      - webapp
 
   alloy:
     command:
@@ -194,8 +184,6 @@ services:
       - 4318:4318
       - 12345:12345
       - 12347:12347
-    profiles:
-      - telemetry
     volumes:
       - ./volumes/alloy/config.alloy:/etc/alloy/config.alloy:ro
 
@@ -205,8 +193,6 @@ services:
     image: grafana/loki:3.7.11
     networks:
       - dev-forseti-network
-    profiles:
-      - telemetry
     volumes:
       - ./volumes/loki/loki.yaml:/etc/loki/loki.yaml:ro
       - dev-loki_data:/loki
@@ -217,8 +203,6 @@ services:
     image: grafana/mimir:3.2.7
     networks:
       - dev-forseti-network
-    profiles:
-      - telemetry
     volumes:
       - ./volumes/mimir/mimir.yaml:/etc/mimir/mimir.yaml:ro
       - dev-mimir_data:/data
@@ -229,8 +213,6 @@ services:
     image: grafana/tempo:3.1.1
     networks:
       - dev-forseti-network
-    profiles:
-      - telemetry
     user: root
     volumes:
       - ./volumes/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
@@ -251,8 +233,6 @@ services:
       - dev-forseti-network
     ports:
       - 3001:3000
-    profiles:
-      - telemetry
     volumes:
       - ./volumes/grafana/provisioning:/etc/grafana/provisioning:ro
       - dev-grafana_data:/var/lib/grafana

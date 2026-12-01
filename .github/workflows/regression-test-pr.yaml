@@ -79,7 +79,6 @@ jobs:
 
     env:
       COMPOSE_FILE: infrastructure/development/docker-compose.yaml
-      COMPOSE_PROFILES: infra,core,autojudge,webapp
       CI: true
 
     steps:

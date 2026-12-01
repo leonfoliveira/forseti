@@ -21,6 +21,7 @@ Start with the guide that fits your role:
 - [Developers and contributors](documentation/docs/developers.md)
 - [Architecture](documentation/docs/architecture.md)
 - [Database](documentation/docs/database.md)
+- [Telemetry](documentation/docs/telemetry.md)
 
 The full site is available at [leonfoliveira.github.io/forseti](https://leonfoliveira.github.io/forseti/).
 

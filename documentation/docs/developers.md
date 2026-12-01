@@ -25,11 +25,10 @@ directory.
 
 ## Run the development stack
 
-From the repository root, select the development Compose file and profiles:
+From the repository root, select the development Compose file:
 
 ```bash
 export COMPOSE_FILE=infrastructure/development/docker-compose.yaml
-export COMPOSE_PROFILES=infra,core,autojudge,webapp
 docker compose config --quiet
 docker compose build
 ```
