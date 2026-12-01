@@ -66,7 +66,7 @@ export default function SignInPage() {
       navigate(routes.CONTEST(contest.slug));
     } catch (error) {
       await signInState.fail(error, {
-        [UnauthorizedException.name]: () => {
+        [UnauthorizedException.errorName]: () => {
           form.setError("login", {
             type: "manual",
             message:

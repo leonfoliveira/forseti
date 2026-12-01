@@ -36,10 +36,10 @@ export function useErrorHandlerRoot(slug: string) {
       string,
       (error: Error) => unknown | Promise<unknown>
     > = {
-      [UnauthorizedException.name]: handleUnauthorized,
-      [ForbiddenException.name]: () =>
+      [UnauthorizedException.errorName]: handleUnauthorized,
+      [ForbiddenException.errorName]: () =>
         navigate(`${routes.FORBIDDEN}?from=${encodeURIComponent(currentPath)}`),
-      [ServiceUnavailableException.name]: () =>
+      [ServiceUnavailableException.errorName]: () =>
         navigate(
           `${routes.SERVICE_UNAVAILABLE}?from=${encodeURIComponent(currentPath)}`,
         ),
