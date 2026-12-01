@@ -1,8 +1,10 @@
 # Forseti infrastructure (AWS)
 
-CloudFormation for the production and staging environments, split into small stacks so that several people can
-work on it at the same time without stepping on each other. [`template.yaml`](./template.yaml) is the original
-single-file template. It is kept untouched for reference and is no longer the one to deploy.
+CloudFormation for production, split into small stacks so that several people can work on it at the same time
+without stepping on each other. Staging has its own independent templates, settings and deployment script in
+[`../staging/`](../staging/). Both environments initially use equivalent templates; changes needed in both
+must be applied and validated separately. Account-wide stacks are shared AWS resources despite having template
+copies in both folders.
 
 The goal of the design: **cheap while no contest is running, highly available and fast while one is.** One
 parameter, `Mode`, switches the whole environment between the two (see [Idle and contest mode](#idle-and-contest-mode)).
@@ -10,7 +12,7 @@ parameter, `Mode`, switches the whole environment between the two (see [Idle and
 ## Stacks
 
 Every stack is one file in [`stacks/`](./stacks) with one reason to change. Each environment (`production`,
-`staging`) has its own copy of the stacks, named `<env>-forseti-<stack>`.
+`staging`) deploys its own stacks, named `<env>-forseti-<stack>`.
 
 | Stack | What is in it | Typical owner |
 | --- | --- | --- |
@@ -114,18 +116,21 @@ processor to the collector config in `platform.yaml` if it is high.
 ## First deployment
 
 Needs the AWS CLI with credentials that can create the resources, and a Route 53 hosted zone for the domain.
-Settings are in [`environments/`](./environments): region and domain, nothing secret. The hosted zone ID and the
-certificate ARN are looked up by the script.
+Settings are in [`environments/`](./environments) and [`../staging/environments/`](../staging/environments):
+region and domain, nothing secret. The hosted zone ID and certificate ARN are looked up by the script.
+Each script uses its own environment settings for the `shared` target as well; verify the account, domain,
+and region before deploying those account-wide stacks.
+The following commands run from `infrastructure/production`:
 
 ```bash
 # 1. Once per account: ECR repositories and the CloudFront certificate (created in us-east-1)
 ./deploy.sh shared
 
 # 2. Push the core and autojudge images to ECR, then bring the environment up with Core stopped
-./deploy.sh staging --version latest --tasks 0
+../staging/deploy.sh staging --version latest --tasks 0
 
 # 3. Apply the database migrations (see "Still open", item 1), then start Core
-./deploy.sh staging --tasks default core
+../staging/deploy.sh staging --tasks default core
 ```
 
 Core validates the schema when it starts (`ddl-auto: validate`) and nothing creates it yet, so it cannot be
@@ -231,7 +236,7 @@ These are not infrastructure bugs, but the system will not fully work until they
 6. **Webapp RUM** does not pass `identityPoolId` to the client, so events cannot be authorized, and it samples
    100% of sessions (RUM costs about $1 per 100k events).
 7. **Deployment workflows** (`deploy-staging.yaml`, `deploy-production.yaml`) build and push the images, run
-   `deploy.sh <env> --version <tag> --yes` (the mode is preserved), then build and upload the webapp. They need
+   the respective environment's `deploy.sh <env> --version <tag> --yes` (the mode is preserved), then build and upload the webapp. They need
    the `AWS_ROLE_ARN` secret and the `forseti-registry` stack deployed beforehand. They cannot do the first
    deployment, which needs `--tasks 0` and a manual migration (see above).
 8. **Cookies on staging.** Staging lives under the production domain, so a production cookie scoped to

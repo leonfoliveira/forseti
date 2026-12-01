@@ -54,13 +54,13 @@ jobs:
 
       # Mode is not passed, so the idle/contest mode of the running stacks is preserved.
       - name: Deploy stacks
-        run: infrastructure/production/deploy.sh staging --version "$VERSION" --yes
+        run: infrastructure/staging/deploy.sh staging --version "$VERSION" --yes
 
       - name: Read stack outputs
         id: outputs
         run: |
           set -euo pipefail
-          source "infrastructure/production/environments/staging.env"
+          source "infrastructure/staging/environments/staging.env"
           stack="staging-forseti-webapp"
           output() {
             aws cloudformation describe-stacks --region "$REGION" --stack-name "$stack" \

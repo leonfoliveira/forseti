@@ -5,7 +5,7 @@
 #   deploy.sh shared [--dry-run]
 #       Account-wide stacks: ECR repositories and the CloudFront certificate (in us-east-1). Once per account.
 #
-#   deploy.sh <production|staging> [options] [stack ...]
+#   deploy.sh production [options] [stack ...]
 #       The stacks of one environment. Without stack names all of them are deployed, in order:
 #       network secrets platform storage messaging database cache core autojudge api-edge webapp
 #       "mode" is shorthand for the stacks that change between idle and contest mode:
@@ -20,7 +20,7 @@
 #   --yes                 Do not ask for confirmation before switching production to idle.
 #   -h, --help            Show this help.
 #
-# Needs the AWS CLI with credentials that can manage the stacks. Settings come from environments/<target>.env.
+# Needs the AWS CLI with credentials that can manage the stacks. Settings come from environments/production.env.
 # Set AWS_BIN to use a different CLI binary.
 
 set -euo pipefail
@@ -108,8 +108,8 @@ case "$TARGET" in
     usage
     exit 0
     ;;
-  shared | production | staging) ;;
-  *) die "unknown target '${TARGET}'. Use shared, production or staging." ;;
+  shared | production) ;;
+  *) die "unknown target '${TARGET}'. Use shared or production." ;;
 esac
 
 MODE=""
@@ -163,7 +163,7 @@ fi
 # ---------------------------------------------------------------------------
 # Settings
 # ---------------------------------------------------------------------------
-ENV_FILE="$HERE/environments/${TARGET}.env"
+ENV_FILE="$HERE/environments/production.env"
 [[ -f "$ENV_FILE" ]] || die "missing ${ENV_FILE}"
 # shellcheck source=/dev/null
 source "$ENV_FILE"
@@ -203,10 +203,6 @@ case "$ENV_NAME" in
   production)
     APP_DOMAIN="$DOMAIN"
     API_DOMAIN="api.${DOMAIN}"
-    ;;
-  staging)
-    APP_DOMAIN="staging.${DOMAIN}"
-    API_DOMAIN="api.staging.${DOMAIN}"
     ;;
 esac
 
