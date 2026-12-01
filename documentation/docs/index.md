@@ -10,7 +10,8 @@ Docker-based sandboxes.
 - **Organizers:** [Request a contest](organizers.md).
 - **Contest team:** Follow the [administrator](admin.md), [judge](judge.md),
   or [staff](staff.md) guide.
-- **Contestants and spectators:** [Join and participate in a contest](contestant.md).
+- **Contestants:** [Join and participate in a contest](contestant.md).
+- **Spectators:** [Follow a contest without an account](spectator.md).
 - **Root operators:** [Manage contests through the API](root.md).
 - **Developers and contributors:** [Set up the project and run checks](developers.md).
 - **Operators:** Review the

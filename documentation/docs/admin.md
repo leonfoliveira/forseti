@@ -7,6 +7,8 @@ and unrevealed standings private.
 
 ## Leaderboard
 
+![Administrator view of the Leaderboard page](img/screens/admin-leaderboard.jpg)
+
 See each contestant's rank, solved count, penalty, and per-problem status.
 Toggle unofficial contestants on or off. During a freeze, the page shows the
 frozen standings by default; use the unfrozen toggle to inspect current
@@ -20,10 +22,14 @@ completed non-accepted submission. Unsolved problems add no penalty.
 
 ## Problems
 
+![Administrator view of the Problems page](img/screens/admin-problems.jpg)
+
 See problem letters, titles, time limits, and memory limits. Download each PDF
 statement and its CSV test cases. To add or edit problems, use **Settings**.
 
 ## Submissions
+
+![Administrator view of the Submissions page](img/screens/admin-submissions.jpg)
 
 See submissions from all contestants, including their time, problem, language,
 status, and verdict. Open a row's action menu to download its source, inspect
@@ -33,10 +39,14 @@ also be resubmitted for judging.
 
 ## Announcements
 
+![Administrator view of the Announcements page](img/screens/admin-announcements.jpg)
+
 Read announcements and create new ones for the contest. Use these for updates
 that everyone needs to see.
 
 ## Clarifications
+
+![Administrator view of the Clarifications page](img/screens/admin-clarifications.jpg)
 
 When clarifications are enabled, see contestants' questions, including private
 questions. Answer an unanswered question; after answering, publish it if the
@@ -44,10 +54,14 @@ question and answer should be visible to everyone.
 
 ## Print requests
 
+![Administrator view of the Print requests page](img/screens/admin-print-requests.jpg)
+
 When printing is enabled, see contestants' print requests and their statuses.
 Print the submitted source and mark pending requests completed or refused.
 
 ## Settings
+
+![Administrator view of the Settings page, Contest tab](img/screens/admin-settings.jpg)
 
 The page has **Contest**, **Problems**, and **Members** tabs. Save and confirm
 changes after editing; reset discards unsaved changes.
@@ -64,6 +78,10 @@ changes after editing; reset discards unsaved changes.
   members currently in the form; review the resulting list before saving.
   Distribute credentials privately.
 
+![Administrator view of the Settings page, Problems tab](img/screens/admin-settings-problems.jpg)
+
+![Administrator view of the Settings page, Members tab](img/screens/admin-settings-members.jpg)
+
 Test-case CSV files require at least one row and exactly two columns per row:
 standard input and expected standard output. There is no header; quote CSV
 values containing commas, quotes, or newlines. For example, `1,2` is a test
@@ -78,6 +96,8 @@ ends. Coordinate operational changes with the deployment operator before a
 live event.
 
 ## About
+
+![Administrator view of the About page](img/screens/admin-about.jpg)
 
 See the contest title, start and end times, allowed languages, and whether
 automatic judging, clarifications, printing, and spectator access are enabled.
