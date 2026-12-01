@@ -1,13 +1,17 @@
 /* istanbul ignore file */
 
-import { AwsRum, type AwsRumConfig } from "aws-rum-web";
+import type { AwsRum, AwsRumConfig } from "aws-rum-web";
 
 import { env } from "@/config/env";
 
 let rum: AwsRum | undefined;
+let isInitializing = false;
 
-export function initializeCloudWatchRum(): void {
-  if (typeof window === "undefined" || rum) {
+/**
+ * Initializes CloudWatch RUM. The SDK is loaded lazily to keep it out of the main bundle.
+ */
+export async function initializeCloudWatchRum(): Promise<void> {
+  if (typeof window === "undefined" || rum || isInitializing) {
     return;
   }
 
@@ -33,7 +37,9 @@ export function initializeCloudWatchRum(): void {
     enableW3CTraceId: true,
   };
 
+  isInitializing = true;
   try {
+    const { AwsRum } = await import("aws-rum-web");
     rum = new AwsRum(
       env.cloudWatchRumAppId,
       env.version,
@@ -44,5 +50,7 @@ export function initializeCloudWatchRum(): void {
     if (process.env.NODE_ENV !== "production") {
       console.error("CloudWatch RUM initialization failed", error);
     }
+  } finally {
+    isInitializing = false;
   }
 }
