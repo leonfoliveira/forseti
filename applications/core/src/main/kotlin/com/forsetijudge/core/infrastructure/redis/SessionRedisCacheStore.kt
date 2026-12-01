@@ -30,7 +30,7 @@ class SessionRedisCacheStore(
         val key = "${STORE_KEY}:${session.id}"
         val memberKey = "${MEMBER_STORE_KEY}:${session.member.id}"
         val ttl = Duration.between(OffsetDateTime.now(), session.expiresAt)
-        logger.info("Caching session with key $key")
+        logger.info("Caching session for member key $memberKey")
 
         val rawSession = objectMapper.writeValueAsString(session)
         redisTemplate.opsForValue().set(key, rawSession, ttl)
@@ -43,28 +43,28 @@ class SessionRedisCacheStore(
 
     override fun get(id: UUID): Session? {
         val key = "${STORE_KEY}:$id"
-        logger.info("Retrieving session with key $key")
+        logger.info("Retrieving session from cache")
 
         val rawSession = redisTemplate.opsForValue().get(key)
         if (rawSession == null) {
-            logger.info("No session found for key $key")
+            logger.info("No session found in cache")
             return null
         }
 
         val session = objectMapper.readValue(rawSession, Session::class.java)
-        logger.info("Session retrieved successfully for key $key")
+        logger.info("Session retrieved successfully from cache")
         return session
     }
 
     override fun evict(session: Session) {
         val key = "${STORE_KEY}:${session.id}"
         val memberKey = "${MEMBER_STORE_KEY}:${session.member.id}"
-        logger.info("Evicting session with key $key and member key $memberKey")
+        logger.info("Evicting session for member key $memberKey")
 
         redisTemplate.delete(key)
         redisTemplate.delete(memberKey)
 
-        logger.info("Session evicted successfully for key $key and member key $memberKey")
+        logger.info("Session evicted successfully for member key $memberKey")
     }
 
     override fun evictByMemberId(memberId: UUID) {
@@ -90,11 +90,11 @@ class SessionRedisCacheStore(
         val key = "${STORE_KEY}:${session.id}"
         val memberKey = "${MEMBER_STORE_KEY}:${session.member.id}"
         val ttl = Duration.between(OffsetDateTime.now(), session.expiresAt)
-        logger.info("Setting expiration for session key $key and member key $memberKey to $ttl")
+        logger.info("Setting expiration for session of member key $memberKey to $ttl")
 
         redisTemplate.expire(key, ttl)
         redisTemplate.expire(memberKey, ttl)
 
-        logger.info("Expiration set successfully for session key $key and member key $memberKey")
+        logger.info("Expiration set successfully for session of member key $memberKey")
     }
 }

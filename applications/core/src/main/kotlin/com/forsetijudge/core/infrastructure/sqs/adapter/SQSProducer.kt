@@ -1,6 +1,8 @@
 package com.forsetijudge.core.infrastructure.sqs.adapter
 
+import com.forsetijudge.core.util.Metrics
 import com.forsetijudge.core.util.SafeLogger
+import io.opentelemetry.api.common.Attributes
 import software.amazon.awssdk.services.sqs.SqsClient
 import software.amazon.awssdk.services.sqs.model.MessageAttributeValue
 import software.amazon.awssdk.services.sqs.model.SendMessageRequest
@@ -13,13 +15,15 @@ class SQSProducer(
 ) {
     val logger = SafeLogger(this::class)
 
+    private val queueName = queueUrl.substringAfterLast('/')
+
     /**
      * Produces a message to the SQS queue.
      *
      * @param message The message to be sent to the SQS queue.
      */
     fun produce(message: Any) {
-        logger.info("Producing message to SQS url: $queueUrl")
+        logger.info("Producing message to SQS queue=$queueName")
 
         val traceAttributes =
             SQSTraceContext
@@ -40,6 +44,22 @@ class SQSProducer(
                 .messageAttributes(traceAttributes)
                 .build()
 
-        sqsClient.sendMessage(request)
+        var result = "success"
+        try {
+            sqsClient.sendMessage(request)
+        } catch (e: Exception) {
+            result = "failure"
+            logger.error("Failed to produce message to SQS queue=$queueName", e)
+            throw e
+        } finally {
+            Metrics.sqsMessagesProduced.add(
+                1,
+                Attributes
+                    .builder()
+                    .put("queue", queueName)
+                    .put("result", result)
+                    .build(),
+            )
+        }
     }
 }

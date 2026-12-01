@@ -1,4 +1,5 @@
 import json
+import time
 from unittest.mock import patch
 
 import pytest
@@ -75,3 +76,38 @@ def test_start_loops_until_stopped(worker):
 
     assert calls == [1]
     assert worker.is_active is False
+
+
+def test_receive_messages_records_queue_duration_and_warns_on_redelivery(
+    worker, sqs, caplog
+):
+    sqs.receive_message.return_value = {
+        "Messages": [
+            {
+                "MessageId": "m-1",
+                "Body": json.dumps(BODY),
+                "ReceiptHandle": "rh",
+                "Attributes": {
+                    "SentTimestamp": str(int((time.time() - 5) * 1000)),
+                    "ApproximateReceiveCount": "2",
+                },
+            }
+        ]
+    }
+
+    with patch("autojudge.worker.submissions_queue_duration") as queue_duration:
+        worker._receive_messages()
+
+    assert 5 <= queue_duration.record.call_args.args[0] < 10
+    assert "redelivered (receive count 2)" in caplog.text
+
+
+def test_failed_message_records_failure_metric(worker, sqs):
+    sqs.receive_message.return_value = {
+        "Messages": [{"Body": "not json", "ReceiptHandle": "rh"}]
+    }
+
+    with patch("autojudge.worker.messages_failed") as failed:
+        worker._receive_messages()
+
+    failed.add.assert_called_once_with(1, {"error_type": "JSONDecodeError"})

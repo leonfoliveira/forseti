@@ -4,6 +4,9 @@ import { env } from "@/config/env";
 
 let isInitialized = false;
 
+// Resource timing events are emitted for every asset and dominate the log volume.
+const DROPPED_EVENT_NAMES = new Set(["faro.performance.resource"]);
+
 /**
  * Initializes Grafana Faro. The SDK is loaded lazily to keep it out of the main bundle.
  */
@@ -28,6 +31,11 @@ export async function initializeFaro(): Promise<void> {
         environment: env.environment,
         version: env.version,
       },
+      beforeSend: (item) =>
+        item.type === "event" &&
+        DROPPED_EVENT_NAMES.has((item.payload as { name?: string }).name ?? "")
+          ? null
+          : item,
       instrumentations: [
         ...getWebInstrumentations(),
         new tracing.TracingInstrumentation({

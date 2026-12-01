@@ -66,7 +66,7 @@ class SignInService(
         sessionDeleter.deleteByMember(member)
         val session = sessionCreator.create(command.contestId, member)
 
-        logger.info("Finished authenticating member with session id = ${session.id}")
+        logger.info("Finished authenticating member with id = ${session.member.id}")
         return session
     }
 }

@@ -21,15 +21,58 @@ revision in the database (see [Database](database.md)).
 
 ### Custom metrics
 
-| Service | Metric | Type | Description |
-| --- | --- | --- | --- |
-| core | `core.submissions.created` | Counter | Submissions created (attribute `contestId`). |
-| core | `core.submissions.judged` | Counter | Submissions judged (attribute `contestId`). |
-| core | `core.submissions.failed` | Counter | Submissions that failed (attribute `contestId`). |
-| autojudge | `submissions.received` | Counter | Submissions received from the queue. |
-| autojudge | `submissions.duration` | Histogram | Submission processing duration. |
-| autojudge | `submissions.judged` | Counter | Submissions judged. |
-| autojudge | `submissions.failed` | Counter | Submissions that failed. |
+| Service | Metric | Type | Attributes | Description |
+| --- | --- | --- | --- | --- |
+| core | `core.submissions.created` | Counter | `contestId` | Submissions created. |
+| core | `core.submissions.judged` | Counter | `contestId`, `answer` | Submissions judged. |
+| core | `core.submissions.failed` | Counter | `contestId` | Submissions that failed. |
+| core | `core.sqs.messages.produced` | Counter | `queue`, `result` | Messages sent to SQS. |
+| core | `core.sqs.messages.processed` | Counter | `queue`, `result` | Messages consumed from SQS; `result` is `success` or `failure`. |
+| core | `core.sqs.messages.duration` | Histogram (s) | `queue`, `result` | Time spent handling an SQS message. |
+| core | `core.sse.connections` | UpDownCounter | - | Open server-sent event connections. |
+| autojudge | `submissions.received` | Counter | `language` | Submissions received from the queue. |
+| autojudge | `submissions.in_progress` | UpDownCounter | `language` | Submissions currently being judged. |
+| autojudge | `submissions.queue.duration` | Histogram (s) | - | Time a message waited in the queue before being received. |
+| autojudge | `submissions.duration` | Histogram (s) | `language`, `answer` | Submission processing duration. |
+| autojudge | `submissions.judged` | Counter | `language`, `answer` | Submissions judged. |
+| autojudge | `submissions.failed` | Counter | `language`, `error_type` | Submissions that raised an error while being judged. |
+| autojudge | `worker.messages.failed` | Counter | `error_type` | Queue messages that could not be processed and will be redelivered. |
+| autojudge | `sandbox.compile.duration` | Histogram (s) | `language`, `result` | Compilation step duration; `result` is `ok` or `error`. |
+| autojudge | `sandbox.run.duration` | Histogram (s) | `language`, `status` | Wall time of one test case run, including container overhead. |
+| autojudge | `sandbox.run.cpu_time` | Histogram (s) | `language`, `status` | CPU time reported by the sandbox for one test case. |
+| autojudge | `sandbox.run.peak_memory` | Histogram (By) | `language`, `status` | Peak memory reported by the sandbox for one test case. |
+
+Core also exposes the metrics collected by the OpenTelemetry Java agent
+(`http_server_request_duration`, `jvm_*`, `db_client_connections_*`). In Mimir
+the metric names keep the dots replaced by underscores and carry no unit or
+`_total` suffix, for example `submissions_judged` and
+`core_sqs_messages_duration_bucket`.
+
+Core exports metrics every 60 seconds, so the Mimir data source is provisioned
+with a 60 second scrape interval to keep `rate()` windows long enough.
+
+### Traces
+
+Autojudge records a `process_message` span per queue message (continuing the
+trace started by core) with child spans for the attachment download, sandbox
+start, compilation, each test case run (`test_case.index`) and result
+publishing. The `judge_submission` span carries the `submission.id`,
+`submission.language` and `judge.answer` attributes and is marked as an error
+when judging fails. Core records an `sqs.process` span per consumed message
+with the `messaging.destination.name` attribute.
+
+### Logs
+
+- Core and autojudge send their logs through OTLP with the active `trace_id`
+  and `span_id`, so Grafana links log lines to their traces.
+- Per-request and periodic noise (authentication filter steps, SSE heartbeats,
+  empty SQS polls, sandbox output) is logged at `DEBUG` and hidden by default.
+- Session identifiers and user code output are not written at `INFO`.
+- Failures are logged with their stack trace; queue consumers include the queue
+  name and message ID.
+- The webapp drops the high-volume `faro.performance.resource` events before
+  sending them; web vitals, navigation, exceptions and API call events are
+  kept.
 
 ## Configuration
 
@@ -107,3 +150,20 @@ development. Each of these services has a Compose healthcheck, and Alloy and
 Grafana wait for Loki, Mimir and Tempo to be healthy before starting. The
 Loki, Mimir and Tempo images have no shell, so the development Compose file
 builds them locally with a static BusyBox copied in for the probe.
+
+### Dashboards
+
+Grafana provisions the dashboards in `infrastructure/development/volumes/grafana/dashboards/`
+into the `Forseti` folder. They are read-only in the UI; edit the JSON files and
+Grafana reloads them within 30 seconds.
+
+| Dashboard | Content |
+| --- | --- |
+| Forseti / Overview | Submission pipeline across core and autojudge, error logs per service and failed traces. |
+| Forseti / Core | HTTP traffic, latency and errors, submissions, SQS, SSE, JVM, database pool, logs and failed traces. |
+| Forseti / Autojudge | Throughput, answers, failures, queue wait, judging and sandbox latency, CPU and memory, logs and failed traces. |
+| Forseti / Webapp | Sessions, JavaScript exceptions, browser API calls, web vitals and console logs from Faro. |
+
+All dashboards have an `Environment` variable. The log panels also provide
+`Level` (core and autojudge) and `Search logs` filters. Log lines expose a
+`TraceID` link to Tempo through the Loki data source.

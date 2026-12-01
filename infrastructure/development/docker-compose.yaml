@@ -305,6 +305,7 @@ services:
       - 3001:3000
     volumes:
       - ./volumes/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./volumes/grafana/dashboards:/etc/grafana/dashboards:ro
       - dev-grafana_data:/var/lib/grafana
 
 networks:

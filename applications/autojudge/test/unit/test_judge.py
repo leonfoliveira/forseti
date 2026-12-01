@@ -103,17 +103,23 @@ def test_judge_downloads_runs_and_publishes(submission):
         with open(Filename, "w") as f:
             f.write("in,out\n" if Key.endswith("tc-1") else "code")
 
-    with patch("autojudge.judge.s3_client") as s3, patch(
-        "autojudge.judge.sqs_client"
-    ) as sqs, patch.object(judge, "_run", return_value=JudgeResult.Final(
-        answer=Answer.ACCEPTED,
-        total_test_cases=1,
-        approved_test_cases=1,
-        max_cpu_time_ms=1,
-        max_clock_time_ms=1,
-        max_peak_memory_kb=1,
-        details_id=None,
-    )) as run:
+    with (
+        patch("autojudge.judge.s3_client") as s3,
+        patch("autojudge.judge.sqs_client") as sqs,
+        patch.object(
+            judge,
+            "_run",
+            return_value=JudgeResult.Final(
+                answer=Answer.ACCEPTED,
+                total_test_cases=1,
+                approved_test_cases=1,
+                max_cpu_time_ms=1,
+                max_clock_time_ms=1,
+                max_peak_memory_kb=1,
+                details_id=None,
+            ),
+        ) as run,
+    ):
         s3.download_file.side_effect = download
         judge.judge(submission)
 
@@ -134,4 +140,63 @@ def test_judge_downloads_runs_and_publishes(submission):
         "maxClockTimeMs": 1,
         "maxPeakMemoryKb": 1,
         "detailsId": None,
+    }
+
+
+def test_judge_records_failure_metric(submission):
+    with (
+        patch("autojudge.judge.s3_client") as s3,
+        patch("autojudge.judge.submissions_failed") as failed,
+        patch("autojudge.judge.submissions_in_progress") as in_progress,
+    ):
+        s3.download_file.side_effect = RuntimeError("boom")
+        Judge().judge(submission)
+
+    failed.add.assert_called_once_with(
+        1, {"language": submission.language, "error_type": "RuntimeError"}
+    )
+    assert [c.args[0] for c in in_progress.add.call_args_list] == [1, -1]
+
+
+def test_judge_records_answer_metrics(submission):
+    judge = Judge()
+    final = JudgeResult.Final(
+        answer=Answer.WRONG_ANSWER,
+        total_test_cases=2,
+        approved_test_cases=1,
+        max_cpu_time_ms=1,
+        max_clock_time_ms=1,
+        max_peak_memory_kb=1,
+        details_id=None,
+    )
+
+    with (
+        patch.object(Judge, "_download", return_value=("code", [])),
+        patch.object(judge, "_run", return_value=final),
+        patch.object(judge, "_publish"),
+        patch("autojudge.judge.submissions_judged") as judged,
+        patch("autojudge.judge.submissions_duration") as duration,
+    ):
+        judge.judge(submission)
+
+    expected = {"language": submission.language, "answer": Answer.WRONG_ANSWER}
+    judged.add.assert_called_once_with(1, expected)
+    assert duration.record.call_args.args[1] == expected
+
+
+def test_run_records_sandbox_metrics(submission, container):
+    container.run.return_value = run_result()
+
+    with (
+        patch("autojudge.judge.sandbox_run_duration") as run_duration,
+        patch("autojudge.judge.sandbox_compile_duration") as compile_duration,
+        patch.object(Judge, "_store_details", return_value="d"),
+    ):
+        Judge()._run(submission, "code", [("a", "1")])
+
+    attributes = {"language": submission.language, "status": RunResult.Status.OK}
+    assert run_duration.record.call_args.args[1] == attributes
+    assert compile_duration.record.call_args.args[1] == {
+        "language": submission.language,
+        "result": "ok",
     }

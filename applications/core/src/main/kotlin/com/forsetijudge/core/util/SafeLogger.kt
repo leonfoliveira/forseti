@@ -13,6 +13,13 @@ class SafeLogger(
 ) {
     private val logger = LoggerFactory.getLogger(clazz.java)
 
+    /** Logs a debug message after sanitizing it. */
+    fun debug(message: String) {
+        if (logger.isDebugEnabled) {
+            logger.debug(sanitize(message))
+        }
+    }
+
     /** Logs an informational message after sanitizing it. */
     fun info(message: String) {
         logger.info(sanitize(message))

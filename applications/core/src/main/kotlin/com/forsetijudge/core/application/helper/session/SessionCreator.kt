@@ -54,7 +54,7 @@ class SessionCreator(
             )
         sessionCache.cache(session)
 
-        logger.info("Session created successfully with id = ${session.id}")
+        logger.info("Session created successfully for member with id = ${member.id}")
         return session
     }
 }

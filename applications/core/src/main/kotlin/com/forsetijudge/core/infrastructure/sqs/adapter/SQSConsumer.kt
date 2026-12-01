@@ -1,7 +1,9 @@
 package com.forsetijudge.core.infrastructure.sqs.adapter
 
+import com.forsetijudge.core.util.Metrics
 import com.forsetijudge.core.util.SafeLogger
 import io.opentelemetry.api.GlobalOpenTelemetry
+import io.opentelemetry.api.common.Attributes
 import io.opentelemetry.api.trace.SpanKind
 import io.opentelemetry.api.trace.StatusCode
 import org.springframework.context.SmartLifecycle
@@ -19,6 +21,8 @@ abstract class SQSConsumer(
 
     private val tracer =
         GlobalOpenTelemetry.get().getTracer(this::class.java.packageName)
+
+    private val queueName = queueUrl.substringAfterLast('/')
 
     private val running = AtomicBoolean(false)
 
@@ -57,7 +61,7 @@ abstract class SQSConsumer(
                 messages.forEach(::processMessage)
             } catch (e: Exception) {
                 if (running.get()) {
-                    logger.error("Failed to poll SQS", e)
+                    logger.error("Failed to poll SQS queue=$queueName", e)
                     backoff()
                 }
             }
@@ -67,6 +71,8 @@ abstract class SQSConsumer(
     private fun processMessage(message: Message) {
         val parentContext = SQSTraceContext.extract(message)
 
+        val startedAt = System.nanoTime()
+        var result = "success"
         val span =
             tracer
                 .spanBuilder("sqs.process")
@@ -84,6 +90,7 @@ abstract class SQSConsumer(
                     "messaging.operation.type",
                     "process",
                 )
+                span.setAttribute("messaging.destination.name", queueName)
 
                 message.messageId()?.let {
                     span.setAttribute("messaging.message.id", it)
@@ -92,7 +99,7 @@ abstract class SQSConsumer(
                 val traceId = span.spanContext.traceId
 
                 logger.info(
-                    "Received SQS message id=${message.messageId()}, traceId=$traceId",
+                    "Received SQS message queue=$queueName, id=${message.messageId()}, traceId=$traceId",
                 )
 
                 handle(message.body())
@@ -106,18 +113,27 @@ abstract class SQSConsumer(
                 )
 
                 logger.info(
-                    "Successfully processed SQS message id=${message.messageId()}, traceId=$traceId",
+                    "Successfully processed SQS message queue=$queueName, id=${message.messageId()}, traceId=$traceId",
                 )
             }
         } catch (e: Exception) {
+            result = "failure"
             span.recordException(e)
             span.setStatus(StatusCode.ERROR, "Failed to process SQS message")
             logger.error(
-                "Failed to process SQS message id=${message.messageId()}, " +
+                "Failed to process SQS message queue=$queueName, id=${message.messageId()}, " +
                     "traceId=${span.spanContext.traceId}",
                 e,
             )
         } finally {
+            val attributes =
+                Attributes
+                    .builder()
+                    .put("queue", queueName)
+                    .put("result", result)
+                    .build()
+            Metrics.sqsMessagesProcessed.add(1, attributes)
+            Metrics.sqsMessagesDuration.record((System.nanoTime() - startedAt) / 1_000_000_000.0, attributes)
             span.end()
         }
     }
