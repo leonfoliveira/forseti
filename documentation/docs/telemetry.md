@@ -66,4 +66,7 @@ After starting the stack as described in [Developers](developers.md), open
 Grafana at `http://localhost:3001`.
 
 The local Grafana setup allows anonymous admin access and is meant only for
-development.
+development. Each of these services has a Compose healthcheck, and Alloy and
+Grafana wait for Loki, Mimir and Tempo to be healthy before starting. The
+Loki, Mimir and Tempo images have no shell, so the development Compose file
+builds them locally with a static BusyBox copied in for the probe.

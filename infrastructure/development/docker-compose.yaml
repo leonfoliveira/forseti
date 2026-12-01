@@ -179,9 +179,24 @@ services:
       - --server.http.listen-addr=0.0.0.0:12345
     container_name: dev-forseti-alloy
     depends_on:
-      - loki
-      - mimir
-      - tempo
+      loki:
+        condition: service_healthy
+      mimir:
+        condition: service_healthy
+      tempo:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bash",
+          "-c",
+          "exec 3<>/dev/tcp/127.0.0.1/12345 && printf 'GET /-/ready HTTP/1.0\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q 200",
+        ]
+      timeout: 5s
+      interval: 15s
+      retries: 5
+      start_period: 10s
     image: grafana/alloy:v1.22.0
     networks:
       - dev-forseti-network
@@ -195,8 +210,20 @@ services:
 
   loki:
     command: -config.file=/etc/loki/loki.yaml
+    build:
+      dockerfile_inline: |
+        FROM busybox:1.38.0-musl AS busybox
+        FROM grafana/loki:3.7.11
+        COPY --from=busybox /bin/busybox /busybox
     container_name: dev-forseti-loki
-    image: grafana/loki:3.7.11
+    healthcheck:
+      test:
+        ["CMD", "/busybox", "wget", "--spider", "-q", "http://127.0.0.1:3100/ready"]
+      timeout: 5s
+      interval: 15s
+      retries: 5
+      start_period: 30s
+    image: forseti-dev-loki:latest
     networks:
       - dev-forseti-network
     volumes:
@@ -205,8 +232,20 @@ services:
 
   mimir:
     command: -config.file=/etc/mimir/mimir.yaml
+    build:
+      dockerfile_inline: |
+        FROM busybox:1.38.0-musl AS busybox
+        FROM grafana/mimir:3.2.7
+        COPY --from=busybox /bin/busybox /busybox
     container_name: dev-forseti-mimir
-    image: grafana/mimir:3.2.7
+    healthcheck:
+      test:
+        ["CMD", "/busybox", "wget", "--spider", "-q", "http://127.0.0.1:9009/ready"]
+      timeout: 5s
+      interval: 15s
+      retries: 5
+      start_period: 30s
+    image: forseti-dev-mimir:latest
     networks:
       - dev-forseti-network
     volumes:
@@ -215,8 +254,20 @@ services:
 
   tempo:
     command: -target=all -config.file=/etc/tempo/tempo.yaml
+    build:
+      dockerfile_inline: |
+        FROM busybox:1.38.0-musl AS busybox
+        FROM grafana/tempo:3.1.1
+        COPY --from=busybox /bin/busybox /busybox
     container_name: dev-forseti-tempo
-    image: grafana/tempo:3.1.1
+    healthcheck:
+      test:
+        ["CMD", "/busybox", "wget", "--spider", "-q", "http://127.0.0.1:3200/ready"]
+      timeout: 5s
+      interval: 15s
+      retries: 5
+      start_period: 30s
+    image: forseti-dev-tempo:latest
     networks:
       - dev-forseti-network
     user: root
@@ -227,13 +278,22 @@ services:
   grafana:
     container_name: dev-forseti-grafana
     depends_on:
-      - loki
-      - mimir
-      - tempo
+      loki:
+        condition: service_healthy
+      mimir:
+        condition: service_healthy
+      tempo:
+        condition: service_healthy
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: true
       GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
       GF_AUTH_DISABLE_LOGIN_FORM: true
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:3000/api/health"]
+      timeout: 5s
+      interval: 15s
+      retries: 5
+      start_period: 10s
     image: grafana/grafana:13.0.14
     networks:
       - dev-forseti-network
@@ -250,7 +310,7 @@ networks:
 
 volumes:
   dev-floci_data:
-  dev-grafana_data:
   dev-loki_data:
   dev-mimir_data:
   dev-tempo_data:
+  dev-grafana_data:
