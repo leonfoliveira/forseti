@@ -64,7 +64,7 @@ class Submission(
     /**
      * The code submitted by the member for the problem.
      */
-    @OneToOne(fetch = FetchType.EAGER, cascade = [CascadeType.ALL])
+    @OneToOne(fetch = FetchType.LAZY, cascade = [CascadeType.ALL])
     @JoinColumn(name = "code_id", nullable = false)
     @Audited(withModifiedFlag = false)
     val code: Attachment,

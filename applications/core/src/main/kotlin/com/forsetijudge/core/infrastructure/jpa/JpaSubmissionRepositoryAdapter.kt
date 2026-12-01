@@ -1,10 +1,7 @@
 package com.forsetijudge.core.infrastructure.jpa
 
-import com.forsetijudge.core.domain.entity.Member
-import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
-import jakarta.persistence.EntityManager
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
@@ -12,14 +9,18 @@ import java.time.OffsetDateTime
 import java.util.UUID
 
 interface JpaSubmissionRepository : JpaBaseRepository<Submission> {
+    @Query("SELECT s FROM Submission s WHERE s.id = ?1 AND s.deletedAt IS NULL")
+    @EntityGraph(attributePaths = ["member", "problem", "problem.description", "problem.contest", "code"])
+    override fun findByIdNullable(id: UUID): Submission?
+
     @Query("SELECT s FROM Submission s WHERE s.problem.contest.id = ?1 AND deletedAt IS NULL")
-    @EntityGraph(attributePaths = ["member", "problem", "code"])
+    @EntityGraph(attributePaths = ["member", "problem", "problem.description", "code"])
     fun findAllByContestId(contestId: UUID): List<Submission>
 
     @Query(
         """SELECT s FROM Submission s WHERE s.problem.contest.id = ?1 AND s.member.id = ?2 AND deletedAt IS NULL""",
     )
-    @EntityGraph(attributePaths = ["member", "problem", "code"])
+    @EntityGraph(attributePaths = ["member", "problem", "problem.description", "code"])
     fun findAllByContestIdAndMemberId(
         contestId: UUID,
         memberId: UUID,
@@ -28,7 +29,7 @@ interface JpaSubmissionRepository : JpaBaseRepository<Submission> {
     @Query(
         """SELECT s FROM Submission s WHERE s.problem.contest.id = :contestId AND s.updatedAt > :updatedAt AND deletedAt IS NULL""",
     )
-    @EntityGraph(attributePaths = ["member", "problem", "code"])
+    @EntityGraph(attributePaths = ["member", "problem", "problem.description", "code"])
     fun findAllByContestAndUpdatedAtAfter(
         contestId: UUID,
         updatedAt: OffsetDateTime,
@@ -43,7 +44,7 @@ interface JpaSubmissionRepository : JpaBaseRepository<Submission> {
     ): List<Submission>
 
     @Query("SELECT s FROM Submission s WHERE s.id = ?1 AND s.problem.contest.id = ?2 AND deletedAt IS NULL")
-    @EntityGraph(attributePaths = ["member", "problem", "code"])
+    @EntityGraph(attributePaths = ["member", "problem", "problem.description", "problem.contest", "code"])
     fun findByIdAndContestId(
         id: UUID,
         contestId: UUID,
@@ -54,12 +55,17 @@ interface JpaSubmissionRepository : JpaBaseRepository<Submission> {
         memberId: UUID,
         problemId: UUID,
     ): List<Submission>
+
+    @Query("SELECT s FROM Submission s WHERE s.member.id IN ?1 AND s.problem.id IN ?2 AND deletedAt IS NULL")
+    fun findAllByMemberIdInAndProblemIdIn(
+        memberIds: Collection<UUID>,
+        problemIds: Collection<UUID>,
+    ): List<Submission>
 }
 
 @Repository
 class JpaSubmissionRepositoryAdapter(
     private val jpaSubmissionRepository: JpaSubmissionRepository,
-    private val entityManager: EntityManager,
 ) : JpaBaseRepositoryAdapter<Submission>(jpaSubmissionRepository),
     SubmissionRepository {
     override fun findAllByContestId(contestId: UUID): List<Submission> = jpaSubmissionRepository.findAllByContestId(contestId)
@@ -91,21 +97,17 @@ class JpaSubmissionRepositoryAdapter(
 
     override fun findAllByMemberIdAndProblemIdIn(pairs: List<Pair<UUID, UUID>>): List<Submission> {
         if (pairs.isEmpty()) return emptyList()
+        val requestedPairs = pairs.toSet()
+        val problemIds = pairs.map { it.second }.distinct()
+        return pairs
+            .map { it.first }
+            .distinct()
+            .chunked(MEMBER_IDS_CHUNK_SIZE)
+            .flatMap { jpaSubmissionRepository.findAllByMemberIdInAndProblemIdIn(it, problemIds) }
+            .filter { (it.member.id to it.problem.id) in requestedPairs }
+    }
 
-        val cb = entityManager.criteriaBuilder
-        val query = cb.createQuery(Submission::class.java)
-        val root = query.from(Submission::class.java)
-
-        val predicates =
-            pairs.map { (memberId, problemId) ->
-                cb.and(
-                    cb.equal(root.get<Member>("member").get<UUID>("id"), memberId),
-                    cb.equal(root.get<Problem>("problem").get<UUID>("id"), problemId),
-                )
-            }
-
-        query.select(root).where(cb.or(*predicates.toTypedArray()))
-
-        return entityManager.createQuery(query).resultList
+    private companion object {
+        const val MEMBER_IDS_CHUNK_SIZE = 1000
     }
 }

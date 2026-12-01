@@ -31,17 +31,18 @@ class ApiPrintRequestCreatedEventListener(
             printRequestRepository.findById(event.printRequestId)
                 ?: throw NotFoundException("Could not find print request with id: ${event.printRequestId}")
         val member = printRequest.submission.member
+        val contestId = printRequest.submission.contest.id
 
         sseFanoutRedisMessageProducer.produce(
             SSEFanoutMessage(
-                room = SSERoomBuilder.buildAdminDashboardRoom(printRequest.id),
+                room = SSERoomBuilder.buildAdminDashboardRoom(contestId),
                 eventName = SSE.PRINT_REQUEST_CREATED.name,
                 data = printRequest.toResponseDTO(),
             ),
         )
         sseFanoutRedisMessageProducer.produce(
             SSEFanoutMessage(
-                room = SSERoomBuilder.buildStaffDashboardRoom(printRequest.id),
+                room = SSERoomBuilder.buildStaffDashboardRoom(contestId),
                 eventName = SSE.PRINT_REQUEST_CREATED.name,
                 data = printRequest.toResponseDTO(),
             ),

@@ -3,7 +3,10 @@ package com.forsetijudge.core.infrastructure.jpa
 import com.forsetijudge.core.domain.entity.FrozenSubmission
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Problem
+import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.entity.freeze
+import jakarta.persistence.EntityManagerFactory
+import org.hibernate.SessionFactory
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -12,6 +15,7 @@ import java.util.UUID
 
 class JpaFrozenSubmissionRepositoryAdapterTest(
     private val adapter: JpaFrozenSubmissionRepositoryAdapter,
+    private val entityManagerFactory: EntityManagerFactory,
 ) : JpaAdapterTest() {
     private fun frozenSubmission(
         member: Member,
@@ -37,6 +41,37 @@ class JpaFrozenSubmissionRepositoryAdapterTest(
         val saved = adapter.saveAll(listOf(frozenSubmission(member, problem), frozenSubmission(member, problem)))
 
         saved.forEach { assertEquals(it.id, adapter.findById(it.id)?.id) }
+    }
+
+    @Test
+    fun `saveAll updates existing frozen submissions and inserts new ones`() {
+        val contest = persistContest()
+        val member = persistMember(contest)
+        val problem = persistProblem(contest)
+        val existing = adapter.save(frozenSubmission(member, problem))
+        existing.status = Submission.Status.JUDGING
+        val created = frozenSubmission(member, problem)
+
+        adapter.saveAll(listOf(existing, created))
+
+        assertEquals(Submission.Status.JUDGING, adapter.findById(existing.id)?.status)
+        assertEquals(created.id, adapter.findById(created.id)?.id)
+    }
+
+    @Test
+    fun `saveAll does not load each frozen submission before inserting it`() {
+        val contest = persistContest()
+        val member = persistMember(contest)
+        val problem = persistProblem(contest)
+        val frozenSubmissions = (1..20).map { frozenSubmission(member, problem) }
+        val statistics = entityManagerFactory.unwrap(SessionFactory::class.java).statistics
+        statistics.isStatisticsEnabled = true
+        statistics.clear()
+
+        adapter.saveAll(frozenSubmissions)
+
+        assertEquals(0L, statistics.entityLoadCount)
+        assertEquals(1L, statistics.queryExecutionCount)
     }
 
     @Test

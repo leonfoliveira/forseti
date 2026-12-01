@@ -1,6 +1,5 @@
 package com.forsetijudge.core.domain.entity
 
-import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
@@ -47,7 +46,7 @@ class FrozenSubmission(
     @Column("answer")
     @Enumerated(EnumType.STRING)
     var answer: Submission.Answer? = null,
-    @OneToOne(fetch = FetchType.EAGER, cascade = [CascadeType.ALL])
+    @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "code_id", nullable = false)
     val code: Attachment,
 ) {

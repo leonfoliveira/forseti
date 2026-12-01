@@ -73,7 +73,7 @@ class Execution(
     /**
      * The details of the execution, such as the output of each test case.
      */
-    @OneToOne(fetch = FetchType.EAGER, cascade = [CascadeType.ALL])
+    @OneToOne(fetch = FetchType.LAZY, cascade = [CascadeType.ALL])
     @JoinColumn(nullable = false)
     @Audited(withModifiedFlag = false)
     val details: Attachment? = null,
