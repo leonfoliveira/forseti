@@ -47,6 +47,10 @@ Core and autojudge read the standard OpenTelemetry environment variables:
 The webapp is configured at build time with `VITE_FARO_URL`, the Faro
 collector URL.
 
+Autojudge initializes its OpenTelemetry providers in each Gunicorn worker
+after it forks. Its submission metrics and processing traces appear after a
+submission is handled; health-check requests are excluded from tracing.
+
 Do not commit collector credentials.
 
 ## Local telemetry stack

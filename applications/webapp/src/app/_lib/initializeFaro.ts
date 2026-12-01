@@ -23,9 +23,10 @@ export async function initializeFaro(): Promise<void> {
     initialize({
       url: env.faroUrl,
       app: {
-        name: "forseti-webapp",
+        environment: env.environment,
         version: env.version,
-        namespace: "forseti",
+        name: env.faroServiceName,
+        namespace: env.faroNamespace,
       },
       instrumentations: [
         ...getWebInstrumentations(),
@@ -42,8 +43,6 @@ export async function initializeFaro(): Promise<void> {
     });
   } catch (error) {
     isInitialized = false;
-    if (process.env.NODE_ENV !== "production") {
-      console.error("Faro initialization failed", error);
-    }
+    console.error("Faro initialization failed", error);
   }
 }

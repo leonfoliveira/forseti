@@ -152,6 +152,8 @@ services:
         VITE_VERSION: latest
         VITE_API_URL: http://localhost:8080
         VITE_FARO_URL: http://localhost:12347/collect
+        VITE_FARO_SERVICE_NAME: dev-webapp
+        VITE_FARO_NAMESPACE: forseti
       context: ../../applications/webapp
       dockerfile: Dockerfile
     depends_on:

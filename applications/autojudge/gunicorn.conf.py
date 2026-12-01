@@ -3,6 +3,7 @@ import logging
 import threading
 
 from autojudge.config.env import env
+from autojudge.observability.setup import configure_otel
 from autojudge.worker import Worker
 from autojudge.api import start_flask_app
 
@@ -28,6 +29,7 @@ def when_ready(server):
 
 
 def post_fork(server, worker):
+    configure_otel()
     logging.info(
         f"Gunicorn worker spawned (pid: {worker.pid}), starting judge worker..."
     )

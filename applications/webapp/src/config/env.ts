@@ -1,5 +1,8 @@
 export const env = {
+  environment: import.meta.env.VITE_ENV || "development",
   version: import.meta.env.VITE_VERSION || "latest",
   apiUrl: import.meta.env.VITE_API_URL || "http://localhost:8080",
   faroUrl: import.meta.env.VITE_FARO_URL,
+  faroServiceName: import.meta.env.VITE_FARO_SERVICE_NAME,
+  faroNamespace: import.meta.env.VITE_FARO_NAMESPACE,
 };
