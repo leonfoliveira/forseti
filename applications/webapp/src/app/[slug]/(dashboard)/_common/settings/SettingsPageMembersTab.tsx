@@ -76,8 +76,14 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
   const hasContestEnded = contestStatus === ContestStatus.ENDED;
 
   return (
-    <FieldSet disabled={isUpdateLoading || hasContestEnded}>
-      <div className="flex flex-col gap-4" data-testid="settings-members-tab">
+    <FieldSet
+      className="min-w-0"
+      disabled={isUpdateLoading || hasContestEnded}
+    >
+      <div
+        className="flex min-w-0 flex-col gap-4"
+        data-testid="settings-members-tab"
+      >
         <div className="flex justify-end">
           <Input
             className="hidden"
@@ -99,7 +105,7 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
             <UploadIcon />
           </AsyncButton>
         </div>
-        <Table>
+        <Table className="min-w-[56rem]">
           <TableHeader>
             <TableRow>
               <TableHead>
@@ -123,7 +129,7 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
           <TableBody>
             {fields.map((field, index) => (
               <TableRow key={field.id} data-testid="member-row">
-                <TableCell>
+                <TableCell className="min-w-44">
                   <ControlledField
                     className="gap-0"
                     form={form}
@@ -131,7 +137,7 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
                     field={<Input data-testid="member-name" />}
                   />
                 </TableCell>
-                <TableCell>
+                <TableCell className="min-w-40">
                   <ControlledField
                     className="gap-0"
                     form={form}
@@ -152,7 +158,7 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
                     }
                   />
                 </TableCell>
-                <TableCell>
+                <TableCell className="min-w-40">
                   <ControlledField
                     className="gap-0"
                     form={form}
@@ -160,7 +166,7 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
                     field={<Input data-testid="member-login" />}
                   />
                 </TableCell>
-                <TableCell>
+                <TableCell className="min-w-40">
                   <ControlledField
                     className="gap-0"
                     form={form}
@@ -174,7 +180,7 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
                     }
                   />
                 </TableCell>
-                <TableCell>
+                <TableCell className="min-w-36">
                   <ControlledField
                     className="gap-0"
                     form={form}
@@ -182,7 +188,7 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
                     field={<Input data-testid="member-ip" />}
                   />
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell className="w-12 text-right">
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button
