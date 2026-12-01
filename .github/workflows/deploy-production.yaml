@@ -1,9 +1,6 @@
 name: Build and Deploy Production
 
 on:
-  # Automatic deployment is disabled
-  # release:
-  #   types: [created]
   workflow_dispatch:
 
 permissions:
