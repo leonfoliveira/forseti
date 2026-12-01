@@ -8,7 +8,7 @@
 Forseti is a platform for running competitive programming contests, with a web
 interface, contest management API, and automatic judge.
 
-[video.webm](https://github.com/user-attachments/assets/2f562060-b70a-447b-a234-d73e971c6e18)
+[demo.webm](https://github.com/user-attachments/assets/6769d522-2265-41c8-b3fb-930961ea8e7b)
 
 ## Documentation
 
