@@ -104,7 +104,7 @@ export default function SignInPage() {
       title="[slug].signIn.SignInPage.pageTitle"
       description="[slug].signIn.SignInPage.pageDescription"
     >
-      <div className="flex flex-1 flex-col items-center justify-center">
+      <div className="flex flex-1 flex-col items-center justify-center p-4">
         <Form
           onSubmit={form.handleSubmit(signIn)}
           className="w-full max-w-md"
@@ -113,9 +113,9 @@ export default function SignInPage() {
           <FieldSet
             disabled={signInState.isLoading || enterAsSpectatorState.isLoading}
           >
-            <Card>
+            <Card className="gap-4 shadow-sm">
               <CardHeader>
-                <CardTitle data-testid="title">
+                <CardTitle className="text-lg" data-testid="title">
                   <FormattedMessage id="[slug].signIn.SignInPage.title" />
                 </CardTitle>
                 <CardDescription data-testid="subtitle">

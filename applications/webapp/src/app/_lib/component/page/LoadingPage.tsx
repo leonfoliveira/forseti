@@ -6,7 +6,12 @@ import { LoaderIcon } from "lucide-react";
 export function LoadingPage() {
   return (
     <div className="flex h-dvh items-center justify-center">
-      <LoaderIcon className="animate-spin" size={48} data-testid="loader" />
+      <LoaderIcon
+        className="text-muted-foreground animate-spin"
+        size={32}
+        strokeWidth={1.75}
+        data-testid="loader"
+      />
     </div>
   );
 }

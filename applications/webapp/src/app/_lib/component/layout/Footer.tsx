@@ -7,7 +7,7 @@ import { env } from "@/config/env";
  */
 export function Footer() {
   return (
-    <footer className="bg-card border-divider border-t py-1 text-center text-xs text-neutral-400">
+    <footer className="bg-card border-divider text-muted-foreground/80 border-t py-1.5 text-center text-xs">
       <p data-testid="footer-text" suppressHydrationWarning>
         <FormattedMessage
           id="_lib.component.layout.Footer.message"

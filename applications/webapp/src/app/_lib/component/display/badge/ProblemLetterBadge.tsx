@@ -19,6 +19,7 @@ export function ProblemLetterBadge({ problem, ...props }: Props) {
     <Tooltip>
       <TooltipTrigger>
         <Badge
+          className="h-6 min-w-6 justify-center rounded-md px-1.5 font-mono text-xs font-bold"
           {...props}
           style={{ backgroundColor: problem.color }}
           data-testid="problem-letter-badge"

@@ -100,7 +100,7 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
           </AsyncButton>
         </div>
         <Table>
-          <TableHeader className="bg-muted">
+          <TableHeader>
             <TableRow>
               <TableHead>
                 <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageMembersTab.headerName" />

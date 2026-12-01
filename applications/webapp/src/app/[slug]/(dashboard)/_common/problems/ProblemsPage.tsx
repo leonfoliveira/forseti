@@ -64,14 +64,14 @@ export function ProblemsPage({
     if (!cell) return undefined;
     if (cell.isAccepted)
       return (
-        <p className="text-xs text-green-700 dark:text-green-300">
+        <p className="text-success text-xs font-medium">
           <CircleCheckIcon size={14} className="mr-1 inline" />
           <FormattedMessage id="[slug].(dashboard)._common.problems.ProblemsPage.accepted" />
         </p>
       );
     if (cell.wrongSubmissions > 0)
       return (
-        <p className="text-xs text-yellow-700 dark:text-yellow-300">
+        <p className="text-warning text-xs font-medium">
           <ClockIcon size={14} className="mr-1 inline" />
           <FormattedMessage
             id="[slug].(dashboard)._common.problems.ProblemsPage.attempts"
@@ -134,10 +134,10 @@ export function ProblemsPage({
       title="[slug].(dashboard)._common.problems.ProblemsPage.pageTitle"
       description="[slug].(dashboard)._common.problems.ProblemsPage.pageDescription"
     >
-      <Card className="my-5">
+      <Card className="gap-4 py-4">
         <CardContent>
-          <Table data-testid="problems-table" className="border-b">
-            <TableHeader className="bg-muted">
+          <Table data-testid="problems-table">
+            <TableHeader>
               <TableRow>
                 <TableHead>
                   <ArrowDownAZIcon size={16} />
@@ -238,7 +238,7 @@ export function ProblemsPage({
             </TableBody>
           </Table>
 
-          <Alert className="bg-muted mt-7 py-2">
+          <Alert className="bg-muted/50 mt-4 py-2">
             <AlertDescription className="text-xs">
               <FormattedMessage id="[slug].(dashboard)._common.problems.ProblemsPage.help" />
             </AlertDescription>

@@ -136,7 +136,7 @@ export function SettingsPageContestTab({
     <>
       <FieldSet disabled={isUpdateLoading || hasContestEnded}>
         <div className="flex flex-col gap-4" data-testid="settings-contest-tab">
-          <div className="grid grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <ControlledField
               form={form}
               name="contest.slug"
@@ -212,7 +212,7 @@ export function SettingsPageContestTab({
               </FieldDescription>
               {languageError && <FieldError>{languageError}</FieldError>}
             </div>
-            <div className="mt-2 grid grid-cols-4 gap-2">
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {languageGroups.map((group) => (
                 <div key={group}>
                   {Object.keys(SubmissionLanguage)

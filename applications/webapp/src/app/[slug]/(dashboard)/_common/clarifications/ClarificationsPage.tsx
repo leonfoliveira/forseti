@@ -53,7 +53,7 @@ export function ClarificationsPage({
       title="[slug].(dashboard)._common.clarifications.ClarificationPage.pageTitle"
       description="[slug].(dashboard)._common.clarifications.ClarificationPage.pageDescription"
     >
-      <div className="flex flex-col items-center py-5">
+      <div className="flex flex-col items-center">
         {/* Create Form */}
         {shouldSeeCreationComponents && isCreateFormOpen && (
           <ClarificationsPageForm
@@ -73,7 +73,7 @@ export function ClarificationsPage({
           </Button>
         )}
         {shouldSeeCreationComponents && (
-          <Separator className="my-5 w-full max-w-4xl" />
+          <Separator className="my-4 w-full max-w-4xl" />
         )}
 
         {/* Empty State */}
@@ -95,7 +95,7 @@ export function ClarificationsPage({
         {/* Items */}
         {clarifications.length > 0 && (
           <div
-            className="w-full max-w-4xl space-y-5"
+            className="w-full max-w-4xl space-y-3"
             data-testid="clarifications-list"
           >
             {clarifications
@@ -111,7 +111,7 @@ export function ClarificationsPage({
               ))}
           </div>
         )}
-        <Alert className="bg-card mt-5 w-full max-w-4xl py-2">
+        <Alert className="bg-muted/50 mt-4 w-full max-w-4xl py-2">
           <AlertDescription className="text-xs">
             <FormattedMessage id="[slug].(dashboard)._common.clarifications.ClarificationPage.help" />
           </AlertDescription>

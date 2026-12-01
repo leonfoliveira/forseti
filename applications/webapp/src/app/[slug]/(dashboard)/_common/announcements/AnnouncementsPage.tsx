@@ -37,7 +37,7 @@ export function AnnouncementsPage({ announcements, onCreate }: Props) {
       title="[slug].(dashboard)._common.announcements.AnnouncementsPage.pageTitle"
       description="[slug].(dashboard)._common.announcements.AnnouncementsPage.pageDescription"
     >
-      <div className="flex flex-col items-center py-5">
+      <div className="flex flex-col items-center">
         {/* Create Form */}
         {canCreate && onCreate && isCreateFormOpen && (
           <AnnouncementsPageForm
@@ -55,7 +55,7 @@ export function AnnouncementsPage({ announcements, onCreate }: Props) {
             <FormattedMessage id="[slug].(dashboard)._common.announcements.AnnouncementsPage.newAnnouncement" />
           </Button>
         )}
-        {canCreate && <Separator className="my-5 w-full max-w-4xl" />}
+        {canCreate && <Separator className="my-4 w-full max-w-4xl" />}
 
         {/* Empty State */}
         {announcements.length == 0 && (
@@ -77,7 +77,7 @@ export function AnnouncementsPage({ announcements, onCreate }: Props) {
         {/* Items */}
         {announcements.length > 0 && (
           <div
-            className="w-full max-w-4xl space-y-5"
+            className="w-full max-w-4xl space-y-3"
             data-testid="announcements-list"
           >
             {announcements
@@ -91,7 +91,7 @@ export function AnnouncementsPage({ announcements, onCreate }: Props) {
           </div>
         )}
 
-        <Alert className="bg-card mt-5 w-full max-w-4xl py-2">
+        <Alert className="bg-muted/50 mt-4 w-full max-w-4xl py-2">
           <AlertDescription className="text-xs">
             <FormattedMessage id="[slug].(dashboard)._common.announcements.AnnouncementsPage.help" />
           </AlertDescription>

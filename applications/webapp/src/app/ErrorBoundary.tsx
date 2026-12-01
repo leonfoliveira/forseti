@@ -22,9 +22,11 @@ export class ErrorBoundary extends React.Component<Props, State> {
   render() {
     if (this.state.error) {
       return (
-        <main>
-          <h1>Page failed to render</h1>
-          <pre>{this.state.error.message}</pre>
+        <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-3 p-6">
+          <h1 className="text-xl font-semibold">Page failed to render</h1>
+          <pre className="bg-muted text-muted-foreground overflow-x-auto rounded-md border p-3 font-mono text-sm">
+            {this.state.error.message}
+          </pre>
         </main>
       );
     }

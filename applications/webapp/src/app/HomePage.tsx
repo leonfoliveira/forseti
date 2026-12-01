@@ -19,31 +19,31 @@ export default function HomePage() {
           <img
             src={theme === Theme.DARK ? "/icon-dark.png" : "/icon-light.png"}
             alt={t("HomePage.altLogo")}
-            width={300}
-            height={300}
+            width={160}
+            height={160}
             data-testid="logo-image"
-            className="mx-auto mb-8"
+            className="mx-auto mb-6"
           />
 
-          <div className="max-w-2xl space-y-6">
+          <div className="mx-auto max-w-2xl space-y-6">
             <h1
-              className="text-primary text-4xl font-bold"
+              className="text-3xl font-semibold tracking-tight sm:text-4xl"
               data-testid="welcome-title"
             >
               <FormattedMessage id="HomePage.welcome" />
             </h1>
 
-            <div className="space-y-4 text-lg">
+            <div className="space-y-4">
               <p
-                className="text-base-content"
+                className="text-muted-foreground text-base"
                 data-testid="contest-access-info"
               >
                 <FormattedMessage id="HomePage.instructions1" />
               </p>
 
-              <div className="bg-base-200 rounded-lg p-4">
+              <div className="bg-card rounded-lg border px-4 py-3 shadow-xs">
                 <code
-                  className="text-primary font-mono text-xl"
+                  className="text-primary font-mono text-lg"
                   data-testid="url-format"
                 >
                   <FormattedMessage id="HomePage.path" />
@@ -51,14 +51,14 @@ export default function HomePage() {
               </div>
 
               <p
-                className="text-base-content/70 text-sm"
+                className="text-muted-foreground text-sm"
                 data-testid="url-format-description"
               >
                 <FormattedMessage id="HomePage.instructions2" />
               </p>
 
               <p
-                className="text-base-content text-base"
+                className="text-muted-foreground text-sm"
                 data-testid="contact-admin"
               >
                 <FormattedMessage id="HomePage.instructions3" />

@@ -118,12 +118,14 @@ export function ClarificationsPageCard({
 
   return (
     <Card
-      className="border-l-4 border-l-blue-400"
+      className="border-l-primary gap-3 border-l-4 py-4"
       data-testid="clarification-card"
     >
       <CardContent>
-        <div className="flex items-center gap-4">
-          <MessageCircleQuestionIcon size={24} />
+        <div className="flex items-center gap-3">
+          <div className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-md">
+            <MessageCircleQuestionIcon size={18} />
+          </div>
           <div className="w-full">
             <div className="flex justify-between">
               <p className="text-sm font-semibold">
@@ -133,7 +135,7 @@ export function ClarificationsPageCard({
                 {clarification.problem && (
                   <Badge
                     className="ml-2"
-                    variant="default"
+                    variant="secondary"
                     data-testid="clarification-problem-title"
                   >
                     <FormattedMessage
@@ -145,14 +147,14 @@ export function ClarificationsPageCard({
               </p>
             </div>
             <p
-              className="text-default-400 text-xs"
+              className="text-muted-foreground text-xs"
               data-testid="clarification-created-at"
             >
               <FormattedDateTime timestamp={clarification.createdAt} />
             </p>
           </div>
           <Badge
-            variant={clarification.isPublic ? "default" : "outline"}
+            variant={clarification.isPublic ? "success" : "outline"}
             data-testid="clarification-is-public-badge"
           >
             {clarification.isPublic ? (
@@ -162,7 +164,10 @@ export function ClarificationsPageCard({
             )}
           </Badge>
         </div>
-        <p className="mt-3" data-testid="clarification-text">
+        <p
+          className="mt-3 text-sm leading-relaxed whitespace-pre-wrap"
+          data-testid="clarification-text"
+        >
           {clarification.text}
         </p>
       </CardContent>
@@ -171,11 +176,13 @@ export function ClarificationsPageCard({
         <CardFooter>
           {!!clarification.answer && (
             <div
-              className="w-full pl-5"
+              className="border-border w-full border-l-2 pl-4"
               data-testid="clarification-answer-card"
             >
-              <div className="flex items-center gap-4">
-                <MessageCircleReplyIcon size={24} />
+              <div className="flex items-center gap-3">
+                <div className="bg-success/10 text-success flex size-9 shrink-0 items-center justify-center rounded-md">
+                  <MessageCircleReplyIcon size={18} />
+                </div>
                 <div>
                   <p
                     className="text-sm font-semibold"
@@ -184,7 +191,7 @@ export function ClarificationsPageCard({
                     {clarification.answer.member.name}
                   </p>
                   <p
-                    className="text-default-400 text-xs"
+                    className="text-muted-foreground text-xs"
                     data-testid="clarification-answer-created-at"
                   >
                     <FormattedDateTime
@@ -193,7 +200,10 @@ export function ClarificationsPageCard({
                   </p>
                 </div>
               </div>
-              <p className="mt-3" data-testid="clarification-answer-text">
+              <p
+                className="mt-3 text-sm leading-relaxed whitespace-pre-wrap"
+                data-testid="clarification-answer-text"
+              >
                 {clarification.answer.text}
               </p>
               {!clarification.isPublic && canPublish && (

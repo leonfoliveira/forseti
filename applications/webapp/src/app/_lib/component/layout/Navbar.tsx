@@ -91,21 +91,21 @@ export function Navbar() {
 
   return (
     <Tabs
-      className="bg-card border-divider border-b"
+      className="bg-card/95 border-divider supports-[backdrop-filter]:bg-card/80 sticky top-0 z-30 gap-0 border-b backdrop-blur"
       value={pathname}
       data-testid="dashboard-tabs"
     >
       <div className="scrollbar-hide overflow-x-auto overflow-y-hidden">
         <TabsList
           variant="line"
-          className="flex w-full min-w-max justify-between"
+          className="mx-auto flex h-11 w-full max-w-[1920px] min-w-max justify-between px-2 sm:px-4"
         >
-          <div>
+          <div className="flex h-full items-stretch gap-1">
             {tabs.map((item) => (
               <TabsTrigger
                 key={item.path}
                 value={item.path}
-                className="flex-0 whitespace-nowrap"
+                className="h-full flex-0 rounded-none px-3 whitespace-nowrap after:-bottom-px"
                 onClick={() => navigate(item.path)}
                 data-testid={item["data-testid"]}
               >

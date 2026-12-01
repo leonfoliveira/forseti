@@ -86,7 +86,7 @@ export function SubmissionsPage({
       title="[slug].(dashboard)._common.submissions.SubmissionsPage.pageTitle"
       description="[slug].(dashboard)._common.submissions.SubmissionsPage.pageDescription"
     >
-      <div className="flex flex-col items-center py-5">
+      <div className="flex flex-col items-center">
         {/* Create Form */}
         {shouldSeeCreationComponents && isCreateFormOpen && (
           <SubmissionsPageForm
@@ -106,13 +106,13 @@ export function SubmissionsPage({
           </Button>
         )}
         {shouldSeeCreationComponents && (
-          <Separator className="my-5 w-full max-w-4xl" />
+          <Separator className="my-4 w-full max-w-4xl" />
         )}
 
-        <Card className="w-full">
-          <CardContent>
+        <Card className="w-full gap-4 py-4">
+          <CardContent className="flex flex-col gap-4">
             {memberSubmissions !== undefined && (
-              <div className="mb-4 flex justify-end">
+              <div className="flex justify-end">
                 <Toggle
                   variant="outline"
                   pressed={isOnlyMine}
@@ -120,14 +120,14 @@ export function SubmissionsPage({
                   data-testid="only-mine-toggle"
                 >
                   <FunnelIcon
-                    className={clsx(isOnlyMine && "fill-black dark:fill-white")}
+                    className={clsx(isOnlyMine && "fill-current")}
                   />
                   <FormattedMessage id="[slug].(dashboard)._common.submissions.SubmissionsPage.toggleOnlyMine" />
                 </Toggle>
               </div>
             )}
-            <Table className="border-b" data-testid="submissions-table">
-              <TableHeader className="bg-muted">
+            <Table data-testid="submissions-table">
+              <TableHeader>
                 <TableRow>
                   <TableHead>
                     <FormattedMessage id="[slug].(dashboard)._common.submissions.SubmissionsPage.headerTimestamp" />
@@ -164,11 +164,14 @@ export function SubmissionsPage({
                     key={submission.id}
                     className={clsx(
                       submission.member.id === session?.member.id &&
-                        "font-bold",
+                        "bg-primary/5 font-bold",
                     )}
                     data-testid="submission-row"
                   >
-                    <TableCell data-testid="submission-timestamp">
+                    <TableCell
+                      className="text-muted-foreground"
+                      data-testid="submission-timestamp"
+                    >
                       <FormattedDateTime timestamp={submission.createdAt} />
                     </TableCell>
                     <TableCell data-testid="submission-member">
@@ -220,7 +223,7 @@ export function SubmissionsPage({
               </TableBody>
             </Table>
 
-            <Alert className="bg-muted mt-7 py-2">
+            <Alert className="bg-muted/50 py-2">
               <AlertDescription className="text-xs">
                 <FormattedMessage id="[slug].(dashboard)._common.submissions.SubmissionsPage.help" />
               </AlertDescription>
