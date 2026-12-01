@@ -5,15 +5,24 @@
 ![GitHub commits since latest release](https://img.shields.io/github/commits-since/leonfoliveira/forseti/latest/main?style=for-the-badge&label=commits%20since%20latest%20release&color=yellow)
 [![Regression test](https://img.shields.io/github/actions/workflow/status/leonfoliveira/forseti/regression-test-branch.yaml?branch=main&style=for-the-badge&label=regression)](https://github.com/leonfoliveira/forseti/actions/workflows/regression-test-branch.yaml)
 
-A comprehensive, production-ready platform for running secure and scalable competitive programming contests in AWS.
+Forseti is a platform for running competitive programming contests, with a web
+interface, contest management API, and automatic judge.
 
 [video.webm](https://github.com/user-attachments/assets/2f562060-b70a-447b-a234-d73e971c6e18)
 
 ## Documentation
 
-Please refer to the full documentation for detailed information about the platform:
+Start with the guide that fits your role:
 
-📚 **[View Full Documentation](https://leonfoliveira.github.io/forseti/)**
+- [Run a contest](documentation/docs/organizers.md)
+- Contest guides: [administrator](documentation/docs/admin.md),
+  [judge](documentation/docs/judge.md), [staff](documentation/docs/staff.md),
+  and [contestant](documentation/docs/contestant.md)
+- [Root operator](documentation/docs/root.md)
+- [Developers and contributors](documentation/docs/developers.md)
+- [Architecture](documentation/docs/architecture.md)
+
+The full site is available at [leonfoliveira.github.io/forseti](https://leonfoliveira.github.io/forseti/).
 
 ## Contributions
 

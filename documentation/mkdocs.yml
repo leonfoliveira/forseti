@@ -1,10 +1,19 @@
 site_name: Forseti - Docs
 repo_url: https://github.com/leonfoliveira/forseti
-edit_uri: /leonfoliveira/forseti/edit/main/docs/docs
+edit_uri: edit/main/documentation/docs/
 nav:
   - Home: index.md
-  - Architecture Overview: architecture.md
-  - Database Overview: database.md
+  - Using Forseti:
+      - Run a contest: organizers.md
+      - Administrator: admin.md
+      - Judge: judge.md
+      - Staff: staff.md
+      - Contestant: contestant.md
+      - Root: root.md
+  - Developing Forseti:
+      - Getting started: developers.md
+      - Architecture: architecture.md
+      - Database: database.md
 theme: readthedocs
 extra:
   version: !ENV [VERSION, "latest"]

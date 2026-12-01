@@ -1,39 +1,30 @@
 # Forseti Judge Platform
 
-A comprehensive, production-ready platform for running secure and scalable competitive programming contests. Forseti provides everything you need to host programming competitions, from secure code execution to real-time monitoring and automatic scaling.
+Forseti helps organizers run programming contests and lets participants submit
+solutions, follow the leaderboard, and communicate with the contest team. It
+combines a web interface, a core API, and an automatic judge that runs code in
+Docker-based sandboxes.
 
-Forseti is designed for educational institutions, organizations, and contest hosts who need a robust, secure, and scalable solution. Built with a microservices architecture and deployed on AWS, Forseti handles the complete contest lifecycle from problem management to automatic judging.
+## Find your starting point
 
-## Key Features
+- **Organizers:** [Request a contest](organizers.md).
+- **Contest team:** Follow the [administrator](admin.md), [judge](judge.md),
+  or [staff](staff.md) guide.
+- **Contestants and spectators:** [Join and participate in a contest](contestant.md).
+- **Root operators:** [Manage contests through the API](root.md).
+- **Developers and contributors:** [Set up the project and run checks](developers.md).
+- **Operators:** Review the
+  [infrastructure deployment guide](https://github.com/leonfoliveira/forseti/blob/main/infrastructure/production/README.md)
+  before deploying or changing an environment.
 
-### **Secure Code Execution**
-- Isolated Docker container execution for untrusted code submissions
-- Resource limits enforced at kernel level
-- Support for multiple programming languages
-- Defense-in-depth approach for maximum security
+## How a contest works
 
-### **Auto-Scaling & Performance**
-- Automatically scales autojudge instances based on workload
-- Optimized for high-throughput contest environments
-- Real-time performance monitoring and alerting
+A root operator creates a contest and an administrator configures its problems
+and members, then shares the contest link. During the contest, members submit
+source files in an allowed language. The judge evaluates them against the
+problem's test cases, and the results appear in the web interface.
+Announcements, clarifications, print requests, and spectator access are
+available according to the contest settings and your role.
 
-### **Contest Management**
-- Full contest lifecycle management
-- Multiple user roles: Admin, Judge, Contestant, Guest
-- Real-time leaderboards and submission tracking
-- WebSocket-based live updates
-
-### **Production-Ready Infrastructure**
-- Automated database migrations with Flyway
-- AWS managed services for storage, database, caching, and messaging
-- High availability with AWS infrastructure
-
-### **Modern Web Interface**
-- Responsive Next.js frontend with TypeScript
-- Intuitive dashboards for all user types
-- Real-time contest participation experience
-
-## Next Steps
-
-- **[Architecture Overview](architecture.md)**: Understand the overall system architecture
-- **[Database Overview](database.md)**: Learn about the database schema and structure.
+For the system behind these workflows, see the [architecture](architecture.md)
+and [database](database.md) overviews.

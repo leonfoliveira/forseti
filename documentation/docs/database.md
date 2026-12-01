@@ -2,7 +2,9 @@
 
 Forseti uses a PostgreSQL database to store its core data. The database schema is designed to support the platform's microservices architecture, ensuring data integrity, scalability, and efficient querying. The key tables and their relationships are described below.
 
-![Database schema](../img/database.jpg)
+The versioned SQL migrations in `applications/core/src/main/resources/migration/`
+are the authoritative schema. The old diagram in `docs/img/database.jpg` is
+historical and does not include all current fields or tables.
 
 ## Key Tables
 
@@ -20,8 +22,9 @@ Forseti uses a PostgreSQL database to store its core data. The database schema i
 - `end_at`: The timestamp when the contest is scheduled to end.
 - `auto_freeze_at`: The timestamp when the contest is scheduled to automatically freeze, if applicable.
 - `frozen_at`: The timestamp when the contest was frozen, if applicable.
-- `unfrozen_at`: The timestamp when the contest was unfrozen, if applicable.
+- `unfrozen_at`: A nullable schema column not currently mapped by the contest entity.
 - `ip_cidrs`: The IP CIDRs allowed to access the contest.
+- `is_auto_judge_enabled`, `is_clarification_enabled`, `is_print_request_enabled`, `is_spectator_enabled`: Contest feature settings.
 
 ### member
 
@@ -35,6 +38,7 @@ Forseti uses a PostgreSQL database to store its core data. The database schema i
 - `name`: The name of the member.
 - `login`: The login username of the member.
 - `password`: The hashed password of the member.
+- `ip`: An optional IP address restriction.
 
 ### attachment
 
@@ -94,7 +98,7 @@ The same fields as `submission`, but representing a frozen snapshot of the submi
 - `submission_id`: The UUIDv7 of the submission the execution is associated with.
 - `answer`: The answer or result of the execution (e.g., ACCEPTED, WRONG_ANSWER, TIME_LIMIT_EXCEEDED, MEMORY_LIMIT_EXCEEDED, RUNTIME_ERROR, COMPILATION_ERROR).
 - `total_test_cases`: The total number of test cases for the execution.
-- `approved_test_cases`: The number of approved test cases for the execution.
+- `accepted_test_cases`: The number of accepted test cases for the execution.
 - `max_cpu_time_ms`: The maximum CPU time used by the execution in milliseconds.
 - `max_clock_time_ms`: The maximum clock time used by the execution in milliseconds.
 - `max_peak_memory_kb`: The maximum peak memory used by the execution in kilobytes.
@@ -135,11 +139,14 @@ The same fields as `submission`, but representing a frozen snapshot of the submi
 - `deleted_at`: The timestamp when the print request was deleted, if applicable.
 - `version`: The version number of the print request record, used for optimistic locking.
 - `submission_id`: The UUIDv7 of the original submission that this print request represents.
-- `is_completed`: A boolean indicating whether the print request has been completed.
+- `status`: The current status of the print request.
 
 ## Audit Tables
 
-Every table in the database has a corresponding audit table that tracks changes to the records over time. The audit tables have the same columns as the original tables, with additional columns for the revision number (`rev`), the type of revision (`revtype`) and flags (`*_mod`) indicating whether a particular column was modified in that revision (only applicable to updatable columns).
+Most domain tables have an Envers audit table that tracks revisions. Audit
+tables include the revision number (`rev`), revision type (`revtype`), and,
+for selected fields, modification flags (`*_mod`). `frozen_submission` is a
+snapshot table and does not have a corresponding audit table.
 
 ### revinfo
 
@@ -151,4 +158,8 @@ Every table in the database has a corresponding audit table that tracks changes 
 
 ## Revisions
 
-The database schema is controlled by Flyway, which manages database migrations and ensures that the schema is kept up-to-date with the application code. Each migration is versioned, and Flyway applies them in order to bring the database to the latest state. `flyway_schema_history` is the table that tracks the applied migrations.
+Flyway applies versioned migrations in order and records them in
+`flyway_schema_history`. The development Compose stack runs a migration
+service. Production migrations require a separate step; see the
+[infrastructure guide](https://github.com/leonfoliveira/forseti/blob/main/infrastructure/production/README.md)
+before deployment.
