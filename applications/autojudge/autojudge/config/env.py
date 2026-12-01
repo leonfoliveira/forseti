@@ -45,7 +45,7 @@ class ServerConfig(Settings):
 
 
 class Env(Settings):
-    version: str = Field(validation_alias="VERSION")
+    version: str = Field(validation_alias="VERSION", default="latest")
     environment: str = Field(validation_alias="ENV")
     debug: bool = Field(validation_alias="DEBUG", default=False)
     port: int = Field(validation_alias="PORT", default=8001)
@@ -53,7 +53,10 @@ class Env(Settings):
     aws: AWSConfig = Field(default_factory=AWSConfig)
     server: ServerConfig = Field(default_factory=ServerConfig)
     otel_service_name: str = Field(
-        validation_alias="OTEL_SERVICE_NAME", default="forseti-autojudge"
+        validation_alias="OTEL_SERVICE_NAME", default="autojudge"
+    )
+    otel_service_namespace: str = Field(
+        validation_alias="OTEL_SERVICE_NAMESPACE", default="forseti"
     )
     otel_exporter_otlp_protocol: str = Field(
         validation_alias="OTEL_EXPORTER_OTLP_PROTOCOL", default="http/protobuf"

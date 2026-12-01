@@ -38,14 +38,16 @@ Core and autojudge read the standard OpenTelemetry environment variables:
 | Variable | Description |
 | --- | --- |
 | `OTEL_SDK_DISABLED` | Set to `false` to enable telemetry. Autojudge defaults to disabled. |
-| `OTEL_SERVICE_NAME` | Service name reported with each signal. Autojudge defaults to `forseti-autojudge`. |
-| `OTEL_RESOURCE_ATTRIBUTES` | Extra resource attributes, such as `deployment.environment.name` and `service.namespace`. |
+| `OTEL_SERVICE_NAME` | Service name reported with each signal. Autojudge defaults to `autojudge`. |
+| `OTEL_RESOURCE_ATTRIBUTES` | Extra resource attributes, such as `environment` and `service.namespace`. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Collector base URL. |
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | OTLP protocol, `http/protobuf` in the development stack. |
 | `OTEL_TRACES_EXPORTER`, `OTEL_METRICS_EXPORTER`, `OTEL_LOGS_EXPORTER` | Set to `otlp` to export each signal (core). |
 
 The webapp is configured at build time with `VITE_FARO_URL`, the Faro
 collector URL.
+`VITE_FARO_SERVICE_NAME` and `VITE_FARO_NAMESPACE` default to `webapp` and
+`forseti`; `VITE_ENV` sets the environment (default `development`).
 
 Autojudge initializes its OpenTelemetry providers in each Gunicorn worker
 after it forks. Its submission metrics and processing traces appear after a
@@ -68,6 +70,37 @@ the rest of the development stack:
 
 After starting the stack as described in [Developers](developers.md), open
 Grafana at `http://localhost:3001`.
+
+The development stack uses the following labels consistently across services:
+
+| Label | Values |
+| --- | --- |
+| `service_name` | `core`, `autojudge`, `webapp` |
+| `service_namespace` | `forseti` |
+| `environment` | `development` |
+| `version` | Release version, default `latest` |
+
+Services use the OpenTelemetry resource attributes `service.name`,
+`service.namespace`, and the custom attribute `environment`. Alloy adds matching
+underscore-named service resource attributes for trace queries, Loki indexes
+`environment` and `version`, and Mimir promotes them to metric labels.
+Faro logs receive the same labels at the receiver.
+
+Set `VERSION` for core and autojudge and `VITE_VERSION` at webapp build time.
+Both default to `latest`; the development Compose file forwards these variables.
+The `version` label is derived from the `service.version` resource attribute
+for OTLP signals and from the browser's app version for Faro logs, so clients
+running different webapp releases remain distinguishable.
+
+Core and autojudge also report `container.id` from Docker's default `HOSTNAME`
+(the short container ID), exposed as the `container_id` label in Loki and Mimir.
+Keep Docker's default hostname to retain this identity. Loki stores
+`service.instance.id` as structured metadata instead of the `service_instance_id`
+index label. Metric instance identity is preserved to distinguish workers and
+replicas.
+
+Existing stored telemetry keeps its previous labels; rebuild the webapp and
+recreate the affected services to apply the configuration to new data.
 
 The local Grafana setup allows anonymous admin access and is meant only for
 development. Each of these services has a Compose healthcheck, and Alloy and

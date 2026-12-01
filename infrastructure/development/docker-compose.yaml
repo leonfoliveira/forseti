@@ -52,7 +52,7 @@ services:
         condition: service_completed_successfully
     environment:
       SPRING_PROFILES_ACTIVE: development
-      VERSION: latest
+      VERSION: ${VERSION:-latest}
       AWS_REGION: us-east-1
       AWS_ENDPOINT: http://floci:4566
       AWS_ACCESS_KEY_ID: forsetijudge
@@ -74,8 +74,7 @@ services:
       REDIS_PORT: 6379
       REDIS_SSE_TTL_SECONDS: 600
       OTEL_SDK_DISABLED: false
-      OTEL_SERVICE_NAME: dev-core
-      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=development,service.namespace=forseti
+      OTEL_SERVICE_NAME: core
       OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
       OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
       OTEL_TRACES_EXPORTER: otlp
@@ -112,7 +111,7 @@ services:
         condition: service_completed_successfully
     environment:
       ENV: development
-      VERSION: latest
+      VERSION: ${VERSION:-latest}
       WORKERS: 1
       AWS_REGION: us-east-1
       AWS_ENDPOINT_URL: http://floci:4566
@@ -122,8 +121,8 @@ services:
       AWS_SQS_SUBMISSION_QUEUE: dev-submission-queue
       AWS_SQS_SUBMISSION_JUDGED_QUEUE: dev-submission-judged-queue
       OTEL_SDK_DISABLED: false
-      OTEL_SERVICE_NAME: dev-autojudge
-      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=development,service.namespace=forseti
+      OTEL_SERVICE_NAME: autojudge
+      OTEL_SERVICE_NAMESPACE: forseti
       OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
       OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
       OTEL_TRACES_EXPORTER: otlp
@@ -149,10 +148,11 @@ services:
     container_name: dev-forseti-webapp
     build:
       args:
-        VITE_VERSION: latest
+        VITE_ENV: development
+        VITE_VERSION: ${VITE_VERSION:-latest}
         VITE_API_URL: http://localhost:8080
         VITE_FARO_URL: http://localhost:12347/collect
-        VITE_FARO_SERVICE_NAME: dev-webapp
+        VITE_FARO_SERVICE_NAME: webapp
         VITE_FARO_NAMESPACE: forseti
       context: ../../applications/webapp
       dockerfile: Dockerfile
@@ -233,7 +233,9 @@ services:
       - dev-loki_data:/loki
 
   mimir:
-    command: -config.file=/etc/mimir/mimir.yaml
+    command:
+      - -config.file=/etc/mimir/mimir.yaml
+      - -distributor.otel-promote-resource-attributes=service.name,service.namespace,environment,container.id,version
     build:
       dockerfile_inline: |
         FROM busybox:1.38.0-musl AS busybox

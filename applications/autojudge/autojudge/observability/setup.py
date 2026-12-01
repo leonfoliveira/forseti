@@ -30,6 +30,7 @@ def configure_otel():
     resource = Resource.create(
         {
             "service.name": env.otel_service_name,
+            "service.namespace": env.otel_service_namespace,
             "service.version": env.version,
             "deployment.environment.name": env.environment,
         }

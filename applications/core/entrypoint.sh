@@ -2,6 +2,8 @@
 
 set -e
 
+export OTEL_RESOURCE_ATTRIBUTES="service.name=core,service.namespace=forseti,service.version=${VERSION:-latest},deployment.environment.name=${ENV:-development},container.id=${HOSTNAME}"
+
 SECRET_FILES="AWS_ACCESS_KEY_FILE AWS_SECRET_KEY_FILE DB_PASSWORD_FILE REDIS_PASSWORD_FILE"
 
 for secret_file in $SECRET_FILES; do

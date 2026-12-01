@@ -8,6 +8,49 @@ otelcol.receiver.otlp "default" {
   }
 
   output {
+    traces  = [otelcol.processor.transform.labels.input]
+    metrics = [otelcol.processor.transform.labels.input]
+    logs    = [otelcol.processor.transform.labels.input]
+  }
+}
+
+otelcol.processor.transform "labels" {
+  error_mode = "propagate"
+
+  trace_statements {
+    context = "resource"
+    statements = [
+      `set(attributes["service_name"], attributes["service.name"])`,
+      `set(attributes["service_namespace"], attributes["service.namespace"])`,
+      `set(attributes["version"], attributes["service.version"])`,
+      `set(attributes["environment"], attributes["deployment.environment.name"])`,
+      `set(attributes["container_id"], attributes["container.id"])`,
+    ]
+  }
+
+  metric_statements {
+    context = "resource"
+    statements = [
+      `set(attributes["service_name"], attributes["service.name"])`,
+      `set(attributes["service_namespace"], attributes["service.namespace"])`,
+      `set(attributes["version"], attributes["service.version"])`,
+      `set(attributes["environment"], attributes["deployment.environment.name"])`,
+      `set(attributes["container_id"], attributes["container.id"])`,
+    ]
+  }
+
+  log_statements {
+    context = "resource"
+    statements = [
+      `set(attributes["service_name"], attributes["service.name"])`,
+      `set(attributes["service_namespace"], attributes["service.namespace"])`,
+      `set(attributes["version"], attributes["service.version"])`,
+      `set(attributes["environment"], attributes["deployment.environment.name"])`,
+      `set(attributes["container_id"], attributes["container.id"])`,
+    ]
+  }
+
+  output {
     traces  = [otelcol.processor.batch.default.input]
     metrics = [otelcol.processor.batch.default.input]
     logs    = [otelcol.processor.batch.default.input]
@@ -45,6 +88,13 @@ otelcol.exporter.otlphttp "loki" {
 }
 
 faro.receiver "webapp" {
+  extra_log_labels = {
+    app_name        = "",
+    app_namespace   = "",
+    app_version     = "",
+    app_environment = "",
+  }
+
   server {
     listen_address       = "0.0.0.0"
     listen_port          = 12347
@@ -52,16 +102,45 @@ faro.receiver "webapp" {
   }
 
   output {
-    logs   = [loki.write.default.receiver]
-    traces = [otelcol.processor.batch.default.input]
+    logs   = [loki.relabel.webapp.receiver]
+    traces = [otelcol.processor.transform.labels.input]
+  }
+}
+
+loki.relabel "webapp" {
+  forward_to = [loki.write.default.receiver]
+
+  rule {
+    source_labels = ["app_name"]
+    regex         = "(.+)"
+    target_label  = "service_name"
+  }
+
+  rule {
+    source_labels = ["app_namespace"]
+    regex         = "(.+)"
+    target_label  = "service_namespace"
+  }
+
+  rule {
+    source_labels = ["app_version"]
+    regex         = "(.+)"
+    target_label  = "version"
+  }
+
+  rule {
+    source_labels = ["app_environment"]
+    regex         = "(.+)"
+    target_label  = "environment"
+  }
+
+  rule {
+    action = "labeldrop"
+    regex  = "app_.*"
   }
 }
 
 loki.write "default" {
-  external_labels = {
-    service_name = "forseti-webapp",
-  }
-
   endpoint {
     url = "http://loki:3100/loki/api/v1/push"
   }

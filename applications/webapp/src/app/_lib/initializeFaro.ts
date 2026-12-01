@@ -23,14 +23,17 @@ export async function initializeFaro(): Promise<void> {
     initialize({
       url: env.faroUrl,
       app: {
-        environment: env.environment,
-        version: env.version,
         name: env.faroServiceName,
         namespace: env.faroNamespace,
+        environment: env.environment,
+        version: env.version,
       },
       instrumentations: [
         ...getWebInstrumentations(),
         new tracing.TracingInstrumentation({
+          resourceAttributes: {
+            environment: env.environment,
+          },
           instrumentationOptions: {
             propagateTraceHeaderCorsUrls: [
               new RegExp(

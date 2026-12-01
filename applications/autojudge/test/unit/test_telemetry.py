@@ -17,8 +17,10 @@ from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import (
 )
 
 
-@pytest.mark.parametrize("enabled", [True, False])
-def test_worker_telemetry_exports(enabled):
+@pytest.mark.parametrize(
+    "enabled, version", [(True, None), (True, "1.2.3"), (False, None)]
+)
+def test_worker_telemetry_exports(enabled, version):
     requests = []
 
     class Collector(BaseHTTPRequestHandler):
@@ -37,6 +39,9 @@ def test_worker_telemetry_exports(enabled):
     thread.start()
     try:
         environment = os.environ.copy()
+        environment.pop("VERSION", None)
+        if version is not None:
+            environment["VERSION"] = version
         environment.update(
             {
                 "ENV": "development",
@@ -55,6 +60,10 @@ from unittest.mock import Mock
 
 from opentelemetry import metrics, trace
 from opentelemetry._logs import get_logger_provider
+import autojudge.config.env as env_config
+
+env_config.env = env_config.Env(_env_file=None)
+
 import autojudge.worker as worker_module
 from autojudge.observability.metrics import submissions_received
 
@@ -126,6 +135,18 @@ if not config["env"].otel_sdk_disabled:
         for resource in resources
         for attr in resource.resource.attributes
     )
+    signal_resources = [
+        *resources,
+        *(resource for message in metrics for resource in message.resource_metrics),
+        *(resource for message in logs for resource in message.resource_logs),
+    ]
+    for resource in signal_resources:
+        attributes = {
+            attr.key: attr.value.string_value for attr in resource.resource.attributes
+        }
+        assert attributes["environment"] == "development"
+        assert attributes["service.version"] == (version or "latest")
+        assert "deployment.environment.name" not in attributes
     assert any(
         span.name == "process_message"
         and span.trace_id == bytes.fromhex("11111111111111111111111111111111")
