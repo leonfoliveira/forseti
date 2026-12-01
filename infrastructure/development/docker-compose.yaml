@@ -38,177 +38,7 @@ services:
     volumes:
       - ../../applications/core/src/main/resources/migration:/flyway/sql
 
-  # Applications
-  
-  core:
-    build:
-      context: ../../applications/core
-      dockerfile: Dockerfile
-    container_name: dev-forseti-core
-    depends_on:
-      floci:
-        condition: service_healthy
-      migration:
-        condition: service_completed_successfully
-    environment:
-      SPRING_PROFILES_ACTIVE: development
-      VERSION: ${VERSION:-latest}
-      AWS_REGION: us-east-1
-      AWS_ENDPOINT: http://floci:4566
-      AWS_ACCESS_KEY_ID: forsetijudge
-      AWS_SECRET_ACCESS_KEY: forsetijudge
-      AWS_S3_ENDPOINT_OVERRIDE: http://localhost:4566
-      AWS_S3_BUCKET: dev-core-bucket
-      AWS_S3_SIGNED_DOWNLOAD_URL_EXPIRATION_SECONDS: 3600
-      AWS_S3_SIGNED_UPLOAD_URL_EXPIRATION_SECONDS: 3600
-      AWS_SQS_SUBMISSION_QUEUE_URL: http://floci:4566/queue/us-east-1/000000000000/dev-submission-queue
-      AWS_SQS_SUBMISSION_FAILED_QUEUE_URL: http://floci:4566/queue/us-east-1/000000000000/dev-submission-failed-queue
-      AWS_SQS_SUBMISSION_JUDGED_QUEUE_URL: http://floci:4566/queue/us-east-1/000000000000/dev-submission-judged-queue
-      AWS_SQS_AUTO_FREEZE_QUEUE_URL: http://floci:4566/queue/us-east-1/000000000000/dev-auto-freeze-queue
-      AWS_SQS_AUTO_FREEZE_QUEUE_ARN: arn:aws:sqs:us-east-1:000000000000:dev-auto-freeze-queue
-      AWS_AUTO_FREEZE_SCHEDULER_ROLE_ARN: arn:aws:iam::000000000000:role/dev-auto-freeze-scheduler-role
-      DB_URL: jdbc:postgresql://floci:7001/forseti
-      DB_USER: forseti
-      DB_PASSWORD: forsetijudge
-      REDIS_HOST: floci
-      REDIS_PORT: 6379
-      REDIS_SSE_TTL_SECONDS: 600
-      OTEL_SDK_DISABLED: false
-      OTEL_SERVICE_NAME: core
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
-      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
-      OTEL_TRACES_EXPORTER: otlp
-      OTEL_METRICS_EXPORTER: otlp
-      OTEL_LOGS_EXPORTER: otlp
-      COOKIE_DOMAIN: "*"
-      COOKIE_SECURE: false
-      ALLOWED_ORIGINS: http://localhost:3000
-      SESSION_EXPIRATION_SECONDS: 86400
-      SESSION_ROOT_EXPIRATION_SECONDS: 86400
-      API_PORT: 8080
-    healthcheck:
-      test:
-        ["CMD-SHELL", "wget --spider -q http://localhost:8080/actuator/health"]
-      timeout: 5s
-      interval: 15s
-      retries: 5
-      start_period: 5s
-    image: forseti-core:latest
-    networks:
-      - dev-forseti-network
-    ports:
-      - 8080:8080
-
-  autojudge:
-    build:
-      context: ../../applications/autojudge
-      dockerfile: Dockerfile
-    container_name: dev-forseti-autojudge
-    depends_on:
-      floci:
-        condition: service_healthy
-      migration:
-        condition: service_completed_successfully
-    environment:
-      ENV: development
-      VERSION: ${VERSION:-latest}
-      WORKERS: 1
-      AWS_REGION: us-east-1
-      AWS_ENDPOINT_URL: http://floci:4566
-      AWS_ACCESS_KEY_ID: forsetijudge
-      AWS_SECRET_ACCESS_KEY: forsetijudge
-      AWS_S3_BUCKET: dev-core-bucket
-      AWS_SQS_SUBMISSION_QUEUE: dev-submission-queue
-      AWS_SQS_SUBMISSION_JUDGED_QUEUE: dev-submission-judged-queue
-      OTEL_SDK_DISABLED: false
-      OTEL_SERVICE_NAME: autojudge
-      OTEL_SERVICE_NAMESPACE: forseti
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
-      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
-      OTEL_TRACES_EXPORTER: otlp
-      OTEL_METRICS_EXPORTER: otlp
-      OTEL_LOGS_EXPORTER: otlp
-      PORT: 8081
-    healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8081/health"]
-      timeout: 5s
-      interval: 15s
-      retries: 5
-      start_period: 5s
-    image: forseti-autojudge:latest
-    networks:
-      - dev-forseti-network
-    ports:
-      - 8081:8081
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - /tmp:/tmp
-
-  webapp:
-    container_name: dev-forseti-webapp
-    build:
-      args:
-        VITE_ENV: development
-        VITE_VERSION: ${VITE_VERSION:-latest}
-        VITE_API_URL: http://localhost:8080
-        VITE_FARO_URL: http://localhost:12347/collect
-        VITE_FARO_SERVICE_NAME: webapp
-        VITE_FARO_NAMESPACE: forseti
-      context: ../../applications/webapp
-      dockerfile: Dockerfile
-    depends_on:
-      core:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost"]
-      timeout: 5s
-      interval: 15s
-      retries: 5
-      start_period: 5s
-    image: forseti-webapp:latest
-    networks:
-      - dev-forseti-network
-    ports:
-      - 3000:80
-
   # Telemetry
-
-  alloy:
-    command:
-      - run
-      - /etc/alloy/config.alloy
-      - --storage.path=/var/lib/alloy/data
-      - --server.http.listen-addr=0.0.0.0:12345
-    container_name: dev-forseti-alloy
-    depends_on:
-      loki:
-        condition: service_healthy
-      mimir:
-        condition: service_healthy
-      tempo:
-        condition: service_healthy
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "bash",
-          "-c",
-          "exec 3<>/dev/tcp/127.0.0.1/12345 && printf 'GET /-/ready HTTP/1.0\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q 200",
-        ]
-      timeout: 5s
-      interval: 15s
-      retries: 5
-      start_period: 10s
-    image: grafana/alloy:v1.22.0
-    networks:
-      - dev-forseti-network
-    ports:
-      - 4317:4317
-      - 4318:4318
-      - 12345:12345
-      - 12347:12347
-    volumes:
-      - ./volumes/alloy/config.alloy:/etc/alloy/config.alloy:ro
 
   loki:
     command: -config.file=/etc/loki/loki.yaml
@@ -279,6 +109,43 @@ services:
       - ./volumes/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
       - dev-tempo_data:/var/tempo
 
+  alloy:
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --storage.path=/var/lib/alloy/data
+      - --server.http.listen-addr=0.0.0.0:12345
+    container_name: dev-forseti-alloy
+    depends_on:
+      loki:
+        condition: service_healthy
+      mimir:
+        condition: service_healthy
+      tempo:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bash",
+          "-c",
+          "exec 3<>/dev/tcp/127.0.0.1/12345 && printf 'GET /-/ready HTTP/1.0\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q 200",
+        ]
+      timeout: 5s
+      interval: 15s
+      retries: 5
+      start_period: 10s
+    image: grafana/alloy:v1.22.0
+    networks:
+      - dev-forseti-network
+    ports:
+      - 4317:4317
+      - 4318:4318
+      - 12345:12345
+      - 12347:12347
+    volumes:
+      - ./volumes/alloy/config.alloy:/etc/alloy/config.alloy:ro
+
   grafana:
     container_name: dev-forseti-grafana
     depends_on:
@@ -307,6 +174,145 @@ services:
       - ./volumes/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./volumes/grafana/dashboards:/etc/grafana/dashboards:ro
       - dev-grafana_data:/var/lib/grafana
+
+  # Applications
+  
+  core:
+    build:
+      context: ../../applications/core
+      dockerfile: Dockerfile
+    container_name: dev-forseti-core
+    depends_on:
+      floci:
+        condition: service_healthy
+      migration:
+        condition: service_completed_successfully
+      alloy:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: development
+      VERSION: ${VERSION:-latest}
+      AWS_REGION: us-east-1
+      AWS_ENDPOINT: http://floci:4566
+      AWS_ACCESS_KEY_ID: forsetijudge
+      AWS_SECRET_ACCESS_KEY: forsetijudge
+      AWS_S3_ENDPOINT_OVERRIDE: http://localhost:4566
+      AWS_S3_BUCKET: dev-core-bucket
+      AWS_S3_SIGNED_DOWNLOAD_URL_EXPIRATION_SECONDS: 3600
+      AWS_S3_SIGNED_UPLOAD_URL_EXPIRATION_SECONDS: 3600
+      AWS_SQS_SUBMISSION_QUEUE_URL: http://floci:4566/queue/us-east-1/000000000000/dev-submission-queue
+      AWS_SQS_SUBMISSION_FAILED_QUEUE_URL: http://floci:4566/queue/us-east-1/000000000000/dev-submission-failed-queue
+      AWS_SQS_SUBMISSION_JUDGED_QUEUE_URL: http://floci:4566/queue/us-east-1/000000000000/dev-submission-judged-queue
+      AWS_SQS_AUTO_FREEZE_QUEUE_URL: http://floci:4566/queue/us-east-1/000000000000/dev-auto-freeze-queue
+      AWS_SQS_AUTO_FREEZE_QUEUE_ARN: arn:aws:sqs:us-east-1:000000000000:dev-auto-freeze-queue
+      AWS_AUTO_FREEZE_SCHEDULER_ROLE_ARN: arn:aws:iam::000000000000:role/dev-auto-freeze-scheduler-role
+      DB_URL: jdbc:postgresql://floci:7001/forseti
+      DB_USER: forseti
+      DB_PASSWORD: forsetijudge
+      REDIS_HOST: floci
+      REDIS_PORT: 6379
+      REDIS_SSE_TTL_SECONDS: 600
+      OTEL_SDK_DISABLED: false
+      OTEL_SERVICE_NAME: core
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: otlp
+      COOKIE_DOMAIN: "*"
+      COOKIE_SECURE: false
+      ALLOWED_ORIGINS: http://localhost:3000
+      SESSION_EXPIRATION_SECONDS: 86400
+      SESSION_ROOT_EXPIRATION_SECONDS: 86400
+      API_PORT: 8080
+    healthcheck:
+      test:
+        ["CMD-SHELL", "wget --spider -q http://localhost:8080/actuator/health"]
+      timeout: 5s
+      interval: 15s
+      retries: 5
+      start_period: 5s
+    image: forseti-core:latest
+    networks:
+      - dev-forseti-network
+    ports:
+      - 8080:8080
+
+  autojudge:
+    build:
+      context: ../../applications/autojudge
+      dockerfile: Dockerfile
+    container_name: dev-forseti-autojudge
+    depends_on:
+      floci:
+        condition: service_healthy
+      migration:
+        condition: service_completed_successfully
+      alloy:
+        condition: service_healthy
+    environment:
+      ENV: development
+      VERSION: ${VERSION:-latest}
+      WORKERS: 1
+      AWS_REGION: us-east-1
+      AWS_ENDPOINT_URL: http://floci:4566
+      AWS_ACCESS_KEY_ID: forsetijudge
+      AWS_SECRET_ACCESS_KEY: forsetijudge
+      AWS_S3_BUCKET: dev-core-bucket
+      AWS_SQS_SUBMISSION_QUEUE: dev-submission-queue
+      AWS_SQS_SUBMISSION_JUDGED_QUEUE: dev-submission-judged-queue
+      OTEL_SDK_DISABLED: false
+      OTEL_SERVICE_NAME: autojudge
+      OTEL_SERVICE_NAMESPACE: forseti
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: otlp
+      PORT: 8081
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8081/health"]
+      timeout: 5s
+      interval: 15s
+      retries: 5
+      start_period: 5s
+    image: forseti-autojudge:latest
+    networks:
+      - dev-forseti-network
+    ports:
+      - 8081:8081
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /tmp:/tmp
+
+  webapp:
+    container_name: dev-forseti-webapp
+    build:
+      args:
+        VITE_ENV: development
+        VITE_VERSION: ${VITE_VERSION:-latest}
+        VITE_API_URL: http://localhost:8080
+        VITE_FARO_URL: http://localhost:12347/collect
+        VITE_FARO_SERVICE_NAME: webapp
+        VITE_FARO_NAMESPACE: forseti
+      context: ../../applications/webapp
+      dockerfile: Dockerfile
+    depends_on:
+      core:
+        condition: service_healthy
+      alloy:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost"]
+      timeout: 5s
+      interval: 15s
+      retries: 5
+      start_period: 5s
+    image: forseti-webapp:latest
+    networks:
+      - dev-forseti-network
+    ports:
+      - 3000:80
 
 networks:
   dev-forseti-network:
