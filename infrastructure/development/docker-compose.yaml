@@ -1,5 +1,7 @@
 name: forseti-development
 services:
+  # Infrastructure
+
   floci:
     container_name: dev-forseti-floci
     environment:
@@ -36,6 +38,8 @@ services:
     volumes:
       - ../../applications/core/src/main/resources/migration:/flyway/sql
 
+  # Applications
+  
   core:
     build:
       context: ../../applications/core
@@ -164,6 +168,8 @@ services:
       - dev-forseti-network
     ports:
       - 3000:80
+
+  # Telemetry
 
   alloy:
     command:
