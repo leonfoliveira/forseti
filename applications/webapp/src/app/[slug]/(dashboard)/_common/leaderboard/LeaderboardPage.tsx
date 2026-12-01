@@ -77,17 +77,19 @@ export function LeaderboardPage({
       return rank;
     }
     const color = [
-      "text-yellow-400 fill-yellow-400",
-      "text-gray-300 fill-gray-300",
-      "text-yellow-600 fill-yellow-600",
+      "text-yellow-500 fill-yellow-500",
+      "text-slate-400 fill-slate-400",
+      "text-amber-700 fill-amber-700",
     ][Math.floor((rank - 1) / 4)];
     return (
       <>
-        <AwardIcon
-          className={clsx("fill-foreground inline h-5", color)}
-          strokeWidth={3}
-        />
-        {rank}
+        <span className="inline-flex items-center gap-1 font-semibold">
+          <AwardIcon
+            className={clsx("fill-foreground inline h-5", color)}
+            strokeWidth={3}
+          />
+          {rank}
+        </span>
       </>
     );
   }
@@ -97,10 +99,10 @@ export function LeaderboardPage({
       title="[slug].(dashboard)._common.leaderboard.LeaderboardPage.pageTitle"
       description="[slug].(dashboard)._common.leaderboard.LeaderboardPage.pageDescription"
     >
-      <Card className="my-5">
-        <CardContent>
-          <div className="mb-4 flex items-center justify-between">
-            <Field orientation="horizontal">
+      <Card className="gap-4 py-4">
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-3">
+            <Field orientation="horizontal" className="w-fit!">
               <Switch
                 id="doesShowUnofficial"
                 checked={doesShowUnofficial}
@@ -124,7 +126,7 @@ export function LeaderboardPage({
                   >
                     <FlameIcon
                       className={clsx(
-                        doesShowUnfrozen && "fill-black dark:fill-white",
+                        doesShowUnfrozen && "fill-current",
                       )}
                     />
                     <FormattedMessage id="[slug].(dashboard)._common.leaderboard.LeaderboardPage.unfrozenState" />
@@ -141,8 +143,8 @@ export function LeaderboardPage({
               )}
             </div>
           </div>
-          <Table data-testid="leaderboard-table" className="border-b">
-            <TableHeader className="bg-muted">
+          <Table data-testid="leaderboard-table">
+            <TableHeader>
               <TableRow>
                 <TableHead>
                   <ArrowDown01Icon size={16} />
@@ -168,7 +170,8 @@ export function LeaderboardPage({
                 <TableRow
                   key={row.memberId}
                   className={clsx(
-                    row.memberId === session?.member.id && "font-bold",
+                    row.memberId === session?.member.id &&
+                      "bg-primary/5 font-bold",
                   )}
                   data-testid="leaderboard-member-row"
                 >
@@ -187,8 +190,13 @@ export function LeaderboardPage({
                       row.memberName
                     )}
                   </TableCell>
-                  <TableCell data-testid="member-score">{row.score}</TableCell>
-                  <TableCell data-testid="member-penalty">
+                  <TableCell className="font-semibold" data-testid="member-score">
+                    {row.score}
+                  </TableCell>
+                  <TableCell
+                    className="text-muted-foreground"
+                    data-testid="member-penalty"
+                  >
                     {row.penalty}
                   </TableCell>
                   {row.cells.map((cell) => (
@@ -209,7 +217,7 @@ export function LeaderboardPage({
               ))}
             </TableBody>
           </Table>
-          <Alert className="bg-muted mt-7 py-2">
+          <Alert className="bg-muted/50 py-2">
             <AlertDescription className="text-xs">
               <FormattedMessage id="[slug].(dashboard)._common.leaderboard.LeaderboardPage.help" />
             </AlertDescription>

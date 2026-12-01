@@ -5,11 +5,12 @@ nav:
   - Home: index.md
   - Using Forseti:
       - Run a contest: organizers.md
+      - Root: root.md
       - Administrator: admin.md
       - Judge: judge.md
       - Staff: staff.md
       - Contestant: contestant.md
-      - Root: root.md
+      - Spectator: spectator.md
   - Developing Forseti:
       - Getting started: developers.md
       - Architecture: architecture.md

@@ -66,16 +66,16 @@ describe("LeaderboardPageResolver", () => {
       "0",
     );
     expect(screen.getAllByTestId("revealer-member-row")[0]).not.toHaveClass(
-      "bg-yellow-100",
+      "bg-warning/15",
     );
     expect(screen.getAllByTestId("revealer-member-row")[0]).not.toHaveClass(
-      "bg-green-100",
+      "bg-success/15",
     );
     expect(screen.getAllByTestId("revealer-member-row")[1]).toHaveClass(
-      "bg-yellow-100",
+      "bg-warning/15",
     );
     expect(screen.getAllByTestId("revealer-member-row")[1]).not.toHaveClass(
-      "bg-green-100",
+      "bg-success/15",
     );
   });
 
@@ -106,7 +106,7 @@ describe("LeaderboardPageResolver", () => {
       "Member 1",
     );
     expect(screen.getAllByTestId("revealer-member-row")[0]).toHaveClass(
-      "bg-green-100",
+      "bg-success/15",
     );
 
     fireEvent.keyDown(window, {
@@ -115,12 +115,12 @@ describe("LeaderboardPageResolver", () => {
       charCode: 38,
     });
     expect(screen.getAllByTestId("revealer-member-row")[1]).toHaveClass(
-      "bg-yellow-100",
+      "bg-warning/15",
     );
 
     fireEvent.click(screen.getByTestId("previous-button"));
     expect(screen.getAllByTestId("revealer-member-row")[1]).not.toHaveClass(
-      "bg-yellow-100",
+      "bg-warning/15",
     );
 
     fireEvent.keyDown(window, {
@@ -135,7 +135,7 @@ describe("LeaderboardPageResolver", () => {
       "Member 2",
     );
     expect(screen.getAllByTestId("revealer-member-row")[1]).toHaveClass(
-      "bg-yellow-100",
+      "bg-warning/15",
     );
   });
 });

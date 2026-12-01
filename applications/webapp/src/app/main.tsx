@@ -12,7 +12,7 @@ import { ErrorBoundary } from "@/app/ErrorBoundary";
 
 import { App } from "./App";
 
-initializeCloudWatchRum();
+void initializeCloudWatchRum();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

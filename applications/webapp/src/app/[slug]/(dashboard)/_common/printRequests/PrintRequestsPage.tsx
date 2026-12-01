@@ -3,6 +3,7 @@ import { ArrowUp10Icon } from "lucide-react";
 
 import { PrintRequestStatusBadge } from "@/app/_lib/component/display/badge/PrintRequestStatusBadge";
 import { ProblemLetterBadge } from "@/app/_lib/component/display/badge/ProblemLetterBadge";
+import { FormattedDateTime } from "@/app/_lib/component/i18n/FormattedDateTime";
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { Page } from "@/app/_lib/component/page/Page";
 import { Card, CardContent } from "@/app/_lib/component/shadcn/card";
@@ -41,14 +42,11 @@ export function PrintRequestsPage({
       title="[slug].(dashboard)._common.printRequests.PrintRequestsPage.title"
       description="[slug].(dashboard)._common.printRequests.PrintRequestsPage.subtitle"
     >
-      <Card className="my-5 w-full">
+      <Card className="w-full gap-4 py-4">
         <CardContent>
-          <Table className="border-b" data-testid="print-requests-table">
-            <TableHeader className="bg-muted">
+          <Table data-testid="print-requests-table">
+            <TableHeader>
               <TableRow>
-                <TableHead>
-                  <FormattedMessage id="[slug].(dashboard)._common.printRequests.PrintRequestsPage.headerTimestamp" />
-                </TableHead>
                 <TableHead>
                   <FormattedMessage id="[slug].(dashboard)._common.printRequests.PrintRequestsPage.headerTimestamp" />
                   <ArrowUp10Icon size={16} className="ml-1 inline" />
@@ -67,7 +65,7 @@ export function PrintRequestsPage({
             </TableHeader>
             <TableBody>
               {printRequests
-                .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+                .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))
                 .map((printRequest) => (
                   <TableRow
                     key={printRequest.id}
@@ -78,7 +76,7 @@ export function PrintRequestsPage({
                     data-testid="print-request-row"
                   >
                     <TableCell data-testid="print-request-timestamp">
-                      {printRequest.createdAt}
+                      <FormattedDateTime timestamp={printRequest.createdAt} />
                     </TableCell>
                     <TableCell data-testid="print-request-contestant">
                       {printRequest.submission.member.name}

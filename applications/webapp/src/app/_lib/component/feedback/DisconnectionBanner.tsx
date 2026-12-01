@@ -5,7 +5,7 @@ import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 export function DisconnectionBanner() {
   return (
     <div
-      className="flex items-center justify-center gap-1 bg-red-600 text-center text-sm text-white"
+      className="[&_svg]:shrink-0 bg-destructive dark:text-background text-white flex items-center justify-center gap-2 px-3 py-1 text-center text-sm font-medium"
       data-testid="disconnection-banner"
     >
       <UnplugIcon size={16} />

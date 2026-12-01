@@ -19,6 +19,10 @@ export function ContestStatusBadge({ status, ...props }: Props) {
     case ContestStatus.IN_PROGRESS:
       return (
         <Badge data-testid="badge-in-progress" {...props} variant="success">
+          <span
+            aria-hidden="true"
+            className="bg-success size-1.5 rounded-full [animation:live-pulse_2s_ease-out_infinite]"
+          />
           {text}
         </Badge>
       );

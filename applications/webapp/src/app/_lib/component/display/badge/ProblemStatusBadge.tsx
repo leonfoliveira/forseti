@@ -36,7 +36,7 @@ export function ProblemStatusBadge({
         data-testid="badge-accepted"
         variant="ghost"
         {...props}
-        className="text-sm text-green-700 dark:text-green-300"
+        className="text-success font-mono text-sm font-semibold"
       >
         {Math.floor(diffMs / 1000 / 60)}
         {wrongSubmissions > 0 && ` +${wrongSubmissions}`}
@@ -48,7 +48,7 @@ export function ProblemStatusBadge({
         data-testid="badge-refused"
         variant="ghost"
         {...props}
-        className="text-sm text-red-600"
+        className="text-destructive font-mono text-sm font-semibold"
       >
         {`+${wrongSubmissions}`}
       </Badge>
@@ -59,7 +59,7 @@ export function ProblemStatusBadge({
         data-testid="badge-refused-judging"
         variant="ghost"
         {...props}
-        className="text-sm text-yellow-600"
+        className="text-warning font-mono text-sm font-semibold"
       >
         {`+${wrongSubmissions} (${judgingSubmissions})`}
       </Badge>
@@ -70,7 +70,7 @@ export function ProblemStatusBadge({
         data-testid="badge-judging"
         variant="ghost"
         {...props}
-        className="text-sm text-yellow-600"
+        className="text-warning font-mono text-sm font-semibold"
       >
         {`(${judgingSubmissions})`}
       </Badge>

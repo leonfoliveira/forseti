@@ -52,25 +52,28 @@ export function Header() {
 
   return (
     <div
-      className="bg-card border-divider grid grid-cols-1 gap-2 border-b px-3 py-2 sm:grid-cols-[1fr_auto_1fr] sm:gap-4 sm:px-6 sm:py-2"
+      className="bg-card border-divider grid grid-cols-1 gap-2 border-b px-3 py-2 sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:gap-4 sm:px-6"
       data-testid="header"
     >
       {/* Mobile layout: Logo and actions in same row */}
       <div className="flex items-center justify-between sm:justify-start">
-        <div className="flex gap-2">
-          <div className="mr-2 flex items-center justify-center">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="bg-muted flex size-9 shrink-0 items-center justify-center rounded-lg border">
             <img
               src={theme === Theme.DARK ? "/icon-dark.png" : "/icon-light.png"}
               alt={t("_lib.component.layout.Header.altLogo")}
-              width={30}
-              height={30}
+              width={24}
+              height={24}
             />
           </div>
-          <div className="-mt-1 flex flex-col items-start justify-center">
-            <p className="truncate text-base font-semibold sm:text-lg">
+          <div className="flex min-w-0 flex-col items-start justify-center leading-tight">
+            <p className="text-muted-foreground truncate text-[0.7rem] font-semibold tracking-[0.14em] uppercase">
               <FormattedMessage id="_lib.component.layout.Header.brand" />
             </p>
-            <p className="truncate text-xs sm:text-sm" data-testid="title">
+            <p
+              className="max-w-[60vw] truncate text-sm font-semibold sm:max-w-xs sm:text-base lg:max-w-md"
+              data-testid="title"
+            >
               {contest.title}
             </p>
           </div>
@@ -135,11 +138,11 @@ export function Header() {
 
       {/* Contest status - center on mobile, middle column on desktop */}
       <div className="flex items-center justify-center sm:col-start-2">
-        <div className="flex flex-col items-center justify-center gap-1">
+        <div className="flex items-center justify-center gap-3">
           <ContestStatusBadge status={contestStatus} data-testid="status" />
           {contestStatus !== ContestStatus.ENDED && (
             <CountdownClock
-              className="font-mono text-xs sm:text-sm"
+              className="font-mono text-sm font-semibold tabular-nums"
               to={
                 new Date(
                   contestStatus === ContestStatus.NOT_STARTED
@@ -154,7 +157,7 @@ export function Header() {
       </div>
 
       {/* Desktop actions - hidden on mobile */}
-      <div className="hidden items-center justify-end gap-4 sm:col-start-3 sm:flex">
+      <div className="hidden items-center justify-end gap-3 sm:col-start-3 sm:flex">
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -172,13 +175,13 @@ export function Header() {
         </Tooltip>
         {isAuthorized && !isSignInPage && (
           <>
-            <Separator orientation="vertical" className="h-8!" />
-            <div>
-              <p className="text-end text-sm" data-testid="member-name">
+            <Separator orientation="vertical" className="h-6!" />
+            <div className="leading-tight">
+              <p className="text-end text-sm font-medium" data-testid="member-name">
                 {session.member.name}
               </p>
               <p
-                className="text-muted-foreground text-end text-xs font-bold"
+                className="text-muted-foreground text-end text-[0.7rem] font-semibold tracking-wide uppercase"
                 data-testid="member-type"
               >
                 {memberType}
@@ -223,11 +226,14 @@ export function Header() {
       {/* Mobile user info bar - only show when authorized */}
       {isAuthorized && !isSignInPage && (
         <div className="border-divider flex items-center justify-center border-t pt-2 text-center sm:hidden">
-          <p className="text-sm" data-testid="member-name">
+          <p className="text-sm font-medium" data-testid="member-name">
             {session.member.name}
           </p>
           <Separator orientation="vertical" className="mx-2" />
-          <p className="text-xs font-bold" data-testid="member-type">
+          <p
+            className="text-muted-foreground text-[0.7rem] font-semibold tracking-wide uppercase"
+            data-testid="member-type"
+          >
             {memberType}
           </p>
         </div>

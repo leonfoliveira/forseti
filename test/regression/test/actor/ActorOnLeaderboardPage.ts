@@ -38,12 +38,17 @@ export class ActorOnLeaderboardPage extends Actor {
         const problemCell = problemCells.nth(j);
         const problem = row.cells[j];
 
-        if (problem.isAccepted && problem.wrongSubmissions === 0) {
-          await expect(problemCell).toHaveText(/^\d+$/);
-        } else if (problem.isAccepted && problem.wrongSubmissions > 0) {
-          await expect(problemCell).toHaveText(/^\d+ \(\+\d+\)$/);
-        } else if (!problem.isAccepted && problem.wrongSubmissions > 0) {
-          await expect(problemCell).toHaveText(/^\+\d+$/);
+        if (problem.isAccepted) {
+          // "<minutes>" or "<minutes> +<wrong>"
+          await expect(problemCell).toHaveText(
+            problem.wrongSubmissions > 0
+              ? new RegExp(`^\\d+ \\+${problem.wrongSubmissions}$`)
+              : /^\d+$/,
+          );
+        } else if (problem.wrongSubmissions > 0) {
+          await expect(problemCell).toHaveText(
+            new RegExp(`^\\+${problem.wrongSubmissions}$`),
+          );
         } else {
           await expect(problemCell).toBeEmpty();
         }

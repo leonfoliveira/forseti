@@ -23,16 +23,16 @@ export default function DashboardAboutPage() {
     dataTestId: string,
   ) {
     return (
-      <li className="flex items-center justify-center gap-3">
-        <span className="bg-muted/30 inline-flex h-7 w-7 items-center justify-center rounded-full">
+      <li className="bg-muted/40 flex items-center gap-3 rounded-md border px-3 py-2">
+        <span className="bg-card inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border">
           {isEnabled ? (
             <CheckIcon
-              className="h-4 w-4 stroke-green-500"
+              className="stroke-success h-4 w-4"
               data-testid={`${dataTestId}-enabled`}
             />
           ) : (
             <XIcon
-              className="h-4 w-4 stroke-red-500"
+              className="stroke-destructive h-4 w-4"
               data-testid={`${dataTestId}-disabled`}
             />
           )}
@@ -49,39 +49,39 @@ export default function DashboardAboutPage() {
       title="[slug].(dashboard).about.pageTitle"
       description="[slug].(dashboard).about.pageDescription"
     >
-      <div className="mx-auto my-5 w-full max-w-4xl" data-testid="about">
+      <div className="mx-auto w-full max-w-4xl" data-testid="about">
         <Card>
           <CardContent>
             <h1
-              className="text-center text-2xl font-semibold"
+              className="text-center text-2xl font-semibold tracking-tight"
               data-testid="title"
             >
               {contest.title}
             </h1>
-            <Separator className="my-6" />
+            <Separator className="my-5" />
             <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-[repeat(2,1fr)] gap-6 text-center">
+              <div className="grid grid-cols-2 gap-4 text-center">
                 <section>
-                  <p className="mb-2 font-medium">
+                  <p className="text-muted-foreground mb-1.5 text-xs font-semibold tracking-wide uppercase">
                     <FormattedMessage id="[slug].(dashboard).about.labelStartAt" />
                   </p>
-                  <p className="text-sm" data-testid="start-at">
+                  <p className="font-medium" data-testid="start-at">
                     <FormattedDateTime timestamp={contest.startAt} />
                   </p>
                 </section>
                 <section>
-                  <p className="mb-2 font-medium">
+                  <p className="text-muted-foreground mb-1.5 text-xs font-semibold tracking-wide uppercase">
                     <FormattedMessage id="[slug].(dashboard).about.labelEndAt" />
                   </p>
-                  <p className="text-sm" data-testid="end-at">
+                  <p className="font-medium" data-testid="end-at">
                     <FormattedDateTime timestamp={contest.endAt} />
                   </p>
                 </section>
               </div>
 
-              <div className="mt-6 text-center">
+              <div className="mt-4 text-center">
                 <section>
-                  <p className="mb-2 font-medium">
+                  <p className="text-muted-foreground mb-1.5 text-xs font-semibold tracking-wide uppercase">
                     <FormattedMessage id="[slug].(dashboard).about.labelLanguages" />
                   </p>
                   <div className="flex flex-wrap justify-center gap-2">
@@ -89,7 +89,7 @@ export default function DashboardAboutPage() {
                       {contest.languages.map((lang) => (
                         <Badge
                           key={lang}
-                          className="bg-muted text-muted-foreground rounded-full px-3 py-1 text-sm"
+                          className="bg-muted text-foreground border-border px-2.5 py-1 text-sm"
                           data-testid={`language-${lang}`}
                         >
                           <FormattedMessage
@@ -101,9 +101,9 @@ export default function DashboardAboutPage() {
                   </div>
                 </section>
               </div>
-              <div className="mt-6 gap-6 text-center">
+              <div className="mt-4">
                 <section>
-                  <ul className="space-y-2 text-sm">
+                  <ul className="grid gap-2 text-sm sm:grid-cols-2">
                     {getSettingItem(
                       contest.settings.isAutoJudgeEnabled,
                       "[slug].(dashboard).about.labelIsAutoJudgeEnabled",

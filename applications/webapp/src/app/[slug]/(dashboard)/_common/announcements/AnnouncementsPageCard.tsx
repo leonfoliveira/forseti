@@ -11,12 +11,14 @@ type Props = {
 export function AnnouncementsPageCard({ announcement }: Props) {
   return (
     <Card
-      className="border-l-4 border-l-yellow-400"
+      className="border-l-info gap-3 border-l-4 py-4"
       data-testid="announcement-card"
     >
       <CardContent>
-        <div className="flex items-center gap-4">
-          <MegaphoneIcon size={24} />
+        <div className="flex items-center gap-3">
+          <div className="bg-info/10 text-info flex size-9 shrink-0 items-center justify-center rounded-md">
+            <MegaphoneIcon size={18} />
+          </div>
           <div>
             <p
               className="text-sm font-semibold"
@@ -25,14 +27,17 @@ export function AnnouncementsPageCard({ announcement }: Props) {
               {announcement.member.name}
             </p>
             <p
-              className="text-default-400 text-xs"
+              className="text-muted-foreground text-xs"
               data-testid="announcement-created-at"
             >
               <FormattedDateTime timestamp={announcement.createdAt} />
             </p>
           </div>
         </div>
-        <p className="mt-3" data-testid="announcement-text">
+        <p
+          className="mt-3 text-sm leading-relaxed whitespace-pre-wrap"
+          data-testid="announcement-text"
+        >
           {announcement.text}
         </p>
       </CardContent>

@@ -1,3 +1,9 @@
 .wy-nav-content {
     max-width: 1200px !important;
 }
+
+.rst-content img[src*="img/screens/"] {
+    border: 1px solid #d9d9d9;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}

@@ -5,6 +5,8 @@ contest team. Staff can help with printing and monitor the contest.
 
 ## Leaderboard
 
+![Staff view of the Leaderboard page](img/screens/staff-leaderboard.jpg)
+
 See ranks, solved counts, penalties, and per-problem results. Toggle unofficial
 contestants on or off. During a freeze, switch between the frozen and current
 standings or use the revealer to step through changes. These controls do not
@@ -17,10 +19,14 @@ completed non-accepted submission.
 
 ## Problems
 
+![Staff view of the Problems page](img/screens/staff-problems.jpg)
+
 See problem letters, titles, time limits, and memory limits, and download PDF
 statements. Test-case files are not available to staff on this page.
 
 ## Submissions
+
+![Staff view of the Submissions page](img/screens/staff-submissions.jpg)
 
 See contest submissions with their time, contestant, problem, language, status,
 and verdict. Use a row's action menu to download its source. Staff cannot
@@ -28,10 +34,14 @@ change verdicts or inspect execution history here.
 
 ## Announcements
 
+![Staff view of the Announcements page](img/screens/staff-announcements.jpg)
+
 Read contest announcements. Ask an administrator to post an announcement if a
 message needs to reach everyone.
 
 ## Clarifications
+
+![Staff view of the Clarifications page](img/screens/staff-clarifications.jpg)
 
 When clarifications are enabled, read published questions and answers.
 Private questions are not shown to staff, and staff cannot answer or publish
@@ -39,11 +49,15 @@ clarifications.
 
 ## Print requests
 
+![Staff view of the Print requests page](img/screens/staff-print-requests.jpg)
+
 When printing is enabled, see contestants' print requests and their statuses.
 Use the print action for the submitted source, then mark a pending request
 completed or refused as appropriate.
 
 ## About
+
+![Staff view of the About page](img/screens/staff-about.jpg)
 
 See the contest title, start and end times, allowed languages, and whether
 automatic judging, clarifications, printing, and spectator access are enabled.

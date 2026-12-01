@@ -190,18 +190,20 @@ export const LeaderboardPageResolver = ({
     }
 
     const color = [
-      "text-yellow-400 fill-yellow-400",
-      "text-gray-300 fill-gray-300",
-      "text-yellow-600 fill-yellow-600",
+      "text-yellow-500 fill-yellow-500",
+      "text-slate-400 fill-slate-400",
+      "text-amber-700 fill-amber-700",
     ][Math.floor((rank - 1) / 4)];
 
     return (
       <>
-        <AwardIcon
-          className={clsx("fill-foreground inline h-5", color)}
-          strokeWidth={3}
-        />
-        {rank}
+        <span className="inline-flex items-center gap-1 font-semibold">
+          <AwardIcon
+            className={clsx("fill-foreground inline h-5", color)}
+            strokeWidth={3}
+          />
+          {rank}
+        </span>
       </>
     );
   }
@@ -219,11 +221,11 @@ export const LeaderboardPageResolver = ({
       >
         <DialogHeader>
           <div className="flex w-full items-center justify-center gap-2">
-            <TrophyIcon className="mr-2" />
+            <TrophyIcon className="text-yellow-500 mr-2" />
             <DialogTitle>
               <FormattedMessage id="[slug].(dashboard)._common.leaderboard.LeaderboardPageResolver.finalStandings" />
             </DialogTitle>
-            <TrophyIcon className="ml-2" />
+            <TrophyIcon className="text-yellow-500 ml-2" />
           </div>
         </DialogHeader>
 
@@ -232,8 +234,8 @@ export const LeaderboardPageResolver = ({
           layoutScroll
           className="no-scrollbar mt-3 min-h-0 w-full flex-1 overflow-y-auto px-4"
         >
-          <Table data-testid="revealer-table" className="border-b">
-            <TableHeader className="bg-muted">
+          <Table data-testid="revealer-table">
+            <TableHeader>
               <TableRow>
                 <TableHead>
                   <ArrowDown01Icon size={16} />
@@ -283,9 +285,9 @@ export const LeaderboardPageResolver = ({
                     "hover:bg-muted/50 border-b transition-colors",
                     selectedMemberId === row.memberId &&
                       !seenMemberIds.has(row.memberId) &&
-                      "bg-yellow-100 dark:bg-yellow-800",
+                      "bg-warning/15",
                     seenMemberIds.has(row.memberId) &&
-                      "bg-green-100 dark:bg-green-800",
+                      "bg-success/15",
                   )}
                   data-testid="revealer-member-row"
                 >

@@ -12,7 +12,7 @@ export function DashboardLayout() {
   return (
     <DashboardProvider>
       <Navbar />
-      <div className="mx-auto flex w-full max-w-[1920px] flex-1 flex-col">
+      <div className="mx-auto flex w-full max-w-[1920px] flex-1 flex-col px-3 py-4 sm:px-6">
         <Outlet />
       </div>
       <BalloonProvider />

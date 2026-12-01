@@ -4,9 +4,11 @@ Open the contest link and sign in with the login and password supplied by your
 organizer. Before the contest starts, you may see a waiting page. This guide
 also applies to unofficial contestants, who do not receive an official rank.
 If spectator access is enabled, visitors can enter without signing in to view
-the contest, but cannot submit solutions.
+the contest, but cannot submit solutions; see the [spectator guide](spectator.md).
 
 ## Leaderboard
+
+![Contestant view of the Leaderboard page](img/screens/contestant-leaderboard.jpg)
 
 See ranks, solved counts, penalties, and per-problem statuses. Toggle
 unofficial contestants on or off. During a freeze, the shared leaderboard
@@ -19,11 +21,15 @@ completed non-accepted submission. Unsolved problems add no penalty.
 
 ## Problems
 
+![Contestant view of the Problems page](img/screens/contestant-problems.jpg)
+
 See problem letters, titles, time limits, and memory limits, and download the
 PDF statements. The page also shows your problem status when your leaderboard
 row is available. Read the input and output requirements before submitting.
 
 ## Submissions
+
+![Contestant view of the Submissions page](img/screens/contestant-submissions.jpg)
 
 See submission times, contestants, problems, languages, statuses, and
 verdicts. Use **Only mine** to focus on your own submissions; you can
@@ -45,9 +51,13 @@ still matter.
 
 ## Announcements
 
+![Contestant view of the Announcements page](img/screens/contestant-announcements.jpg)
+
 Read updates posted by the contest team.
 
 ## Clarifications
+
+![Contestant view of the Clarifications page](img/screens/contestant-clarifications.jpg)
 
 When clarifications are enabled, read your own questions and answers as well
 as published clarifications. During the contest, create a question and
@@ -56,10 +66,14 @@ the judging team; they may publish an answered clarification to everyone.
 
 ## Print requests
 
+![Contestant view of the Print requests page](img/screens/contestant-print-requests.jpg)
+
 When printing is enabled, see your own print requests and their statuses.
 Create a request from a submission's action menu during the contest.
 
 ## About
+
+![Contestant view of the About page](img/screens/contestant-about.jpg)
 
 See the contest title, start and end times, allowed languages, and whether
 automatic judging, clarifications, printing, and spectator access are enabled.

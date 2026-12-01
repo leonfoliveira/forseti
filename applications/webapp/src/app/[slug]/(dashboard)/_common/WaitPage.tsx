@@ -45,12 +45,14 @@ export function WaitPage() {
         className="flex flex-1 items-center justify-center"
         data-testid="wait-page"
       >
-        <div className="flex flex-col items-center gap-3 text-center">
-          <ClockAlertIcon size={100} className="mb-5" />
-          <p>
+        <div className="flex flex-col items-center gap-2 p-6 text-center">
+          <div className="bg-card mb-4 flex size-20 items-center justify-center rounded-2xl border shadow-xs">
+            <ClockAlertIcon size={40} strokeWidth={1.5} className="text-primary" />
+          </div>
+          <p className="text-lg font-semibold">
             <FormattedMessage id="[slug].(dashboard)._common.WaitPage.text1" />
           </p>
-          <p>
+          <p className="text-muted-foreground text-sm">
             <FormattedMessage id="[slug].(dashboard)._common.WaitPage.text2" />
           </p>
         </div>

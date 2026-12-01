@@ -15,14 +15,14 @@ export default function ServerErrorPage() {
 
   return (
     <div className="flex h-screen flex-col items-center justify-center">
-      <h1 className="font-mono text-8xl font-bold" data-testid="code">
+      <h1 className="text-primary font-mono text-7xl font-bold tracking-tight" data-testid="code">
         500
       </h1>
-      <h2 className="text-md mt-5" data-testid="description">
+      <h2 className="text-muted-foreground mt-4 text-base" data-testid="description">
         <FormattedMessage id="error.ServerErrorPage.text" />
       </h2>
       {previousPath && (
-        <Button className="mt-10" onClick={handleRetry} data-testid="reload">
+        <Button className="mt-8" onClick={handleRetry} data-testid="reload">
           <RefreshCwIcon />
           <FormattedMessage id="error.ServerErrorPage.buttonTryAgain" />
         </Button>

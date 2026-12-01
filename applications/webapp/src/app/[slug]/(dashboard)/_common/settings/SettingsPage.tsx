@@ -126,13 +126,13 @@ export function SettingsPage({ contest, leaderboard }: Props) {
       title="[slug].(dashboard)._common.settings.SettingsPage.pageTitle"
       description="[slug].(dashboard)._common.settings.SettingsPage.pageDescription"
     >
-      <div className="py-5">
+      <div>
         <Tabs
           value={selectedTab}
           onValueChange={(value) => setSelectedTab(value as TabKey)}
           className="border-placeholder items-center"
         >
-          <TabsList className="bg-card border-placeholder border">
+          <TabsList className="bg-muted h-10 border">
             <TabsTrigger
               value="contest"
               data-testid="settings-contest-tab-trigger"
@@ -173,12 +173,12 @@ export function SettingsPage({ contest, leaderboard }: Props) {
         </Tabs>
 
         <Form onSubmit={form.handleSubmit(() => setIsConfirmDialogOpen(true))}>
-          <Card className="mt-5 w-full">
+          <Card className="mt-4 w-full">
             <CardContent>
               {contestStatus === ContestStatus.IN_PROGRESS && (
-                <Alert className="mb-5 bg-red-50 dark:bg-red-100">
-                  <AlertCircleIcon className="stroke-red-500 dark:stroke-red-600" />
-                  <AlertDescription className="text-red-600 dark:text-red-700">
+                <Alert className="bg-warning/10 border-warning/30 mb-5">
+                  <AlertCircleIcon className="stroke-warning" />
+                  <AlertDescription className="text-foreground">
                     <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPage.contestInProgress" />
                   </AlertDescription>
                 </Alert>
