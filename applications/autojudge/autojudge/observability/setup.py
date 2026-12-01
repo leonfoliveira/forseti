@@ -15,6 +15,13 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
 
+def _signal_endpoint(signal: str) -> str | None:
+    # The exporters use an explicit endpoint as is, so append the signal path
+    if not env.otel_exporter_otlp_endpoint:
+        return None
+    return f"{env.otel_exporter_otlp_endpoint.rstrip('/')}/v1/{signal}"
+
+
 def configure_otel():
     if env.otel_sdk_disabled:
         return None
@@ -29,20 +36,12 @@ def configure_otel():
 
     tracer_provider = TracerProvider(resource=resource)
     tracer_provider.add_span_processor(
-        BatchSpanProcessor(
-            OTLPSpanExporter(
-                endpoint=env.otel_exporter_otlp_endpoint,
-                protocol=env.otel_exporter_otlp_protocol,
-            )
-        )
+        BatchSpanProcessor(OTLPSpanExporter(endpoint=_signal_endpoint("traces")))
     )
     trace.set_tracer_provider(tracer_provider)
 
     metric_reader = PeriodicExportingMetricReader(
-        OTLPMetricExporter(
-            endpoint=env.otel_exporter_otlp_endpoint,
-            protocol=env.otel_exporter_otlp_protocol,
-        ),
+        OTLPMetricExporter(endpoint=_signal_endpoint("metrics")),
         export_interval_millis=15_000,
     )
     meter_provider = MeterProvider(
@@ -53,12 +52,7 @@ def configure_otel():
 
     logger_provider = LoggerProvider(resource=resource)
     logger_provider.add_log_record_processor(
-        BatchLogRecordProcessor(
-            OTLPLogExporter(
-                endpoint=env.otel_exporter_otlp_endpoint,
-                protocol=env.otel_exporter_otlp_protocol,
-            )
-        )
+        BatchLogRecordProcessor(OTLPLogExporter(endpoint=_signal_endpoint("logs")))
     )
     set_logger_provider(logger_provider)
 

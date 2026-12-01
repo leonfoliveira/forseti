@@ -16,11 +16,11 @@ Start with the guide that fits your role:
 
 - [Run a contest](documentation/docs/organizers.md)
 - Contest guides: [administrator](documentation/docs/admin.md),
-  [judge](documentation/docs/judge.md), [staff](documentation/docs/staff.md),
-  and [contestant](documentation/docs/contestant.md)
+  [judge](documentation/docs/judge.md), [staff](documentation/docs/staff.md), [contestant](documentation/docs/contestant.md) or [spectator](documentation/docs/spectator.md)
 - [Root operator](documentation/docs/root.md)
 - [Developers and contributors](documentation/docs/developers.md)
 - [Architecture](documentation/docs/architecture.md)
+- [Database](documentation/docs/database.md)
 
 The full site is available at [leonfoliveira.github.io/forseti](https://leonfoliveira.github.io/forseti/).
 
