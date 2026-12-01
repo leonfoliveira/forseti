@@ -73,7 +73,14 @@ services:
       REDIS_HOST: floci
       REDIS_PORT: 6379
       REDIS_SSE_TTL_SECONDS: 600
-      OTEL_SDK_DISABLED: true
+      OTEL_SDK_DISABLED: false
+      OTEL_SERVICE_NAME: dev-core
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=development,service.namespace=forseti
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: otlp
       COOKIE_DOMAIN: "*"
       COOKIE_SECURE: false
       ALLOWED_ORIGINS: http://localhost:3000
@@ -116,7 +123,14 @@ services:
       AWS_S3_BUCKET: dev-core-bucket
       AWS_SQS_SUBMISSION_QUEUE: dev-submission-queue
       AWS_SQS_SUBMISSION_JUDGED_QUEUE: dev-submission-judged-queue
-      OTEL_SDK_DISABLED: true
+      OTEL_SDK_DISABLED: false
+      OTEL_SERVICE_NAME: dev-autojudge
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=development,service.namespace=forseti
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: otlp
       PORT: 8081
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8081/health"]
@@ -138,14 +152,15 @@ services:
   webapp:
     container_name: dev-forseti-webapp
     build:
+      args:
+        VITE_VERSION: latest
+        VITE_API_URL: http://localhost:8080
+        VITE_FARO_URL: http://localhost:12347/collect
       context: ../../applications/webapp
       dockerfile: Dockerfile
     depends_on:
       core:
         condition: service_healthy
-    environment:
-      VITE_VERSION: latest
-      VITE_API_URL: http://localhost:8080
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost"]
       timeout: 5s
@@ -160,6 +175,88 @@ services:
     profiles:
       - webapp
 
+  alloy:
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --storage.path=/var/lib/alloy/data
+      - --server.http.listen-addr=0.0.0.0:12345
+    container_name: dev-forseti-alloy
+    depends_on:
+      - loki
+      - mimir
+      - tempo
+    image: grafana/alloy:v1.22.0
+    networks:
+      - dev-forseti-network
+    ports:
+      - 4317:4317
+      - 4318:4318
+      - 12345:12345
+      - 12347:12347
+    profiles:
+      - telemetry
+    volumes:
+      - ./volumes/alloy/config.alloy:/etc/alloy/config.alloy:ro
+
+  loki:
+    command: -config.file=/etc/loki/loki.yaml
+    container_name: dev-forseti-loki
+    image: grafana/loki:3.7.11
+    networks:
+      - dev-forseti-network
+    profiles:
+      - telemetry
+    volumes:
+      - ./volumes/loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - dev-loki_data:/loki
+
+  mimir:
+    command: -config.file=/etc/mimir/mimir.yaml
+    container_name: dev-forseti-mimir
+    image: grafana/mimir:3.2.7
+    networks:
+      - dev-forseti-network
+    profiles:
+      - telemetry
+    volumes:
+      - ./volumes/mimir/mimir.yaml:/etc/mimir/mimir.yaml:ro
+      - dev-mimir_data:/data
+
+  tempo:
+    command: -target=all -config.file=/etc/tempo/tempo.yaml
+    container_name: dev-forseti-tempo
+    image: grafana/tempo:3.1.1
+    networks:
+      - dev-forseti-network
+    profiles:
+      - telemetry
+    user: root
+    volumes:
+      - ./volumes/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - dev-tempo_data:/var/tempo
+
+  grafana:
+    container_name: dev-forseti-grafana
+    depends_on:
+      - loki
+      - mimir
+      - tempo
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: true
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: true
+    image: grafana/grafana:13.0.14
+    networks:
+      - dev-forseti-network
+    ports:
+      - 3001:3000
+    profiles:
+      - telemetry
+    volumes:
+      - ./volumes/grafana/provisioning:/etc/grafana/provisioning:ro
+      - dev-grafana_data:/var/lib/grafana
+
 networks:
   dev-forseti-network:
     name: dev-forseti-network
@@ -167,3 +264,7 @@ networks:
 
 volumes:
   dev-floci_data:
+  dev-grafana_data:
+  dev-loki_data:
+  dev-mimir_data:
+  dev-tempo_data:
