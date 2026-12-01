@@ -5,7 +5,7 @@ This file applies to `test/regression/` and all of its Playwright specifications
 ## Purpose
 
 - End-to-end regression suite for the Forseti contest workflow.
-- Runs against the complete Docker Compose development environment, not just a unit or mocked application.
+- Runs against the dedicated telemetry-free Docker Compose regression environment (`infrastructure/regression/`), not just a unit or mocked application.
 - The default scenario creates a contest, adds role members, starts the contest, creates submissions and print requests, judges submissions, answers clarifications, and ends/freeze states.
 - Node.js 26 and Playwright Chromium are used in CI.
 
@@ -19,11 +19,11 @@ npm ci
 npx playwright install --with-deps
 ```
 
-The suite expects the application composition to be running before Playwright starts.
+The suite expects the application composition to be running before Playwright starts. It uses the same host ports as the development stack (3000, 8080, 4566), so stop the development stack first.
 From the repository root, configure Compose as the regression workflows do:
 
 ```bash
-export COMPOSE_FILE=infrastructure/development/docker-compose.yaml
+export COMPOSE_FILE=infrastructure/regression/docker-compose.yaml
 
 docker compose config --quiet
 docker compose build --progress=plain --pull
@@ -161,7 +161,7 @@ Both workflows:
 1. Validate Docker Compose.
 2. Build the full application composition.
 3. Build base and Python sandbox images.
-4. Start Compose services with `infra,core,autojudge,webapp`.
+4. Start the Compose services (Floci, migration, core, autojudge, webapp).
 5. Install Node dependencies and Chromium.
 6. Run `npm run test`.
 7. Preserve Compose diagnostics and Playwright reports/videos.

@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 60
 
     env:
-      COMPOSE_FILE: infrastructure/development/docker-compose.yaml
+      COMPOSE_FILE: infrastructure/regression/docker-compose.yaml
       CI: true
 
     steps:
