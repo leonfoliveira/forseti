@@ -101,4 +101,28 @@ describe("ContestLayout", () => {
       replace: true,
     });
   });
+
+  it("navigates to not found for a missing contest when exception names are minified", async () => {
+    const originalName = NotFoundException.name;
+    Object.defineProperty(NotFoundException, "name", { value: "n" });
+    try {
+      (useLocation as jest.Mock).mockReturnValue({
+        pathname: "/missing/leaderboard",
+      });
+      (Composition.sessionReader.getCurrent as jest.Mock).mockResolvedValueOnce(
+        null,
+      );
+      (Composition.contestReader.findBySlug as jest.Mock).mockRejectedValueOnce(
+        new NotFoundException("Not Found"),
+      );
+
+      await act(async () => render(<ContestLayout />));
+
+      expect(useNavigate()).toHaveBeenCalledWith(routes.NOT_FOUND, {
+        replace: true,
+      });
+    } finally {
+      Object.defineProperty(NotFoundException, "name", { value: originalName });
+    }
+  });
 });

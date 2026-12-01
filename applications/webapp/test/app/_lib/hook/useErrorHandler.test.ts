@@ -42,4 +42,24 @@ describe("useErrorHandler hook", () => {
       expect.objectContaining({ name: "ServiceUnavailableException" }),
     );
   });
+
+  it.each([
+    [UnauthorizedException, "/contest/sign-in?expired=true"],
+    [ForbiddenException, "/error/403"],
+    [ServiceUnavailableException, "/error/503"],
+  ])("routes %s when its class name is minified", async (Exception, path) => {
+    const originalName = Exception.name;
+    Object.defineProperty(Exception, "name", { value: "n" });
+    try {
+      const { result } = await renderHookWithProviders(() =>
+        useErrorHandlerRoot("contest"),
+      );
+
+      await act(async () => result.current.handle(new Exception("failed")));
+
+      expect(useNavigate()).toHaveBeenCalledWith(expect.stringContaining(path));
+    } finally {
+      Object.defineProperty(Exception, "name", { value: originalName });
+    }
+  });
 });

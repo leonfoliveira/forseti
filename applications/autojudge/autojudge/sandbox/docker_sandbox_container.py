@@ -110,7 +110,7 @@ class DockerSandboxContainer:
     def run(self, stdin: str) -> RunResult:
         """Run the submission with the provided input and return its result."""
 
-        logger.info(f"Running code for submission: {self.submission.submission_id}")
+        logger.debug(f"Running code for submission: {self.submission.submission_id}")
         isolate_command = [
             "isolate",
             "--box-id=0",
@@ -144,10 +144,15 @@ class DockerSandboxContainer:
             metadata[parts[0].strip()] = parts[1].strip()
 
         logger.info(
-            "Execution completed. stdout: %s. stderr: %s. meta: %s",
+            "Execution completed for submission %s. meta: %s",
+            self.submission.submission_id,
+            metadata,
+        )
+        logger.debug(
+            "Execution output for submission %s. stdout: %s. stderr: %s",
+            self.submission.submission_id,
             (stdout or "")[:100],
             (stderr or "")[:100],
-            metadata,
         )
 
         meta = IsolateMeta(

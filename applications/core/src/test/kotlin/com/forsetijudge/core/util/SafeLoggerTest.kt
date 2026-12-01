@@ -26,6 +26,16 @@ class SafeLoggerTest {
     }
 
     @Test
+    fun `sanitizes control characters for debug messages`() {
+        withCapturedEvents { events ->
+            logger.debug("debug\nmessage")
+
+            assertEquals("debug\\nmessage", events.single().formattedMessage)
+            assertEquals(Level.DEBUG, events.single().level)
+        }
+    }
+
+    @Test
     fun `truncates sanitized messages to one thousand characters`() {
         withCapturedEvents { events ->
             logger.info("a".repeat(999) + "\n" + "b")

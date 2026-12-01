@@ -24,7 +24,6 @@ From the repository root, configure Compose as the regression workflows do:
 
 ```bash
 export COMPOSE_FILE=infrastructure/development/docker-compose.yaml
-export COMPOSE_PROFILES=infra,core,autojudge,webapp
 
 docker compose config --quiet
 docker compose build --progress=plain --pull
@@ -55,7 +54,7 @@ use by others. This preserves volumes; CI removes them in its isolated runner.
 docker compose down
 ```
 
-If using a new shell, set `COMPOSE_FILE` and `COMPOSE_PROFILES` again before
+If using a new shell, set `COMPOSE_FILE` again before
 running Compose commands. Run the test commands below from `test/regression/`.
 
 ## Running tests

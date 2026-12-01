@@ -12,6 +12,8 @@ This directory contains the MkDocs site published with the production deployment
 - `docs/developers.md`: local setup and contribution checks.
 - `docs/architecture.md`: services, infrastructure, and operating modes.
 - `docs/database.md`: database tables and relationships.
+- `docs/telemetry.md`: OpenTelemetry and Faro signals, configuration, and the
+  local Grafana stack.
 - `docs/img/` and `docs/css/`: diagrams, page screenshots (`docs/img/screens/`,
   JPEG, named `<role>-<page>.jpg`), and site styling.
 

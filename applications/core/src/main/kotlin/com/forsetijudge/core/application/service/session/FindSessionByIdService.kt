@@ -20,7 +20,7 @@ class FindSessionByIdService(
      */
     @Transactional(readOnly = true)
     override fun execute(command: FindSessionByIdUseCase.Command): Session {
-        logger.info("Finding session with id: ${command.sessionId}")
+        logger.info("Finding session by id")
 
         val session =
             sessionCache.get(command.sessionId)

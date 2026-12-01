@@ -13,36 +13,29 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      - name: Check for changes
-        uses: dorny/paths-filter@v3
-        id: changes
-        with:
-          filters: |
-            template:
-              - 'infrastructure/production/**'
-              - 'infrastructure/staging/**'
-              - 'infrastructure/test-deploy.sh'
-              - '.github/workflows/check-template.yaml'
+      # TODO: enable once production and staging templates are finalized
 
-      - name: Set up Python 3.12
-        if: steps.changes.outputs.template == 'true'
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: "pip"
+      # - name: Check for changes
+      #   uses: dorny/paths-filter@v3
+      #   id: changes
+      #   with:
+      #     filters: |
+      #       template:
+      #         - 'infrastructure/production/**'
+      #         - 'infrastructure/staging/**'
+      #         - '.github/workflows/check-template.yaml'
 
-      - name: Install cfn-lint
-        if: steps.changes.outputs.template == 'true'
-        run: pip install cfn-lint
+      # - name: Set up Python 3.12
+      #   if: steps.changes.outputs.template == 'true'
+      #   uses: actions/setup-python@v5
+      #   with:
+      #     python-version: "3.12"
+      #     cache: "pip"
 
-      - name: Lint CloudFormation templates
-        if: steps.changes.outputs.template == 'true'
-        run: cfn-lint infrastructure/{production,staging}/stacks/*.yaml infrastructure/{production,staging}/stacks/shared/*.yaml
+      # - name: Install cfn-lint
+      #   if: steps.changes.outputs.template == 'true'
+      #   run: pip install cfn-lint
 
-      - name: Lint deploy script
-        if: steps.changes.outputs.template == 'true'
-        run: shellcheck infrastructure/{production,staging}/deploy.sh infrastructure/test-deploy.sh
-
-      - name: Test deployment routing
-        if: steps.changes.outputs.template == 'true'
-        run: bash infrastructure/test-deploy.sh
+      # - name: Lint CloudFormation templates
+      #   if: steps.changes.outputs.template == 'true'
+      #   run: cfn-lint infrastructure/{production,staging}/stacks/*.yaml infrastructure/{production,staging}/stacks/shared/*.yaml

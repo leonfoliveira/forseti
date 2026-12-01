@@ -8,11 +8,11 @@ Docker-based sandboxes.
 ## Find your starting point
 
 - **Organizers:** [Request a contest](organizers.md).
+- **Root operators:** [Manage contests through the API](root.md).
 - **Contest team:** Follow the [administrator](admin.md), [judge](judge.md),
   or [staff](staff.md) guide.
 - **Contestants:** [Join and participate in a contest](contestant.md).
 - **Spectators:** [Follow a contest without an account](spectator.md).
-- **Root operators:** [Manage contests through the API](root.md).
 - **Developers and contributors:** [Set up the project and run checks](developers.md).
 - **Operators:** Review the
   [infrastructure deployment guide](https://github.com/leonfoliveira/forseti/blob/main/infrastructure/production/README.md)

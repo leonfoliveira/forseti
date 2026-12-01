@@ -109,23 +109,29 @@ describe("SignInPage", () => {
     expect(store.getState().session).toBeNull();
   });
 
-  it("show error message on unauthorized", async () => {
-    (
-      Composition.authenticationWriter.authenticate as jest.Mock
-    ).mockRejectedValue(new UnauthorizedException("unauthorized"));
-    await renderWithProviders(<SignInPage />, {
-      contest: MockContestResponseDTO(),
-      session: null,
-    });
+  it("shows an error message on unauthorized when the class name is minified", async () => {
+    const originalName = UnauthorizedException.name;
+    Object.defineProperty(UnauthorizedException, "name", { value: "n" });
+    try {
+      (
+        Composition.authenticationWriter.authenticate as jest.Mock
+      ).mockRejectedValue(new UnauthorizedException("unauthorized"));
+      await renderWithProviders(<SignInPage />, {
+        contest: MockContestResponseDTO(),
+        session: null,
+      });
 
-    fillForm();
-    await act(async () => {
-      fireEvent.click(screen.getByTestId("sign-in"));
-    });
+      fillForm();
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("sign-in"));
+      });
 
-    expect(
-      screen.getAllByText("Wrong login or password").length,
-    ).toBeGreaterThan(0);
+      expect(
+        screen.getAllByText("Wrong login or password").length,
+      ).toBeGreaterThan(0);
+    } finally {
+      Object.defineProperty(UnauthorizedException, "name", { value: originalName });
+    }
   });
 
   it("enter as spectator successfully", async () => {

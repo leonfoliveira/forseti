@@ -2,6 +2,7 @@ package com.forsetijudge.core.api.http.sse
 
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutMessage
 import com.forsetijudge.core.infrastructure.redis.SSERedisCacheStore
+import com.forsetijudge.core.util.Metrics
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
@@ -32,7 +33,9 @@ class SSEHelper(
         logger.info("New SSE subscription for room $room")
 
         val roomEmitters = emitters.computeIfAbsent(room) { ConcurrentHashMap.newKeySet() }
-        roomEmitters.add(emitter)
+        if (roomEmitters.add(emitter)) {
+            Metrics.sseConnections.add(1)
+        }
 
         emitter.onCompletion { unsubscribe(room, emitter) }
         emitter.onTimeout { unsubscribe(room, emitter) }
@@ -52,7 +55,9 @@ class SSEHelper(
     ) {
         logger.info("New SSE unsubscription for room $room")
         emitters[room]?.let { roomEmitters ->
-            roomEmitters.remove(emitter)
+            if (roomEmitters.remove(emitter)) {
+                Metrics.sseConnections.add(-1)
+            }
             if (roomEmitters.isEmpty()) {
                 emitters.remove(room, roomEmitters)
             }
@@ -152,7 +157,7 @@ class SSEHelper(
      */
     @Scheduled(fixedRate = 15000)
     fun heartbeat() {
-        logger.info("Sending heartbeat to all rooms")
+        logger.debug("Sending heartbeat to all rooms")
         for ((room, roomEmitters) in emitters) {
             for (emitter in roomEmitters.toList()) {
                 try {

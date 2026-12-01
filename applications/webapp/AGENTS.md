@@ -129,7 +129,7 @@ CI runs `npm ci`, `npm run lint`, `npm run i18n:lint`, `npm run test:coverage`, 
 - SSE listener interfaces live in `src/port/output/sse/`; implementations live in `src/infrastructure/sse/`.
 - Update the composition root when adding or replacing a repository, service, or listener.
 - Environment variables must use Vite's `VITE_*` names in `src/config/env.ts`.
-- Do not commit secrets or CloudWatch RUM credentials.
+- Do not commit secrets or telemetry collector credentials.
 
 ## Testing
 

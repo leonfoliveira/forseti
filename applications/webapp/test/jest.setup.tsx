@@ -39,8 +39,7 @@ jest.mock("@/config/env", () => ({
   env: {
     version: "test-version",
     apiUrl: "http://localhost",
-    cloudWatchRumAppId: "test-app-id",
-    cloudWatchRumRegion: "test-region",
+    faroUrl: "http://localhost/collect",
   },
 }));
 

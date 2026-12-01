@@ -63,7 +63,7 @@ class JudgeSubmissionAnswerService(
             businessEventPublisher.publish(FrozenSubmissionEvent.Updated(submission.id))
         }
 
-        metricsCollector.incrementSubmissionsJudged(submission.contest.id)
+        metricsCollector.incrementSubmissionsJudged(submission.contest.id, command.answer)
 
         logger.info("Submission answer updated successfully")
     }

@@ -1,5 +1,6 @@
 package com.forsetijudge.core.application.helper
 
+import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.util.IdGenerator
 import io.opentelemetry.api.GlobalOpenTelemetry
 import io.opentelemetry.api.common.AttributeKey
@@ -56,10 +57,11 @@ class MetricsCollectorTest {
     fun `should incrementSubmissionsJudged`() {
         val contestId = IdGenerator.getUUID()
 
-        metricsCollector.incrementSubmissionsJudged(contestId)
+        metricsCollector.incrementSubmissionsJudged(contestId, Submission.Answer.ACCEPTED)
 
         val metrics = metricReader.collectAllMetrics()
         val contestIdKey = AttributeKey.stringKey("contestId")
+        val answerKey = AttributeKey.stringKey("answer")
 
         val judgedMetric = metrics.first { it.name == "core.submissions.judged" }
         val judgedPoint =
@@ -67,6 +69,7 @@ class MetricsCollectorTest {
                 it.attributes.get(contestIdKey) == contestId.toString()
             }
         assertEquals(1L, judgedPoint.value)
+        assertEquals("ACCEPTED", judgedPoint.attributes.get(answerKey))
     }
 
     @Test

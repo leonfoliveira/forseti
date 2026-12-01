@@ -60,26 +60,26 @@ class AuthenticationFilter(
         response: HttpServletResponse,
         filterChain: FilterChain,
     ) {
-        safeLogger.info("Starting authentication filter for request: ${request.method} ${request.requestURI}")
+        safeLogger.debug("Starting authentication filter for request: ${request.method} ${request.requestURI}")
 
         try {
             val sessionId = WebUtils.getCookie(request, SessionCookieBuilder.SESSION_COOKIE_NAME)?.value
             val ip = extractIp(request)
 
             if (sessionId != null) {
-                safeLogger.info("Found session cookie with ID: $sessionId, attempting to resolve session.")
+                safeLogger.debug("Found session cookie, attempting to resolve session.")
 
                 val sessionUuid =
                     try {
                         UUID.fromString(sessionId)
                     } catch (_: IllegalArgumentException) {
-                        throw UnauthorizedException("Invalid session ID format: $sessionId")
+                        throw UnauthorizedException("Invalid session ID format")
                     }
                 val session = findSessionByIdUseCase.execute(FindSessionByIdUseCase.Command(sessionId = sessionUuid))
 
                 if (session.member.type != Member.Type.ROOT) {
                     val contest = extractContest(request)
-                    logger.info("Extracted contest from request: ${contest?.id ?: "No contest found"}")
+                    logger.debug("Extracted contest from request: ${contest?.id ?: "No contest found"}")
                     if (contest != null) {
                         authorizeIp(contest, ip)
                     }
@@ -105,10 +105,10 @@ class AuthenticationFilter(
                 SecurityContextHolder.createEmptyContext()
                 SecurityContextHolder.getContext().authentication = authentication
             } else {
-                safeLogger.info("No session cookie found, proceeding without authentication.")
+                safeLogger.debug("No session cookie found, proceeding without authentication.")
 
                 val contest = extractContest(request)
-                logger.info("Extracted contest from request: ${contest?.id ?: "No contest found"}")
+                logger.debug("Extracted contest from request: ${contest?.id ?: "No contest found"}")
                 if (contest != null) {
                     authorizeIp(contest, ip)
                 }
@@ -191,7 +191,7 @@ class AuthenticationFilter(
         ip: String,
     ) {
         if (contest.ipCIDRs.isEmpty()) {
-            logger.info("No IP restrictions for contest ID ${contest.id}, allowing access from IP $ip.")
+            logger.debug("No IP restrictions for contest ID ${contest.id}, allowing access from IP $ip.")
             return
         }
 

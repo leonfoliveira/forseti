@@ -43,13 +43,13 @@ export function ContestLayout() {
         initState.finish({ session, contest });
       } catch (error) {
         await initState.fail(error, {
-          [UnauthorizedException.name]: () => {
+          [UnauthorizedException.errorName]: () => {
             const signInPath = routes.CONTEST_SIGN_IN(slug);
             if (!pathname.startsWith(signInPath)) {
               navigate(signInPath, { replace: true });
             }
           },
-          [NotFoundException.name]: () =>
+          [NotFoundException.errorName]: () =>
             navigate(routes.NOT_FOUND, { replace: true }),
         });
       }
