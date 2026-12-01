@@ -34,17 +34,59 @@ class AttachmentCommiter(
             attachmentRepository.findByIdAndContestId(attachmentId, contestId)
                 ?: throw NotFoundException("Attachment with id $attachmentId not found in contest with id $contestId")
 
-        if (attachment.isCommited) {
-            throw ConflictException("Attachment with id $attachmentId is already commited")
-        }
-        if (attachment.context != context) {
-            throw ForbiddenException("Attachment with id $attachmentId has invalid context ${attachment.context}")
-        }
-
-        attachment.isCommited = true
-
+        markAsCommitted(attachment, context)
         attachmentRepository.save(attachment)
+
         logger.info("Attachment committed successfully")
         return attachment
     }
+
+    /**
+     * Commits several attachments of the same contest using a single query to load them.
+     *
+     * @param contestId The ID of the contest associated with the attachments.
+     * @param requests The attachments to commit, each with its expected context.
+     * @return The committed attachments by their IDs.
+     */
+    fun commitAll(
+        contestId: UUID,
+        requests: List<Request>,
+    ): Map<UUID, Attachment> {
+        if (requests.isEmpty()) return emptyMap()
+        logger.info("Committing ${requests.size} attachments in contest with id: $contestId")
+
+        val attachments =
+            attachmentRepository
+                .findAllByIdInAndContestId(requests.map { it.attachmentId }.distinct(), contestId)
+                .associateBy { it.id }
+
+        requests.forEach { request ->
+            val attachment =
+                attachments[request.attachmentId]
+                    ?: throw NotFoundException("Attachment with id ${request.attachmentId} not found in contest with id $contestId")
+            markAsCommitted(attachment, request.context)
+        }
+        attachmentRepository.saveAll(attachments.values.toList())
+
+        logger.info("Attachments committed successfully")
+        return attachments
+    }
+
+    private fun markAsCommitted(
+        attachment: Attachment,
+        context: Attachment.Context,
+    ) {
+        if (attachment.isCommited) {
+            throw ConflictException("Attachment with id ${attachment.id} is already commited")
+        }
+        if (attachment.context != context) {
+            throw ForbiddenException("Attachment with id ${attachment.id} has invalid context ${attachment.context}")
+        }
+        attachment.isCommited = true
+    }
+
+    data class Request(
+        val attachmentId: UUID,
+        val context: Attachment.Context,
+    )
 }

@@ -10,6 +10,8 @@ create table print_request
     constraint fk_print_request_submission_id foreign key (submission_id) references submission (id)
 );
 
+create index idx_print_request_submission_id on print_request (submission_id);
+
 create table print_request_aud
 (
     rev            bigint    not null,

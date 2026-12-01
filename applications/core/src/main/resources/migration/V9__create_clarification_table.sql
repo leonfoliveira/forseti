@@ -20,6 +20,7 @@ create table clarification
 
 create index idx_clarification_contest_id on clarification (contest_id);
 create index idx_clarification_question_member_id on clarification (question_member_id);
+create index idx_clarification_answer_member_id on clarification (answer_member_id);
 
 create table clarification_aud
 (

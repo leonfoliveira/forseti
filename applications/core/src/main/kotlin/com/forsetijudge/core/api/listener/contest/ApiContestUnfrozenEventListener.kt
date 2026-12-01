@@ -44,15 +44,22 @@ class ApiContestUnfrozenEventListener(
             submissionRepository
                 .findAllByContestAndUpdatedAtAfter(contest.id, event.frozenAt)
 
+        val contestWithMembersAndProblems = contest.toWithMembersAndProblemsResponseDTO()
+        val contestDTO = contest.toResponseDTO()
+        val leaderboardDTO = leaderboard.toResponseDTO()
+        val submissionsWithExecutions = submissions.map { it.toWithCodeAndExecutionResponseDTO() }
+        val submissionsWithCode = submissions.map { it.toWithCodeResponseDTO() }
+        val submissionsBasic = submissions.map { it.toResponseDTO() }
+
         sseFanoutRedisMessageProducer.produce(
             SSEFanoutMessage(
                 room = SSERoomBuilder.buildAdminDashboardRoom(event.contestId),
                 eventName = SSE.CONTEST_UNFROZEN.name,
                 data =
                     mapOf(
-                        "contest" to contest.toWithMembersAndProblemsResponseDTO(),
-                        "leaderboard" to leaderboard.toResponseDTO(),
-                        "submissions" to submissions.map { it.toWithCodeAndExecutionResponseDTO() },
+                        "contest" to contestWithMembersAndProblems,
+                        "leaderboard" to leaderboardDTO,
+                        "submissions" to submissionsWithExecutions,
                     ),
             ),
         )
@@ -61,9 +68,9 @@ class ApiContestUnfrozenEventListener(
                 room = SSERoomBuilder.buildJudgeDashboardRoom(event.contestId),
                 eventName = SSE.CONTEST_UNFROZEN.name,
                 mapOf(
-                    "contest" to contest.toWithMembersAndProblemsResponseDTO(),
-                    "leaderboard" to leaderboard.toResponseDTO(),
-                    "submissions" to submissions.map { it.toWithCodeAndExecutionResponseDTO() },
+                    "contest" to contestWithMembersAndProblems,
+                    "leaderboard" to leaderboardDTO,
+                    "submissions" to submissionsWithExecutions,
                 ),
             ),
         )
@@ -72,9 +79,9 @@ class ApiContestUnfrozenEventListener(
                 room = SSERoomBuilder.buildStaffDashboardRoom(event.contestId),
                 eventName = SSE.CONTEST_UNFROZEN.name,
                 mapOf(
-                    "contest" to contest.toResponseDTO(),
-                    "leaderboard" to leaderboard.toResponseDTO(),
-                    "submissions" to submissions.map { it.toWithCodeResponseDTO() },
+                    "contest" to contestDTO,
+                    "leaderboard" to leaderboardDTO,
+                    "submissions" to submissionsWithCode,
                 ),
             ),
         )
@@ -83,9 +90,9 @@ class ApiContestUnfrozenEventListener(
                 room = SSERoomBuilder.buildContestantDashboardRoom(event.contestId),
                 eventName = SSE.CONTEST_UNFROZEN.name,
                 mapOf(
-                    "contest" to contest.toResponseDTO(),
-                    "leaderboard" to leaderboard.toResponseDTO(),
-                    "submissions" to submissions.map { it.toResponseDTO() },
+                    "contest" to contestDTO,
+                    "leaderboard" to leaderboardDTO,
+                    "submissions" to submissionsBasic,
                 ),
             ),
         )
@@ -94,9 +101,9 @@ class ApiContestUnfrozenEventListener(
                 room = SSERoomBuilder.buildSpectatorDashboardRoom(event.contestId),
                 eventName = SSE.CONTEST_UNFROZEN.name,
                 mapOf(
-                    "contest" to contest.toResponseDTO(),
-                    "leaderboard" to leaderboard.toResponseDTO(),
-                    "submissions" to submissions.map { it.toResponseDTO() },
+                    "contest" to contestDTO,
+                    "leaderboard" to leaderboardDTO,
+                    "submissions" to submissionsBasic,
                 ),
             ),
         )

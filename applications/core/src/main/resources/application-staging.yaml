@@ -20,7 +20,10 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         jdbc:
           time_zone: UTC
+          batch_size: 50
         default_batch_fetch_size: 100
+        order_inserts: true
+        order_updates: true
       org:
         hibernate:
           envers:

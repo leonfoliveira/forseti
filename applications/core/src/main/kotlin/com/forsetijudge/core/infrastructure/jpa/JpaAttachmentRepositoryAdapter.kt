@@ -12,6 +12,12 @@ interface JpaAttachmentRepository : JpaBaseRepository<Attachment> {
         id: UUID,
         contestId: UUID,
     ): Attachment?
+
+    @Query("SELECT a FROM Attachment a WHERE a.id IN :ids AND a.contest.id = :contestId AND a.deletedAt IS NULL")
+    fun findAllByIdInAndContestId(
+        ids: Collection<UUID>,
+        contestId: UUID,
+    ): List<Attachment>
 }
 
 @Repository
@@ -23,4 +29,9 @@ class JpaAttachmentRepositoryAdapter(
         id: UUID,
         contestId: UUID,
     ): Attachment? = jpaAttachmentRepository.findByIdAndContestId(id, contestId)
+
+    override fun findAllByIdInAndContestId(
+        ids: Collection<UUID>,
+        contestId: UUID,
+    ): List<Attachment> = jpaAttachmentRepository.findAllByIdInAndContestId(ids, contestId)
 }

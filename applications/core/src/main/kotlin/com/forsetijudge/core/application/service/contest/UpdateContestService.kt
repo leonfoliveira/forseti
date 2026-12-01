@@ -149,15 +149,21 @@ class UpdateContestService(
 
         val membersToCreate = command.members.filter { it.id == null }
         val problemsToCreate = command.problems.filter { it.id == null }
-        val createdMembers = membersToCreate.map { createMember(contest, it) }
-        val createdProblems = problemsToCreate.map { createProblem(contest, it) }
-
         val membersToUpdate = command.members.filter { it.id != null }
         val problemsToUpdate = command.problems.filter { it.id != null }
         val membersHash = contest.members.associateBy { it.id }
         val problemsHash = contest.problems.associateBy { it.id }
+
+        val committedAttachments = commitAttachments(contest, problemsToCreate, problemsToUpdate, problemsHash)
+
+        val createdMembers = membersToCreate.map { createMember(contest, it) }
+        val createdProblems = problemsToCreate.map { createProblem(contest, it, committedAttachments) }
+        // Persisting the new entities up front avoids a SELECT per entity when the contest merge cascades to them
+        memberRepository.saveAll(createdMembers)
+        problemRepository.saveAll(createdProblems)
+
         val updatedMembers = membersToUpdate.map { updateMember(membersHash, it) }
-        val updatedProblems = problemsToUpdate.map { updateProblem(contest, problemsHash, it) }
+        val updatedProblems = problemsToUpdate.map { updateProblem(problemsHash, it, committedAttachments) }
 
         val membersToUpdateIds = membersToUpdate.map { it.id }.toSet()
         val problemsToUpdateIds = problemsToUpdate.map { it.id }.toSet()
@@ -173,6 +179,35 @@ class UpdateContestService(
 
         logger.info("Contest updated successfully with id: ${contest.id}")
         return contest.toWithMembersAndProblemsResponseDTO()
+    }
+
+    /**
+     * Commits, in a single query, every attachment referenced by the problems being created or whose attachments are changing.
+     *
+     * @return The committed attachments by their IDs.
+     */
+    private fun commitAttachments(
+        contest: Contest,
+        problemsToCreate: List<UpdateContestUseCase.Command.Problem>,
+        problemsToUpdate: List<UpdateContestUseCase.Command.Problem>,
+        problemsHash: Map<UUID, Problem>,
+    ): Map<UUID, Attachment> {
+        val requests = mutableListOf<AttachmentCommiter.Request>()
+        problemsToCreate.forEach {
+            requests.add(AttachmentCommiter.Request(it.description.id, Attachment.Context.PROBLEM_DESCRIPTION))
+            requests.add(AttachmentCommiter.Request(it.testCases.id, Attachment.Context.PROBLEM_TEST_CASES))
+        }
+        problemsToUpdate.forEach { problemDTO ->
+            // Missing problems are reported by updateProblem
+            val problem = problemsHash[problemDTO.id] ?: return@forEach
+            if (problem.description.id != problemDTO.description.id) {
+                requests.add(AttachmentCommiter.Request(problemDTO.description.id, Attachment.Context.PROBLEM_DESCRIPTION))
+            }
+            if (problem.testCases.id != problemDTO.testCases.id) {
+                requests.add(AttachmentCommiter.Request(problemDTO.testCases.id, Attachment.Context.PROBLEM_TEST_CASES))
+            }
+        }
+        return attachmentCommiter.commitAll(contest.id, requests)
     }
 
     /**
@@ -209,13 +244,12 @@ class UpdateContestService(
     private fun createProblem(
         contest: Contest,
         problemDTO: UpdateContestUseCase.Command.Problem,
+        committedAttachments: Map<UUID, Attachment>,
     ): Problem {
         logger.info("Creating problem with title: ${problemDTO.title}")
 
-        val description =
-            attachmentCommiter.commit(problemDTO.description.id, contest.id, Attachment.Context.PROBLEM_DESCRIPTION)
-        val testCases =
-            attachmentCommiter.commit(problemDTO.testCases.id, contest.id, Attachment.Context.PROBLEM_TEST_CASES)
+        val description = committedAttachments.getValue(problemDTO.description.id)
+        val testCases = committedAttachments.getValue(problemDTO.testCases.id)
         testCasesValidator.validate(testCases)
 
         val problem =
@@ -266,13 +300,14 @@ class UpdateContestService(
      *
      * @param problemsHash A map of existing problems keyed by their IDs.
      * @param problemDTO The DTO containing updated problem information.
+     * @param committedAttachments The attachments committed for this update, by their IDs.
      * @return The updated problem.
      * @throws NotFoundException If the problem or any referenced attachments are not found.
      */
     private fun updateProblem(
-        contest: Contest,
         problemsHash: Map<UUID, Problem>,
         problemDTO: UpdateContestUseCase.Command.Problem,
+        committedAttachments: Map<UUID, Attachment>,
     ): Problem {
         logger.info("Updating problem with id: ${problemDTO.id}")
 
@@ -281,13 +316,10 @@ class UpdateContestService(
                 ?: throw NotFoundException("Could not find problem with id = ${problemDTO.id}")
 
         if (problem.description.id != problemDTO.description.id) {
-            val description =
-                attachmentCommiter.commit(problemDTO.description.id, contest.id, Attachment.Context.PROBLEM_DESCRIPTION)
-            problem.description = description
+            problem.description = committedAttachments.getValue(problemDTO.description.id)
         }
         if (problem.testCases.id != problemDTO.testCases.id) {
-            val testCases =
-                attachmentCommiter.commit(problemDTO.testCases.id, contest.id, Attachment.Context.PROBLEM_TEST_CASES)
+            val testCases = committedAttachments.getValue(problemDTO.testCases.id)
             testCasesValidator.validate(testCases)
             problem.testCases = testCases
         }

@@ -16,8 +16,9 @@ create table submission
     constraint fk_code_id foreign key (code_id) references attachment (id)
 );
 
-create index idx_submission_member_id on submission (member_id);
+create index idx_submission_member_problem on submission (member_id, problem_id);
 create index idx_submission_problem_id on submission (problem_id);
+create index idx_submission_updated_at on submission (updated_at);
 
 create table submission_aud
 (
@@ -62,3 +63,6 @@ create table frozen_submission
     constraint fk_problem_id foreign key (problem_id) references problem (id),
     constraint fk_code_id foreign key (code_id) references attachment (id)
 );
+
+create index idx_frozen_submission_member_problem on frozen_submission (member_id, problem_id);
+create index idx_frozen_submission_problem_id on frozen_submission (problem_id);

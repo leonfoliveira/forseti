@@ -18,4 +18,16 @@ interface AttachmentRepository : BaseRepository<Attachment> {
         id: UUID,
         contestId: UUID,
     ): Attachment?
+
+    /**
+     * Finds the attachments with the given IDs that belong to a contest.
+     *
+     * @param ids The IDs of the attachments.
+     * @param contestId The ID of the contest.
+     * @return The attachments found; IDs that do not match are omitted.
+     */
+    fun findAllByIdInAndContestId(
+        ids: Collection<UUID>,
+        contestId: UUID,
+    ): List<Attachment>
 }

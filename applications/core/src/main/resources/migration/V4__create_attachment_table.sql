@@ -15,6 +15,9 @@ create table attachment
     constraint fk_member_id foreign key (member_id) references member (id)
 );
 
+create index idx_attachment_contest_id on attachment (contest_id);
+create index idx_attachment_member_id on attachment (member_id);
+
 create table attachment_aud
 (
     rev             bigint    not null,
