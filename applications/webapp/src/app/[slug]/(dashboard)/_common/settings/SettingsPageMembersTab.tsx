@@ -76,10 +76,7 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
   const hasContestEnded = contestStatus === ContestStatus.ENDED;
 
   return (
-    <FieldSet
-      className="min-w-0"
-      disabled={isUpdateLoading || hasContestEnded}
-    >
+    <FieldSet className="min-w-0" disabled={isUpdateLoading || hasContestEnded}>
       <div
         className="flex min-w-0 flex-col gap-4"
         data-testid="settings-members-tab"
@@ -105,7 +102,7 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
             <UploadIcon />
           </AsyncButton>
         </div>
-        <Table className="min-w-[56rem]">
+        <Table className="min-w-4xl">
           <TableHeader>
             <TableRow>
               <TableHead>
