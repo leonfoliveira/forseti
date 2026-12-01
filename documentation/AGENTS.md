@@ -6,6 +6,9 @@ This directory contains the MkDocs site published with the production deployment
 
 - `mkdocs.yml`: site configuration, navigation, theme, and version metadata.
 - `docs/index.md`: platform overview.
+- `docs/organizers.md`, `docs/root.md`, `docs/admin.md`, `docs/judge.md`,
+  `docs/staff.md`, and `docs/contestant.md`: contest setup and role workflows.
+- `docs/developers.md`: local setup and contribution checks.
 - `docs/architecture.md`: services, infrastructure, and operating modes.
 - `docs/database.md`: database tables and relationships.
 - `docs/img/` and `docs/css/`: diagrams and site styling.

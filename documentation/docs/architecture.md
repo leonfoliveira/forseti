@@ -1,8 +1,21 @@
 # Architecture Overview
 
-Forseti is designed with a microservices architecture on AWS to ensure scalability, security, and maintainability. The diagram below illustrates the key components and their interactions within the platform.
+Forseti consists of a webapp, core API, and automatic judge. The diagram
+illustrates their main AWS interactions; local development uses Docker Compose
+and Floci in place of AWS services.
 
-![Architecture diagram](../img/architecture.jpg)
+![Architecture diagram](img/architecture.jpg)
+
+## Submission flow
+
+1. A contestant uploads source code through a signed S3 URL and submits it
+   through the core API.
+2. When automatic judging is enabled, core publishes a job to the submission
+   queue. Autojudge downloads the code and test cases and runs them in a
+   Docker/Isolate sandbox.
+3. Autojudge stores execution details in S3 and sends the result to the judged
+   queue. Core updates the submission and leaderboard; the webapp receives
+   updates over Server-Sent Events (SSE).
 
 ## Key Components
 
@@ -15,7 +28,7 @@ Forseti is designed with a microservices architecture on AWS to ensure scalabili
 ### Computing
 
 - **core**: The core backend service that handles the main application logic, including contest management, user management, and integration with other microservices. It has a RESTful API for communication with the frontend and other services and Server-Sent Events (SSE) for real-time updates, fanned out between instances through Redis pub/sub. It runs on Amazon ECS with the EC2 launch type behind an ALB (Application Load Balancer) that distributes incoming traffic across availability zones.
-- **autojudge**: The autojudge service is responsible for executing and evaluating user submissions. It listens to the `autojudge-submission-queue` for new tasks, processes the submissions in isolated Docker containers, and publishes the results to `core-submission-judged-queue`. It runs on its own EC2 fleet, separate from core, because it needs access to the Docker daemon and executes untrusted code. The fleet scales with the number of waiting submissions and scales to zero when no contest is running.
+- **autojudge**: The autojudge service executes and evaluates submissions from the submission queue and publishes results to the judged queue. It runs on its own EC2 fleet, separate from core, because it needs access to the Docker daemon and executes untrusted code. In idle mode the fleet can scale to zero.
 
 ### Storage
 
@@ -26,10 +39,10 @@ Forseti is designed with a microservices architecture on AWS to ensure scalabili
 
 ### Messaging
 
-- **autojudge-submission-queue**: An SQS queue used to manage submission tasks for the autojudge service. When a user submits a solution, a message is placed in this queue, which is then processed by the autojudge workers to execute and evaluate the submissions.
-- **core-submission-failed-queue**: An SQS queue used to manage failed submission tasks for the core backend service. When a submission fails during processing, a message is placed in this queue so the core application can update the submission status and take appropriate actions. This queue is a DLQ for `autojudge-submission-queue`.
-- **core-submission-judged-queue**: An SQS queue used to manage successfully judged submission tasks for the core backend service. When the autojudge service completes the evaluation of a submission, a message is placed in this queue so the core application can update the submission status and take appropriate actions.
-- **core-auto-freeze-queue**: An SQS queue that receives the messages sent by Amazon EventBridge Scheduler at the time a contest has to be frozen automatically. The schedules are created and cancelled by the core application.
+- **Submission queue** (`<env>-submission-queue`): carries jobs from core to autojudge. Its dead-letter queue is the submission-failed queue consumed by core.
+- **Submission-failed queue** (`<env>-submission-failed-queue`): carries failed jobs to core, which can mark them as failed.
+- **Submission-judged queue** (`<env>-submission-judged-queue`): carries completed results back to core.
+- **Auto-freeze queue** (`<env>-auto-freeze-queue`): receives messages from EventBridge Scheduler when a contest should freeze.
 
 ## Operating Modes
 
@@ -38,4 +51,7 @@ The infrastructure has two operating modes, so the system is cheap while idle an
 - **idle**: A single availability zone with the smallest instances and no autojudge instances. Availability and latency are not a priority, and the monthly cost is minimal.
 - **contest**: Core, the autojudge fleet, the database and the cache run in two availability zones with automatic failover, and the autojudge fleet keeps at least two instances ready and grows with the submission backlog.
 
-The mode is a parameter of the CloudFormation stacks and is switched before and after each contest. See `infrastructure/production/README.md` in the repository for the stack layout and the operating procedures.
+The mode is a CloudFormation parameter switched before and after each contest.
+See the [infrastructure guide](https://github.com/leonfoliveira/forseti/blob/main/infrastructure/production/README.md)
+for stack dependencies, operating procedures, and known deployment limitations,
+including migrations and sandbox image distribution.
