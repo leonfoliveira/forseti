@@ -3,6 +3,7 @@ import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/Lead
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { LeaderboardRowResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardRowResponseDTO";
 import { DateTimeUtil } from "@/util/DateTimeUtil";
+import { Logger } from "@/util/Logger";
 
 /**
  * Utility class for handling leaderboard operations.
@@ -24,7 +25,7 @@ export class LeaderboardUtil {
     );
 
     if (!row) {
-      console.warn(
+      Logger.warn(
         `Received leaderboard cell for member ${leaderboardCell.memberId} which is not in the current leaderboard`,
       );
       return leaderboard;
@@ -35,7 +36,7 @@ export class LeaderboardUtil {
     );
 
     if (!cell) {
-      console.warn(
+      Logger.warn(
         `Received leaderboard cell for problem ${leaderboardCell.problemId} which is not in the current leaderboard`,
       );
       return leaderboard;

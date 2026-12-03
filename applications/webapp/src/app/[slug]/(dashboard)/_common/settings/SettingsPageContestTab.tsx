@@ -37,6 +37,7 @@ import {
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { ContestUtil } from "@/util/ContestUtil";
+import { Logger } from "@/util/Logger";
 
 type Props = {
   contest: ContestWithMembersAndProblemsResponseDTO;
@@ -74,7 +75,7 @@ export function SettingsPageContestTab({
       ? "[slug].(dashboard)._common.settings.SettingsPageContestTab.unfrozenFailed"
       : "[slug].(dashboard)._common.settings.SettingsPageContestTab.frozenFailed";
 
-    console.debug("Toggling freeze. Current state:", isContestFrozen);
+    Logger.debug("Toggling freeze. Current state:", isContestFrozen);
     freezeState.start();
 
     try {
@@ -87,7 +88,7 @@ export function SettingsPageContestTab({
       freezeConfirmationDialog.close();
       freezeState.finish();
 
-      console.debug("Freeze toggled successfully");
+      Logger.debug("Freeze toggled successfully");
     } catch (error) {
       await freezeState.fail(error, {
         default: () => toast.error(errorMessage),
@@ -109,7 +110,7 @@ export function SettingsPageContestTab({
         ? "[slug].(dashboard)._common.settings.SettingsPageContestTab.forceStartFailed"
         : "[slug].(dashboard)._common.settings.SettingsPageContestTab.forceEndFailed";
 
-    console.debug(`Forcing contest ${mode}. Current status:`, contestStatus);
+    Logger.debug(`Forcing contest ${mode}. Current status:`, contestStatus);
     forceState.start();
 
     try {
@@ -122,7 +123,7 @@ export function SettingsPageContestTab({
       forceConfirmationDialog.close();
       forceState.finish();
 
-      console.debug(`Contest force ${mode}ed successfully`);
+      Logger.debug(`Contest force ${mode}ed successfully`);
     } catch (error) {
       await forceState.fail(error, {
         default: () => toast.error(errorMessage),

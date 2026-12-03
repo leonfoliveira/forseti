@@ -34,6 +34,7 @@ import { Composition } from "@/config/composition";
 import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
 import { ProblemResponseDTO } from "@/port/dto/response/problem/ProblemResponseDTO";
 import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeResponseDTO";
+import { Logger } from "@/util/Logger";
 
 type Props = {
   onClose: () => void;
@@ -53,7 +54,7 @@ export function SubmissionsPageForm({ onClose, problems, onCreate }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
 
   async function createSubmission(data: SubmissionFormType) {
-    console.debug("Creating submission with data:", data);
+    Logger.debug("Creating submission with data:", data);
     createSubmissionState.start();
 
     try {
@@ -69,7 +70,7 @@ export function SubmissionsPageForm({ onClose, problems, onCreate }: Props) {
       form.reset();
       formRef.current?.reset();
       createSubmissionState.finish();
-      console.debug("Submission created successfully:", newSubmission);
+      Logger.debug("Submission created successfully:", newSubmission);
 
       onClose();
     } catch (error) {

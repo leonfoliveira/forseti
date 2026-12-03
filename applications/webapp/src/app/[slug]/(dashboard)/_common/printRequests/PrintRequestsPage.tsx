@@ -16,6 +16,7 @@ import {
 import { PrintRequestsPageActions } from "@/app/[slug]/(dashboard)/_common/printRequests/PrintRequestsPageActions";
 import { PrintRequestStatus } from "@/domain/enumerate/PrintRequestStatus";
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
+import { Logger } from "@/util/Logger";
 
 type Props = {
   printRequests: PrintRequestResponseDTO[];
@@ -35,7 +36,7 @@ export function PrintRequestsPage({
   canUpdate,
   onUpdate,
 }: Props) {
-  console.debug("Current print request: ", printRequests);
+  Logger.debug("Current print request: ", printRequests);
 
   return (
     <Page

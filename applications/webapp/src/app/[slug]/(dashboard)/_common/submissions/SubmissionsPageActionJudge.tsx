@@ -24,6 +24,7 @@ import {
 import { Composition } from "@/config/composition";
 import { SubmissionAnswer } from "@/domain/enumerate/SubmissionAnswer";
 import { SubmissionWithCodeAndExecutionsResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeAndExecutionsResponseDTO";
+import { Logger } from "@/util/Logger";
 
 type Props = {
   submission: SubmissionWithCodeAndExecutionsResponseDTO;
@@ -47,7 +48,7 @@ export function SubmissionsPageActionJudge({
   });
 
   async function judgeSubmission(data: SubmissionJudgeFormType) {
-    console.debug("Judging submission with data:", data);
+    Logger.debug("Judging submission with data:", data);
     judgeState.start();
 
     try {
@@ -64,7 +65,7 @@ export function SubmissionsPageActionJudge({
       judgeForm.reset();
       dialog.close();
       judgeState.finish();
-      console.debug("Submission judged successfully");
+      Logger.debug("Submission judged successfully");
 
       onClose();
     } catch (error) {

@@ -30,6 +30,7 @@ import {
 } from "@/app/[slug]/(dashboard)/_common/clarifications/ClarificationAnswerForm";
 import { Composition } from "@/config/composition";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
+import { Logger } from "@/util/Logger";
 
 type Props = {
   contestId: string;
@@ -58,7 +59,7 @@ export function ClarificationsPageCard({
   });
 
   async function answerClarification(data: ClarificationAnswerFormType) {
-    console.debug("Answering clarification with data:", data);
+    Logger.debug("Answering clarification with data:", data);
     answerState.start();
 
     try {
@@ -74,7 +75,7 @@ export function ClarificationsPageCard({
       onAnswer?.(newClarification);
       answerState.finish();
       form.reset();
-      console.debug("Clarification answered successfully:", newClarification);
+      Logger.debug("Clarification answered successfully:", newClarification);
     } catch (error) {
       await answerState.fail(error, {
         default: () =>
@@ -86,7 +87,7 @@ export function ClarificationsPageCard({
   }
 
   async function publishClarification() {
-    console.debug("Publishing clarification with id:", clarification.id);
+    Logger.debug("Publishing clarification with id:", clarification.id);
     publishState.start();
 
     try {
@@ -102,7 +103,7 @@ export function ClarificationsPageCard({
       onPublish?.(publishedClarification);
       publishState.finish();
       publishDialog.close();
-      console.debug(
+      Logger.debug(
         "Clarification published successfully:",
         publishedClarification.id,
       );

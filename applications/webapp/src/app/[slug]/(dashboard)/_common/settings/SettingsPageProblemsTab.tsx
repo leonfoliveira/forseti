@@ -34,6 +34,7 @@ import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { AttachmentResponseDTO } from "@/port/dto/response/attachment/AttachmentResponseDTO";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
 import { ColorUtil } from "@/util/ColorUtil";
+import { Logger } from "@/util/Logger";
 
 type Props = {
   contest: ContestWithMembersAndProblemsResponseDTO;
@@ -56,12 +57,12 @@ export function SettingsPageProblemsTab({
   });
 
   async function downloadAttachment(attachment: AttachmentResponseDTO) {
-    console.debug("Starting to download attachment:", attachment.filename);
+    Logger.debug("Starting to download attachment:", attachment.filename);
 
     try {
       await Composition.attachmentReader.download(contest.id, attachment);
 
-      console.debug("Attachment downloaded successfully:", attachment.filename);
+      Logger.debug("Attachment downloaded successfully:", attachment.filename);
     } catch (error) {
       await errorHandler.handle(error as Error, {
         default: () =>

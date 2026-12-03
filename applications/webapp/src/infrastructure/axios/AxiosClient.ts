@@ -7,6 +7,7 @@ import { NotFoundException } from "@/domain/exception/NotFoundException";
 import { ServerException } from "@/domain/exception/ServerException";
 import { ServiceUnavailableException } from "@/domain/exception/ServiceUnavailableException";
 import { UnauthorizedException } from "@/domain/exception/UnauthorizedException";
+import { Logger } from "@/util/Logger";
 
 export class AxiosClient {
   static readonly CSRF_COOKIE_NAME = "csrf_token";
@@ -112,7 +113,7 @@ export class AxiosClient {
     try {
       this.injectCsrfToken(requestConfig);
 
-      console.debug("Making request to:", {
+      Logger.debug("Making request to:", {
         method: requestConfig.method,
         url: requestConfig.url || `${this.baseUrl}${path}`,
         headers: requestConfig.headers,
@@ -125,7 +126,7 @@ export class AxiosClient {
         withCredentials: true,
       });
 
-      console.debug("Received response:", {
+      Logger.debug("Received response:", {
         status: response.status,
         body: response.data,
         headers: response.headers,
@@ -133,13 +134,13 @@ export class AxiosClient {
 
       return response;
     } catch (error) {
-      console.debug("Error occurred during request:", error);
+      Logger.debug("Error occurred during request:", error);
 
       if (error instanceof AxiosError) {
         const response = error.response;
 
         if (response) {
-          console.debug("Received response:", {
+          Logger.debug("Received response:", {
             status: response.status,
             body: response.data,
             headers: response.headers,

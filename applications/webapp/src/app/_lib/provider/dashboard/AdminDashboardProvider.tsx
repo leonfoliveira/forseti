@@ -21,6 +21,7 @@ import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/Leaderbo
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
 import { SubmissionWithCodeAndExecutionsResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeAndExecutionsResponseDTO";
 import { ContestUtil } from "@/util/ContestUtil";
+import { Logger } from "@/util/Logger";
 
 /**
  * Provider component for fetching admin dashboard data and setting up sse listeners.
@@ -44,16 +45,16 @@ export function AdminDashboardProvider({
 
   useEffect(() => {
     async function fetchDashboardData() {
-      console.debug("Fetching dashboard data");
+      Logger.debug("Fetching dashboard data");
       const data = await Composition.dashboardReader.getAdminDashboard(
         contest.id,
       );
       dispatch(AdminDashboardSlice.actions.set(data));
-      console.debug("Successfully fetched dashboard data");
+      Logger.debug("Successfully fetched dashboard data");
     }
 
     async function connectBroadcastListeners() {
-      console.debug("Setting up sse listeners");
+      Logger.debug("Setting up sse listeners");
 
       try {
         await Composition.adminDashboardRoomListener.subscribe(
@@ -77,21 +78,21 @@ export function AdminDashboardProvider({
           () => setListenerStatus(ListenerStatus.CONNECTED),
         );
 
-        console.debug("Successfully set up sse listeners");
+        Logger.debug("Successfully set up sse listeners");
         setListenerStatus(ListenerStatus.CONNECTED);
       } catch (error) {
-        console.error("Failed to setup sse listeners:", error);
+        Logger.error("Failed to setup sse listeners:", error);
         setListenerStatus(ListenerStatus.FAILURE);
       }
     }
 
     async function disconnectBroadcastListeners() {
-      console.debug("Disconnecting sse listeners");
+      Logger.debug("Disconnecting sse listeners");
       try {
         await Composition.adminDashboardRoomListener.unsubscribe();
-        console.debug("Successfully disconnected sse listeners");
+        Logger.debug("Successfully disconnected sse listeners");
       } catch (error) {
-        console.error("Failed to disconnect sse listeners:", error);
+        Logger.error("Failed to disconnect sse listeners:", error);
       }
     }
 
@@ -116,14 +117,14 @@ export function AdminDashboardProvider({
   }, [session, contest.id]);
 
   function receiveLeaderboardCell(leaderboardCell: LeaderboardCellResponseDTO) {
-    console.debug("Received leaderboard cell update:", leaderboardCell);
+    Logger.debug("Received leaderboard cell update:", leaderboardCell);
     dispatch(AdminDashboardSlice.actions.mergeLeaderboard(leaderboardCell));
   }
 
   function receiveFrozenLeaderboardCell(
     leaderboardCell: LeaderboardCellResponseDTO,
   ) {
-    console.debug("Received frozen leaderboard cell update:", leaderboardCell);
+    Logger.debug("Received frozen leaderboard cell update:", leaderboardCell);
     dispatch(
       AdminDashboardSlice.actions.mergeFrozenLeaderboard(leaderboardCell),
     );
@@ -132,7 +133,7 @@ export function AdminDashboardProvider({
   function receiveSubmission(
     submission: SubmissionWithCodeAndExecutionsResponseDTO,
   ) {
-    console.debug("Received submission:", submission);
+    Logger.debug("Received submission:", submission);
     dispatch(AdminDashboardSlice.actions.mergeSubmission(submission));
 
     if (submission.status === SubmissionStatus.FAILED) {
@@ -143,7 +144,7 @@ export function AdminDashboardProvider({
   }
 
   function receiveAnnouncement(announcement: AnnouncementResponseDTO) {
-    console.debug("Received announcement:", announcement);
+    Logger.debug("Received announcement:", announcement);
     dispatch(AdminDashboardSlice.actions.mergeAnnouncement(announcement));
 
     if (announcement.member.id !== session?.member.id) {
@@ -157,7 +158,7 @@ export function AdminDashboardProvider({
   function receiveClarificationCreated(
     clarification: ClarificationResponseDTO,
   ) {
-    console.debug("Received clarification created:", clarification);
+    Logger.debug("Received clarification created:", clarification);
     dispatch(AdminDashboardSlice.actions.mergeClarification(clarification));
     toast.info(
       "_lib.provider.dashboard.AdminDashboardProvider.newClarification",
@@ -167,14 +168,14 @@ export function AdminDashboardProvider({
   function receiveClarificationAnswered(
     clarification: ClarificationResponseDTO,
   ) {
-    console.debug("Received clarification answered:", clarification);
+    Logger.debug("Received clarification answered:", clarification);
     dispatch(AdminDashboardSlice.actions.mergeClarification(clarification));
   }
 
   function receiveClarificationPublished(
     clarification: ClarificationResponseDTO,
   ) {
-    console.debug("Received clarification published:", clarification);
+    Logger.debug("Received clarification published:", clarification);
     dispatch(AdminDashboardSlice.actions.mergeClarification(clarification));
     toast.info(
       "_lib.provider.dashboard.AdminDashboardProvider.clarificationPublished",
@@ -184,7 +185,7 @@ export function AdminDashboardProvider({
   function receiveContestUpdated(
     contest: ContestWithMembersAndProblemsResponseDTO,
   ) {
-    console.debug("Received contest updated:", contest);
+    Logger.debug("Received contest updated:", contest);
     dispatch(AdminDashboardSlice.actions.setContest(contest));
     dispatch(ContestSlice.actions.set(contest));
   }
@@ -192,7 +193,7 @@ export function AdminDashboardProvider({
   function receiveContestFrozen(
     contest: ContestWithMembersAndProblemsResponseDTO,
   ) {
-    console.debug("Received contest frozen:", contest);
+    Logger.debug("Received contest frozen:", contest);
     dispatch(AdminDashboardSlice.actions.freeze(contest));
     dispatch(ContestSlice.actions.set(contest));
     toast.info("_lib.provider.dashboard.AdminDashboardProvider.contestFrozen");
@@ -203,7 +204,7 @@ export function AdminDashboardProvider({
     leaderboard: LeaderboardResponseDTO;
     submissions: SubmissionWithCodeAndExecutionsResponseDTO[];
   }) {
-    console.debug("Received contest unfrozen");
+    Logger.debug("Received contest unfrozen");
     dispatch(AdminDashboardSlice.actions.unfreeze(data));
     dispatch(ContestSlice.actions.set(data.contest));
     toast.info(
@@ -212,7 +213,7 @@ export function AdminDashboardProvider({
   }
 
   function receivePrintRequest(printRequest: PrintRequestResponseDTO) {
-    console.debug("Received print request:", printRequest);
+    Logger.debug("Received print request:", printRequest);
     dispatch(AdminDashboardSlice.actions.mergePrintRequest(printRequest));
   }
 

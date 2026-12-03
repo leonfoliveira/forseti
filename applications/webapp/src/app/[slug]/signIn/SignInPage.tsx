@@ -28,6 +28,7 @@ import { SignInForm, SignInFormType } from "@/app/[slug]/signIn/SignInForm";
 import { Composition } from "@/config/composition";
 import { routes } from "@/config/routes";
 import { UnauthorizedException } from "@/domain/exception/UnauthorizedException";
+import { Logger } from "@/util/Logger";
 
 /**
  * SignInPage component allows members to sign in to a contest.
@@ -91,7 +92,7 @@ export default function SignInPage() {
         await Composition.sessionWriter.deleteCurrent();
       }
     } catch (error) {
-      console.error(
+      Logger.error(
         "Error deleting current session before entering as spectator:",
         error,
       );

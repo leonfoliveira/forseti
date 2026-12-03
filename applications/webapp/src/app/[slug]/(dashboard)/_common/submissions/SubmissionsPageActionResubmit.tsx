@@ -9,6 +9,7 @@ import { useToast } from "@/app/_lib/hook/useToast";
 import { useAppSelector } from "@/app/_lib/store/Store";
 import { Composition } from "@/config/composition";
 import { SubmissionWithCodeAndExecutionsResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeAndExecutionsResponseDTO";
+import { Logger } from "@/util/Logger";
 
 type Props = {
   submission: SubmissionWithCodeAndExecutionsResponseDTO;
@@ -27,7 +28,7 @@ export function SubmissionsPageActionResubmit({
   const dialog = useDialog();
 
   async function resubmitSubmission(submissionId: string) {
-    console.debug("Resubmitting submission with ID:", submissionId);
+    Logger.debug("Resubmitting submission with ID:", submissionId);
     resubmitState.start();
 
     try {
@@ -42,7 +43,7 @@ export function SubmissionsPageActionResubmit({
       onResubmit(updatedSubmission);
       dialog.close();
       resubmitState.finish();
-      console.debug("Submission resubmitted successfully");
+      Logger.debug("Submission resubmitted successfully");
 
       onClose();
     } catch (error) {

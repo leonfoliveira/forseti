@@ -1,6 +1,7 @@
 /* istanbul ignore file */
 
 import { env } from "@/config/env";
+import { Logger } from "@/util/Logger";
 
 let isInitialized = false;
 
@@ -54,6 +55,6 @@ export async function initializeFaro(): Promise<void> {
     });
   } catch (error) {
     isInitialized = false;
-    console.error("Faro initialization failed", error);
+    Logger.error("Faro initialization failed", error);
   }
 }

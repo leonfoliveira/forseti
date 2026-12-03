@@ -30,6 +30,7 @@ import {
 import { Composition } from "@/config/composition";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
 import { ProblemResponseDTO } from "@/port/dto/response/problem/ProblemResponseDTO";
+import { Logger } from "@/util/Logger";
 
 type Props = {
   contestId: string;
@@ -53,7 +54,7 @@ export function ClarificationsPageForm({
   });
 
   async function createClarification(data: ClarificationFormType) {
-    console.debug("Creating clarification with data:", data);
+    Logger.debug("Creating clarification with data:", data);
     createClarificationState.start();
 
     try {
@@ -66,7 +67,7 @@ export function ClarificationsPageForm({
         "[slug].(dashboard)._common.clarifications.ClarificationsPageForm.createSuccessfull",
       );
       onCreate(newClarification);
-      console.debug("Clarification created successfully:", newClarification);
+      Logger.debug("Clarification created successfully:", newClarification);
       createClarificationState.finish();
       form.reset();
 

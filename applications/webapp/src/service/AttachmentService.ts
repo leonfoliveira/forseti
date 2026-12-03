@@ -4,6 +4,7 @@ import { AttachmentReader } from "@/port/input/usecase/attachment/AttachmentRead
 import { AttachmentWriter } from "@/port/input/usecase/attachment/AttachmentWriter";
 import { BucketRepository } from "@/port/output/bucket/BucketRepository";
 import { AttachmentRepository } from "@/port/output/repository/AttachmentRepository";
+import { Logger } from "@/util/Logger";
 
 export class AttachmentService implements AttachmentReader, AttachmentWriter {
   constructor(
@@ -22,7 +23,7 @@ export class AttachmentService implements AttachmentReader, AttachmentWriter {
         context,
         contentType: file.type,
       });
-    console.debug("Uploading attachment to URL:", uploadUrl);
+    Logger.debug("Uploading attachment to URL:", uploadUrl);
     await this.bucketRepository.upload(uploadUrl, file);
     return attachment;
   }
@@ -36,7 +37,7 @@ export class AttachmentService implements AttachmentReader, AttachmentWriter {
         contestId,
         attachment,
       );
-    console.debug("Downloading attachment from URL:", downloadUrl);
+    Logger.debug("Downloading attachment from URL:", downloadUrl);
     const file = await this.bucketRepository.download(downloadUrl, attachment);
 
     const url = URL.createObjectURL(file);

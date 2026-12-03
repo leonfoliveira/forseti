@@ -28,6 +28,7 @@ import { Composition } from "@/config/composition";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { ProblemResponseDTO } from "@/port/dto/response/problem/ProblemResponseDTO";
 import { ProblemWithTestCasesResponseDTO } from "@/port/dto/response/problem/ProblemWithTestCasesResponseDTO";
+import { Logger } from "@/util/Logger";
 
 type Props = {
   problems: ProblemResponseDTO[] | ProblemWithTestCasesResponseDTO[];
@@ -87,12 +88,12 @@ export function ProblemsPage({
   }
 
   async function downloadTestCases(problem: ProblemWithTestCasesResponseDTO) {
-    console.debug("Downloading test cases for problem:", problem.id);
+    Logger.debug("Downloading test cases for problem:", problem.id);
 
     try {
       await Composition.attachmentReader.download(contestId, problem.testCases);
 
-      console.debug(
+      Logger.debug(
         "Problem test cases downloaded successfully for problem:",
         problem.id,
       );
@@ -107,7 +108,7 @@ export function ProblemsPage({
   }
 
   async function downloadDescription(problem: ProblemResponseDTO) {
-    console.debug("Downloading description for problem:", problem.id);
+    Logger.debug("Downloading description for problem:", problem.id);
 
     try {
       await Composition.attachmentReader.download(
@@ -115,7 +116,7 @@ export function ProblemsPage({
         problem.description,
       );
 
-      console.debug(
+      Logger.debug(
         "Problem description downloaded successfully for problem:",
         problem.id,
       );

@@ -1,5 +1,7 @@
 import React from "react";
 
+import { Logger } from "@/util/Logger";
+
 type Props = {
   children: React.ReactNode;
 };
@@ -16,7 +18,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
-    console.error("[React render crash]", error, info.componentStack);
+    Logger.error("[React render crash]", error, info.componentStack);
   }
 
   render() {
