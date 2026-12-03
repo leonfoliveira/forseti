@@ -2,9 +2,11 @@ package com.forsetijudge.core.application.service.contest
 
 import com.forsetijudge.core.application.helper.AuthenticationHelper
 import com.forsetijudge.core.application.helper.BusinessEventPublisher
+import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.event.ContestEvent
+import com.forsetijudge.core.domain.exception.BusinessException
 import com.forsetijudge.core.domain.exception.ConflictException
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
@@ -48,6 +50,10 @@ class CreateContestService(
 
         if (member.type != Member.Type.ROOT) {
             throw ForbiddenException("Only ROOT members can create contests")
+        }
+
+        if (command.slug.lowercase() in Params.CONTEST_FORBIDDEN_SLUGS) {
+            throw BusinessException("Contest slug '${command.slug}' is reserved")
         }
 
         if (contestRepository.existsBySlug(command.slug)) {

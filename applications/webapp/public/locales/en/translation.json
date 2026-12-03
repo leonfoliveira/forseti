@@ -260,6 +260,7 @@
             "slugRequired": "Slug is required",
             "slugTooLong": "Slug must be at most 30 characters long",
             "slugPatternInvalid": "Slug must only contain alphanumeric characters and hyphens",
+            "slugReserved": "This slug is reserved and cannot be used",
             "titleRequired": "Title is required",
             "titleTooLong": "Title must be at most 200 characters long",
             "languagesRequired": "At least one language is required",
