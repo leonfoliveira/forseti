@@ -2,6 +2,7 @@ import { SSERoomListener } from "@/infrastructure/sse/SSERoomListener";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
 import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeResponseDTO";
+import { Logger } from "@/port/output/logger/Logger";
 import { MemberPrivateRoomListener } from "@/port/output/sse/MemberPrivateRoomListener";
 
 export class SSEMemberPrivateRoomListener
@@ -10,8 +11,8 @@ export class SSEMemberPrivateRoomListener
 {
   private basePath = (memberId: string) => `/v1/sse/members/${memberId}`;
 
-  constructor(apiUrl: string) {
-    super(apiUrl);
+  constructor(apiUrl: string, logger: Logger) {
+    super(apiUrl, logger);
   }
 
   async subscribe(

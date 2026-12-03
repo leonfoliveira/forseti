@@ -1,9 +1,13 @@
+import { mock } from "jest-mock-extended";
+
 import { SSEContestantDashboardRoomListener } from "@/infrastructure/sse/SSEContestantDashboardRoomListener";
+import { Logger } from "@/port/output/logger/Logger";
 import { eventSource } from "@/test/jest.setup";
 
 describe("SSEContestantDashboardRoomListener", () => {
   const listener = new SSEContestantDashboardRoomListener(
     "http://localhost:8080",
+    mock<Logger>(),
   );
 
   it("should subscribe to SSE", async () => {

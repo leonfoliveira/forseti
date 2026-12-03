@@ -1,4 +1,7 @@
+import { mock } from "jest-mock-extended";
+
 import { AttachmentContext } from "@/domain/enumerate/AttachmentContext";
+import { Logger } from "@/port/output/logger/Logger";
 import { AttachmentService } from "@/service/AttachmentService";
 import {
   MockAttachmentResponseDTO,
@@ -16,7 +19,7 @@ describe("AttachmentService", () => {
     upload: jest.fn(),
     download: jest.fn(),
   };
-  const service = new AttachmentService(repository, bucket);
+  const service = new AttachmentService(repository, bucket, mock<Logger>());
 
   beforeEach(() => {
     repository.getUploadSignedUrl.mockReset();

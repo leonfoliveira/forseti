@@ -14,9 +14,9 @@ import {
   TableRow,
 } from "@/app/_lib/component/shadcn/table";
 import { PrintRequestsPageActions } from "@/app/[slug]/(dashboard)/_common/printRequests/PrintRequestsPageActions";
+import { Composition } from "@/config/composition";
 import { PrintRequestStatus } from "@/domain/enumerate/PrintRequestStatus";
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
-import { Logger } from "@/util/Logger";
 
 type Props = {
   printRequests: PrintRequestResponseDTO[];
@@ -36,7 +36,7 @@ export function PrintRequestsPage({
   canUpdate,
   onUpdate,
 }: Props) {
-  Logger.debug("Current print request: ", printRequests);
+  Composition.logger.debug(`Current print requests: ${printRequests.length}`);
 
   return (
     <Page

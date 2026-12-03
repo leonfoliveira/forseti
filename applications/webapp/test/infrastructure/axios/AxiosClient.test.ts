@@ -1,4 +1,5 @@
 import axios, { AxiosError, AxiosHeaders, AxiosResponse } from "axios";
+import { mock } from "jest-mock-extended";
 
 import { BusinessException } from "@/domain/exception/BusinessException";
 import { ConflictException } from "@/domain/exception/ConflictException";
@@ -8,10 +9,11 @@ import { ServerException } from "@/domain/exception/ServerException";
 import { ServiceUnavailableException } from "@/domain/exception/ServiceUnavailableException";
 import { UnauthorizedException } from "@/domain/exception/UnauthorizedException";
 import { AxiosClient } from "@/infrastructure/axios/AxiosClient";
+import { Logger } from "@/port/output/logger/Logger";
 
 describe("AxiosClient", () => {
   const request = jest.spyOn(axios, "request");
-  const client = new AxiosClient("https://api.example.test");
+  const client = new AxiosClient("https://api.example.test", mock<Logger>());
 
   afterEach(() => {
     request.mockReset();

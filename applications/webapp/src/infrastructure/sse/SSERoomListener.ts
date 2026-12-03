@@ -1,7 +1,10 @@
-import { Logger } from "@/util/Logger";
+import { Logger } from "@/port/output/logger/Logger";
 
 export abstract class SSERoomListener {
-  constructor(private readonly apiUrl: string) {}
+  constructor(
+    private readonly apiUrl: string,
+    private readonly logger: Logger,
+  ) {}
 
   private eventSource?: EventSource;
   private hasConnected = false;
@@ -24,7 +27,7 @@ export abstract class SSERoomListener {
     onReconnect?: () => void,
   ): Promise<void> {
     return new Promise<void>((resolve, reject) => {
-      Logger.debug("Connecting to:", path);
+      this.logger.debug(`Connecting to: ${path}`);
 
       if (this.eventSource) {
         this.unsubscribe();
@@ -35,7 +38,7 @@ export abstract class SSERoomListener {
       });
 
       this.eventSource.onopen = () => {
-        Logger.debug("Connected to SSE room on path:", path);
+        this.logger.debug(`Connected to SSE room on path: ${path}`);
 
         if (!this.hasConnected) {
           this.hasConnected = true;
@@ -48,7 +51,7 @@ export abstract class SSERoomListener {
       };
 
       this.eventSource.onerror = (error) => {
-        Logger.error("Error in SSE room:", error);
+        this.logger.error("Error in SSE room:", error);
 
         if (this.hasConnected) {
           onDisconnect?.();
@@ -58,13 +61,13 @@ export abstract class SSERoomListener {
       };
 
       this.eventSource.addEventListener("heartbeat", () => {
-        Logger.debug("Received heartbeat");
+        this.logger.debug("Received heartbeat");
         this.resetHeartbeatWatchdog();
       });
 
       Object.entries(listeners).forEach(([eventName, callback]) => {
         this.eventSource?.addEventListener(eventName, (event) => {
-          Logger.debug("Received event:", event);
+          this.logger.debug(`Received event: ${event.type}`);
           const parsedData = JSON.parse(event.data);
           callback(parsedData);
         });

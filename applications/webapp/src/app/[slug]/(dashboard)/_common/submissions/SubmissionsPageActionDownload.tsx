@@ -7,7 +7,6 @@ import { useToast } from "@/app/_lib/hook/useToast";
 import { useAppSelector } from "@/app/_lib/store/Store";
 import { Composition } from "@/config/composition";
 import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeResponseDTO";
-import { Logger } from "@/util/Logger";
 
 type Props = {
   submission: SubmissionWithCodeResponseDTO;
@@ -20,13 +19,14 @@ export function SubmissionsPageActionDownload({ submission, onClose }: Props) {
   const toast = useToast();
 
   async function downloadSubmission() {
-    Logger.debug("Attempting to download submission with ID:", submission.id);
+    Composition.logger.debug(
+      `Attempting to download submission with ID: ${submission.id}`,
+    );
     try {
       await Composition.attachmentReader.download(contestId, submission.code);
 
-      Logger.debug(
-        "Submission downloaded successfully with ID:",
-        submission.id,
+      Composition.logger.debug(
+        `Submission downloaded successfully with ID: ${submission.id}`,
       );
 
       onClose();

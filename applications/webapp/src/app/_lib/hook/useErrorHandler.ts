@@ -1,11 +1,11 @@
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { useAppSelector } from "@/app/_lib/store/Store";
+import { Composition } from "@/config/composition";
 import { routes } from "@/config/routes";
 import { ForbiddenException } from "@/domain/exception/ForbiddenException";
 import { ServiceUnavailableException } from "@/domain/exception/ServiceUnavailableException";
 import { UnauthorizedException } from "@/domain/exception/UnauthorizedException";
-import { Logger } from "@/util/Logger";
 
 /**
  * Custom hook to handle errors with predefined and custom handlers.
@@ -30,7 +30,7 @@ export function useErrorHandlerRoot(slug: string) {
       (error: Error) => unknown | Promise<unknown>
     > = {},
   ) {
-    Logger.error("Handling error:", error);
+    Composition.logger.error("Handling error:", error);
     const currentPath = pathname;
 
     const handlers: Record<

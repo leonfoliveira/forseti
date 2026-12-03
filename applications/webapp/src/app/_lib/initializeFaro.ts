@@ -1,7 +1,7 @@
 /* istanbul ignore file */
 
+import { Composition } from "@/config/composition";
 import { env } from "@/config/env";
-import { Logger } from "@/util/Logger";
 
 let isInitialized = false;
 
@@ -55,6 +55,6 @@ export async function initializeFaro(): Promise<void> {
     });
   } catch (error) {
     isInitialized = false;
-    Logger.error("Faro initialization failed", error);
+    Composition.logger.error("Faro initialization failed", error);
   }
 }

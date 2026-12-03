@@ -25,7 +25,6 @@ import {
 } from "@/app/[slug]/(dashboard)/_common/announcements/AnnouncementForm";
 import { Composition } from "@/config/composition";
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
-import { Logger } from "@/util/Logger";
 
 type Props = {
   contestId: string;
@@ -43,7 +42,9 @@ export function AnnouncementsPageForm({ contestId, onCreate, onClose }: Props) {
   });
 
   async function createAnnouncement(data: AnnouncementFormType) {
-    Logger.debug("Creating announcement with data:", data);
+    Composition.logger.debug(
+      `Creating announcement with data: ${JSON.stringify(data)}`,
+    );
     createAnnouncementState.start();
 
     try {
@@ -58,7 +59,9 @@ export function AnnouncementsPageForm({ contestId, onCreate, onClose }: Props) {
       onCreate(newAnnouncement);
       form.reset();
       createAnnouncementState.finish();
-      Logger.debug("Announcement created successfully:", newAnnouncement);
+      Composition.logger.debug(
+        `Announcement created successfully: ${newAnnouncement.id}`,
+      );
 
       onClose();
     } catch (error) {

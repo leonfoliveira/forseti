@@ -10,7 +10,6 @@ import { useAppSelector } from "@/app/_lib/store/Store";
 import { Composition } from "@/config/composition";
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
 import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeResponseDTO";
-import { Logger } from "@/util/Logger";
 
 type Props = {
   submission: SubmissionWithCodeResponseDTO;
@@ -29,9 +28,8 @@ export function SubmissionsPageActionCreatePrintRequest({
   const dialog = useDialog();
 
   async function createPrintRequest() {
-    Logger.debug(
-      "Creating print request for submission with ID:",
-      submission.id,
+    Composition.logger.debug(
+      `Creating print request for submission with ID: ${submission.id}`,
     );
     createPrintRequestState.start();
 
@@ -49,7 +47,7 @@ export function SubmissionsPageActionCreatePrintRequest({
       onCreatePrintRequest(printRequest);
       dialog.close();
       createPrintRequestState.finish();
-      Logger.debug("Print request created successfully");
+      Composition.logger.debug("Print request created successfully");
 
       onClose();
     } catch (error) {

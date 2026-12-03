@@ -21,7 +21,6 @@ import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/Lead
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { SubmissionWithCodeAndExecutionsResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeAndExecutionsResponseDTO";
 import { ContestUtil } from "@/util/ContestUtil";
-import { Logger } from "@/util/Logger";
 
 /**
  * Provider component for fetching judge dashboard data and setting up sse listeners.
@@ -45,16 +44,16 @@ export function JudgeDashboardProvider({
 
   useEffect(() => {
     async function fetchDashboardData() {
-      Logger.debug("Fetching dashboard data");
+      Composition.logger.debug("Fetching dashboard data");
       const data = await Composition.dashboardReader.getJudgeDashboard(
         contest.id,
       );
       dispatch(JudgeDashboardSlice.actions.set(data));
-      Logger.debug("Successfully fetched dashboard data");
+      Composition.logger.debug("Successfully fetched dashboard data");
     }
 
     async function connectBroadcastListeners() {
-      Logger.debug("Setting up sse listeners");
+      Composition.logger.debug("Setting up sse listeners");
 
       try {
         await Composition.judgeDashboardRoomListener.subscribe(
@@ -76,21 +75,21 @@ export function JudgeDashboardProvider({
           () => setListenerStatus(ListenerStatus.CONNECTED),
         );
 
-        Logger.debug("Successfully set up sse listeners");
+        Composition.logger.debug("Successfully set up sse listeners");
         setListenerStatus(ListenerStatus.CONNECTED);
       } catch (error) {
-        Logger.error("Failed to setup sse listeners:", error);
+        Composition.logger.error("Failed to setup sse listeners:", error);
         setListenerStatus(ListenerStatus.FAILURE);
       }
     }
 
     async function disconnectBroadcastListeners() {
-      Logger.debug("Disconnecting sse listeners");
+      Composition.logger.debug("Disconnecting sse listeners");
       try {
         await Composition.judgeDashboardRoomListener.unsubscribe();
-        Logger.debug("Successfully disconnected sse listeners");
+        Composition.logger.debug("Successfully disconnected sse listeners");
       } catch (error) {
-        Logger.error("Failed to disconnect sse listeners:", error);
+        Composition.logger.error("Failed to disconnect sse listeners:", error);
       }
     }
 
@@ -115,21 +114,25 @@ export function JudgeDashboardProvider({
   }, [session, contest.id]);
 
   function receiveLeaderboardCell(leaderboard: LeaderboardCellResponseDTO) {
-    Logger.debug("Received leaderboard cell update:", leaderboard);
+    Composition.logger.debug(
+      `Received leaderboard cell update: member ${leaderboard.memberId}, problem ${leaderboard.problemId}`,
+    );
     dispatch(JudgeDashboardSlice.actions.mergeLeaderboard(leaderboard));
   }
 
   function receiveFrozenLeaderboardCell(
     leaderboard: LeaderboardCellResponseDTO,
   ) {
-    Logger.debug("Received frozen leaderboard cell update:", leaderboard);
+    Composition.logger.debug(
+      `Received frozen leaderboard cell update: member ${leaderboard.memberId}, problem ${leaderboard.problemId}`,
+    );
     dispatch(JudgeDashboardSlice.actions.mergeFrozenLeaderboard(leaderboard));
   }
 
   function receiveSubmission(
     submission: SubmissionWithCodeAndExecutionsResponseDTO,
   ) {
-    Logger.debug("Received submission:", submission);
+    Composition.logger.debug(`Received submission: ${submission.id}`);
     dispatch(JudgeDashboardSlice.actions.mergeSubmission(submission));
 
     if (submission.status === SubmissionStatus.FAILED) {
@@ -140,7 +143,7 @@ export function JudgeDashboardProvider({
   }
 
   function receiveAnnouncement(announcement: AnnouncementResponseDTO) {
-    Logger.debug("Received announcement:", announcement);
+    Composition.logger.debug(`Received announcement: ${announcement.id}`);
     dispatch(JudgeDashboardSlice.actions.mergeAnnouncement(announcement));
 
     if (announcement.member.id !== session?.member.id) {
@@ -156,7 +159,9 @@ export function JudgeDashboardProvider({
   function receiveClarificationCreated(
     clarification: ClarificationResponseDTO,
   ) {
-    Logger.debug("Received clarification created:", clarification);
+    Composition.logger.debug(
+      `Received clarification created: ${clarification.id}`,
+    );
     dispatch(JudgeDashboardSlice.actions.mergeClarification(clarification));
     toast.info(
       "_lib.provider.dashboard.JudgeDashboardProvider.newClarification",
@@ -166,14 +171,18 @@ export function JudgeDashboardProvider({
   function receiveClarificationAnswered(
     clarification: ClarificationResponseDTO,
   ) {
-    Logger.debug("Received clarification answered:", clarification);
+    Composition.logger.debug(
+      `Received clarification answered: ${clarification.id}`,
+    );
     dispatch(JudgeDashboardSlice.actions.mergeClarification(clarification));
   }
 
   function receiveClarificationPublished(
     clarification: ClarificationResponseDTO,
   ) {
-    Logger.debug("Received clarification published:", clarification);
+    Composition.logger.debug(
+      `Received clarification published: ${clarification.id}`,
+    );
     dispatch(JudgeDashboardSlice.actions.mergeClarification(clarification));
     toast.info(
       "_lib.provider.dashboard.JudgeDashboardProvider.clarificationPublished",
@@ -181,7 +190,7 @@ export function JudgeDashboardProvider({
   }
 
   function receiveContestUpdated(contest: ContestResponseDTO) {
-    Logger.debug("Received contest updated:", contest);
+    Composition.logger.debug(`Received contest updated: ${contest.id}`);
     dispatch(JudgeDashboardSlice.actions.setContest(contest));
     dispatch(ContestSlice.actions.set(contest));
   }
@@ -189,7 +198,7 @@ export function JudgeDashboardProvider({
   function receiveContestFrozen(
     contest: ContestWithMembersAndProblemsResponseDTO,
   ) {
-    Logger.debug("Received contest frozen:", contest);
+    Composition.logger.debug(`Received contest frozen: ${contest.id}`);
     dispatch(JudgeDashboardSlice.actions.freeze(contest));
     toast.info("_lib.provider.dashboard.JudgeDashboardProvider.contestFrozen");
   }
@@ -199,7 +208,7 @@ export function JudgeDashboardProvider({
     leaderboard: LeaderboardResponseDTO;
     submissions: SubmissionWithCodeAndExecutionsResponseDTO[];
   }) {
-    Logger.debug("Received contest unfrozen");
+    Composition.logger.debug("Received contest unfrozen");
     dispatch(JudgeDashboardSlice.actions.unfreeze(data));
     toast.info(
       "_lib.provider.dashboard.JudgeDashboardProvider.contestUnfrozen",

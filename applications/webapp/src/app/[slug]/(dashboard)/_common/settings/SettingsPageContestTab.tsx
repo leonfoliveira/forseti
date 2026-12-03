@@ -37,7 +37,6 @@ import {
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { ContestUtil } from "@/util/ContestUtil";
-import { Logger } from "@/util/Logger";
 
 type Props = {
   contest: ContestWithMembersAndProblemsResponseDTO;
@@ -75,7 +74,9 @@ export function SettingsPageContestTab({
       ? "[slug].(dashboard)._common.settings.SettingsPageContestTab.unfrozenFailed"
       : "[slug].(dashboard)._common.settings.SettingsPageContestTab.frozenFailed";
 
-    Logger.debug("Toggling freeze. Current state:", isContestFrozen);
+    Composition.logger.debug(
+      `Toggling freeze. Current state: ${isContestFrozen}`,
+    );
     freezeState.start();
 
     try {
@@ -88,7 +89,7 @@ export function SettingsPageContestTab({
       freezeConfirmationDialog.close();
       freezeState.finish();
 
-      Logger.debug("Freeze toggled successfully");
+      Composition.logger.debug("Freeze toggled successfully");
     } catch (error) {
       await freezeState.fail(error, {
         default: () => toast.error(errorMessage),
@@ -110,7 +111,9 @@ export function SettingsPageContestTab({
         ? "[slug].(dashboard)._common.settings.SettingsPageContestTab.forceStartFailed"
         : "[slug].(dashboard)._common.settings.SettingsPageContestTab.forceEndFailed";
 
-    Logger.debug(`Forcing contest ${mode}. Current status:`, contestStatus);
+    Composition.logger.debug(
+      `Forcing contest ${mode}. Current status: ${contestStatus}`,
+    );
     forceState.start();
 
     try {
@@ -123,7 +126,7 @@ export function SettingsPageContestTab({
       forceConfirmationDialog.close();
       forceState.finish();
 
-      Logger.debug(`Contest force ${mode}ed successfully`);
+      Composition.logger.debug(`Contest force ${mode}ed successfully`);
     } catch (error) {
       await forceState.fail(error, {
         default: () => toast.error(errorMessage),
