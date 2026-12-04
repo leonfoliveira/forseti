@@ -260,6 +260,7 @@
             "slugRequired": "O identificador (slug) é obrigatório",
             "slugTooLong": "O slug deve ter no máximo 30 caracteres",
             "slugPatternInvalid": "O slug deve conter apenas caracteres alfanuméricos e hífens",
+            "slugReserved": "Este slug é reservado e não pode ser usado",
             "titleRequired": "O título é obrigatório",
             "titleTooLong": "O título deve ter no máximo 200 caracteres",
             "languagesRequired": "Pelo menos uma linguagem é obrigatória",

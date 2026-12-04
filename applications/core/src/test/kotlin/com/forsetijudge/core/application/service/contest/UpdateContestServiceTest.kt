@@ -7,6 +7,7 @@ import com.forsetijudge.core.application.helper.problem.TestCasesValidator
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.event.ContestEvent
+import com.forsetijudge.core.domain.exception.BusinessException
 import com.forsetijudge.core.domain.exception.ConflictException
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
@@ -136,6 +137,10 @@ class UpdateContestServiceTest {
         whenever(contests.existsBySlugAndIdNot("next", contest.id)).thenReturn(true)
         assertThrows<ConflictException> {
             service.execute(command.copy(members = emptyList()))
+        }
+
+        assertThrows<BusinessException> {
+            service.execute(command.copy(slug = "Error", members = emptyList()))
         }
         verify(contests, never()).save(any())
     }

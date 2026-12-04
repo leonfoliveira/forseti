@@ -6,6 +6,7 @@ import { renderWithProviders } from "@/test/render-with-providers";
 jest.mock("@/config/env", () => ({
   env: {
     version: "1.0.0",
+    logLevel: "error",
   },
 }));
 

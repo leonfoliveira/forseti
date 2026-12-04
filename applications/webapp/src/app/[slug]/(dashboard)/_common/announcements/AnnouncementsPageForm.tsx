@@ -42,7 +42,9 @@ export function AnnouncementsPageForm({ contestId, onCreate, onClose }: Props) {
   });
 
   async function createAnnouncement(data: AnnouncementFormType) {
-    console.debug("Creating announcement with data:", data);
+    Composition.logger.debug(
+      `Creating announcement with data: ${JSON.stringify(data)}`,
+    );
     createAnnouncementState.start();
 
     try {
@@ -57,7 +59,9 @@ export function AnnouncementsPageForm({ contestId, onCreate, onClose }: Props) {
       onCreate(newAnnouncement);
       form.reset();
       createAnnouncementState.finish();
-      console.debug("Announcement created successfully:", newAnnouncement);
+      Composition.logger.debug(
+        `Announcement created successfully: ${newAnnouncement.id}`,
+      );
 
       onClose();
     } catch (error) {

@@ -2,6 +2,7 @@ import { MemberType } from "@/domain/enumerate/MemberType";
 import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardCellResponseDTO";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { LeaderboardRowResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardRowResponseDTO";
+import { Logger } from "@/port/output/logger/Logger";
 import { DateTimeUtil } from "@/util/DateTimeUtil";
 
 /**
@@ -13,18 +14,20 @@ export class LeaderboardUtil {
    *
    * @param leaderboard The current leaderboard to be updated.
    * @param leaderboardCell The updated leaderboard cell containing the new data.
+   * @param logger Logger used to report cells that do not match the leaderboard.
    * @returns The updated and sorted leaderboard.
    */
   public static merge(
     leaderboard: LeaderboardResponseDTO,
     leaderboardCell: LeaderboardCellResponseDTO,
+    logger: Logger,
   ): LeaderboardResponseDTO {
     const row = leaderboard.rows.find(
       (it) => it.memberId === leaderboardCell.memberId,
     );
 
     if (!row) {
-      console.warn(
+      logger.warn(
         `Received leaderboard cell for member ${leaderboardCell.memberId} which is not in the current leaderboard`,
       );
       return leaderboard;
@@ -35,7 +38,7 @@ export class LeaderboardUtil {
     );
 
     if (!cell) {
-      console.warn(
+      logger.warn(
         `Received leaderboard cell for problem ${leaderboardCell.problemId} which is not in the current leaderboard`,
       );
       return leaderboard;

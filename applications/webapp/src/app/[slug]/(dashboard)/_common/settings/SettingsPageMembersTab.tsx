@@ -31,6 +31,7 @@ import { useLoadableState } from "@/app/_lib/hook/useLoadableState";
 import { useToast } from "@/app/_lib/hook/useToast";
 import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import { SettingsFormType } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
+import { Composition } from "@/config/composition";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { MemberType } from "@/domain/enumerate/MemberType";
 import { MemberLoader } from "@/util/MemberLoader";
@@ -52,7 +53,9 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
   });
 
   async function loadCsv(file: File) {
-    console.debug("Starting to load members from CSV file:", file.name);
+    Composition.logger.debug(
+      `Starting to load members from CSV file: ${file.name}`,
+    );
     loadCsvState.start();
 
     try {
@@ -62,7 +65,9 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
         memberFileInputRef.current.value = "";
       }
       loadCsvState.finish();
-      console.debug("Members loaded successfully from CSV file:", members);
+      Composition.logger.debug(
+        `Loaded ${members.length} members from CSV file successfully`,
+      );
     } catch (error) {
       await loadCsvState.fail(error, {
         default: () =>

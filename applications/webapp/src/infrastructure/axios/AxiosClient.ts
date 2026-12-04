@@ -7,12 +7,16 @@ import { NotFoundException } from "@/domain/exception/NotFoundException";
 import { ServerException } from "@/domain/exception/ServerException";
 import { ServiceUnavailableException } from "@/domain/exception/ServiceUnavailableException";
 import { UnauthorizedException } from "@/domain/exception/UnauthorizedException";
+import { Logger } from "@/port/output/logger/Logger";
 
 export class AxiosClient {
   static readonly CSRF_COOKIE_NAME = "csrf_token";
   static readonly CSRF_HEADER_NAME = "x-csrf-token";
 
-  constructor(private readonly baseUrl: string) {}
+  constructor(
+    private readonly baseUrl: string,
+    private readonly logger: Logger,
+  ) {}
 
   /**
    * Makes an HTTP GET request.
@@ -112,38 +116,30 @@ export class AxiosClient {
     try {
       this.injectCsrfToken(requestConfig);
 
-      console.debug("Making request to:", {
-        method: requestConfig.method,
-        url: requestConfig.url || `${this.baseUrl}${path}`,
-        headers: requestConfig.headers,
-        body: requestConfig.data,
-      });
+      const url = requestConfig.url || `${this.baseUrl}${path}`;
+      const method = (requestConfig.method || "GET").toUpperCase();
+
+      this.logger.debug(`Making request: ${method} ${url}`);
 
       const response = await axios.request<TBody>({
         ...requestConfig,
-        url: requestConfig.url || `${this.baseUrl}${path}`,
+        url,
         withCredentials: true,
       });
 
-      console.debug("Received response:", {
-        status: response.status,
-        body: response.data,
-        headers: response.headers,
-      });
+      this.logger.debug(
+        `Received response: ${response.status} for ${method} ${url}`,
+      );
 
       return response;
     } catch (error) {
-      console.debug("Error occurred during request:", error);
+      this.logger.debug(`Error occurred during request: ${error}`);
 
       if (error instanceof AxiosError) {
         const response = error.response;
 
         if (response) {
-          console.debug("Received response:", {
-            status: response.status,
-            body: response.data,
-            headers: response.headers,
-          });
+          this.logger.debug(`Received error response: ${response.status}`);
 
           const status = response.status;
           const message =

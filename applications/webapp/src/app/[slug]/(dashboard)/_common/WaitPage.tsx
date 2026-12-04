@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { Page } from "@/app/_lib/component/page/Page";
 import { useAppSelector } from "@/app/_lib/store/Store";
+import { Composition } from "@/config/composition";
 
 /**
  * A page displayed when the contest has not started yet.
@@ -24,14 +25,14 @@ export function WaitPage() {
     if (timeout > 0) {
       if (timeout <= MAX_TIMEOUT) {
         const timer = setTimeout(() => {
-          console.debug("Contest started. Reloading page...");
+          Composition.logger.debug("Contest started. Reloading page...");
           navigate(0);
         }, timeout);
 
         return () => clearTimeout(timer);
       }
     } else {
-      console.debug("Contest already started. Reloading page...");
+      Composition.logger.debug("Contest already started. Reloading page...");
       navigate(0);
     }
   }, [contestStartAt]);

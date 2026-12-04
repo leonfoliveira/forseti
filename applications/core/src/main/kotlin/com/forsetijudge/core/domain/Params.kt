@@ -13,6 +13,7 @@ class Params {
         const val CLARIFICATION_ANSWER_TEXT_MAX_LENGTH = 500
         const val CONTEST_SLUG_MAX_LENGTH = 30
         const val CONTEST_SLUG_PATTERN = "^[a-zA-Z0-9_-]+$"
+        val CONTEST_FORBIDDEN_SLUGS = setOf("assets", "error", "locales", "public")
         const val CONTEST_TITLE_MAX_LENGTH = 200
         const val CONTEST_LANGUAGES_MIN_LENGTH = 1
         const val CONTEST_IP_CIDR_PATTERN =

@@ -5,6 +5,7 @@ import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.event.ContestEvent
+import com.forsetijudge.core.domain.exception.BusinessException
 import com.forsetijudge.core.domain.exception.ConflictException
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
@@ -75,6 +76,18 @@ class CreateContestServiceTest {
         whenever(members.findById(root.id)).thenReturn(root)
         whenever(contests.existsBySlug(command.slug)).thenReturn(true)
         assertThrows(ConflictException::class.java) { service.execute(command) }
+        verify(contests, never()).save(any())
+    }
+
+    @Test
+    fun `rejects slugs reserved by webapp routes`() {
+        val root = MockEntityFactory.member(type = Member.Type.ROOT)
+        TestAuthentication.setMember(root)
+        whenever(members.findById(root.id)).thenReturn(root)
+
+        listOf("error", "Public", "ASSETS", "locales").forEach { slug ->
+            assertThrows(BusinessException::class.java) { service.execute(createCommand().copy(slug = slug)) }
+        }
         verify(contests, never()).save(any())
     }
 

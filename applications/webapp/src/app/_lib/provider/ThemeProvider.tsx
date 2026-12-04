@@ -25,7 +25,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
    * Apply the theme class to the HTML element and store the theme in storage.
    */
   useEffect(() => {
-    let theme = Composition.localStorageReader.getKey<Theme>(THEME_STORAGE_KEY);
+    let theme = Composition.keyValueRepository.get<Theme>(THEME_STORAGE_KEY);
     if (!theme) {
       const prefersDark = window.matchMedia(
         "(prefers-color-scheme: dark)",
@@ -35,7 +35,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     const htmlElement = document.documentElement;
     htmlElement.classList.add(theme);
-    Composition.localStorageWriter.setKey(THEME_STORAGE_KEY, theme);
+    Composition.keyValueRepository.set(THEME_STORAGE_KEY, theme);
     setTheme(theme);
   }, []);
 
@@ -49,7 +49,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     const newTheme = theme === Theme.DARK ? Theme.LIGHT : Theme.DARK;
     htmlElement.classList.add(newTheme);
-    Composition.localStorageWriter.setKey(THEME_STORAGE_KEY, newTheme);
+    Composition.keyValueRepository.set(THEME_STORAGE_KEY, newTheme);
     setTheme(newTheme);
   }
 

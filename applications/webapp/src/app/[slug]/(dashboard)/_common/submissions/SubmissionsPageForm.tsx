@@ -53,7 +53,9 @@ export function SubmissionsPageForm({ onClose, problems, onCreate }: Props) {
   const formRef = useRef<HTMLFormElement>(null);
 
   async function createSubmission(data: SubmissionFormType) {
-    console.debug("Creating submission with data:", data);
+    Composition.logger.debug(
+      `Creating submission with data: ${JSON.stringify(data)}`,
+    );
     createSubmissionState.start();
 
     try {
@@ -69,7 +71,9 @@ export function SubmissionsPageForm({ onClose, problems, onCreate }: Props) {
       form.reset();
       formRef.current?.reset();
       createSubmissionState.finish();
-      console.debug("Submission created successfully:", newSubmission);
+      Composition.logger.debug(
+        `Submission created successfully: ${newSubmission.id}`,
+      );
 
       onClose();
     } catch (error) {

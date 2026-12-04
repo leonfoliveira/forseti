@@ -6,6 +6,7 @@ import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/Lead
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
 import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeResponseDTO";
+import { Logger } from "@/port/output/logger/Logger";
 import { StaffDashboardRoomListener } from "@/port/output/sse/StaffDashboardRoomListener";
 
 export class SSEStaffDashboardRoomListener
@@ -15,8 +16,8 @@ export class SSEStaffDashboardRoomListener
   private basePath = (contestId: string) =>
     `/v1/sse/contests/${contestId}/dashboard/staff`;
 
-  constructor(apiUrl: string) {
-    super(apiUrl);
+  constructor(apiUrl: string, logger: Logger) {
+    super(apiUrl, logger);
   }
 
   async subscribe(

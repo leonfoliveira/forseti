@@ -51,6 +51,8 @@ export type SettingsFormType = {
 };
 
 export class SettingsForm {
+  static readonly FORBIDDEN_SLUGS = ["assets", "error", "locales", "public"];
+
   static schema = (contestStatus: ContestStatus) =>
     Joi.object({
       contest: Joi.object({
@@ -58,6 +60,8 @@ export class SettingsForm {
           .min(1)
           .max(30)
           .pattern(/^[a-zA-Z0-9-]+$/)
+          .invalid(...SettingsForm.FORBIDDEN_SLUGS)
+          .insensitive()
           .required()
           .messages({
             "any.required":
@@ -70,6 +74,8 @@ export class SettingsForm {
               "[slug].(dashboard)._common.settings.SettingsForm.slugTooLong",
             "string.pattern.base":
               "[slug].(dashboard)._common.settings.SettingsForm.slugPatternInvalid",
+            "any.invalid":
+              "[slug].(dashboard)._common.settings.SettingsForm.slugReserved",
           } as Record<string, ParseKeys>),
         title: Joi.string()
           .min(1)

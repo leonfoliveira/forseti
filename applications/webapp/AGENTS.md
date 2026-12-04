@@ -10,7 +10,7 @@ This file applies to `applications/webapp/` and all of its source and test files
 - Tailwind CSS 4 and Shadcn-style components provide styling and UI primitives.
 - React Hook Form and Joi validate and manage forms.
 - i18next provides English and Portuguese translations.
-- Axios is the HTTP adapter; browser local storage and SSE are the other infrastructure adapters.
+- Axios is the HTTP adapter; browser local storage, SSE, and the console logger are the other infrastructure adapters.
 - Run commands from this directory:
 
   ```bash
@@ -26,9 +26,9 @@ This file applies to `applications/webapp/` and all of its source and test files
 - `src/app/_lib/store/`: Redux store and slices.
 - `src/service/`: application use-case implementations.
 - `src/port/input/usecase/`: input use-case interfaces.
-- `src/port/output/`: repository and SSE output interfaces.
+- `src/port/output/`: repository, SSE, and logger output interfaces.
 - `src/port/dto/`: request and response DTOs.
-- `src/infrastructure/`: Axios, S3, local-storage, and SSE implementations.
+- `src/infrastructure/`: Axios, S3, local-storage, SSE, and console logger implementations.
 - `src/domain/`: enums and domain exception types.
 - `src/util/`: shared pure utilities.
 - `src/config/composition.ts`: dependency composition for services, repositories, and listeners.
@@ -39,12 +39,12 @@ This file applies to `applications/webapp/` and all of its source and test files
 
 The app follows an adaptation of hexagonal architecture:
 
-1. UI components depend on input use-case interfaces and Redux state.
+1. UI components depend on input use-case interfaces and Redux state. Output ports with no application logic (SSE listeners, `KeyValueRepository`, `Logger`) may be exposed directly through the composition root.
 2. Services implement input use-cases and orchestrate output repositories.
 3. Infrastructure adapters implement repository/listener output interfaces.
 4. `config/composition.ts` is the runtime composition root.
 
-Do not have UI components or services import Axios, S3, EventSource, or browser APIs directly. Put infrastructure behavior behind `port/output`.
+Do not have UI components or services import Axios, S3, EventSource, or browser APIs directly, and log through the `Logger` port instead of `console`. Put infrastructure behavior behind `port/output`.
 
 ## Setup and package management
 

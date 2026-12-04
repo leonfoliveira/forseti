@@ -58,7 +58,9 @@ export function ClarificationsPageCard({
   });
 
   async function answerClarification(data: ClarificationAnswerFormType) {
-    console.debug("Answering clarification with data:", data);
+    Composition.logger.debug(
+      `Answering clarification with data: ${JSON.stringify(data)}`,
+    );
     answerState.start();
 
     try {
@@ -74,7 +76,9 @@ export function ClarificationsPageCard({
       onAnswer?.(newClarification);
       answerState.finish();
       form.reset();
-      console.debug("Clarification answered successfully:", newClarification);
+      Composition.logger.debug(
+        `Clarification answered successfully: ${newClarification.id}`,
+      );
     } catch (error) {
       await answerState.fail(error, {
         default: () =>
@@ -86,7 +90,9 @@ export function ClarificationsPageCard({
   }
 
   async function publishClarification() {
-    console.debug("Publishing clarification with id:", clarification.id);
+    Composition.logger.debug(
+      `Publishing clarification with id: ${clarification.id}`,
+    );
     publishState.start();
 
     try {
@@ -102,9 +108,8 @@ export function ClarificationsPageCard({
       onPublish?.(publishedClarification);
       publishState.finish();
       publishDialog.close();
-      console.debug(
-        "Clarification published successfully:",
-        publishedClarification.id,
+      Composition.logger.debug(
+        `Clarification published successfully: ${publishedClarification.id}`,
       );
     } catch (error) {
       await publishState.fail(error, {

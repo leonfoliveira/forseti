@@ -289,12 +289,13 @@ services:
     container_name: dev-forseti-webapp
     build:
       args:
-        VITE_ENV: development
-        VITE_VERSION: ${VITE_VERSION:-latest}
-        VITE_API_URL: http://localhost:8080
-        VITE_FARO_URL: http://localhost:12347/collect
-        VITE_FARO_SERVICE_NAME: webapp
-        VITE_FARO_NAMESPACE: forseti
+        ENV: development
+        LOG_LEVEL: debug
+        VERSION: ${VERSION:-latest}
+        API_URL: http://localhost:8080
+        FARO_URL: http://localhost:12347/collect
+        FARO_SERVICE_NAME: webapp
+        FARO_NAMESPACE: forseti
       context: ../../applications/webapp
       dockerfile: Dockerfile
     depends_on:

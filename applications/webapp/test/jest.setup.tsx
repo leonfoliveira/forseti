@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom";
 
 import { randomUUID } from "crypto";
-import { TextDecoder,TextEncoder } from "util";
+import { TextDecoder, TextEncoder } from "util";
 
 // Native Node.js modules polyfills
 global.TextEncoder = TextEncoder as typeof global.TextEncoder;
@@ -37,7 +37,7 @@ global.EventSource = jest.fn(() => eventSource) as never;
 
 jest.mock("@/config/env", () => ({
   env: {
-    version: "test-version",
+    logLevel: "debug",
     apiUrl: "http://localhost",
     faroUrl: "http://localhost/collect",
   },
