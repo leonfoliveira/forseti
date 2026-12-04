@@ -116,6 +116,8 @@ module "core" {
   root_password_secret_arn = module.secrets.root_password_secret_arn
   allowed_origins          = local.allowed_origins
   desired_count            = var.core_desired_count
+  release_version          = var.release_version
+  otlp_endpoint            = module.telemetry.otlp_endpoint
 }
 
 module "autojudge" {
@@ -137,4 +139,26 @@ module "autojudge" {
   min_count                   = var.autojudge_min_count
   max_count                   = var.autojudge_max_count
   desired_messages_by_replica = var.autojudge_desired_messages_by_replica
+  otlp_endpoint               = module.telemetry.otlp_endpoint
+}
+
+module "telemetry" {
+  source = "../modules/telemetry"
+
+  environment        = "staging"
+  name               = "forseti"
+  region             = var.region
+  vpc_id             = module.network.vpc_id
+  public_subnet_ids  = module.network.public_subnet_ids
+  private_subnet_ids = module.network.private_subnet_ids
+  images             = var.telemetry_images
+  bucket_names = {
+    loki  = module.storage.bucket_names["loki-bucket"]
+    mimir = module.storage.bucket_names["mimir-bucket"]
+    tempo = module.storage.bucket_names["tempo-bucket"]
+  }
+  otlp_client_security_group_ids    = [module.core.security_group_id, module.autojudge.security_group_id]
+  faro_allowed_origins              = local.allowed_origins
+  grafana_admin_password_secret_arn = module.secrets.grafana_admin_password_secret_arn
+  retention_days                    = var.telemetry_retention_days
 }

@@ -6,10 +6,9 @@ logs and traces with [Grafana Faro](https://grafana.com/oss/faro/). Telemetry
 is opt-in: the services export data only when it is enabled and a collector
 endpoint is configured.
 
-The AWS Terraform Core and Autojudge ECS services currently set
-`OTEL_SDK_DISABLED=true` and do not deploy a collector. Their telemetry remains
-disabled independently of the development Compose configuration; only their
-console logs are kept, in CloudWatch Logs.
+The development stack and the AWS staging and production environments each
+run their own Grafana stack; see [Local telemetry stack](#local-telemetry-stack)
+and [AWS telemetry stack](#aws-telemetry-stack).
 
 ## Signals by service
 
@@ -172,3 +171,60 @@ Grafana reloads them within 30 seconds.
 All dashboards have an `Environment` variable. The log panels also provide
 `Level` (core and autojudge) and `Search logs` filters. Log lines expose a
 `TraceID` link to Tempo through the Loki data source.
+
+## AWS telemetry stack
+
+The staging and production Terraform stacks deploy the same services with the
+`infrastructure/modules/telemetry` module. Each one runs as a single ECS Fargate
+task in the private subnets and is reachable inside the VPC at
+`<service>.<env>-forseti.internal`.
+
+| Service | Role | Storage |
+| --- | --- | --- |
+| Alloy | Receives OTLP from core and autojudge and Faro from the webapp; scrapes CloudWatch metrics | - |
+| Loki | Stores logs | `<env>-forseti-loki-bucket` |
+| Mimir | Stores metrics | `<env>-forseti-mimir-bucket` |
+| Tempo | Stores traces | `<env>-forseti-tempo-bucket` |
+| Grafana | Dashboards and exploration | - |
+
+- Core and autojudge export traces, metrics and logs over OTLP/HTTP to
+  `http://alloy.<env>-forseti.internal:4318`. Their console logs also stay in
+  CloudWatch Logs.
+- The webapp is built with `VITE_FARO_URL` set to the `telemetry_faro_url`
+  output. One CloudFront distribution, backed by an ALB that only accepts
+  CloudFront, serves Grafana and routes `/collect` to Alloy's Faro receiver.
+  The receiver accepts the same browser origins as the API: the webapp
+  CloudFront origin plus `CORE_ALLOWED_ORIGINS`.
+- Alloy collects CloudWatch metrics of the SQS queues, RDS instance,
+  ElastiCache cluster, load balancers, ECS services, Autojudge hosts and
+  CloudFront distributions tagged with `Project=forseti` and the environment,
+  adds the `environment` label and writes them to Mimir. They are named
+  `aws_<namespace>_<metric>_<statistic>`, for example
+  `aws_sqs_approximate_number_of_messages_visible_maximum`, with the CloudWatch
+  dimensions as `dimension_<Name>` labels. CloudWatch metrics arrive with a
+  delay of a few minutes.
+- Grafana is public at the `grafana_url` output. Anonymous access and sign-up
+  are disabled. Sign in as `admin` with the password Terraform generates into
+  the `<env>-forseti-grafana-admin-password` secret (the
+  `grafana_admin_password_secret_arn` output). Grafana keeps no persistent
+  state: data sources and dashboards are provisioned, and users, preferences
+  and UI changes are lost when its task restarts.
+- Loki, Mimir and Tempo keep `telemetry_retention_days` (default 30) of data in
+  S3. Recent data that is not yet flushed to S3 lives in the task's ephemeral
+  storage; a task replacement flushes on shutdown, but a crash can lose the
+  last few minutes, or up to two hours of metrics.
+
+The configuration is in `infrastructure/telemetry/`. The deployment builds one
+image per service from `infrastructure/telemetry/Dockerfile` with the
+configuration baked in, and the ECS task supplies the environment-specific
+values (bucket, region, endpoints, origins). The Grafana image provisions the
+dashboards in `infrastructure/development/volumes/grafana/dashboards/` plus the
+AWS-only `Forseti / AWS` dashboard in `infrastructure/telemetry/grafana/dashboards/`.
+Keep the label configuration (the Alloy transform, Loki OTLP attributes and the
+Mimir `promote_otel_resource_attributes` list) in sync with the development
+stack. `.github/workflows/check-infrastructure.yaml` builds the images and
+validates their configuration on pull requests.
+
+| Dashboard | Content |
+| --- | --- |
+| Forseti / AWS | SQS backlog and message age, RDS, ElastiCache, load balancer and CloudFront traffic and errors, ECS service and Autojudge host utilization. |

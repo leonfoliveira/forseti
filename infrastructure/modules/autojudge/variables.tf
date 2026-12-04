@@ -102,3 +102,8 @@ variable "desired_messages_by_replica" {
     error_message = "desired_messages_by_replica must be greater than zero."
   }
 }
+
+variable "otlp_endpoint" {
+  description = "OTLP/HTTP endpoint of the telemetry collector."
+  type        = string
+}

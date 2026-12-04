@@ -14,8 +14,8 @@ Deployments run from GitHub Actions:
   release tag.
 
 Both call [`deploy.yaml`](../.github/workflows/deploy.yaml), which provisions
-the ECR repositories and network, publishes the images, builds the Autojudge
-AMI, runs the database migrations, applies the stack, and uploads the webapp.
+the ECR repositories and network, publishes the application and telemetry
+images, builds the Autojudge AMI, runs the database migrations, applies the stack, and uploads the webapp.
 
 ## First run
 
@@ -107,7 +107,7 @@ through the initial database creation and the AMI build.
 The deployment manages VPC, EC2 (including the temporary Packer instance and
 AMIs), Auto Scaling, ECS, ECR, ELB, RDS, ElastiCache, SQS, S3, CloudFront,
 Secrets Manager, EventBridge Scheduler, Application Auto Scaling, CloudWatch,
-SSM parameters, and IAM roles, policies, instance profiles and service-linked
+Cloud Map and its Route 53 private hosted zone, SSM parameters, and IAM roles, policies, instance profiles and service-linked
 roles. It also needs read and write access to the state bucket. Attach a policy
 that covers these services; in a dedicated account, `AdministratorAccess` is
 the simplest option:
@@ -191,10 +191,23 @@ aws secretsmanager get-secret-value \
   --query SecretString --output text
 ```
 
-Open `https://` plus the webapp domain and sign in as root. To diagnose a failed
+Open `https://` plus the webapp domain and sign in as root.
+
+Grafana is at the `grafana_url` output. Sign in as `admin` with the password
+from Secrets Manager:
+
+```bash
+terraform output -raw grafana_url
+aws secretsmanager get-secret-value \
+  --secret-id "$ENVIRONMENT-forseti-grafana-admin-password" \
+  --query SecretString --output text
+```
+
+To diagnose a failed
 migration, read the workflow log or the CloudWatch log group in the
 `core_migration_log_group_name` output. Core and Autojudge tasks log to the
-groups in the `core_log_group_name` and `autojudge_log_group_name` outputs.
+groups in the `core_log_group_name` and `autojudge_log_group_name` outputs,
+and the telemetry services to `telemetry_log_group_name`.
 
 ## Running Terraform locally
 

@@ -68,7 +68,9 @@ documentation. Both call `.github/workflows/deploy.yaml`, which:
 2. Builds the Core, Flyway migration (`applications/core/migration.Dockerfile`)
    and Autojudge images and pushes them to `<env>-forseti-core-repository`,
    `<env>-forseti-migration-repository` and
-   `<env>-forseti-autojudge-repository`. Production uses the
+   `<env>-forseti-autojudge-repository`, and the Loki, Mimir, Tempo, Alloy and
+   Grafana images (`infrastructure/telemetry/Dockerfile`) to
+   `<env>-forseti-<service>-repository`. Production uses the
    release tag (repositories are immutable, so a retried release reuses its
    images); staging uses `latest`. Terraform receives digest references so a
    repushed `latest` still rolls out.
@@ -79,8 +81,8 @@ documentation. Both call `.github/workflows/deploy.yaml`, which:
 4. Applies the database and the migration task definition, runs Flyway as a
    one-off Fargate task in the private subnets, and fails the deployment if
    the migration fails. Then it applies the whole stack.
-5. Builds the webapp with `VITE_API_URL` set to the Core CloudFront domain,
-   uploads it to `<env>-forseti-webapp-bucket`, and invalidates the webapp
+5. Builds the webapp with `VITE_API_URL` set to the Core CloudFront domain
+   and `VITE_FARO_URL` set to the `telemetry_faro_url` output, uploads it to `<env>-forseti-webapp-bucket`, and invalidates the webapp
    distribution.
 
 Before the first run, create for each environment (`infrastructure/README.md`
@@ -122,8 +124,9 @@ stores it in Secrets Manager; the secret ARN is available in the
 `core_root_password_secret_arn` output. The password also appears in Terraform
 state, so protect the state as a secret and do not commit it. Core uses the
 RDS-managed database secret and an environment-specific EventBridge Scheduler
-group. OpenTelemetry is disabled; Core logs go to the CloudWatch log group in
-the `core_log_group_name` output.
+group. Core sends traces, metrics and logs to the environment's Alloy (see
+[AWS telemetry stack](telemetry.md#aws-telemetry-stack)); its console logs also
+go to the CloudWatch log group in the `core_log_group_name` output.
 
 The pipeline applies Flyway migrations with the `<env>-forseti-core-migration-task`
 task definition before rolling out Core; its logs are in the
@@ -141,9 +144,9 @@ Both Terraform environments deploy Autojudge to a separate ECS cluster backed
 by dedicated EC2 instances in private subnets. Fargate cannot mount the host
 Docker socket. Tasks mount `/var/run/docker.sock` and `/tmp`, consume
 `submission-queue`, publish to `submission-judged-queue`, and read/write
-`attachments/*` in the Core bucket. There is no public listener, and telemetry
-is disabled; task logs go to the CloudWatch log group in the
-`autojudge_log_group_name` output.
+`attachments/*` in the Core bucket. There is no public listener. Tasks send
+their telemetry to the environment's Alloy, and their console logs go to the
+CloudWatch log group in the `autojudge_log_group_name` output.
 
 The stack requires `autojudge_image`, `autojudge_ami_id`, and
 `autojudge_sandbox_version`, which the deployment pipeline supplies. The AMI is

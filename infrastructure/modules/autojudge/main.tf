@@ -313,7 +313,14 @@ resource "aws_ecs_task_definition" "this" {
       { name = "AWS_S3_BUCKET", value = var.bucket_name },
       { name = "AWS_SQS_SUBMISSION_QUEUE", value = var.queue_urls["submission-queue"] },
       { name = "AWS_SQS_SUBMISSION_JUDGED_QUEUE", value = var.queue_urls["submission-judged-queue"] },
-      { name = "OTEL_SDK_DISABLED", value = "true" }
+      { name = "OTEL_SDK_DISABLED", value = "false" },
+      { name = "OTEL_SERVICE_NAME", value = "autojudge" },
+      { name = "OTEL_SERVICE_NAMESPACE", value = "forseti" },
+      { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = var.otlp_endpoint },
+      { name = "OTEL_EXPORTER_OTLP_PROTOCOL", value = "http/protobuf" },
+      { name = "OTEL_TRACES_EXPORTER", value = "otlp" },
+      { name = "OTEL_METRICS_EXPORTER", value = "otlp" },
+      { name = "OTEL_LOGS_EXPORTER", value = "otlp" }
     ]
     mountPoints = [
       { sourceVolume = "docker-sock", containerPath = "/var/run/docker.sock", readOnly = false },

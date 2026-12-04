@@ -23,6 +23,8 @@ jobs:
               - 'infrastructure/production/**'
               - 'infrastructure/staging/**'
               - 'infrastructure/packer/**'
+              - 'infrastructure/telemetry/**'
+              - 'infrastructure/development/volumes/grafana/**'
               - '.github/workflows/check-infrastructure.yaml'
               - '.github/workflows/deploy*.yaml'
 
@@ -59,6 +61,26 @@ jobs:
             -var source_ami=ami-00000000000000000 \
             -var subnet_id=subnet-00000000000000000 \
             autojudge.pkr.hcl
+
+      - name: Validate telemetry images
+        if: steps.changes.outputs.infrastructure == 'true'
+        run: |
+          for image in loki mimir tempo alloy grafana; do
+            docker build --file infrastructure/telemetry/Dockerfile --target "$image" \
+              --tag "forseti-telemetry-$image" infrastructure
+          done
+          storage="-e AWS_REGION=us-east-1 -e S3_ENDPOINT=s3.us-east-1.amazonaws.com -e RETENTION_PERIOD=720h"
+          # shellcheck disable=SC2086
+          docker run --rm $storage -e LOKI_BUCKET=loki forseti-telemetry-loki \
+            -config.file=/etc/loki/loki.yaml -config.expand-env=true -verify-config
+          # shellcheck disable=SC2086
+          docker run --rm $storage -e MIMIR_BUCKET=mimir forseti-telemetry-mimir \
+            -config.file=/etc/mimir/mimir.yaml -config.expand-env=true -print.config >/dev/null
+          # shellcheck disable=SC2086
+          docker run --rm $storage -e TEMPO_BUCKET=tempo forseti-telemetry-tempo \
+            -target=all -config.file=/etc/tempo/tempo.yaml -config.expand-env=true -config.verify=true
+          docker run --rm -e AWS_REGION=us-east-1 -e ENVIRONMENT=staging -e FARO_ALLOWED_ORIGINS=https://example.com \
+            --entrypoint /bin/alloy forseti-telemetry-alloy validate /etc/alloy/config.alloy
 
       - name: Lint infrastructure workflows
         if: steps.changes.outputs.infrastructure == 'true'

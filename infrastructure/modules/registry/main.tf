@@ -1,6 +1,6 @@
 locals {
   prefix       = "${var.environment}-${var.name}"
-  repositories = toset(["core", "migration", "autojudge"])
+  repositories = toset(["core", "migration", "autojudge", "loki", "mimir", "tempo", "alloy", "grafana"])
 }
 
 resource "aws_ecr_repository" "this" {

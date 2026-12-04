@@ -329,6 +329,8 @@ resource "aws_ecs_task_definition" "this" {
     }]
     environment = [
       { name = "SPRING_PROFILES_ACTIVE", value = var.environment },
+      { name = "ENV", value = var.environment },
+      { name = "VERSION", value = var.release_version },
       { name = "AWS_REGION", value = var.region },
       { name = "AWS_S3_BUCKET", value = var.bucket_name },
       { name = "AWS_SQS_SUBMISSION_QUEUE_URL", value = var.queue_urls["submission-queue"] },
@@ -348,7 +350,13 @@ resource "aws_ecs_task_definition" "this" {
       { name = "COOKIE_SECURE", value = "true" },
       { name = "COOKIE_DOMAIN", value = aws_cloudfront_distribution.this.domain_name },
       { name = "ALLOWED_ORIGINS", value = join(",", var.allowed_origins) },
-      { name = "OTEL_SDK_DISABLED", value = "true" }
+      { name = "OTEL_SDK_DISABLED", value = "false" },
+      { name = "OTEL_SERVICE_NAME", value = "core" },
+      { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = var.otlp_endpoint },
+      { name = "OTEL_EXPORTER_OTLP_PROTOCOL", value = "http/protobuf" },
+      { name = "OTEL_TRACES_EXPORTER", value = "otlp" },
+      { name = "OTEL_METRICS_EXPORTER", value = "otlp" },
+      { name = "OTEL_LOGS_EXPORTER", value = "otlp" }
     ]
     secrets = [
       { name = "DB_PASSWORD", valueFrom = "${var.db_secret_arn}:password::" }

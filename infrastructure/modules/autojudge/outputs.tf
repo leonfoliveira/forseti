@@ -12,3 +12,8 @@ output "log_group_name" {
   description = "CloudWatch log group of the Autojudge tasks."
   value       = aws_cloudwatch_log_group.this.name
 }
+
+output "security_group_id" {
+  description = "Security group ID of the dedicated Autojudge hosts."
+  value       = aws_security_group.host.id
+}

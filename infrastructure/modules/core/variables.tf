@@ -128,3 +128,13 @@ variable "cloudfront_price_class" {
   type        = string
   default     = "PriceClass_All"
 }
+
+variable "release_version" {
+  description = "Release version reported by Core in its telemetry."
+  type        = string
+}
+
+variable "otlp_endpoint" {
+  description = "OTLP/HTTP endpoint of the telemetry collector."
+  type        = string
+}

@@ -125,3 +125,27 @@ output "core_migration_task_definition_arn" {
 output "core_migration_log_group_name" {
   value = module.core.migration_log_group_name
 }
+
+output "grafana_url" {
+  value = module.telemetry.grafana_url
+}
+
+output "grafana_admin_password_secret_arn" {
+  value = module.secrets.grafana_admin_password_secret_arn
+}
+
+output "telemetry_faro_url" {
+  value = module.telemetry.faro_url
+}
+
+output "telemetry_cloudfront_distribution_id" {
+  value = module.telemetry.cloudfront_distribution_id
+}
+
+output "telemetry_ecs_cluster_name" {
+  value = module.telemetry.cluster_name
+}
+
+output "telemetry_log_group_name" {
+  value = module.telemetry.log_group_name
+}

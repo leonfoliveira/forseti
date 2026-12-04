@@ -14,6 +14,11 @@ variable "core_migration_image" {
   type        = string
 }
 
+variable "release_version" {
+  description = "Release version reported in the telemetry of Core."
+  type        = string
+}
+
 variable "core_allowed_origins" {
   description = "Additional browser origins for the Core API and S3 uploads; the webapp CloudFront origin is always allowed."
   type        = list(string)
@@ -84,4 +89,21 @@ variable "autojudge_desired_messages_by_replica" {
     condition     = var.autojudge_desired_messages_by_replica > 0
     error_message = "autojudge_desired_messages_by_replica must be greater than zero."
   }
+}
+
+variable "telemetry_images" {
+  description = "Telemetry image URIs, including a tag or digest, built from infrastructure/telemetry/Dockerfile."
+  type = object({
+    loki    = string
+    mimir   = string
+    tempo   = string
+    alloy   = string
+    grafana = string
+  })
+}
+
+variable "telemetry_retention_days" {
+  description = "Days of logs, metrics and traces kept by Loki, Mimir and Tempo."
+  type        = number
+  default     = 30
 }

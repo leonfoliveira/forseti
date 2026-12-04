@@ -36,16 +36,16 @@ jobs:
       TF_VAR_core_migration_image: pending
       TF_VAR_autojudge_image: pending
       TF_VAR_autojudge_ami_id: pending
+      TF_VAR_telemetry_images: '{ loki = "pending", mimir = "pending", tempo = "pending", alloy = "pending", grafana = "pending" }'
       TF_VAR_autojudge_sandbox_version: ${{ inputs.version }}
+      TF_VAR_release_version: ${{ inputs.version }}
 
     defaults:
       run:
         working-directory: infrastructure/${{ inputs.environment }}
 
     outputs:
-      core_repository: ${{ steps.outputs.outputs.core_repository }}
-      migration_repository: ${{ steps.outputs.outputs.migration_repository }}
-      autojudge_repository: ${{ steps.outputs.outputs.autojudge_repository }}
+      repositories: ${{ steps.outputs.outputs.repositories }}
       public_subnet_id: ${{ steps.outputs.outputs.public_subnet_id }}
 
     steps:
@@ -98,11 +98,8 @@ jobs:
       - name: Read outputs
         id: outputs
         run: |
-          repositories=$(terraform output -json ecr_repository_urls)
           {
-            echo "core_repository=$(jq -r '.core' <<< "$repositories")"
-            echo "migration_repository=$(jq -r '.migration' <<< "$repositories")"
-            echo "autojudge_repository=$(jq -r '.autojudge' <<< "$repositories")"
+            echo "repositories=$(terraform output -json ecr_repository_urls | jq -c .)"
             echo "public_subnet_id=$(terraform output -raw public_subnet_id)"
           } >> "$GITHUB_OUTPUT"
 
@@ -116,14 +113,12 @@ jobs:
     env:
       AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
       VERSION: ${{ inputs.version }}
-      CORE_REPOSITORY: ${{ needs.bootstrap.outputs.core_repository }}
-      MIGRATION_REPOSITORY: ${{ needs.bootstrap.outputs.migration_repository }}
-      AUTOJUDGE_REPOSITORY: ${{ needs.bootstrap.outputs.autojudge_repository }}
+      # JSON map of image name to ECR repository URL.
+      REPOSITORIES: ${{ needs.bootstrap.outputs.repositories }}
 
     outputs:
-      core_image: ${{ steps.references.outputs.core }}
-      migration_image: ${{ steps.references.outputs.migration }}
-      autojudge_image: ${{ steps.references.outputs.autojudge }}
+      images: ${{ steps.references.outputs.images }}
+      telemetry_images: ${{ steps.references.outputs.telemetry_images }}
 
     steps:
       - name: Checkout repository
@@ -135,7 +130,6 @@ jobs:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
           mask-aws-account-id: false
-          # Initial database creation and AMI builds can outlast the default one hour.
           role-duration-seconds: 14400
 
       - name: Log in to Amazon ECR
@@ -144,7 +138,6 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      # Release tags are immutable: reuse images already published by a previous attempt.
       - name: Check published images
         id: published
         run: |
@@ -162,9 +155,9 @@ jobs:
             fi
             echo "$1=$published" >> "$GITHUB_OUTPUT"
           }
-          check core "$CORE_REPOSITORY"
-          check migration "$MIGRATION_REPOSITORY"
-          check autojudge "$AUTOJUDGE_REPOSITORY"
+          for image in $(jq -r 'keys[]' <<< "$REPOSITORIES"); do
+            check "$image" "$(jq -r --arg image "$image" '.[$image]' <<< "$REPOSITORIES")"
+          done
 
       - name: Build and push Core image
         if: steps.published.outputs.core != 'true'
@@ -173,7 +166,7 @@ jobs:
           context: applications/core
           push: true
           provenance: false
-          tags: ${{ needs.bootstrap.outputs.core_repository }}:${{ inputs.version }}
+          tags: ${{ fromJSON(needs.bootstrap.outputs.repositories).core }}:${{ inputs.version }}
           cache-from: type=gha,scope=core
           cache-to: type=gha,mode=max,scope=core
 
@@ -185,7 +178,7 @@ jobs:
           file: applications/core/migration.Dockerfile
           push: true
           provenance: false
-          tags: ${{ needs.bootstrap.outputs.migration_repository }}:${{ inputs.version }}
+          tags: ${{ fromJSON(needs.bootstrap.outputs.repositories).migration }}:${{ inputs.version }}
 
       - name: Build and push Autojudge image
         if: steps.published.outputs.autojudge != 'true'
@@ -194,24 +187,41 @@ jobs:
           context: applications/autojudge
           push: true
           provenance: false
-          tags: ${{ needs.bootstrap.outputs.autojudge_repository }}:${{ inputs.version }}
+          tags: ${{ fromJSON(needs.bootstrap.outputs.repositories).autojudge }}:${{ inputs.version }}
           cache-from: type=gha,scope=autojudge
           cache-to: type=gha,mode=max,scope=autojudge
 
-      # Deploy by digest so a moving tag such as latest still rolls out the new image.
+      - name: Build and push telemetry images
+        env:
+          PUBLISHED: ${{ toJSON(steps.published.outputs) }}
+        run: |
+          for image in loki mimir tempo alloy grafana; do
+            if [ "$(jq -r --arg image "$image" '.[$image]' <<< "$PUBLISHED")" = true ]; then
+              continue
+            fi
+            docker buildx build --push --provenance=false \
+              --file infrastructure/telemetry/Dockerfile \
+              --target "$image" \
+              --tag "$(jq -r --arg image "$image" '.[$image]' <<< "$REPOSITORIES"):$VERSION" \
+              infrastructure
+          done
+
       - name: Resolve image digests
         id: references
         run: |
-          resolve() {
+          images='{}'
+          for image in $(jq -r 'keys[]' <<< "$REPOSITORIES"); do
+            repository=$(jq -r --arg image "$image" '.[$image]' <<< "$REPOSITORIES")
             digest=$(aws ecr describe-images \
-              --repository-name "${2##*/}" \
+              --repository-name "${repository##*/}" \
               --image-ids imageTag="$VERSION" \
               --query 'imageDetails[0].imageDigest' --output text)
-            echo "$1=$2@$digest" >> "$GITHUB_OUTPUT"
-          }
-          resolve core "$CORE_REPOSITORY"
-          resolve migration "$MIGRATION_REPOSITORY"
-          resolve autojudge "$AUTOJUDGE_REPOSITORY"
+            images=$(jq -c --arg image "$image" --arg reference "$repository@$digest" '.[$image] = $reference' <<< "$images")
+          done
+          {
+            echo "images=$images"
+            echo "telemetry_images=$(jq -c '{loki, mimir, tempo, alloy, grafana}' <<< "$images")"
+          } >> "$GITHUB_OUTPUT"
 
   ami:
     name: Build Autojudge AMI
@@ -306,11 +316,13 @@ jobs:
       TF_VAR_autojudge_min_count: ${{ vars.AUTOJUDGE_MIN_COUNT }}
       TF_VAR_autojudge_max_count: ${{ vars.AUTOJUDGE_MAX_COUNT }}
       TF_VAR_autojudge_desired_messages_by_replica: ${{ vars.AUTOJUDGE_DESIRED_MESSAGES_BY_REPLICA }}
-      TF_VAR_core_image: ${{ needs.images.outputs.core_image }}
-      TF_VAR_core_migration_image: ${{ needs.images.outputs.migration_image }}
-      TF_VAR_autojudge_image: ${{ needs.images.outputs.autojudge_image }}
+      TF_VAR_core_image: ${{ fromJSON(needs.images.outputs.images).core }}
+      TF_VAR_core_migration_image: ${{ fromJSON(needs.images.outputs.images).migration }}
+      TF_VAR_autojudge_image: ${{ fromJSON(needs.images.outputs.images).autojudge }}
       TF_VAR_autojudge_ami_id: ${{ needs.ami.outputs.ami_id }}
+      TF_VAR_telemetry_images: ${{ needs.images.outputs.telemetry_images }}
       TF_VAR_autojudge_sandbox_version: ${{ inputs.version }}
+      TF_VAR_release_version: ${{ inputs.version }}
 
     defaults:
       run:
@@ -413,6 +425,7 @@ jobs:
         run: |
           {
             echo "api_url=https://$(terraform output -raw core_cloudfront_domain_name)"
+            echo "faro_url=$(terraform output -raw telemetry_faro_url)"
             echo "bucket=$(terraform output -raw webapp_bucket_name)"
             echo "distribution_id=$(terraform output -raw webapp_cloudfront_distribution_id)"
           } >> "$GITHUB_OUTPUT"
@@ -430,6 +443,7 @@ jobs:
           VITE_ENV: ${{ inputs.environment }}
           VITE_VERSION: ${{ inputs.version }}
           VITE_API_URL: ${{ steps.outputs.outputs.api_url }}
+          VITE_FARO_URL: ${{ steps.outputs.outputs.faro_url }}
         run: |
           npm ci
           npm run build
