@@ -22,11 +22,13 @@ jobs:
               - 'infrastructure/modules/**'
               - 'infrastructure/production/**'
               - 'infrastructure/staging/**'
+              - 'infrastructure/packer/**'
               - '.github/workflows/check-infrastructure.yaml'
+              - '.github/workflows/deploy*.yaml'
 
       - name: Set up Terraform
         if: steps.changes.outputs.infrastructure == 'true'
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v4
 
       - name: Check Terraform formatting
         if: steps.changes.outputs.infrastructure == 'true'
@@ -39,3 +41,31 @@ jobs:
             terraform -chdir=infrastructure/$env init -backend=false -input=false
             terraform -chdir=infrastructure/$env validate
           done
+
+      - name: Set up Packer
+        if: steps.changes.outputs.infrastructure == 'true'
+        uses: hashicorp/setup-packer@v3
+
+      - name: Validate Autojudge AMI template
+        if: steps.changes.outputs.infrastructure == 'true'
+        working-directory: infrastructure/packer
+        run: |
+          packer fmt -check .
+          packer init autojudge.pkr.hcl
+          packer validate \
+            -var region=us-east-1 \
+            -var environment=staging \
+            -var sandbox_version=latest \
+            -var source_ami=ami-00000000000000000 \
+            -var subnet_id=subnet-00000000000000000 \
+            autojudge.pkr.hcl
+
+      - name: Lint infrastructure workflows
+        if: steps.changes.outputs.infrastructure == 'true'
+        run: |
+          bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
+          ./actionlint -color \
+            .github/workflows/check-infrastructure.yaml \
+            .github/workflows/deploy.yaml \
+            .github/workflows/deploy-staging.yaml \
+            .github/workflows/deploy-production.yaml

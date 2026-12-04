@@ -23,7 +23,7 @@
 
 ## AWS (Terraform)
 
-Run Terraform from the environment directory. Validate without AWS credentials:
+Run Terraform from the environment directory. `.github/workflows/check-infrastructure.yaml` runs these checks, `packer validate`, and `actionlint` on the infrastructure workflows for pull requests. Validate without AWS credentials:
 
 ```bash
 cd infrastructure/staging
