@@ -124,7 +124,8 @@ The development stack uses the following labels consistently across services:
 | `version` | Release version, default `latest` |
 
 Services use the OpenTelemetry resource attributes `service.name`,
-`service.namespace`, and the custom attribute `environment`. Alloy adds matching
+`service.namespace`, and `deployment.environment.name`. Alloy maps it to
+`environment` and adds matching
 underscore-named service resource attributes for trace queries, Loki indexes
 `environment` and `version`, and Mimir promotes them to metric labels.
 Faro logs receive the same labels at the receiver.

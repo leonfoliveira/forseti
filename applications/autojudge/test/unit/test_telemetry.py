@@ -144,9 +144,8 @@ if not config["env"].otel_sdk_disabled:
         attributes = {
             attr.key: attr.value.string_value for attr in resource.resource.attributes
         }
-        assert attributes["environment"] == "development"
+        assert attributes["deployment.environment.name"] == "development"
         assert attributes["service.version"] == (version or "latest")
-        assert "deployment.environment.name" not in attributes
     assert any(
         span.name == "process_message"
         and span.trace_id == bytes.fromhex("11111111111111111111111111111111")

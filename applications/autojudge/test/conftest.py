@@ -3,6 +3,7 @@ import os
 os.environ.update(
     {
         "VERSION": "latest",
+        "ENV": "test",
         "PORT": "8082",
         "DEBUG": "false",
         "AWS_REGION": "us-east-1",
