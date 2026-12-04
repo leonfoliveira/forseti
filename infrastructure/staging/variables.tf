@@ -9,6 +9,11 @@ variable "core_image" {
   type        = string
 }
 
+variable "core_migration_image" {
+  description = "Flyway migration image URI containing the current applications/core migrations."
+  type        = string
+}
+
 variable "core_allowed_origins" {
   description = "Additional browser origins for the Core API and S3 uploads; the webapp CloudFront origin is always allowed."
   type        = list(string)

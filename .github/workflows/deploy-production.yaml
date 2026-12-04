@@ -6,18 +6,27 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
 concurrency:
-  group: build-and-deploy
+  group: deploy-production
   cancel-in-progress: false
 
 jobs:
   check-regression-tests:
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     steps:
+      - name: Require a release tag
+        if: github.ref_type != 'tag'
+        run: |
+          echo "::error::Production deploys a release tag; run this workflow from a tag."
+          exit 1
+
       - name: Check regression test status
         uses: actions/github-script@v8
         with:
@@ -67,30 +76,29 @@ jobs:
               console.log(`Found successful regression test run for commit ${commitSha}: ${successfulRuns[0].html_url}`);
             }
 
-  build-and-deploy:
+  deploy:
     needs: check-regression-tests
+    uses: ./.github/workflows/deploy.yaml
+    with:
+      environment: production
+      version: ${{ github.ref_name }}
+
+  build-docs:
+    needs: deploy
     runs-on: ubuntu-latest
-    environment: production
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
-
-      - name: Get tag name
-        id: vars
-        run: echo "tag=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
-
-      - name: Set version environment variable
-        run: echo "VERSION=${{ steps.vars.outputs.tag }}" >> $GITHUB_ENV
-
-      # TODO: Add steps for building and deploying the production environment on AWS
 
       - name: Install MkDocs and dependencies
         run: pip install mkdocs mkdocs-material
 
       - name: Build MkDocs site
         working-directory: documentation
-        run: VERSION=${{ steps.vars.outputs.tag }} mkdocs build
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: mkdocs build
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
@@ -98,7 +106,7 @@ jobs:
           path: documentation/site
 
   deploy-pages:
-    needs: build-and-deploy
+    needs: build-docs
     runs-on: ubuntu-latest
     environment:
       name: github-pages

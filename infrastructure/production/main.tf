@@ -24,6 +24,14 @@ module "network" {
   private_subnet_cidrs = ["10.0.1.0/24", "10.0.3.0/24"]
 }
 
+module "registry" {
+  source = "../modules/registry"
+
+  environment          = "production"
+  name                 = "forseti"
+  image_tag_mutability = "IMMUTABLE"
+}
+
 module "storage" {
   source = "../modules/storage"
 
@@ -91,6 +99,7 @@ module "core" {
   name                     = "forseti"
   region                   = var.region
   image                    = var.core_image
+  migration_image          = var.core_migration_image
   vpc_id                   = module.network.vpc_id
   public_subnet_ids        = module.network.public_subnet_ids
   private_subnet_ids       = module.network.private_subnet_ids

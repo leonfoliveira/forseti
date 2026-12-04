@@ -97,3 +97,23 @@ output "autojudge_ecs_cluster_name" {
 output "autojudge_ecs_service_name" {
   value = module.autojudge.service_name
 }
+
+output "ecr_repository_urls" {
+  value = module.registry.repository_urls
+}
+
+output "webapp_bucket_name" {
+  value = module.storage.bucket_names["webapp-bucket"]
+}
+
+output "core_task_security_group_id" {
+  value = module.core.security_group_id
+}
+
+output "core_migration_task_definition_arn" {
+  value = module.core.migration_task_definition_arn
+}
+
+output "core_migration_log_group_name" {
+  value = module.core.migration_log_group_name
+}

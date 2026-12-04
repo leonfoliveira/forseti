@@ -1,4 +1,4 @@
-name: Check Template
+name: Check Infrastructure
 
 on:
   pull_request:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  check-template:
+  check-infrastructure:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -18,22 +18,22 @@ jobs:
         id: changes
         with:
           filters: |
-            template:
+            infrastructure:
               - 'infrastructure/modules/**'
               - 'infrastructure/production/**'
               - 'infrastructure/staging/**'
-              - '.github/workflows/check-template.yaml'
+              - '.github/workflows/check-infrastructure.yaml'
 
       - name: Set up Terraform
-        if: steps.changes.outputs.template == 'true'
+        if: steps.changes.outputs.infrastructure == 'true'
         uses: hashicorp/setup-terraform@v3
 
       - name: Check Terraform formatting
-        if: steps.changes.outputs.template == 'true'
+        if: steps.changes.outputs.infrastructure == 'true'
         run: terraform fmt -recursive -check infrastructure
 
       - name: Validate Terraform stacks
-        if: steps.changes.outputs.template == 'true'
+        if: steps.changes.outputs.infrastructure == 'true'
         run: |
           for env in production staging; do
             terraform -chdir=infrastructure/$env init -backend=false -input=false

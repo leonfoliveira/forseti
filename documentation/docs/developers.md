@@ -56,18 +56,66 @@ To inspect a problem, use `docker compose logs <service>`. When finished, use
 shared with others. This preserves volumes. Never remove volumes without
 checking whether their data is needed.
 
+## AWS deployment pipeline
+
+`.github/workflows/deploy-staging.yaml` deploys staging on every push to `main`,
+and `.github/workflows/deploy-production.yaml` deploys production when a
+release is created (after the regression test check) and then publishes this
+documentation. Both call `.github/workflows/deploy.yaml`, which:
+
+1. Applies the ECR repositories and the network (`-target=module.registry
+   -target=module.network`).
+2. Builds the Core, Flyway migration (`applications/core/migration.Dockerfile`)
+   and Autojudge images and pushes them to `<env>-forseti-core`,
+   `<env>-forseti-migration` and `<env>-forseti-autojudge`. Production uses the
+   release tag (repositories are immutable, so a retried release reuses its
+   images); staging uses `latest`. Terraform receives digest references so a
+   repushed `latest` still rolls out.
+3. In parallel, builds every sandbox image on a temporary instance with Packer
+   (`infrastructure/packer/autojudge.pkr.hcl`) and creates the Autojudge AMI
+   from the latest ECS-optimized Amazon Linux 2023 AMI. Sandboxes are tagged
+   with the same version; a retried release reuses its AMI.
+4. Applies the database and the migration task definition, runs Flyway as a
+   one-off Fargate task in the private subnets, and fails the deployment if
+   the migration fails. Then it applies the whole stack.
+5. Builds the webapp with `VITE_API_URL` set to the Core CloudFront domain,
+   uploads it to `<env>-forseti-webapp-bucket`, and invalidates the webapp
+   distribution.
+
+Before the first run, create for each environment (`infrastructure/README.md`
+has step-by-step commands):
+
+- A private, versioned S3 bucket for Terraform state (state contains the root
+  password). Each environment stores `<env>/terraform.tfstate` with S3 locking.
+- An IAM role trusted by GitHub OIDC for this repository and the matching
+  GitHub environment, allowed to manage the stack's resources, push to ECR and
+  build AMIs.
+- `staging` and `production` GitHub environments with the variables
+  `AWS_ROLE_ARN`, `TF_STATE_BUCKET`, `AUTOJUDGE_WORKERS`,
+  `AUTOJUDGE_MIN_COUNT`, `AUTOJUDGE_MAX_COUNT` and
+  `AUTOJUDGE_DESIRED_MESSAGES_BY_REPLICA`, and optionally `AWS_REGION`
+  (default `us-east-1`), `CORE_DESIRED_COUNT` and `CORE_ALLOWED_ORIGINS` (a
+  JSON list).
+
+Each job in the reusable workflow uses the GitHub environment, so environment
+protection rules apply to every job. To run Terraform locally, initialize the
+backend with the same bucket:
+
+```bash
+cd infrastructure/staging
+terraform init -backend-config="bucket=<state bucket>" -backend-config="region=us-east-1"
+```
+
 ## AWS Core deployment
 
 The staging and production Terraform stacks deploy Core on ECS Fargate behind
 an ALB that is only reachable through a CloudFront distribution, which serves
 the API over HTTPS without caching. A second CloudFront distribution serves the
-webapp from its private S3 bucket. Before applying, supply `core_image` (built
-from the current Core source). The image must be accessible to the ECS execution
-role. The webapp CloudFront origin is always allowed by the API and the Core
-bucket's CORS; add other origins with `core_allowed_origins`. Build the webapp with `VITE_API_URL` set to
-`https://` plus the `core_cloudfront_domain_name` output and upload `dist/` to
-the webapp bucket; the site is available at the `webapp_cloudfront_domain_name`
-output.
+webapp from its private S3 bucket. The stack requires `core_image` and
+`core_migration_image`, which the deployment pipeline supplies. The webapp
+CloudFront origin is always allowed by the API and the Core bucket's CORS; add
+other origins with `core_allowed_origins`. The site is available at the
+`webapp_cloudfront_domain_name` output.
 Terraform generates the root password and
 stores it in Secrets Manager; the secret ARN is available in the
 `core_root_password_secret_arn` output. The password also appears in Terraform
@@ -75,21 +123,10 @@ state, so protect the state as a secret and do not commit it. Core uses the
 RDS-managed database secret and an environment-specific EventBridge Scheduler
 group. OpenTelemetry is disabled.
 
-On the initial deployment, set `core_desired_count` to `0`, apply the stack,
-and run the Flyway migrations from a machine that can reach the private RDS
-instance. For example, from a checkout on that machine, set `FLYWAY_URL`,
-`FLYWAY_USER`, and `FLYWAY_PASSWORD` securely using the RDS endpoint and
-managed secret, then run:
-
-```bash
-docker run --rm \
-  -e FLYWAY_URL -e FLYWAY_USER -e FLYWAY_PASSWORD \
-  -v "$(pwd)/applications/core/src/main/resources/migration:/flyway/sql:ro" \
-  flyway/flyway:11.9.2-alpine -connectRetries=60 migrate
-```
-
-Apply again with the desired task count after migration. Run migrations before
-deploying future schema-dependent releases too. RDS credentials are injected
+The pipeline applies Flyway migrations with the `<env>-forseti-core-migration-task`
+task definition before rolling out Core; its logs are in the
+`core_migration_log_group_name` output. Keep migrations compatible with the
+running Core version, because they are applied before the new tasks start. RDS credentials are injected
 when tasks start, so restart the ECS tasks after the database secret rotates.
 Core issues secure `SameSite=None` cookies for its CloudFront domain. The
 webapp and API use different `cloudfront.net` sites, so browsers that block
@@ -105,13 +142,13 @@ Docker socket. Tasks mount `/var/run/docker.sock` and `/tmp`, consume
 `attachments/*` in the Core bucket. There is no public listener, and telemetry
 is disabled.
 
-Supply `autojudge_image`, `autojudge_ami_id`, and
-`autojudge_sandbox_version`. The image must be accessible to ECS. Prepare a
-custom x86_64 ECS-optimized AMI with Docker, the ECS agent, and these images:
+The stack requires `autojudge_image`, `autojudge_ami_id`, and
+`autojudge_sandbox_version`, which the deployment pipeline supplies. The AMI is
+a custom x86_64 ECS-optimized AMI with Docker, the ECS agent, and these images:
 `forseti-sb-cpp17`, `forseti-sb-java21`, `forseti-sb-node22`, and
-`forseti-sb-python312`, all tagged with `autojudge_sandbox_version`. Build them
-from `applications/autojudge/sandboxes/` and test the sandbox runtime on the
-AMI before deploying. Retain the ECS-optimized boot ordering so that ECS starts
+`forseti-sb-python312`, all tagged with `autojudge_sandbox_version`.
+`infrastructure/packer/autojudge.pkr.hcl` builds them from
+`applications/autojudge/sandboxes/` and clears the ECS agent state. Retain the ECS-optimized boot ordering so that ECS starts
 after cloud-init, do not preconfigure a cluster, and use `/dev/xvda` for the
 root filesystem. Boot checks all four images before registering the host.
 

@@ -10,19 +10,12 @@ permissions:
   id-token: write
 
 concurrency:
-  group: build-and-deploy
+  group: deploy-staging
   cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest
-    environment: staging
-
-    env:
-      VERSION: staging-${{ github.sha }}
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      # TODO: Add steps for building and deploying the staging environment on AWS
+  deploy:
+    uses: ./.github/workflows/deploy.yaml
+    with:
+      environment: staging
+      version: latest

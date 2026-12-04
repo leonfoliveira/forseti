@@ -358,6 +358,57 @@ resource "aws_ecs_task_definition" "this" {
   }
 }
 
+resource "aws_cloudwatch_log_group" "migration" {
+  name              = "/ecs/${local.prefix}-core-migration"
+  retention_in_days = 30
+
+  tags = {
+    Name = "/ecs/${local.prefix}-core-migration"
+  }
+}
+
+# Run on demand inside the VPC to apply Flyway migrations before Core rolls out.
+resource "aws_ecs_task_definition" "migration" {
+  family                   = "${local.prefix}-core-migration-task"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = "256"
+  memory                   = "512"
+  execution_role_arn       = aws_iam_role.execution.arn
+
+  container_definitions = jsonencode([{
+    name      = "migration"
+    image     = var.migration_image
+    essential = true
+    command   = ["migrate"]
+    environment = [
+      { name = "FLYWAY_URL", value = "jdbc:postgresql://${var.db_endpoint}:${var.db_port}/${var.db_name}" },
+      { name = "FLYWAY_USER", value = var.db_user },
+      { name = "FLYWAY_CONNECT_RETRIES", value = "10" }
+    ]
+    secrets = [
+      { name = "FLYWAY_PASSWORD", valueFrom = "${var.db_secret_arn}:password::" }
+    ]
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        awslogs-group         = aws_cloudwatch_log_group.migration.name
+        awslogs-region        = var.region
+        awslogs-stream-prefix = "migration"
+      }
+    }
+  }])
+
+  tags = {
+    Name = "${local.prefix}-core-migration-task"
+  }
+
+  depends_on = [
+    aws_iam_role_policy_attachment.execution,
+    aws_iam_role_policy.execution_secret
+  ]
+}
+
 resource "aws_ecs_service" "this" {
   name                    = "${local.prefix}-core-service"
   cluster                 = aws_ecs_cluster.this.id

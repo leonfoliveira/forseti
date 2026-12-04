@@ -18,6 +18,16 @@ variable "image" {
   }
 }
 
+variable "migration_image" {
+  description = "Flyway migration container image URI, including a tag or digest."
+  type        = string
+
+  validation {
+    condition     = length(trimspace(var.migration_image)) > 0
+    error_message = "A migration image URI must be provided."
+  }
+}
+
 variable "region" {
   description = "AWS region."
   type        = string

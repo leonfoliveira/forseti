@@ -1,5 +1,12 @@
 terraform {
-  required_version = ">= 1.6"
+  required_version = ">= 1.10"
+
+  # Partial configuration: supply bucket and region with -backend-config.
+  backend "s3" {
+    key          = "staging/terraform.tfstate"
+    encrypt      = true
+    use_lockfile = true
+  }
 
   required_providers {
     aws = {
