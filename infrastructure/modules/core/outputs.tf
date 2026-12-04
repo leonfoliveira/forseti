@@ -28,6 +28,11 @@ output "cloudfront_distribution_id" {
   value       = aws_cloudfront_distribution.this.id
 }
 
+output "log_group_name" {
+  description = "CloudWatch log group of the Core tasks."
+  value       = aws_cloudwatch_log_group.this.name
+}
+
 output "migration_task_definition_arn" {
   description = "ARN of the Flyway migration task definition."
   value       = aws_ecs_task_definition.migration.arn

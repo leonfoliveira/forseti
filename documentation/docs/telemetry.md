@@ -8,7 +8,8 @@ endpoint is configured.
 
 The AWS Terraform Core and Autojudge ECS services currently set
 `OTEL_SDK_DISABLED=true` and do not deploy a collector. Their telemetry remains
-disabled independently of the development Compose configuration.
+disabled independently of the development Compose configuration; only their
+console logs are kept, in CloudWatch Logs.
 
 ## Signals by service
 

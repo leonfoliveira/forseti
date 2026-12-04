@@ -272,6 +272,15 @@ resource "aws_iam_role_policy" "task" {
   })
 }
 
+resource "aws_cloudwatch_log_group" "this" {
+  name              = "/ecs/${local.prefix}-autojudge"
+  retention_in_days = 30
+
+  tags = {
+    Name = "/ecs/${local.prefix}-autojudge"
+  }
+}
+
 resource "aws_ecs_task_definition" "this" {
   family                   = "${local.prefix}-autojudge-task"
   requires_compatibilities = ["EC2"]
@@ -310,6 +319,14 @@ resource "aws_ecs_task_definition" "this" {
       { sourceVolume = "docker-sock", containerPath = "/var/run/docker.sock", readOnly = false },
       { sourceVolume = "tmp", containerPath = "/tmp", readOnly = false }
     ]
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        awslogs-group         = aws_cloudwatch_log_group.this.name
+        awslogs-region        = var.region
+        awslogs-stream-prefix = "autojudge"
+      }
+    }
     healthCheck = {
       command     = ["CMD-SHELL", "curl -fsS http://localhost:8081/health || exit 1"]
       interval    = 30

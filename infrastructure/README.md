@@ -10,7 +10,7 @@ Deployments run from GitHub Actions:
 - [`deploy-staging.yaml`](../.github/workflows/deploy-staging.yaml) deploys
   staging on every push to `main`, publishing images as `latest`.
 - [`deploy-production.yaml`](../.github/workflows/deploy-production.yaml)
-  deploys production when a release is created, publishing images with the
+  deploys production when a release is published, publishing images with the
   release tag.
 
 Both call [`deploy.yaml`](../.github/workflows/deploy.yaml), which provisions
@@ -166,7 +166,7 @@ considerably longer than later runs.
   gh workflow run deploy-staging.yaml --ref main
   ```
 
-- Production: create a release. The workflow first requires a successful
+- Production: publish a release. The workflow first requires a successful
   [regression test](../.github/workflows/regression-test-branch.yaml) run for
   the tagged commit or a recent one on `main`.
 
@@ -193,7 +193,8 @@ aws secretsmanager get-secret-value \
 
 Open `https://` plus the webapp domain and sign in as root. To diagnose a failed
 migration, read the workflow log or the CloudWatch log group in the
-`core_migration_log_group_name` output.
+`core_migration_log_group_name` output. Core and Autojudge tasks log to the
+groups in the `core_log_group_name` and `autojudge_log_group_name` outputs.
 
 ## Running Terraform locally
 

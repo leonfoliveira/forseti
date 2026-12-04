@@ -7,3 +7,8 @@ output "service_name" {
   description = "Autojudge ECS service name."
   value       = aws_ecs_service.this.name
 }
+
+output "log_group_name" {
+  description = "CloudWatch log group of the Autojudge tasks."
+  value       = aws_cloudwatch_log_group.this.name
+}

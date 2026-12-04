@@ -2,7 +2,7 @@ name: Build and Deploy Production
 
 on:
   release:
-    types: [created]
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -32,14 +32,8 @@ jobs:
         with:
           script: |
             const { owner, repo } = context.repo;
-            const tagName = context.ref.replace('refs/tags/', '');
-
-            const tagResponse = await github.rest.git.getRef({
-              owner,
-              repo,
-              ref: `tags/${tagName}`
-            });
-            const commitSha = tagResponse.data.object.sha;
+            // The tagged commit; an annotated tag's ref points to the tag object instead.
+            const commitSha = context.sha;
 
             const runsResponse = await github.rest.actions.listWorkflowRuns({
               owner,

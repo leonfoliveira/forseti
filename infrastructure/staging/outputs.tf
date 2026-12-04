@@ -86,6 +86,10 @@ output "core_ecs_service_name" {
   value = module.core.service_name
 }
 
+output "core_log_group_name" {
+  value = module.core.log_group_name
+}
+
 output "core_root_password_secret_arn" {
   value = module.secrets.root_password_secret_arn
 }
@@ -96,6 +100,10 @@ output "autojudge_ecs_cluster_name" {
 
 output "autojudge_ecs_service_name" {
   value = module.autojudge.service_name
+}
+
+output "autojudge_log_group_name" {
+  value = module.autojudge.log_group_name
 }
 
 output "ecr_repository_urls" {

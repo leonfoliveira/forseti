@@ -116,6 +116,9 @@ jobs:
     env:
       AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
       VERSION: ${{ inputs.version }}
+      CORE_REPOSITORY: ${{ needs.bootstrap.outputs.core_repository }}
+      MIGRATION_REPOSITORY: ${{ needs.bootstrap.outputs.migration_repository }}
+      AUTOJUDGE_REPOSITORY: ${{ needs.bootstrap.outputs.autojudge_repository }}
 
     outputs:
       core_image: ${{ steps.references.outputs.core }}
@@ -145,15 +148,23 @@ jobs:
       - name: Check published images
         id: published
         run: |
-          for image in core migration autojudge; do
+          check() {
             published=false
-            if [ "$VERSION" != latest ] && aws ecr describe-images \
-              --repository-name "${{ inputs.environment }}-forseti-$image" \
-              --image-ids imageTag="$VERSION" >/dev/null 2>&1; then
-              published=true
+            if [ "$VERSION" != latest ]; then
+              if output=$(aws ecr describe-images \
+                --repository-name "${2##*/}" \
+                --image-ids imageTag="$VERSION" 2>&1); then
+                published=true
+              elif ! grep -q ImageNotFoundException <<< "$output"; then
+                echo "::error::Could not check the $1 image: $output"
+                exit 1
+              fi
             fi
-            echo "$image=$published" >> "$GITHUB_OUTPUT"
-          done
+            echo "$1=$published" >> "$GITHUB_OUTPUT"
+          }
+          check core "$CORE_REPOSITORY"
+          check migration "$MIGRATION_REPOSITORY"
+          check autojudge "$AUTOJUDGE_REPOSITORY"
 
       - name: Build and push Core image
         if: steps.published.outputs.core != 'true'
@@ -190,10 +201,6 @@ jobs:
       # Deploy by digest so a moving tag such as latest still rolls out the new image.
       - name: Resolve image digests
         id: references
-        env:
-          CORE_REPOSITORY: ${{ needs.bootstrap.outputs.core_repository }}
-          MIGRATION_REPOSITORY: ${{ needs.bootstrap.outputs.migration_repository }}
-          AUTOJUDGE_REPOSITORY: ${{ needs.bootstrap.outputs.autojudge_repository }}
         run: |
           resolve() {
             digest=$(aws ecr describe-images \

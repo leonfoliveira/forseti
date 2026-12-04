@@ -49,7 +49,8 @@ reach Core over HTTPS through its CloudFront distribution, which does not cache
 and forwards to the ALB over HTTP with a generated `X-Origin-Verify` header; the
 ALB only accepts CloudFront origin-facing addresses and rejects requests without
 that header. Core sets secure `SameSite=None` cookies for its CloudFront
-domain. OpenTelemetry is disabled.
+domain. OpenTelemetry is disabled; Core and Autojudge tasks log to CloudWatch
+(`core_log_group_name` and `autojudge_log_group_name` outputs).
 
 The deploy workflow uploads the built webapp (`applications/webapp/dist`) to
 the webapp bucket with `VITE_API_URL` set to `https://` plus the

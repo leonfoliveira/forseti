@@ -114,7 +114,7 @@ variable "allowed_origins" {
 }
 
 variable "desired_count" {
-  description = "Number of Core tasks and dedicated EC2 hosts."
+  description = "Number of Core tasks."
   type        = number
 
   validation {

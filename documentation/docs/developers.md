@@ -60,14 +60,15 @@ checking whether their data is needed.
 
 `.github/workflows/deploy-staging.yaml` deploys staging on every push to `main`,
 and `.github/workflows/deploy-production.yaml` deploys production when a
-release is created (after the regression test check) and then publishes this
+release is published (after the regression test check) and then publishes this
 documentation. Both call `.github/workflows/deploy.yaml`, which:
 
 1. Applies the ECR repositories and the network (`-target=module.registry
    -target=module.network`).
 2. Builds the Core, Flyway migration (`applications/core/migration.Dockerfile`)
-   and Autojudge images and pushes them to `<env>-forseti-core`,
-   `<env>-forseti-migration` and `<env>-forseti-autojudge`. Production uses the
+   and Autojudge images and pushes them to `<env>-forseti-core-repository`,
+   `<env>-forseti-migration-repository` and
+   `<env>-forseti-autojudge-repository`. Production uses the
    release tag (repositories are immutable, so a retried release reuses its
    images); staging uses `latest`. Terraform receives digest references so a
    repushed `latest` still rolls out.
@@ -121,7 +122,8 @@ stores it in Secrets Manager; the secret ARN is available in the
 `core_root_password_secret_arn` output. The password also appears in Terraform
 state, so protect the state as a secret and do not commit it. Core uses the
 RDS-managed database secret and an environment-specific EventBridge Scheduler
-group. OpenTelemetry is disabled.
+group. OpenTelemetry is disabled; Core logs go to the CloudWatch log group in
+the `core_log_group_name` output.
 
 The pipeline applies Flyway migrations with the `<env>-forseti-core-migration-task`
 task definition before rolling out Core; its logs are in the
@@ -140,7 +142,8 @@ by dedicated EC2 instances in private subnets. Fargate cannot mount the host
 Docker socket. Tasks mount `/var/run/docker.sock` and `/tmp`, consume
 `submission-queue`, publish to `submission-judged-queue`, and read/write
 `attachments/*` in the Core bucket. There is no public listener, and telemetry
-is disabled.
+is disabled; task logs go to the CloudWatch log group in the
+`autojudge_log_group_name` output.
 
 The stack requires `autojudge_image`, `autojudge_ami_id`, and
 `autojudge_sandbox_version`, which the deployment pipeline supplies. The AMI is

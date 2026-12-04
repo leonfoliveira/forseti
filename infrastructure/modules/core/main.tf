@@ -301,6 +301,15 @@ resource "aws_ecs_cluster" "this" {
   }
 }
 
+resource "aws_cloudwatch_log_group" "this" {
+  name              = "/ecs/${local.prefix}-core"
+  retention_in_days = 30
+
+  tags = {
+    Name = "/ecs/${local.prefix}-core"
+  }
+}
+
 resource "aws_ecs_task_definition" "this" {
   family                   = "${local.prefix}-core-task"
   requires_compatibilities = ["FARGATE"]
@@ -344,6 +353,14 @@ resource "aws_ecs_task_definition" "this" {
     secrets = [
       { name = "DB_PASSWORD", valueFrom = "${var.db_secret_arn}:password::" }
     ]
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        awslogs-group         = aws_cloudwatch_log_group.this.name
+        awslogs-region        = var.region
+        awslogs-stream-prefix = "core"
+      }
+    }
     healthCheck = {
       command     = ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
       interval    = 30
