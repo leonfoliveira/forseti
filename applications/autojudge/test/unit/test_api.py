@@ -26,15 +26,26 @@ def test_health_ok(client):
 
     assert response.status_code == 200
     assert response.get_json() == {"status": "healthy"}
-    client.sqs.get_queue_url.assert_called_once_with(
-        QueueName="test-submission-queue"
-    )
+    client.s3.head_bucket.assert_called_once_with(Bucket="test-bucket")
+    client.sqs.get_queue_url.assert_called_once_with(QueueName="test-submission-queue")
 
 
 def test_health_unhealthy(client):
-    client.s3.list_buckets.side_effect = Exception("down")
+    client.s3.head_bucket.side_effect = Exception("down")
 
     response = client.get("/health")
 
     assert response.status_code == 503
     assert response.get_json() == {"status": "unhealthy"}
+
+
+def test_health_with_queue_url(client):
+    with patch.object(
+        api.env.aws.sqs,
+        "submission_queue",
+        "https://sqs.us-east-1.amazonaws.com/123456789012/submission-queue",
+    ):
+        response = client.get("/health")
+
+    assert response.status_code == 200
+    client.sqs.get_queue_url.assert_called_once_with(QueueName="submission-queue")

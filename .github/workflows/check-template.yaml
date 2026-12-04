@@ -13,29 +13,29 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
 
-      # TODO: enable once production and staging templates are finalized
+      - name: Check for changes
+        uses: dorny/paths-filter@v3
+        id: changes
+        with:
+          filters: |
+            template:
+              - 'infrastructure/modules/**'
+              - 'infrastructure/production/**'
+              - 'infrastructure/staging/**'
+              - '.github/workflows/check-template.yaml'
 
-      # - name: Check for changes
-      #   uses: dorny/paths-filter@v3
-      #   id: changes
-      #   with:
-      #     filters: |
-      #       template:
-      #         - 'infrastructure/production/**'
-      #         - 'infrastructure/staging/**'
-      #         - '.github/workflows/check-template.yaml'
+      - name: Set up Terraform
+        if: steps.changes.outputs.template == 'true'
+        uses: hashicorp/setup-terraform@v3
 
-      # - name: Set up Python 3.12
-      #   if: steps.changes.outputs.template == 'true'
-      #   uses: actions/setup-python@v5
-      #   with:
-      #     python-version: "3.12"
-      #     cache: "pip"
+      - name: Check Terraform formatting
+        if: steps.changes.outputs.template == 'true'
+        run: terraform fmt -recursive -check infrastructure
 
-      # - name: Install cfn-lint
-      #   if: steps.changes.outputs.template == 'true'
-      #   run: pip install cfn-lint
-
-      # - name: Lint CloudFormation templates
-      #   if: steps.changes.outputs.template == 'true'
-      #   run: cfn-lint infrastructure/{production,staging}/stacks/*.yaml infrastructure/{production,staging}/stacks/shared/*.yaml
+      - name: Validate Terraform stacks
+        if: steps.changes.outputs.template == 'true'
+        run: |
+          for env in production staging; do
+            terraform -chdir=infrastructure/$env init -backend=false -input=false
+            terraform -chdir=infrastructure/$env validate
+          done

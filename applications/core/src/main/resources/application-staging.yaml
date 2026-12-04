@@ -59,6 +59,7 @@ aws:
     auto-freeze-queue-arn: ${AWS_SQS_AUTO_FREEZE_QUEUE_ARN}
   scheduler:
     auto-freeze-scheduler-role-arn: ${AWS_AUTO_FREEZE_SCHEDULER_ROLE_ARN}
+    auto-freeze-scheduler-group: ${AWS_AUTO_FREEZE_SCHEDULER_GROUP:default}
 
 # Security configuration
 security:

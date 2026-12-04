@@ -227,7 +227,7 @@ services:
       API_PORT: 8080
     healthcheck:
       test:
-        ["CMD-SHELL", "wget --spider -q http://localhost:8080/actuator/health"]
+        ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health"]
       timeout: 5s
       interval: 15s
       retries: 5
@@ -271,7 +271,7 @@ services:
       OTEL_LOGS_EXPORTER: otlp
       PORT: 8081
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8081/health"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/health"]
       timeout: 5s
       interval: 15s
       retries: 5

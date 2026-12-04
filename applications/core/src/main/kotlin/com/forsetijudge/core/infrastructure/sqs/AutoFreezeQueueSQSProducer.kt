@@ -16,9 +16,11 @@ class AutoFreezeQueueSQSProducer(
     private val queueArn: String,
     @Value($$"${aws.scheduler.auto-freeze-scheduler-role-arn}")
     private val roleArn: String,
+    @Value($$"${aws.scheduler.auto-freeze-scheduler-group:default}")
+    private val groupName: String,
     objectMapper: ObjectMapper,
 ) : AutoFreezeQueueProducer {
-    private val sqsScheduler = SQSScheduler(schedulerClient, objectMapper, queueArn, roleArn)
+    private val sqsScheduler = SQSScheduler(schedulerClient, objectMapper, queueArn, roleArn, groupName)
 
     override fun produce(
         message: AutoFreezeQueueProducer.Message,

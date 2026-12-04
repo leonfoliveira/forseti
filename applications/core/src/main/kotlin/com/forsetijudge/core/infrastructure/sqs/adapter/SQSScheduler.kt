@@ -21,6 +21,7 @@ class SQSScheduler(
     private val objectMapper: ObjectMapper,
     private val queueArn: String,
     private val roleArn: String,
+    private val groupName: String = "default",
 ) {
     val logger = SafeLogger(this::class)
 
@@ -57,6 +58,7 @@ class SQSScheduler(
             CreateScheduleRequest
                 .builder()
                 .name(scheduleName)
+                .groupName(groupName)
                 .scheduleExpression("at($scheduleTime)")
                 .scheduleExpressionTimezone("UTC")
                 .flexibleTimeWindow(
@@ -83,6 +85,7 @@ class SQSScheduler(
             DeleteScheduleRequest
                 .builder()
                 .name(scheduleName)
+                .groupName(groupName)
                 .build()
 
         try {

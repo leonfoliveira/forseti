@@ -6,6 +6,10 @@ logs and traces with [Grafana Faro](https://grafana.com/oss/faro/). Telemetry
 is opt-in: the services export data only when it is enabled and a collector
 endpoint is configured.
 
+The AWS Terraform Core and Autojudge ECS services currently set
+`OTEL_SDK_DISABLED=true` and do not deploy a collector. Their telemetry remains
+disabled independently of the development Compose configuration.
+
 ## Signals by service
 
 | Service | Instrumentation | Signals |

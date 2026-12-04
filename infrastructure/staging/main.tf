@@ -1,0 +1,131 @@
+provider "aws" {
+  region = var.region
+
+  default_tags {
+    tags = {
+      Project     = "forseti"
+      Environment = "staging"
+      ManagedBy   = "terraform"
+    }
+  }
+}
+
+locals {
+  allowed_origins = distinct(concat(["https://${module.webapp.cloudfront_domain_name}"], var.core_allowed_origins))
+}
+
+module "network" {
+  source = "../modules/network"
+
+  environment          = "staging"
+  name                 = "forseti"
+  vpc_cidr             = "10.1.0.0/16"
+  public_subnet_cidrs  = ["10.1.0.0/24", "10.1.2.0/24"]
+  private_subnet_cidrs = ["10.1.1.0/24", "10.1.3.0/24"]
+}
+
+module "storage" {
+  source = "../modules/storage"
+
+  environment     = "staging"
+  name            = "forseti"
+  allowed_origins = local.allowed_origins
+}
+
+module "webapp" {
+  source = "../modules/webapp"
+
+  environment                 = "staging"
+  name                        = "forseti"
+  bucket_name                 = module.storage.bucket_names["webapp-bucket"]
+  bucket_arn                  = module.storage.bucket_arns["webapp-bucket"]
+  bucket_regional_domain_name = module.storage.bucket_regional_domain_names["webapp-bucket"]
+}
+
+module "database" {
+  source = "../modules/database"
+
+  environment             = "staging"
+  name                    = "forseti"
+  vpc_id                  = module.network.vpc_id
+  private_subnet_ids      = module.network.private_subnet_ids
+  core_sg_id              = module.core.security_group_id
+  instance_class          = "db.t4g.micro"
+  multi_az                = false
+  backup_retention_period = 7
+  deletion_protection     = false
+  skip_final_snapshot     = true
+}
+
+module "cache" {
+  source = "../modules/cache"
+
+  environment        = "staging"
+  name               = "forseti"
+  vpc_id             = module.network.vpc_id
+  private_subnet_ids = module.network.private_subnet_ids
+  core_sg_id         = module.core.security_group_id
+  node_type          = "cache.t4g.micro"
+  num_cache_clusters = 1
+  multi_az_enabled   = false
+}
+
+module "queues" {
+  source = "../modules/queues"
+
+  environment = "staging"
+  name        = "forseti"
+}
+
+module "secrets" {
+  source = "../modules/secrets"
+
+  environment = "staging"
+  name        = "forseti"
+}
+
+module "core" {
+  source = "../modules/core"
+
+  environment              = "staging"
+  name                     = "forseti"
+  region                   = var.region
+  image                    = var.core_image
+  vpc_id                   = module.network.vpc_id
+  public_subnet_ids        = module.network.public_subnet_ids
+  private_subnet_ids       = module.network.private_subnet_ids
+  db_endpoint              = module.database.endpoint
+  db_port                  = module.database.port
+  db_name                  = module.database.database_name
+  db_user                  = module.database.username
+  db_secret_arn            = module.database.master_user_secret_arn
+  redis_endpoint           = module.cache.endpoint
+  redis_port               = module.cache.port
+  bucket_name              = module.storage.bucket_names["core-bucket"]
+  queue_urls               = module.queues.queue_urls
+  queue_arns               = module.queues.queue_arns
+  root_password_secret_arn = module.secrets.root_password_secret_arn
+  allowed_origins          = local.allowed_origins
+  desired_count            = var.core_desired_count
+}
+
+module "autojudge" {
+  source = "../modules/autojudge"
+
+  environment                 = "staging"
+  name                        = "forseti"
+  region                      = var.region
+  image                       = var.autojudge_image
+  ami_id                      = var.autojudge_ami_id
+  sandbox_version             = var.autojudge_sandbox_version
+  vpc_id                      = module.network.vpc_id
+  private_subnet_ids          = module.network.private_subnet_ids
+  bucket_name                 = module.storage.bucket_names["core-bucket"]
+  queue_names                 = module.queues.queue_names
+  queue_urls                  = module.queues.queue_urls
+  queue_arns                  = module.queues.queue_arns
+  workers                     = var.autojudge_workers
+  min_count                   = var.autojudge_min_count
+  max_count                   = var.autojudge_max_count
+  desired_messages_by_replica = var.autojudge_desired_messages_by_replica
+}
