@@ -14,8 +14,18 @@ output "service_name" {
 }
 
 output "security_group_id" {
-  description = "Security group ID assigned to Core ECS tasks."
-  value       = aws_security_group.task.id
+  description = "Security group ID of the Core hosts."
+  value       = aws_security_group.host.id
+}
+
+output "load_balancer_listener_arn" {
+  description = "ARN of the load balancer HTTP listener, shared with the telemetry module."
+  value       = aws_lb_listener.http.arn
+}
+
+output "load_balancer_security_group_id" {
+  description = "Security group ID of the load balancer."
+  value       = aws_security_group.alb.id
 }
 
 output "cloudfront_domain_name" {

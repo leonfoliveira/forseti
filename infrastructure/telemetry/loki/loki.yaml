@@ -5,7 +5,7 @@ server:
   log_level: warn
 
 common:
-  # Single instance: advertise loopback because the Fargate task interface is not eth0.
+  # Single instance: advertise loopback, independently of the container network interface.
   instance_addr: 127.0.0.1
   path_prefix: /loki
   replication_factor: 1

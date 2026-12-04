@@ -7,18 +7,15 @@ resource "random_password" "root" {
   special = true
 }
 
-resource "aws_secretsmanager_secret" "root_password" {
+resource "aws_ssm_parameter" "root_password" {
   name        = "${local.prefix}-core-root-password"
   description = "Root password for the Core application."
+  type        = "SecureString"
+  value       = random_password.root.result
 
   tags = {
     Name = "${local.prefix}-core-root-password"
   }
-}
-
-resource "aws_secretsmanager_secret_version" "root_password" {
-  secret_id     = aws_secretsmanager_secret.root_password.id
-  secret_string = random_password.root.result
 }
 
 resource "random_password" "grafana_admin" {
@@ -26,16 +23,13 @@ resource "random_password" "grafana_admin" {
   special = false
 }
 
-resource "aws_secretsmanager_secret" "grafana_admin_password" {
+resource "aws_ssm_parameter" "grafana_admin_password" {
   name        = "${local.prefix}-grafana-admin-password"
   description = "Password of the Grafana admin user."
+  type        = "SecureString"
+  value       = random_password.grafana_admin.result
 
   tags = {
     Name = "${local.prefix}-grafana-admin-password"
   }
-}
-
-resource "aws_secretsmanager_secret_version" "grafana_admin_password" {
-  secret_id     = aws_secretsmanager_secret.grafana_admin_password.id
-  secret_string = random_password.grafana_admin.result
 }

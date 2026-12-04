@@ -2,6 +2,23 @@ locals {
   prefix = "${var.environment}-${var.name}"
 }
 
+# RDS-managed passwords live in Secrets Manager, which is not in the free tier.
+resource "random_password" "core" {
+  length  = 32
+  special = false
+}
+
+resource "aws_ssm_parameter" "core_password" {
+  name        = "${local.prefix}-core-db-password"
+  description = "Password of the Core PostgreSQL master user."
+  type        = "SecureString"
+  value       = random_password.core.result
+
+  tags = {
+    Name = "${local.prefix}-core-db-password"
+  }
+}
+
 resource "aws_security_group" "core" {
   name        = "${local.prefix}-core-db-sg"
   description = "Allow PostgreSQL connections from Core tasks."
@@ -30,18 +47,17 @@ resource "aws_db_subnet_group" "core" {
 }
 
 resource "aws_db_instance" "core" {
-  identifier                  = "${local.prefix}-core-db"
-  engine                      = "postgres"
-  instance_class              = var.instance_class
-  db_name                     = "forseti"
-  username                    = "forseti"
-  manage_master_user_password = true
-  port                        = 5432
+  identifier     = "${local.prefix}-core-db"
+  engine         = "postgres"
+  instance_class = var.instance_class
+  db_name        = "forseti"
+  username       = "forseti"
+  password       = random_password.core.result
+  port           = 5432
 
-  allocated_storage     = 20
-  max_allocated_storage = 100
-  storage_type          = "gp3"
-  storage_encrypted     = true
+  allocated_storage = 20
+  storage_type      = "gp2"
+  storage_encrypted = true
 
   db_subnet_group_name   = aws_db_subnet_group.core.name
   vpc_security_group_ids = [aws_security_group.core.id]

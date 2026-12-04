@@ -1,5 +1,10 @@
 data "aws_partition" "current" {}
 data "aws_caller_identity" "current" {}
+data "aws_default_tags" "current" {}
+
+data "aws_ssm_parameter" "ecs_ami" {
+  name = "/aws/service/ecs/optimized-ami/amazon-linux-2023/recommended/image_id"
+}
 
 data "aws_ec2_managed_prefix_list" "cloudfront" {
   name = "com.amazonaws.global.cloudfront.origin-facing"
@@ -16,6 +21,11 @@ data "aws_cloudfront_origin_request_policy" "all_viewer_except_host_header" {
 locals {
   prefix               = "${var.environment}-${var.name}"
   origin_verify_header = "X-Origin-Verify"
+  # One extra host per task lets a rolling deployment start the new tasks first.
+  max_host_count = max(var.desired_count * 2, 1)
+  host_tags = merge(data.aws_default_tags.current.tags, {
+    Name = "${local.prefix}-core-host"
+  })
 }
 
 resource "aws_security_group" "alb" {
@@ -43,15 +53,15 @@ resource "aws_security_group" "alb" {
   }
 }
 
-resource "aws_security_group" "task" {
-  name        = "${local.prefix}-core-task-sg"
-  description = "Core task traffic."
+resource "aws_security_group" "host" {
+  name        = "${local.prefix}-core-host-sg"
+  description = "Core host traffic."
   vpc_id      = var.vpc_id
 
   ingress {
-    description     = "Core HTTP from the load balancer."
-    from_port       = 8080
-    to_port         = 8080
+    description     = "Core HTTP on the ECS dynamic host ports from the load balancer."
+    from_port       = 32768
+    to_port         = 65535
     protocol        = "tcp"
     security_groups = [aws_security_group.alb.id]
   }
@@ -64,7 +74,7 @@ resource "aws_security_group" "task" {
   }
 
   tags = {
-    Name = "${local.prefix}-core-task-sg"
+    Name = "${local.prefix}-core-host-sg"
   }
 }
 
@@ -80,11 +90,12 @@ resource "aws_lb" "this" {
 }
 
 resource "aws_lb_target_group" "this" {
-  name        = "${local.prefix}-core-tg"
-  port        = 8080
-  protocol    = "HTTP"
-  target_type = "ip"
-  vpc_id      = var.vpc_id
+  name                 = "${local.prefix}-core-host-tg"
+  port                 = 8080
+  protocol             = "HTTP"
+  target_type          = "instance"
+  vpc_id               = var.vpc_id
+  deregistration_delay = 30
 
   health_check {
     path                = "/actuator/health"
@@ -96,7 +107,12 @@ resource "aws_lb_target_group" "this" {
   }
 
   tags = {
-    Name = "${local.prefix}-core-tg"
+    Name = "${local.prefix}-core-host-tg"
+  }
+
+  # The listener rule keeps pointing at the old target group until the new one exists.
+  lifecycle {
+    create_before_destroy = true
   }
 }
 
@@ -253,8 +269,8 @@ resource "aws_iam_role_policy" "task" {
       },
       {
         Effect   = "Allow"
-        Action   = ["secretsmanager:GetSecretValue"]
-        Resource = var.root_password_secret_arn
+        Action   = ["ssm:GetParameter"]
+        Resource = var.root_password_parameter_arn
       }
     ]
   })
@@ -287,8 +303,8 @@ resource "aws_iam_role_policy" "execution_secret" {
     Version = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
-      Action   = ["secretsmanager:GetSecretValue"]
-      Resource = var.db_secret_arn
+      Action   = ["ssm:GetParameters"]
+      Resource = var.db_password_parameter_arn
     }]
   })
 }
@@ -298,6 +314,167 @@ resource "aws_ecs_cluster" "this" {
 
   tags = {
     Name = "${local.prefix}-core-cluster"
+  }
+}
+
+resource "aws_iam_role" "host" {
+  name = "${local.prefix}-core-host-role"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "ec2.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+
+  tags = {
+    Name = "${local.prefix}-core-host-role"
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "host" {
+  role       = aws_iam_role.host.name
+  policy_arn = "arn:${data.aws_partition.current.partition}:iam::aws:policy/service-role/AmazonEC2ContainerServiceforEC2Role"
+}
+
+resource "aws_iam_instance_profile" "host" {
+  name = "${local.prefix}-core-host-instance-profile"
+  role = aws_iam_role.host.name
+
+  tags = {
+    Name = "${local.prefix}-core-host-instance-profile"
+  }
+}
+
+# Hosts run in the public subnets with a public IP, so tasks reach AWS APIs without a NAT gateway.
+resource "aws_launch_template" "host" {
+  name_prefix            = "${local.prefix}-core-host-"
+  image_id               = data.aws_ssm_parameter.ecs_ami.insecure_value
+  instance_type          = var.instance_type
+  vpc_security_group_ids = [aws_security_group.host.id]
+
+  iam_instance_profile {
+    name = aws_iam_instance_profile.host.name
+  }
+
+  # Unlimited burst credits are billed on top of the instance hours.
+  dynamic "credit_specification" {
+    for_each = startswith(var.instance_type, "t") ? [1] : []
+
+    content {
+      cpu_credits = "standard"
+    }
+  }
+
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
+
+  block_device_mappings {
+    device_name = "/dev/xvda"
+
+    ebs {
+      volume_size           = 30
+      volume_type           = "gp3"
+      encrypted             = true
+      delete_on_termination = true
+    }
+  }
+
+  user_data = base64encode(<<-EOT
+    #!/bin/bash
+    echo 'ECS_CLUSTER=${aws_ecs_cluster.this.name}' >> /etc/ecs/ecs.config
+  EOT
+  )
+
+  tag_specifications {
+    resource_type = "instance"
+    tags          = local.host_tags
+  }
+
+  tag_specifications {
+    resource_type = "volume"
+    tags          = local.host_tags
+  }
+
+  tag_specifications {
+    resource_type = "network-interface"
+    tags          = local.host_tags
+  }
+
+  tags = {
+    Name = "${local.prefix}-core-host-launch-template"
+  }
+}
+
+resource "aws_autoscaling_group" "host" {
+  name                  = "${local.prefix}-core-asg"
+  min_size              = 0
+  max_size              = local.max_host_count
+  vpc_zone_identifier   = var.public_subnet_ids
+  protect_from_scale_in = true
+
+  launch_template {
+    id      = aws_launch_template.host.id
+    version = tostring(aws_launch_template.host.latest_version)
+  }
+
+  tag {
+    key                 = "AmazonECSManaged"
+    value               = "true"
+    propagate_at_launch = true
+  }
+
+  dynamic "tag" {
+    for_each = merge(data.aws_default_tags.current.tags, {
+      Name = "${local.prefix}-core-asg"
+    })
+
+    content {
+      key                 = tag.key
+      value               = tag.value
+      propagate_at_launch = false
+    }
+  }
+
+  lifecycle {
+    ignore_changes = [desired_capacity]
+  }
+
+  depends_on = [aws_iam_role_policy_attachment.host]
+}
+
+resource "aws_ecs_capacity_provider" "this" {
+  name = "${local.prefix}-core-capacity-provider"
+
+  auto_scaling_group_provider {
+    auto_scaling_group_arn         = aws_autoscaling_group.host.arn
+    managed_termination_protection = "ENABLED"
+
+    managed_scaling {
+      status                    = "ENABLED"
+      target_capacity           = 100
+      minimum_scaling_step_size = 1
+      maximum_scaling_step_size = local.max_host_count
+    }
+  }
+
+  tags = {
+    Name = "${local.prefix}-core-capacity-provider"
+  }
+}
+
+# The default strategy also places the migration task started by the deploy workflow.
+resource "aws_ecs_cluster_capacity_providers" "this" {
+  cluster_name       = aws_ecs_cluster.this.name
+  capacity_providers = [aws_ecs_capacity_provider.this.name]
+
+  default_capacity_provider_strategy {
+    capacity_provider = aws_ecs_capacity_provider.this.name
+    weight            = 1
   }
 }
 
@@ -312,10 +489,8 @@ resource "aws_cloudwatch_log_group" "this" {
 
 resource "aws_ecs_task_definition" "this" {
   family                   = "${local.prefix}-core-task"
-  requires_compatibilities = ["FARGATE"]
-  network_mode             = "awsvpc"
-  cpu                      = "512"
-  memory                   = "1024"
+  requires_compatibilities = ["EC2"]
+  network_mode             = "bridge"
   execution_role_arn       = aws_iam_role.execution.arn
   task_role_arn            = aws_iam_role.task.arn
 
@@ -323,8 +498,11 @@ resource "aws_ecs_task_definition" "this" {
     name      = "core"
     image     = var.image
     essential = true
+    cpu       = 1024
+    memory    = 1024
     portMappings = [{
       containerPort = 8080
+      hostPort      = 0
       protocol      = "tcp"
     }]
     environment = [
@@ -340,7 +518,7 @@ resource "aws_ecs_task_definition" "this" {
       { name = "AWS_SQS_AUTO_FREEZE_QUEUE_ARN", value = var.queue_arns["auto-freeze-queue"] },
       { name = "AWS_AUTO_FREEZE_SCHEDULER_ROLE_ARN", value = aws_iam_role.scheduler.arn },
       { name = "AWS_AUTO_FREEZE_SCHEDULER_GROUP", value = aws_scheduler_schedule_group.this.name },
-      { name = "AWS_SECRETS_MANAGER_ROOT_PASSWORD_SECRET_NAME", value = var.root_password_secret_arn },
+      { name = "AWS_SSM_ROOT_PASSWORD_PARAMETER_NAME", value = var.root_password_parameter_name },
       { name = "DB_URL", value = "jdbc:postgresql://${var.db_endpoint}:${var.db_port}/${var.db_name}" },
       { name = "DB_USER", value = var.db_user },
       { name = "DB_PASSWORD_FILE", value = "/run/secrets/db_password" },
@@ -359,7 +537,7 @@ resource "aws_ecs_task_definition" "this" {
       { name = "OTEL_LOGS_EXPORTER", value = "otlp" }
     ]
     secrets = [
-      { name = "DB_PASSWORD", valueFrom = "${var.db_secret_arn}:password::" }
+      { name = "DB_PASSWORD", valueFrom = var.db_password_parameter_arn }
     ]
     logConfiguration = {
       logDriver = "awslogs"
@@ -370,11 +548,12 @@ resource "aws_ecs_task_definition" "this" {
       }
     }
     healthCheck = {
-      command     = ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
-      interval    = 30
-      timeout     = 5
-      retries     = 3
-      startPeriod = 60
+      command  = ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
+      interval = 30
+      timeout  = 5
+      retries  = 3
+      # Burstable hosts in standard credit mode start the JVM slowly.
+      startPeriod = 180
     }
   }])
 
@@ -395,16 +574,16 @@ resource "aws_cloudwatch_log_group" "migration" {
 # Run on demand inside the VPC to apply Flyway migrations before Core rolls out.
 resource "aws_ecs_task_definition" "migration" {
   family                   = "${local.prefix}-core-migration-task"
-  requires_compatibilities = ["FARGATE"]
-  network_mode             = "awsvpc"
-  cpu                      = "256"
-  memory                   = "512"
+  requires_compatibilities = ["EC2"]
+  network_mode             = "bridge"
   execution_role_arn       = aws_iam_role.execution.arn
 
   container_definitions = jsonencode([{
     name      = "migration"
     image     = var.migration_image
     essential = true
+    cpu       = 256
+    memory    = 512
     command   = ["migrate"]
     environment = [
       { name = "FLYWAY_URL", value = "jdbc:postgresql://${var.db_endpoint}:${var.db_port}/${var.db_name}" },
@@ -412,7 +591,7 @@ resource "aws_ecs_task_definition" "migration" {
       { name = "FLYWAY_CONNECT_RETRIES", value = "10" }
     ]
     secrets = [
-      { name = "FLYWAY_PASSWORD", valueFrom = "${var.db_secret_arn}:password::" }
+      { name = "FLYWAY_PASSWORD", valueFrom = var.db_password_parameter_arn }
     ]
     logConfiguration = {
       logDriver = "awslogs"
@@ -435,18 +614,18 @@ resource "aws_ecs_task_definition" "migration" {
 }
 
 resource "aws_ecs_service" "this" {
-  name                    = "${local.prefix}-core-service"
-  cluster                 = aws_ecs_cluster.this.id
-  task_definition         = aws_ecs_task_definition.this.arn
-  desired_count           = var.desired_count
-  launch_type             = "FARGATE"
+  name            = "${local.prefix}-core-service"
+  cluster         = aws_ecs_cluster.this.id
+  task_definition = aws_ecs_task_definition.this.arn
+  desired_count   = var.desired_count
+  # Required to move the service from Fargate to the capacity provider.
+  force_new_deployment    = true
   enable_ecs_managed_tags = true
   propagate_tags          = "SERVICE"
 
-  network_configuration {
-    subnets          = var.private_subnet_ids
-    security_groups  = [aws_security_group.task.id]
-    assign_public_ip = false
+  capacity_provider_strategy {
+    capacity_provider = aws_ecs_capacity_provider.this.name
+    weight            = 1
   }
 
   load_balancer {
@@ -455,9 +634,10 @@ resource "aws_ecs_service" "this" {
     container_port   = 8080
   }
 
-  health_check_grace_period_seconds = 120
+  health_check_grace_period_seconds = 300
 
   depends_on = [
+    aws_ecs_cluster_capacity_providers.this,
     aws_lb_listener.http,
     aws_lb_listener_rule.cloudfront,
     aws_iam_role_policy.task,

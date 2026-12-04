@@ -38,6 +38,17 @@ resource "aws_ecr_lifecycle_policy" "this" {
       action = {
         type = "expire"
       }
+      }, {
+      rulePriority = 2
+      description  = "Keep the most recent images."
+      selection = {
+        tagStatus   = "any"
+        countType   = "imageCountMoreThan"
+        countNumber = var.image_count
+      }
+      action = {
+        type = "expire"
+      }
     }]
   })
 }

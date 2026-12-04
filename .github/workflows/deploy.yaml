@@ -369,22 +369,19 @@ jobs:
         run: >-
           terraform apply -input=false -auto-approve
           -target=module.database
-          -target=module.core.aws_ecs_cluster.this
+          -target=module.core.aws_ecs_cluster_capacity_providers.this
           -target=module.core.aws_ecs_task_definition.migration
 
       - name: Run database migrations
         run: |
           cluster=$(terraform output -raw core_ecs_cluster_name)
           task_definition=$(terraform output -raw core_migration_task_definition_arn)
-          subnets=$(terraform output -json private_subnet_ids | jq -r 'join(",")')
-          security_group=$(terraform output -raw core_task_security_group_id)
           log_group=$(terraform output -raw core_migration_log_group_name)
 
+          # The cluster's default capacity provider starts a Core host if none is running.
           task_arn=$(aws ecs run-task \
             --cluster "$cluster" \
             --task-definition "$task_definition" \
-            --launch-type FARGATE \
-            --network-configuration "awsvpcConfiguration={subnets=[$subnets],securityGroups=[$security_group],assignPublicIp=DISABLED}" \
             --query 'tasks[0].taskArn' --output text)
           if [ -z "$task_arn" ] || [ "$task_arn" = None ]; then
             echo "::error::The migration task could not be started."

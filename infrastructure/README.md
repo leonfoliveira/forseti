@@ -17,6 +17,33 @@ Both call [`deploy.yaml`](../.github/workflows/deploy.yaml), which provisions
 the ECR repositories and network, publishes the application and telemetry
 images, builds the Autojudge AMI, runs the database migrations, applies the stack, and uploads the webapp.
 
+## AWS free tier
+
+The stacks only use services and instance types available on the AWS free
+account plan:
+
+- EC2 hosts for every container (ECS with the EC2 launch type, no Fargate):
+  `t3.small` for Core (standard CPU credits), `m7i-flex.large` for the
+  telemetry services and for each Autojudge host, with 30 GiB gp3 root disks.
+- No NAT gateway: the hosts run in the public subnets with a public IPv4
+  address and security groups that only admit the load balancer (Core and
+  telemetry) or nothing (Autojudge). RDS and ElastiCache stay in the private
+  subnets.
+- One ALB per environment, shared by Core and the telemetry distribution.
+- RDS `db.t4g.micro` in one availability zone with 20 GiB of gp2 storage and
+  1 day of backups; ElastiCache with a single `cache.t4g.micro` node.
+- SSM Parameter Store SecureStrings instead of Secrets Manager, a fixed
+  private IP instead of Cloud Map, and alarm-driven step scaling instead of
+  Container Insights.
+- ECR keeps the two newest images per repository.
+
+Free-tier allowances are per account, so staging and production in the same
+account share them, and on the free account plan every hour is paid from the
+plan's credits. Usage that still costs money or credits includes the instance,
+ALB and public IPv4 hours above the allowances, EBS volumes and the AMI
+snapshots beyond the free storage, ECR storage above 500 MB, and the CloudWatch
+`GetMetricData` requests made by Alloy.
+
 ## First run
 
 Complete these steps once per environment (`staging` and `production`) before
@@ -105,9 +132,9 @@ The four-hour maximum session lets the deploy jobs keep their credentials
 through the initial database creation and the AMI build.
 
 The deployment manages VPC, EC2 (including the temporary Packer instance and
-AMIs), Auto Scaling, ECS, ECR, ELB, RDS, ElastiCache, SQS, S3, CloudFront,
-Secrets Manager, EventBridge Scheduler, Application Auto Scaling, CloudWatch,
-Cloud Map and its Route 53 private hosted zone, SSM parameters, and IAM roles, policies, instance profiles and service-linked
+AMIs and subnet CIDR reservations), Auto Scaling, ECS, ECR, ELB, RDS,
+ElastiCache, SQS, S3, CloudFront, EventBridge Scheduler, Application Auto
+Scaling, CloudWatch (log groups and alarms), SSM parameters, and IAM roles, policies, instance profiles and service-linked
 roles. It also needs read and write access to the state bucket. Attach a policy
 that covers these services; in a dedicated account, `AdministratorAccess` is
 the simplest option:
@@ -186,21 +213,21 @@ URL and the root password:
 
 ```bash
 terraform output -raw webapp_cloudfront_domain_name
-aws secretsmanager get-secret-value \
-  --secret-id "$ENVIRONMENT-forseti-core-root-password" \
-  --query SecretString --output text
+aws ssm get-parameter --with-decryption \
+  --name "$ENVIRONMENT-forseti-core-root-password" \
+  --query Parameter.Value --output text
 ```
 
 Open `https://` plus the webapp domain and sign in as root.
 
 Grafana is at the `grafana_url` output. Sign in as `admin` with the password
-from Secrets Manager:
+from Parameter Store:
 
 ```bash
 terraform output -raw grafana_url
-aws secretsmanager get-secret-value \
-  --secret-id "$ENVIRONMENT-forseti-grafana-admin-password" \
-  --query SecretString --output text
+aws ssm get-parameter --with-decryption \
+  --name "$ENVIRONMENT-forseti-grafana-admin-password" \
+  --query Parameter.Value --output text
 ```
 
 To diagnose a failed

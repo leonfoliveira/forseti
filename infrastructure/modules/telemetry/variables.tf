@@ -18,14 +18,35 @@ variable "vpc_id" {
   type        = string
 }
 
-variable "public_subnet_ids" {
-  description = "Public subnet IDs for the load balancer."
-  type        = list(string)
+variable "subnet_id" {
+  description = "Public subnet of the telemetry host."
+  type        = string
 }
 
-variable "private_subnet_ids" {
-  description = "Private subnet IDs for the telemetry tasks."
-  type        = list(string)
+variable "private_ip" {
+  description = "Fixed private IP of the telemetry host, outside the subnet's automatically assigned range."
+  type        = string
+}
+
+variable "instance_type" {
+  description = "x86_64 EC2 instance type of the telemetry host; it must fit the memory of every telemetry service."
+  type        = string
+  default     = "m7i-flex.large"
+}
+
+variable "load_balancer_listener_arn" {
+  description = "HTTP listener of the shared load balancer that routes Grafana and Faro requests."
+  type        = string
+}
+
+variable "load_balancer_security_group_id" {
+  description = "Security group of the shared load balancer."
+  type        = string
+}
+
+variable "load_balancer_dns_name" {
+  description = "DNS name of the shared load balancer, used as the CloudFront origin."
+  type        = string
 }
 
 variable "images" {
@@ -63,8 +84,8 @@ variable "faro_allowed_origins" {
   }
 }
 
-variable "grafana_admin_password_secret_arn" {
-  description = "ARN of the Secrets Manager secret holding the Grafana admin password."
+variable "grafana_admin_password_parameter_arn" {
+  description = "ARN of the SSM SecureString parameter holding the Grafana admin password."
   type        = string
 }
 

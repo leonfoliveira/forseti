@@ -58,9 +58,9 @@ module "database" {
   vpc_id                  = module.network.vpc_id
   private_subnet_ids      = module.network.private_subnet_ids
   core_sg_id              = module.core.security_group_id
-  instance_class          = "db.t4g.small"
-  multi_az                = true
-  backup_retention_period = 14
+  instance_class          = "db.t4g.micro"
+  multi_az                = false
+  backup_retention_period = 1
   deletion_protection     = true
   skip_final_snapshot     = false
 }
@@ -73,9 +73,9 @@ module "cache" {
   vpc_id             = module.network.vpc_id
   private_subnet_ids = module.network.private_subnet_ids
   core_sg_id         = module.core.security_group_id
-  node_type          = "cache.t4g.small"
-  num_cache_clusters = 2
-  multi_az_enabled   = true
+  node_type          = "cache.t4g.micro"
+  num_cache_clusters = 1
+  multi_az_enabled   = false
 }
 
 module "queues" {
@@ -95,29 +95,29 @@ module "secrets" {
 module "core" {
   source = "../modules/core"
 
-  environment              = "production"
-  name                     = "forseti"
-  region                   = var.region
-  image                    = var.core_image
-  migration_image          = var.core_migration_image
-  vpc_id                   = module.network.vpc_id
-  public_subnet_ids        = module.network.public_subnet_ids
-  private_subnet_ids       = module.network.private_subnet_ids
-  db_endpoint              = module.database.endpoint
-  db_port                  = module.database.port
-  db_name                  = module.database.database_name
-  db_user                  = module.database.username
-  db_secret_arn            = module.database.master_user_secret_arn
-  redis_endpoint           = module.cache.endpoint
-  redis_port               = module.cache.port
-  bucket_name              = module.storage.bucket_names["core-bucket"]
-  queue_urls               = module.queues.queue_urls
-  queue_arns               = module.queues.queue_arns
-  root_password_secret_arn = module.secrets.root_password_secret_arn
-  allowed_origins          = local.allowed_origins
-  desired_count            = var.core_desired_count
-  release_version          = var.release_version
-  otlp_endpoint            = module.telemetry.otlp_endpoint
+  environment                  = "production"
+  name                         = "forseti"
+  region                       = var.region
+  image                        = var.core_image
+  migration_image              = var.core_migration_image
+  vpc_id                       = module.network.vpc_id
+  public_subnet_ids            = module.network.public_subnet_ids
+  db_endpoint                  = module.database.endpoint
+  db_port                      = module.database.port
+  db_name                      = module.database.database_name
+  db_user                      = module.database.username
+  db_password_parameter_arn    = module.database.password_parameter_arn
+  redis_endpoint               = module.cache.endpoint
+  redis_port                   = module.cache.port
+  bucket_name                  = module.storage.bucket_names["core-bucket"]
+  queue_urls                   = module.queues.queue_urls
+  queue_arns                   = module.queues.queue_arns
+  root_password_parameter_name = module.secrets.root_password_parameter_name
+  root_password_parameter_arn  = module.secrets.root_password_parameter_arn
+  allowed_origins              = local.allowed_origins
+  desired_count                = var.core_desired_count
+  release_version              = var.release_version
+  otlp_endpoint                = module.telemetry.otlp_endpoint
 }
 
 module "autojudge" {
@@ -130,7 +130,7 @@ module "autojudge" {
   ami_id                      = var.autojudge_ami_id
   sandbox_version             = var.autojudge_sandbox_version
   vpc_id                      = module.network.vpc_id
-  private_subnet_ids          = module.network.private_subnet_ids
+  subnet_ids                  = module.network.public_subnet_ids
   bucket_name                 = module.storage.bucket_names["core-bucket"]
   queue_names                 = module.queues.queue_names
   queue_urls                  = module.queues.queue_urls
@@ -145,20 +145,23 @@ module "autojudge" {
 module "telemetry" {
   source = "../modules/telemetry"
 
-  environment        = "production"
-  name               = "forseti"
-  region             = var.region
-  vpc_id             = module.network.vpc_id
-  public_subnet_ids  = module.network.public_subnet_ids
-  private_subnet_ids = module.network.private_subnet_ids
-  images             = var.telemetry_images
+  environment = "production"
+  name        = "forseti"
+  region      = var.region
+  vpc_id      = module.network.vpc_id
+  subnet_id   = module.network.public_subnet_ids[0]
+  private_ip  = cidrhost(module.network.static_ip_cidr, 4)
+  images      = var.telemetry_images
   bucket_names = {
     loki  = module.storage.bucket_names["loki-bucket"]
     mimir = module.storage.bucket_names["mimir-bucket"]
     tempo = module.storage.bucket_names["tempo-bucket"]
   }
-  otlp_client_security_group_ids    = [module.core.security_group_id, module.autojudge.security_group_id]
-  faro_allowed_origins              = local.allowed_origins
-  grafana_admin_password_secret_arn = module.secrets.grafana_admin_password_secret_arn
-  retention_days                    = var.telemetry_retention_days
+  otlp_client_security_group_ids       = [module.core.security_group_id, module.autojudge.security_group_id]
+  faro_allowed_origins                 = local.allowed_origins
+  grafana_admin_password_parameter_arn = module.secrets.grafana_admin_password_parameter_arn
+  load_balancer_listener_arn           = module.core.load_balancer_listener_arn
+  load_balancer_security_group_id      = module.core.load_balancer_security_group_id
+  load_balancer_dns_name               = module.core.load_balancer_dns_name
+  retention_days                       = var.telemetry_retention_days
 }

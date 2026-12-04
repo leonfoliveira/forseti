@@ -175,9 +175,11 @@ All dashboards have an `Environment` variable. The log panels also provide
 ## AWS telemetry stack
 
 The staging and production Terraform stacks deploy the same services with the
-`infrastructure/modules/telemetry` module. Each one runs as a single ECS Fargate
-task in the private subnets and is reachable inside the VPC at
-`<service>.<env>-forseti.internal`.
+`infrastructure/modules/telemetry` module. Each one runs as a single ECS task
+on one `m7i-flex.large` EC2 host in the first public subnet. The host has a
+fixed private IP (the fourth address of the last `/28` of that subnet, which
+AWS never assigns automatically, for example `10.1.0.244` in staging) and the
+services reach each other through it.
 
 | Service | Role | Storage |
 | --- | --- | --- |
@@ -188,14 +190,17 @@ task in the private subnets and is reachable inside the VPC at
 | Grafana | Dashboards and exploration | - |
 
 - Core and autojudge export traces, metrics and logs over OTLP/HTTP to
-  `http://alloy.<env>-forseti.internal:4318`. Their console logs also stay in
+  Alloy at `http://<telemetry host IP>:4318`. Tempo's OTLP receiver is
+  published on port `4319` of the host because Alloy uses `4317`. Their console logs also stay in
   CloudWatch Logs.
 - The webapp is built with `VITE_FARO_URL` set to the `telemetry_faro_url`
-  output. One CloudFront distribution, backed by an ALB that only accepts
-  CloudFront, serves Grafana and routes `/collect` to Alloy's Faro receiver.
+  output. One CloudFront distribution, backed by the Core ALB (which only
+  accepts CloudFront and routes by a header value specific to this
+  distribution), serves Grafana and routes `/collect` to Alloy's Faro receiver.
   The receiver accepts the same browser origins as the API: the webapp
   CloudFront origin plus `CORE_ALLOWED_ORIGINS`.
-- Alloy collects CloudWatch metrics of the SQS queues, RDS instance,
+- Alloy collects CloudWatch metrics (`GetMetricData` requests are billed
+  outside the AWS free tier) of the SQS queues, RDS instance,
   ElastiCache cluster, load balancers, ECS services, Autojudge hosts and
   CloudFront distributions tagged with `Project=forseti` and the environment,
   adds the `environment` label and writes them to Mimir. They are named
@@ -205,14 +210,17 @@ task in the private subnets and is reachable inside the VPC at
   delay of a few minutes.
 - Grafana is public at the `grafana_url` output. Anonymous access and sign-up
   are disabled. Sign in as `admin` with the password Terraform generates into
-  the `<env>-forseti-grafana-admin-password` secret (the
-  `grafana_admin_password_secret_arn` output). Grafana keeps no persistent
+  the `<env>-forseti-grafana-admin-password` SSM Parameter Store SecureString
+  (the `grafana_admin_password_parameter_name` output). Grafana keeps no persistent
   state: data sources and dashboards are provisioned, and users, preferences
   and UI changes are lost when its task restarts.
 - Loki, Mimir and Tempo keep `telemetry_retention_days` (default 30) of data in
-  S3. Recent data that is not yet flushed to S3 lives in the task's ephemeral
-  storage; a task replacement flushes on shutdown, but a crash can lose the
-  last few minutes, or up to two hours of metrics.
+  S3. Recent data that is not yet flushed to S3 lives in the container's
+  storage on the host; a task replacement flushes on shutdown, but a crash or
+  a host replacement can lose the last few minutes, or up to two hours of
+  metrics. Terraform keeps the host on its AMI; replace it deliberately (for
+  example with `terraform apply -replace=module.telemetry.aws_instance.host`)
+  to pick up a newer ECS-optimized AMI.
 
 The configuration is in `infrastructure/telemetry/`. The deployment builds one
 image per service from `infrastructure/telemetry/Dockerfile` with the

@@ -6,7 +6,7 @@ This file applies to `applications/core/` and all of its source and test files.
 
 - Spring Boot 4.1 application written in Kotlin 2.4.
 - JDK 21 is required.
-- PostgreSQL is the primary database, Redis provides cache/pub-sub/session storage, and AWS-compatible services are used for S3, SQS, Scheduler, and Secrets Manager.
+- PostgreSQL is the primary database, Redis provides cache/pub-sub/session storage, and AWS-compatible services are used for S3, SQS, Scheduler, and SSM Parameter Store.
 - Run Gradle commands from this directory:
 
   ```bash
@@ -26,7 +26,7 @@ Keep changes in the existing hexagonal-style packages:
 - `src/main/kotlin/com/forsetijudge/core/port/input/usecase/`: input use-case interfaces and command types.
 - `src/main/kotlin/com/forsetijudge/core/port/output/`: repository, cache, bucket, queue, vault, cryptography, and concurrency interfaces.
 - `src/main/kotlin/com/forsetijudge/core/port/dto/`: response DTOs shared across ports.
-- `src/main/kotlin/com/forsetijudge/core/infrastructure/`: JPA, Redis, S3, SQS, Secrets Manager, and AWS adapters.
+- `src/main/kotlin/com/forsetijudge/core/infrastructure/`: JPA, Redis, S3, SQS, SSM Parameter Store, and AWS adapters.
 - `src/main/kotlin/com/forsetijudge/core/worker/`: SQS consumers.
 - `src/main/kotlin/com/forsetijudge/core/config/`: Spring/application configuration classes.
 - `src/main/kotlin/com/forsetijudge/core/util/`: small shared utilities.
@@ -149,7 +149,7 @@ When implementing a feature:
 3. Add or update domain/HTTP/application/infrastructure tests in mirrored paths.
 4. Add corresponding validation annotations and domain exceptions.
 5. Update response DTO mapping if API shapes change.
-6. Update AWS queue, S3, Redis, or Secrets Manager infrastructure and test fixture resources if integration contracts change.
+6. Update AWS queue, S3, Redis, or Parameter Store infrastructure and test fixture resources if integration contracts change.
 7. Run focused tests first, then formatting and broader verification.
 
 ## Before completing a change

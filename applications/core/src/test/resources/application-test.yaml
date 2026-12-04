@@ -38,8 +38,8 @@ aws:
   endpoint:
   access-key-id:
   secret-access-key:
-  secrets-manager:
-    root-password-secret-name: test-root-password
+  ssm:
+    root-password-parameter-name: test-root-password
   s3:
     bucket: test-core-bucket
     endpoint-override:

@@ -2,12 +2,13 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: Forseti Infrastructure setup for test environment using Floci
 
 Resources:
-  # --- Secrets ---
+  # --- Parameters ---
   RootPassword:
-    Type: AWS::SecretsManager::Secret
+    Type: AWS::SSM::Parameter
     Properties:
       Name: test-root-password
-      SecretString: forsetijudge
+      Type: String
+      Value: forsetijudge
 
   # --- S3 ---
   CoreS3Bucket:

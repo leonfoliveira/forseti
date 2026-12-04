@@ -39,13 +39,14 @@ variable "vpc_id" {
 }
 
 variable "public_subnet_ids" {
-  description = "Public subnet IDs for the load balancer."
+  description = "Public subnet IDs for the load balancer and the Core hosts."
   type        = list(string)
 }
 
-variable "private_subnet_ids" {
-  description = "Private subnet IDs for ECS tasks."
-  type        = list(string)
+variable "instance_type" {
+  description = "EC2 instance type of the Core hosts; each host runs one Core task."
+  type        = string
+  default     = "t3.small"
 }
 
 variable "db_endpoint" {
@@ -68,8 +69,8 @@ variable "db_user" {
   type        = string
 }
 
-variable "db_secret_arn" {
-  description = "ARN of the RDS-managed master user secret."
+variable "db_password_parameter_arn" {
+  description = "ARN of the SSM SecureString parameter holding the PostgreSQL password."
   type        = string
 }
 
@@ -98,8 +99,13 @@ variable "queue_arns" {
   type        = map(string)
 }
 
-variable "root_password_secret_arn" {
-  description = "ARN of an existing Secrets Manager secret containing the root password."
+variable "root_password_parameter_name" {
+  description = "Name of the SSM SecureString parameter containing the root password."
+  type        = string
+}
+
+variable "root_password_parameter_arn" {
+  description = "ARN of the SSM SecureString parameter containing the root password."
   type        = string
 }
 

@@ -4,6 +4,15 @@ data "aws_default_tags" "current" {}
 
 locals {
   prefix = "${var.environment}-${var.name}"
+  backlog_queries = [
+    { id = "visible", label = "Submission messages waiting", metric_name = "ApproximateNumberOfMessagesVisible", expression = null, return_data = false },
+    { id = "inflight", label = "Submission messages in flight", metric_name = "ApproximateNumberOfMessagesNotVisible", expression = null, return_data = false },
+    { id = "backlog", label = "Submission messages waiting and in flight", metric_name = null, expression = "FILL(visible, 0) + FILL(inflight, 0)", return_data = true },
+  ]
+  replica_queries = concat(
+    [for query in local.backlog_queries : merge(query, { return_data = false })],
+    [{ id = "replicas", label = "Autojudge replicas needed", metric_name = null, expression = "CEIL(backlog / ${var.desired_messages_by_replica})", return_data = true }],
+  )
   host_tags = merge(data.aws_default_tags.current.tags, {
     Name = "${local.prefix}-autojudge-host"
   })
@@ -12,9 +21,10 @@ locals {
 resource "aws_ecs_cluster" "this" {
   name = "${local.prefix}-autojudge-cluster"
 
+  # Container Insights metrics are billed as custom metrics.
   setting {
     name  = "containerInsights"
-    value = "enabled"
+    value = "disabled"
   }
 
   tags = {
@@ -72,7 +82,7 @@ resource "aws_iam_instance_profile" "host" {
 resource "aws_launch_template" "this" {
   name_prefix            = "${local.prefix}-autojudge-host-"
   image_id               = var.ami_id
-  instance_type          = "m6i.large"
+  instance_type          = var.instance_type
   vpc_security_group_ids = [aws_security_group.host.id]
 
   iam_instance_profile {
@@ -89,7 +99,7 @@ resource "aws_launch_template" "this" {
     device_name = "/dev/xvda"
 
     ebs {
-      volume_size           = 50
+      volume_size           = 30
       volume_type           = "gp3"
       encrypted             = true
       delete_on_termination = true
@@ -134,7 +144,7 @@ resource "aws_autoscaling_group" "this" {
   min_size              = var.min_count
   max_size              = var.max_count
   desired_capacity      = var.min_count
-  vpc_zone_identifier   = var.private_subnet_ids
+  vpc_zone_identifier   = var.subnet_ids
   protect_from_scale_in = true
 
   launch_template {
@@ -401,90 +411,125 @@ resource "aws_appautoscaling_target" "this" {
   }
 }
 
-resource "aws_appautoscaling_policy" "submission_queue" {
-  name               = "${local.prefix}-autojudge-submission-queue-scaling"
-  policy_type        = "TargetTrackingScaling"
+# Container Insights would be needed for the running task count, so the alarm computes the replicas
+# needed for the backlog and each step sets that exact count.
+resource "aws_appautoscaling_policy" "submission_backlog" {
+  name               = "${local.prefix}-autojudge-submission-backlog-scaling"
+  policy_type        = "StepScaling"
   service_namespace  = aws_appautoscaling_target.this.service_namespace
   scalable_dimension = aws_appautoscaling_target.this.scalable_dimension
   resource_id        = aws_appautoscaling_target.this.resource_id
 
-  target_tracking_scaling_policy_configuration {
-    target_value       = var.desired_messages_by_replica
-    scale_out_cooldown = 60
-    scale_in_cooldown  = 300
+  step_scaling_policy_configuration {
+    adjustment_type         = "ExactCapacity"
+    cooldown                = 60
+    metric_aggregation_type = "Maximum"
 
-    customized_metric_specification {
-      metrics {
-        id          = "visible"
-        label       = "Submission messages waiting"
-        return_data = false
+    dynamic "step_adjustment" {
+      for_each = range(1, var.max_count + 1)
 
-        metric_stat {
-          stat = "Sum"
-
-          metric {
-            namespace   = "AWS/SQS"
-            metric_name = "ApproximateNumberOfMessagesVisible"
-
-            dimensions {
-              name  = "QueueName"
-              value = var.queue_names["submission-queue"]
-            }
-          }
-        }
-      }
-
-      metrics {
-        id          = "inflight"
-        label       = "Submission messages in flight"
-        return_data = false
-
-        metric_stat {
-          stat = "Sum"
-
-          metric {
-            namespace   = "AWS/SQS"
-            metric_name = "ApproximateNumberOfMessagesNotVisible"
-
-            dimensions {
-              name  = "QueueName"
-              value = var.queue_names["submission-queue"]
-            }
-          }
-        }
-      }
-
-      metrics {
-        id          = "tasks"
-        label       = "Running Autojudge tasks"
-        return_data = false
-
-        metric_stat {
-          stat = "Average"
-
-          metric {
-            namespace   = "ECS/ContainerInsights"
-            metric_name = "RunningTaskCount"
-
-            dimensions {
-              name  = "ClusterName"
-              value = aws_ecs_cluster.this.name
-            }
-
-            dimensions {
-              name  = "ServiceName"
-              value = aws_ecs_service.this.name
-            }
-          }
-        }
-      }
-
-      metrics {
-        id          = "backlog"
-        label       = "Submission messages per Autojudge replica"
-        expression  = "(FILL(visible, 0) + FILL(inflight, 0)) / IF(FILL(tasks, 0) > 0, FILL(tasks, 0), 1)"
-        return_data = true
+      content {
+        metric_interval_lower_bound = step_adjustment.value == 1 ? "0" : tostring(step_adjustment.value - 0.5)
+        metric_interval_upper_bound = step_adjustment.value == var.max_count ? null : tostring(step_adjustment.value + 0.5)
+        scaling_adjustment          = max(step_adjustment.value, var.min_count)
       }
     }
+  }
+}
+
+resource "aws_appautoscaling_policy" "submission_idle" {
+  name               = "${local.prefix}-autojudge-submission-idle-scaling"
+  policy_type        = "StepScaling"
+  service_namespace  = aws_appautoscaling_target.this.service_namespace
+  scalable_dimension = aws_appautoscaling_target.this.scalable_dimension
+  resource_id        = aws_appautoscaling_target.this.resource_id
+
+  step_scaling_policy_configuration {
+    adjustment_type         = "ExactCapacity"
+    cooldown                = 300
+    metric_aggregation_type = "Maximum"
+
+    step_adjustment {
+      metric_interval_upper_bound = "0"
+      scaling_adjustment          = var.min_count
+    }
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "submission_backlog" {
+  alarm_name          = "${local.prefix}-autojudge-submission-backlog-alarm"
+  alarm_description   = "Scales Autojudge to the submission backlog."
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 0
+  evaluation_periods  = 1
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_appautoscaling_policy.submission_backlog.arn]
+
+  dynamic "metric_query" {
+    for_each = local.replica_queries
+
+    content {
+      id          = metric_query.value.id
+      label       = metric_query.value.label
+      expression  = metric_query.value.expression
+      return_data = metric_query.value.return_data
+
+      dynamic "metric" {
+        for_each = metric_query.value.metric_name == null ? [] : [metric_query.value.metric_name]
+
+        content {
+          namespace   = "AWS/SQS"
+          metric_name = metric.value
+          period      = 60
+          stat        = "Maximum"
+          dimensions = {
+            QueueName = var.queue_names["submission-queue"]
+          }
+        }
+      }
+    }
+  }
+
+  tags = {
+    Name = "${local.prefix}-autojudge-submission-backlog-alarm"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "submission_idle" {
+  alarm_name          = "${local.prefix}-autojudge-submission-idle-alarm"
+  alarm_description   = "Scales Autojudge in to the minimum after five minutes without submissions."
+  comparison_operator = "LessThanThreshold"
+  threshold           = 0.5
+  evaluation_periods  = 5
+  treat_missing_data  = "breaching"
+  alarm_actions       = [aws_appautoscaling_policy.submission_idle.arn]
+
+  dynamic "metric_query" {
+    for_each = local.backlog_queries
+
+    content {
+      id          = metric_query.value.id
+      label       = metric_query.value.label
+      expression  = metric_query.value.expression
+      return_data = metric_query.value.return_data
+
+      dynamic "metric" {
+        for_each = metric_query.value.metric_name == null ? [] : [metric_query.value.metric_name]
+
+        content {
+          namespace   = "AWS/SQS"
+          metric_name = metric.value
+          period      = 60
+          stat        = "Maximum"
+          dimensions = {
+            QueueName = var.queue_names["submission-queue"]
+          }
+        }
+      }
+    }
+  }
+
+  tags = {
+    Name = "${local.prefix}-autojudge-submission-idle-alarm"
   }
 }

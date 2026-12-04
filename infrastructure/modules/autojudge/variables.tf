@@ -38,9 +38,15 @@ variable "vpc_id" {
   type        = string
 }
 
-variable "private_subnet_ids" {
-  description = "Private subnet IDs for the dedicated EC2 hosts."
+variable "subnet_ids" {
+  description = "Public subnet IDs for the dedicated EC2 hosts; their public IP gives the tasks internet access."
   type        = list(string)
+}
+
+variable "instance_type" {
+  description = "x86_64 EC2 instance type of the dedicated hosts; the AMI is built on the same type."
+  type        = string
+  default     = "m7i-flex.large"
 }
 
 variable "bucket_name" {
@@ -79,7 +85,7 @@ variable "min_count" {
 
   validation {
     condition     = var.min_count >= 1 && floor(var.min_count) == var.min_count
-    error_message = "min_count must be a positive integer; queue-based target tracking cannot scale out from zero tasks."
+    error_message = "min_count must be a positive integer."
   }
 }
 
@@ -88,13 +94,13 @@ variable "max_count" {
   type        = number
 
   validation {
-    condition     = var.max_count >= 1 && floor(var.max_count) == var.max_count
-    error_message = "max_count must be a positive integer."
+    condition     = var.max_count >= 1 && var.max_count <= 20 && floor(var.max_count) == var.max_count
+    error_message = "max_count must be an integer between 1 and 20, the limit of scaling policy steps."
   }
 }
 
 variable "desired_messages_by_replica" {
-  description = "Target number of submission-queue messages (waiting and in flight) per Autojudge replica; the service scales to keep this ratio."
+  description = "Submission-queue messages (waiting and in flight) per Autojudge replica; each multiple of it in the backlog adds a replica."
   type        = number
 
   validation {

@@ -10,7 +10,7 @@ output "faro_url" {
 
 output "otlp_endpoint" {
   description = "Private OTLP/HTTP endpoint of Alloy for the instrumented services."
-  value       = "http://alloy.${aws_service_discovery_private_dns_namespace.this.name}:4318"
+  value       = "http://${var.private_ip}:4318"
 }
 
 output "cloudfront_distribution_id" {

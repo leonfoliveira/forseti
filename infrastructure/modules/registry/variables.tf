@@ -21,10 +21,21 @@ variable "image_tag_mutability" {
 variable "untagged_image_count" {
   description = "Number of untagged images kept per repository; older untagged images expire."
   type        = number
-  default     = 10
+  default     = 1
 
   validation {
     condition     = var.untagged_image_count >= 1 && floor(var.untagged_image_count) == var.untagged_image_count
     error_message = "untagged_image_count must be a positive integer."
+  }
+}
+
+variable "image_count" {
+  description = "Number of images kept per repository, tagged or not; older images expire to stay close to the free 500 MB of ECR storage."
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.image_count >= 1 && floor(var.image_count) == var.image_count
+    error_message = "image_count must be a positive integer."
   }
 }

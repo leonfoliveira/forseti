@@ -20,7 +20,7 @@ blocks_storage:
   bucket_store:
     sync_dir: /data/tsdb-sync
 
-# Single instance: every ring advertises loopback because the Fargate task interface is not eth0.
+# Single instance: every ring advertises loopback, independently of the container network interface.
 compactor:
   data_dir: /data/compactor
   sharding_ring:

@@ -78,9 +78,10 @@ documentation. Both call `.github/workflows/deploy.yaml`, which:
    (`infrastructure/packer/autojudge.pkr.hcl`) and creates the Autojudge AMI
    from the latest ECS-optimized Amazon Linux 2023 AMI. Sandboxes are tagged
    with the same version; a retried release reuses its AMI.
-4. Applies the database and the migration task definition, runs Flyway as a
-   one-off Fargate task in the private subnets, and fails the deployment if
-   the migration fails. Then it applies the whole stack.
+4. Applies the database, the Core hosts' capacity provider and the migration
+   task definition, runs Flyway as a one-off task on a Core host (the capacity
+   provider starts one if none is running), and fails the deployment if the
+   migration fails. Then it applies the whole stack.
 5. Builds the webapp with `VITE_API_URL` set to the Core CloudFront domain
    and `VITE_FARO_URL` set to the `telemetry_faro_url` output, uploads it to `<env>-forseti-webapp-bucket`, and invalidates the webapp
    distribution.
@@ -111,28 +112,33 @@ terraform init -backend-config="bucket=<state bucket>" -backend-config="region=u
 
 ## AWS Core deployment
 
-The staging and production Terraform stacks deploy Core on ECS Fargate behind
-an ALB that is only reachable through a CloudFront distribution, which serves
-the API over HTTPS without caching. A second CloudFront distribution serves the
+The staging and production Terraform stacks deploy Core on ECS with the EC2
+launch type: an Auto Scaling group of `t3.small` hosts (standard CPU credits,
+one Core task each) in the public subnets, managed by an ECS capacity provider
+that adds a host per task during rolling deployments. The hosts only accept
+traffic from an ALB that is only reachable through a CloudFront distribution,
+which serves the API over HTTPS without caching. The same ALB serves the
+telemetry distribution. A second CloudFront distribution serves the
 webapp from its private S3 bucket. The stack requires `core_image` and
 `core_migration_image`, which the deployment pipeline supplies. The webapp
 CloudFront origin is always allowed by the API and the Core bucket's CORS; add
 other origins with `core_allowed_origins`. The site is available at the
 `webapp_cloudfront_domain_name` output.
 Terraform generates the root password and
-stores it in Secrets Manager; the secret ARN is available in the
-`core_root_password_secret_arn` output. The password also appears in Terraform
-state, so protect the state as a secret and do not commit it. Core uses the
-RDS-managed database secret and an environment-specific EventBridge Scheduler
-group. Core sends traces, metrics and logs to the environment's Alloy (see
+stores it in the `<env>-forseti-core-root-password` SSM Parameter Store
+SecureString (the `core_root_password_parameter_name` output), which Core reads
+at sign-in. The password also appears in Terraform state, so protect the state
+as a secret and do not commit it. Core uses the database password that
+Terraform generates into the `<env>-forseti-core-db-password` parameter and an
+environment-specific EventBridge Scheduler group. Core sends traces, metrics and logs to the environment's Alloy (see
 [AWS telemetry stack](telemetry.md#aws-telemetry-stack)); its console logs also
 go to the CloudWatch log group in the `core_log_group_name` output.
 
 The pipeline applies Flyway migrations with the `<env>-forseti-core-migration-task`
 task definition before rolling out Core; its logs are in the
 `core_migration_log_group_name` output. Keep migrations compatible with the
-running Core version, because they are applied before the new tasks start. RDS credentials are injected
-when tasks start, so restart the ECS tasks after the database secret rotates.
+running Core version, because they are applied before the new tasks start. ECS
+injects the database password when tasks start; it does not rotate.
 Core issues secure `SameSite=None` cookies for its CloudFront domain. The
 webapp and API use different `cloudfront.net` sites, so browsers that block
 third-party cookies cannot keep a session until both are served from custom
@@ -141,8 +147,9 @@ domains under the same site.
 ## AWS Autojudge deployment
 
 Both Terraform environments deploy Autojudge to a separate ECS cluster backed
-by dedicated EC2 instances in private subnets. Fargate cannot mount the host
-Docker socket. Tasks mount `/var/run/docker.sock` and `/tmp`, consume
+by dedicated EC2 instances in the public subnets, whose public IP gives the
+tasks access to AWS without a NAT gateway; their security group allows no
+inbound traffic. ECS on EC2 lets the tasks mount the host Docker socket. Tasks mount `/var/run/docker.sock` and `/tmp`, consume
 `submission-queue`, publish to `submission-judged-queue`, and read/write
 `attachments/*` in the Core bucket. There is no public listener. Tasks send
 their telemetry to the environment's Alloy, and their console logs go to the
@@ -158,15 +165,18 @@ a custom x86_64 ECS-optimized AMI with Docker, the ECS agent, and these images:
 after cloud-init, do not preconfigure a cluster, and use `/dev/xvda` for the
 root filesystem. Boot checks all four images before registering the host.
 
-Autojudge autoscales on the size of `submission-queue`. Application Auto
-Scaling tracks the visible plus in-flight messages divided by the running tasks
-and keeps that ratio at `autojudge_desired_messages_by_replica`, between
-`autojudge_min_count` (at least `1`, because target tracking cannot scale out
-from zero) and `autojudge_max_count` tasks. An ECS capacity provider with
-managed scaling adds and removes the EC2 hosts (one task per host) and protects
-hosts with running tasks from scale-in. Container Insights is enabled on the
-Autojudge cluster to provide the running task count. The hosts are `m6i.large` with a 50 GiB encrypted root disk; size the AMI
-and submission memory limits accordingly, leaving room for the worker and OS.
+Autojudge autoscales on the size of `submission-queue`. A CloudWatch alarm on
+the visible plus in-flight messages triggers an Application Auto Scaling step
+policy that runs one task per `autojudge_desired_messages_by_replica` messages,
+between `autojudge_min_count` (at least `1`) and `autojudge_max_count` (at most
+`20`, one policy step per task) tasks. A second alarm returns the service to
+`autojudge_min_count` after five minutes without messages. An ECS capacity
+provider with managed scaling adds and removes the EC2 hosts (one task per
+host) and protects hosts with running tasks from scale-in. The hosts are
+`m7i-flex.large` with a 30 GiB encrypted root disk; size the AMI and submission
+memory limits accordingly, leaving room for the worker and OS. Flex instances
+may run below full CPU performance for short periods, which can affect
+time-limit measurements.
 Docker socket access grants host-level control, so never place other workloads
 or secrets on these instances. Deployments may interrupt running submissions;
 unfinished messages remain in SQS for retry. This configuration has not been

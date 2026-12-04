@@ -4,6 +4,10 @@ data "aws_availability_zones" "available" {
 
 locals {
   prefix = "${var.environment}-${var.name}"
+
+  # Last /28 of the first public subnet.
+  static_newbits = 28 - tonumber(split("/", var.public_subnet_cidrs[0])[1])
+  static_cidr    = cidrsubnet(var.public_subnet_cidrs[0], local.static_newbits, pow(2, local.static_newbits) - 1)
 }
 
 resource "aws_vpc" "this" {
@@ -49,25 +53,12 @@ resource "aws_subnet" "private" {
   }
 }
 
-resource "aws_eip" "nat" {
-  domain = "vpc"
-
-  tags = {
-    Name = "${local.prefix}-nat-eip"
-  }
-
-  depends_on = [aws_internet_gateway.this]
-}
-
-resource "aws_nat_gateway" "this" {
-  allocation_id = aws_eip.nat.id
-  subnet_id     = aws_subnet.public[0].id
-
-  tags = {
-    Name = "${local.prefix}-nat"
-  }
-
-  depends_on = [aws_internet_gateway.this]
+# AWS never auto-assigns addresses in this range, so hosts that need a fixed private IP can use it.
+resource "aws_ec2_subnet_cidr_reservation" "static" {
+  subnet_id        = aws_subnet.public[0].id
+  cidr_block       = local.static_cidr
+  reservation_type = "explicit"
+  description      = "Fixed private IPs of ${local.prefix} hosts."
 }
 
 resource "aws_route_table" "public" {
@@ -92,10 +83,8 @@ resource "aws_route_table_association" "public" {
 resource "aws_route_table" "private" {
   vpc_id = aws_vpc.this.id
 
-  route {
-    cidr_block     = "0.0.0.0/0"
-    nat_gateway_id = aws_nat_gateway.this.id
-  }
+  # Empty, so that Terraform also removes the former NAT gateway route.
+  route = []
 
   tags = {
     Name = "${local.prefix}-private-rt"

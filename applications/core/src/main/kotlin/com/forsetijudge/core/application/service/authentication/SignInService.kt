@@ -24,7 +24,7 @@ class SignInService(
     private val sessionDeleter: SessionDeleter,
     private val vault: Vault,
     private val hasher: Hasher,
-    @Value($$"${aws.secrets-manager.root-password-secret-name}")
+    @Value($$"${aws.ssm.root-password-parameter-name}")
     private val rootPasswordSecretName: String,
 ) : SignInUseCase {
     private val logger = SafeLogger(this::class)

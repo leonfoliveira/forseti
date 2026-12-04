@@ -18,10 +18,6 @@ output "private_subnet_ids" {
   value = module.network.private_subnet_ids
 }
 
-output "nat_public_ip" {
-  value = module.network.nat_public_ip
-}
-
 output "s3_bucket_names" {
   value = module.storage.bucket_names
 }
@@ -38,8 +34,8 @@ output "core_db_name" {
   value = module.database.database_name
 }
 
-output "core_db_master_user_secret_arn" {
-  value = module.database.master_user_secret_arn
+output "core_db_password_parameter_name" {
+  value = module.database.password_parameter_name
 }
 
 output "core_cache_primary_endpoint" {
@@ -90,8 +86,8 @@ output "core_log_group_name" {
   value = module.core.log_group_name
 }
 
-output "core_root_password_secret_arn" {
-  value = module.secrets.root_password_secret_arn
+output "core_root_password_parameter_name" {
+  value = module.secrets.root_password_parameter_name
 }
 
 output "autojudge_ecs_cluster_name" {
@@ -114,10 +110,6 @@ output "webapp_bucket_name" {
   value = module.storage.bucket_names["webapp-bucket"]
 }
 
-output "core_task_security_group_id" {
-  value = module.core.security_group_id
-}
-
 output "core_migration_task_definition_arn" {
   value = module.core.migration_task_definition_arn
 }
@@ -130,8 +122,8 @@ output "grafana_url" {
   value = module.telemetry.grafana_url
 }
 
-output "grafana_admin_password_secret_arn" {
-  value = module.secrets.grafana_admin_password_secret_arn
+output "grafana_admin_password_parameter_name" {
+  value = module.secrets.grafana_admin_password_parameter_name
 }
 
 output "telemetry_faro_url" {

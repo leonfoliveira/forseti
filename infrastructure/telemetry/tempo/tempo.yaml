@@ -4,8 +4,8 @@ server:
   http_listen_port: 3200
   log_level: warn
 
-# Single instance: rings use an in-memory store and advertise loopback because the Fargate
-# task interface is not eth0.
+# Single instance: rings use an in-memory store and advertise loopback, independently of the
+# container network interface.
 distributor:
   ring:
     instance_addr: 127.0.0.1

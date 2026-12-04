@@ -18,12 +18,7 @@ output "private_subnet_ids" {
   value       = aws_subnet.private[*].id
 }
 
-output "nat_gateway_id" {
-  description = "ID of the NAT gateway."
-  value       = aws_nat_gateway.this.id
-}
-
-output "nat_public_ip" {
-  description = "Public IP of the NAT gateway."
-  value       = aws_eip.nat.public_ip
+output "static_ip_cidr" {
+  description = "Range of the first public subnet reserved for explicitly assigned private IPs."
+  value       = aws_ec2_subnet_cidr_reservation.static.cidr_block
 }

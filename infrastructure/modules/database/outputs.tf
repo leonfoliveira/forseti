@@ -18,9 +18,14 @@ output "username" {
   value       = aws_db_instance.core.username
 }
 
-output "master_user_secret_arn" {
-  description = "ARN of the RDS-managed master-user secret in Secrets Manager."
-  value       = aws_db_instance.core.master_user_secret[0].secret_arn
+output "password_parameter_name" {
+  description = "Name of the SSM parameter holding the PostgreSQL master password."
+  value       = aws_ssm_parameter.core_password.name
+}
+
+output "password_parameter_arn" {
+  description = "ARN of the SSM parameter holding the PostgreSQL master password."
+  value       = aws_ssm_parameter.core_password.arn
 }
 
 output "security_group_id" {

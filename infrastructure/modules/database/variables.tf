@@ -24,7 +24,7 @@ variable "private_subnet_ids" {
 }
 
 variable "core_sg_id" {
-  description = "Security group ID of the Core tasks allowed to connect to PostgreSQL."
+  description = "Security group ID of the Core hosts allowed to connect to PostgreSQL."
   type        = string
 }
 
@@ -39,9 +39,9 @@ variable "multi_az" {
 }
 
 variable "backup_retention_period" {
-  description = "Number of days to retain automated backups."
+  description = "Number of days to retain automated backups. Free plan accounts allow at most 1."
   type        = number
-  default     = 7
+  default     = 1
 }
 
 variable "deletion_protection" {

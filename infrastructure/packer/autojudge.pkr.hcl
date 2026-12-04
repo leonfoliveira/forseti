@@ -34,6 +34,12 @@ variable "subnet_id" {
   type        = string
 }
 
+variable "instance_type" {
+  description = "Instance type of the temporary build instance; keep it in sync with the Autojudge hosts."
+  type        = string
+  default     = "m7i-flex.large"
+}
+
 variable "manifest_path" {
   description = "Path of the manifest that records the built AMI ID."
   type        = string
@@ -55,7 +61,7 @@ locals {
 source "amazon-ebs" "autojudge" {
   region        = var.region
   source_ami    = var.source_ami
-  instance_type = "m6i.large"
+  instance_type = var.instance_type
   ami_name      = "${local.name}-${var.sandbox_version}-${local.timestamp}"
   imds_support  = "v2.0"
 
@@ -72,7 +78,7 @@ source "amazon-ebs" "autojudge" {
 
   launch_block_device_mappings {
     device_name           = "/dev/xvda"
-    volume_size           = 50
+    volume_size           = 30
     volume_type           = "gp3"
     delete_on_termination = true
   }

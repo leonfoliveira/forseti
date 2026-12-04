@@ -1,7 +1,8 @@
 data "aws_partition" "current" {}
+data "aws_default_tags" "current" {}
 
-data "aws_ec2_managed_prefix_list" "cloudfront" {
-  name = "com.amazonaws.global.cloudfront.origin-facing"
+data "aws_ssm_parameter" "ecs_ami" {
+  name = "/aws/service/ecs/optimized-ami/amazon-linux-2023/recommended/image_id"
 }
 
 data "aws_cloudfront_cache_policy" "caching_disabled" {
@@ -16,11 +17,14 @@ locals {
   prefix               = "${var.environment}-${var.name}"
   origin_verify_header = "X-Origin-Verify"
   domain_name          = aws_cloudfront_distribution.this.domain_name
-  namespace            = aws_service_discovery_private_dns_namespace.this.name
+  host_tags = merge(data.aws_default_tags.current.tags, {
+    Name = "${local.prefix}-telemetry-host"
+  })
 
-  loki_url  = "http://loki.${local.namespace}:3100"
-  mimir_url = "http://mimir.${local.namespace}:9009"
-  tempo_url = "http://tempo.${local.namespace}:3200"
+  # Every service runs on the same host and reaches the others through its fixed private IP.
+  loki_url  = "http://${var.private_ip}:3100"
+  mimir_url = "http://${var.private_ip}:9009"
+  tempo_url = "http://${var.private_ip}:3200"
 
   # Loki, Mimir and Tempo read these from their baked-in configuration files.
   storage_environment = {
@@ -29,52 +33,54 @@ locals {
     RETENTION_PERIOD = "${var.retention_days * 24}h"
   }
 
-  # Loki, Mimir, Tempo and Grafana keep in-memory state and must not run twice during a rollout.
+  # Loki, Mimir, Tempo and Grafana keep in-memory state that they flush to S3 before stopping.
+  # The CPU shares of all services must fit in the host.
   services = tomap({
     loki = {
       image       = var.images.loki
-      cpu         = 512
+      cpu         = 256
       memory      = 1024
-      ports       = [3100]
+      ports       = [{ container = 3100, host = 3100 }]
       singleton   = true
       environment = tomap(merge(local.storage_environment, { LOKI_BUCKET = var.bucket_names.loki }))
     }
     mimir = {
       image       = var.images.mimir
-      cpu         = 1024
+      cpu         = 512
       memory      = 2048
-      ports       = [9009]
+      ports       = [{ container = 9009, host = 9009 }]
       singleton   = true
       environment = tomap(merge(local.storage_environment, { MIMIR_BUCKET = var.bucket_names.mimir }))
     }
     tempo = {
-      image       = var.images.tempo
-      cpu         = 512
-      memory      = 1024
-      ports       = [3200, 4317]
+      image  = var.images.tempo
+      cpu    = 256
+      memory = 1024
+      # Alloy publishes 4317 on the host, so Tempo's OTLP receiver uses 4319.
+      ports       = [{ container = 3200, host = 3200 }, { container = 4317, host = 4319 }]
       singleton   = true
       environment = tomap(merge(local.storage_environment, { TEMPO_BUCKET = var.bucket_names.tempo }))
     }
     alloy = {
       image     = var.images.alloy
-      cpu       = 512
+      cpu       = 256
       memory    = 1024
-      ports     = [4317, 4318, 12345, 12347]
+      ports     = [{ container = 4317, host = 4317 }, { container = 4318, host = 4318 }, { container = 12345, host = 12345 }, { container = 12347, host = 12347 }]
       singleton = false
       environment = tomap({
         AWS_REGION           = var.region
         ENVIRONMENT          = var.environment
         LOKI_URL             = local.loki_url
         MIMIR_URL            = local.mimir_url
-        TEMPO_OTLP_ENDPOINT  = "tempo.${local.namespace}:4317"
+        TEMPO_OTLP_ENDPOINT  = "${var.private_ip}:4319"
         FARO_ALLOWED_ORIGINS = join(",", var.faro_allowed_origins)
       })
     }
     grafana = {
       image     = var.images.grafana
-      cpu       = 512
+      cpu       = 256
       memory    = 1024
-      ports     = [3000]
+      ports     = [{ container = 3000, host = 3000 }]
       singleton = true
       environment = tomap({
         LOKI_URL                         = local.loki_url
@@ -104,43 +110,10 @@ locals {
   }
 }
 
-resource "aws_security_group" "alb" {
-  name        = "${local.prefix}-telemetry-alb-sg"
-  description = "CloudFront HTTP access to the telemetry load balancer."
+resource "aws_security_group" "host" {
+  name        = "${local.prefix}-telemetry-host-sg"
+  description = "Telemetry host traffic."
   vpc_id      = var.vpc_id
-
-  ingress {
-    description     = "HTTP from CloudFront origin-facing addresses."
-    from_port       = 80
-    to_port         = 80
-    protocol        = "tcp"
-    prefix_list_ids = [data.aws_ec2_managed_prefix_list.cloudfront.id]
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = {
-    Name = "${local.prefix}-telemetry-alb-sg"
-  }
-}
-
-resource "aws_security_group" "task" {
-  name        = "${local.prefix}-telemetry-task-sg"
-  description = "Telemetry task traffic."
-  vpc_id      = var.vpc_id
-
-  ingress {
-    description = "Traffic between the telemetry services."
-    from_port   = 0
-    to_port     = 65535
-    protocol    = "tcp"
-    self        = true
-  }
 
   ingress {
     description     = "OTLP from the instrumented services."
@@ -155,7 +128,7 @@ resource "aws_security_group" "task" {
     from_port       = 3000
     to_port         = 3000
     protocol        = "tcp"
-    security_groups = [aws_security_group.alb.id]
+    security_groups = [var.load_balancer_security_group_id]
   }
 
   ingress {
@@ -163,7 +136,7 @@ resource "aws_security_group" "task" {
     from_port       = 12345
     to_port         = 12347
     protocol        = "tcp"
-    security_groups = [aws_security_group.alb.id]
+    security_groups = [var.load_balancer_security_group_id]
   }
 
   egress {
@@ -174,18 +147,7 @@ resource "aws_security_group" "task" {
   }
 
   tags = {
-    Name = "${local.prefix}-telemetry-task-sg"
-  }
-}
-
-resource "aws_lb" "this" {
-  name               = "${local.prefix}-telemetry-alb"
-  load_balancer_type = "application"
-  security_groups    = [aws_security_group.alb.id]
-  subnets            = var.public_subnet_ids
-
-  tags = {
-    Name = "${local.prefix}-telemetry-alb"
+    Name = "${local.prefix}-telemetry-host-sg"
   }
 }
 
@@ -193,7 +155,7 @@ resource "aws_lb_target_group" "grafana" {
   name        = "${local.prefix}-grafana-tg"
   port        = 3000
   protocol    = "HTTP"
-  target_type = "ip"
+  target_type = "instance"
   vpc_id      = var.vpc_id
 
   health_check {
@@ -214,7 +176,7 @@ resource "aws_lb_target_group" "faro" {
   name        = "${local.prefix}-faro-tg"
   port        = 12347
   protocol    = "HTTP"
-  target_type = "ip"
+  target_type = "instance"
   vpc_id      = var.vpc_id
 
   # The Faro receiver has no health endpoint; check Alloy's HTTP server instead.
@@ -233,34 +195,15 @@ resource "aws_lb_target_group" "faro" {
   }
 }
 
-resource "aws_lb_listener" "http" {
-  load_balancer_arn = aws_lb.this.arn
-  port              = 80
-  protocol          = "HTTP"
-
-  default_action {
-    type = "fixed-response"
-
-    fixed_response {
-      content_type = "text/plain"
-      message_body = "Forbidden"
-      status_code  = "403"
-    }
-  }
-
-  tags = {
-    Name = "${local.prefix}-telemetry-alb-listener"
-  }
-}
-
 resource "random_password" "origin_verify" {
   length  = 32
   special = false
 }
 
+# Rules on the Core load balancer; the header value differs from the Core distribution's.
 resource "aws_lb_listener_rule" "faro" {
-  listener_arn = aws_lb_listener.http.arn
-  priority     = 1
+  listener_arn = var.load_balancer_listener_arn
+  priority     = 10
 
   action {
     type             = "forward"
@@ -286,8 +229,8 @@ resource "aws_lb_listener_rule" "faro" {
 }
 
 resource "aws_lb_listener_rule" "grafana" {
-  listener_arn = aws_lb_listener.http.arn
-  priority     = 2
+  listener_arn = var.load_balancer_listener_arn
+  priority     = 11
 
   action {
     type             = "forward"
@@ -314,7 +257,7 @@ resource "aws_cloudfront_distribution" "this" {
 
   origin {
     origin_id   = "telemetry-alb"
-    domain_name = aws_lb.this.dns_name
+    domain_name = var.load_balancer_dns_name
 
     custom_origin_config {
       http_port              = 80
@@ -356,36 +299,6 @@ resource "aws_cloudfront_distribution" "this" {
   }
 }
 
-resource "aws_service_discovery_private_dns_namespace" "this" {
-  name        = "${local.prefix}.internal"
-  description = "Private DNS names of the telemetry services."
-  vpc         = var.vpc_id
-
-  tags = {
-    Name = "${local.prefix}.internal"
-  }
-}
-
-resource "aws_service_discovery_service" "this" {
-  for_each = local.services
-
-  name = each.key
-
-  dns_config {
-    namespace_id   = aws_service_discovery_private_dns_namespace.this.id
-    routing_policy = "MULTIVALUE"
-
-    dns_records {
-      ttl  = 10
-      type = "A"
-    }
-  }
-
-  tags = {
-    Name = "${local.prefix}-${each.key}-discovery"
-  }
-}
-
 resource "aws_cloudwatch_log_group" "this" {
   name              = "/ecs/${local.prefix}-telemetry"
   retention_in_days = 30
@@ -422,8 +335,8 @@ resource "aws_iam_role_policy" "execution_secret" {
     Version = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
-      Action   = ["secretsmanager:GetSecretValue"]
-      Resource = var.grafana_admin_password_secret_arn
+      Action   = ["ssm:GetParameters"]
+      Resource = var.grafana_admin_password_parameter_arn
     }]
   })
 }
@@ -496,14 +409,90 @@ resource "aws_ecs_cluster" "this" {
   }
 }
 
+resource "aws_iam_role" "host" {
+  name = "${local.prefix}-telemetry-host-role"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "ec2.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+
+  tags = {
+    Name = "${local.prefix}-telemetry-host-role"
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "host" {
+  role       = aws_iam_role.host.name
+  policy_arn = "arn:${data.aws_partition.current.partition}:iam::aws:policy/service-role/AmazonEC2ContainerServiceforEC2Role"
+}
+
+resource "aws_iam_instance_profile" "host" {
+  name = "${local.prefix}-telemetry-host-instance-profile"
+  role = aws_iam_role.host.name
+
+  tags = {
+    Name = "${local.prefix}-telemetry-host-instance-profile"
+  }
+}
+
+# A single host with a fixed private IP replaces Cloud Map: the instrumented services send OTLP to it.
+# Its public IP gives the tasks access to S3 and CloudWatch without a NAT gateway.
+resource "aws_instance" "host" {
+  ami                         = data.aws_ssm_parameter.ecs_ami.insecure_value
+  instance_type               = var.instance_type
+  subnet_id                   = var.subnet_id
+  private_ip                  = var.private_ip
+  associate_public_ip_address = true
+  vpc_security_group_ids      = [aws_security_group.host.id]
+  iam_instance_profile        = aws_iam_instance_profile.host.name
+
+  dynamic "credit_specification" {
+    for_each = startswith(var.instance_type, "t") ? [1] : []
+
+    content {
+      cpu_credits = "standard"
+    }
+  }
+
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
+
+  root_block_device {
+    volume_size           = 30
+    volume_type           = "gp3"
+    encrypted             = true
+    delete_on_termination = true
+    tags                  = local.host_tags
+  }
+
+  user_data = <<-EOT
+    #!/bin/bash
+    echo 'ECS_CLUSTER=${aws_ecs_cluster.this.name}' >> /etc/ecs/ecs.config
+  EOT
+
+  tags = local.host_tags
+
+  # Replacing the host loses the data not yet flushed to S3; update the AMI deliberately.
+  lifecycle {
+    ignore_changes = [ami]
+  }
+
+  depends_on = [aws_iam_role_policy_attachment.host]
+}
+
 resource "aws_ecs_task_definition" "this" {
   for_each = local.services
 
   family                   = "${local.prefix}-${each.key}-task"
-  requires_compatibilities = ["FARGATE"]
-  network_mode             = "awsvpc"
-  cpu                      = tostring(each.value.cpu)
-  memory                   = tostring(each.value.memory)
+  requires_compatibilities = ["EC2"]
+  network_mode             = "bridge"
   execution_role_arn       = aws_iam_role.execution.arn
   task_role_arn            = aws_iam_role.task[each.key].arn
 
@@ -511,10 +500,12 @@ resource "aws_ecs_task_definition" "this" {
     name         = each.key
     image        = each.value.image
     essential    = true
-    portMappings = [for port in each.value.ports : { containerPort = port, protocol = "tcp" }]
+    cpu          = each.value.cpu
+    memory       = each.value.memory
+    portMappings = [for port in each.value.ports : { containerPort = port.container, hostPort = port.host, protocol = "tcp" }]
     environment  = [for key, value in each.value.environment : { name = key, value = value }]
     secrets = each.key == "grafana" ? [
-      { name = "GF_SECURITY_ADMIN_PASSWORD", valueFrom = var.grafana_admin_password_secret_arn }
+      { name = "GF_SECURITY_ADMIN_PASSWORD", valueFrom = var.grafana_admin_password_parameter_arn }
     ] : []
     # Gives the storage services time to flush their in-memory data to S3.
     stopTimeout = each.value.singleton ? 120 : 30
@@ -536,26 +527,17 @@ resource "aws_ecs_task_definition" "this" {
 resource "aws_ecs_service" "this" {
   for_each = local.services
 
-  name                               = "${local.prefix}-${each.key}-service"
-  cluster                            = aws_ecs_cluster.this.id
-  task_definition                    = aws_ecs_task_definition.this[each.key].arn
-  desired_count                      = 1
-  launch_type                        = "FARGATE"
-  deployment_minimum_healthy_percent = each.value.singleton ? 0 : 100
-  deployment_maximum_percent         = each.value.singleton ? 100 : 200
+  name            = "${local.prefix}-${each.key}-service"
+  cluster         = aws_ecs_cluster.this.id
+  task_definition = aws_ecs_task_definition.this[each.key].arn
+  desired_count   = 1
+  launch_type     = "EC2"
+  # The host ports are fixed on a single host, so the old task stops before the new one starts.
+  deployment_minimum_healthy_percent = 0
+  deployment_maximum_percent         = 100
   health_check_grace_period_seconds  = contains(keys(local.load_balancers), each.key) ? 120 : null
   enable_ecs_managed_tags            = true
   propagate_tags                     = "SERVICE"
-
-  network_configuration {
-    subnets          = var.private_subnet_ids
-    security_groups  = [aws_security_group.task.id]
-    assign_public_ip = false
-  }
-
-  service_registries {
-    registry_arn = aws_service_discovery_service.this[each.key].arn
-  }
 
   dynamic "load_balancer" {
     for_each = contains(keys(local.load_balancers), each.key) ? [local.load_balancers[each.key]] : []
@@ -568,6 +550,7 @@ resource "aws_ecs_service" "this" {
   }
 
   depends_on = [
+    aws_instance.host,
     aws_lb_listener_rule.faro,
     aws_lb_listener_rule.grafana,
     aws_iam_role_policy.storage,
