@@ -89,13 +89,13 @@ cd sandboxes
 ./build.sh
 ```
 
-The script builds and tags:
+The script builds and tags the following images with `$VERSION` (default `latest`; Autojudge runs `<image>:<VERSION>`, and the AMI build in `infrastructure/production/packer/` sets it to the app version):
 
-- `forseti-sb-base:latest`
-- `forseti-sb-cpp17:latest`
-- `forseti-sb-java21:latest`
-- `forseti-sb-node22:latest`
-- `forseti-sb-python312:latest`
+- `forseti-sb-base`
+- `forseti-sb-cpp17`
+- `forseti-sb-java21`
+- `forseti-sb-node22`
+- `forseti-sb-python312`
 
 Keep `LANGUAGE_CONFIGS` in `autojudge/sandbox/language_config.py` synchronized with the sandbox Dockerfiles and integration fixtures. Sandbox containers must remain networkless, non-privilege-enhancing, resource-limited, and process-limited.
 

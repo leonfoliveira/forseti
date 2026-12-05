@@ -168,19 +168,52 @@ resource "aws_ecs_task_definition" "telemetry" {
     {
       name  = "loki"
       image = var.loki_image
+      healthCheck = {
+        command     = ["CMD", "/busybox", "wget", "-q", "--spider", "http://localhost:3100/ready"]
+        interval    = 15
+        timeout     = 5
+        retries     = 5
+        startPeriod = 30
+      }
     },
     {
       name  = "mimir"
       image = var.mimir_image
+      healthCheck = {
+        command     = ["CMD", "/busybox", "wget", "-q", "--spider", "http://localhost:9009/ready"]
+        interval    = 15
+        timeout     = 5
+        retries     = 5
+        startPeriod = 30
+      }
     },
     {
       name  = "tempo"
       image = var.tempo_image
+      healthCheck = {
+        command     = ["CMD", "/busybox", "wget", "-q", "--spider", "http://localhost:3200/ready"]
+        interval    = 15
+        timeout     = 5
+        retries     = 5
+        startPeriod = 30
+      }
     },
     {
       name  = "alloy"
       image = var.alloy_image
       links = ["loki", "mimir", "tempo"]
+      dependsOn = [
+        { containerName = "loki", condition = "HEALTHY" },
+        { containerName = "mimir", condition = "HEALTHY" },
+        { containerName = "tempo", condition = "HEALTHY" },
+      ]
+      healthCheck = {
+        command     = ["CMD", "/busybox", "wget", "-q", "--spider", "http://localhost:12345/-/ready"]
+        interval    = 15
+        timeout     = 5
+        retries     = 5
+        startPeriod = 30
+      }
       portMappings = [
         { containerPort = 4318, hostPort = 4318 },
         { containerPort = 12347, hostPort = 12347 },
@@ -190,6 +223,18 @@ resource "aws_ecs_task_definition" "telemetry" {
       name  = "grafana"
       image = var.grafana_image
       links = ["loki", "mimir", "tempo"]
+      dependsOn = [
+        { containerName = "loki", condition = "HEALTHY" },
+        { containerName = "mimir", condition = "HEALTHY" },
+        { containerName = "tempo", condition = "HEALTHY" },
+      ]
+      healthCheck = {
+        command     = ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+        interval    = 15
+        timeout     = 5
+        retries     = 5
+        startPeriod = 30
+      }
       environment = [
         { name = "GF_SECURITY_ADMIN_USER", value = "root" },
       ]

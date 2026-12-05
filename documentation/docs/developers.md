@@ -101,13 +101,22 @@ inbound traffic. ECS on EC2 lets the tasks mount the host Docker socket. Tasks m
 their telemetry to the environment's Alloy, and their console logs go to the
 CloudWatch log group in the `autojudge_log_group_name` output.
 
-The stack requires `autojudge_image`, `autojudge_ami_id`, and
-`autojudge_sandbox_version`, which the deployment pipeline supplies. The AMI is
-a custom x86_64 ECS-optimized AMI with Docker, the ECS agent, and these images:
+The stack requires `autojudge_image` and `autojudge_ami_id`, which the
+deployment pipeline supplies. The AMI is a custom x86_64 ECS-optimized AMI
+(Amazon Linux 2023) with Docker, the ECS agent, and these images:
 `forseti-sb-cpp17`, `forseti-sb-java21`, `forseti-sb-node22`, and
-`forseti-sb-python312`, all tagged with `autojudge_sandbox_version`.
-`infrastructure/packer/autojudge.pkr.hcl` builds them from
-`applications/autojudge/sandboxes/` and clears the ECS agent state. Retain the ECS-optimized boot ordering so that ECS starts
+`forseti-sb-python312`, all tagged with the application version (`app_version`),
+which is the tag Autojudge runs. `infrastructure/production/packer/autojudge.pkr.hcl`
+builds them with `applications/autojudge/sandboxes/build.sh` and clears the ECS
+agent state:
+
+```bash
+cd infrastructure/production/packer
+packer init .
+packer build -var app_version=<version> .
+```
+
+Retain the ECS-optimized boot ordering so that ECS starts
 after cloud-init, do not preconfigure a cluster, and use `/dev/xvda` for the
 root filesystem. Boot checks all four images before registering the host.
 
