@@ -21,8 +21,8 @@ This file applies to `infrastructure/` and everything below it.
 
 ## How production is deployed
 
-`.github/workflows/deploy-production.yaml` runs when a GitHub release is published.
-The release tag becomes `app_version` and the tag of every image and sandbox image.
+`.github/workflows/deploy-production.yaml` runs when a GitHub release is published,
+or manually via `workflow_dispatch` for the latest release. The release tag becomes `app_version` and the tag of every image and sandbox image.
 It runs, in order:
 
 1. `terraform apply -target=module.repositories` (ECR repositories).

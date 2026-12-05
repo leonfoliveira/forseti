@@ -3,6 +3,7 @@ name: Deploy Production
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,7 +17,6 @@ env:
   AWS_REGION: us-east-1
   TF_IN_AUTOMATION: "true"
   TF_INPUT: "false"
-  TF_VAR_app_version: ${{ github.event.release.tag_name }}
   TF_VAR_aws_region: us-east-1
 
 jobs:
@@ -24,8 +24,24 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Resolve release version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION="${RELEASE_TAG:-$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)}"
+          if [ -z "$VERSION" ]; then
+            echo "Could not resolve the release version"
+            exit 1
+          fi
+          echo "Deploying $VERSION"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "TF_VAR_app_version=$VERSION" >> "$GITHUB_ENV"
+
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.VERSION }}
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v5
@@ -62,8 +78,6 @@ jobs:
         uses: aws-actions/amazon-ecr-login@v2
 
       - name: Build core, autojudge and migration images
-        env:
-          VERSION: ${{ github.event.release.tag_name }}
         run: |
           docker build -t "$CORE_REPOSITORY:$VERSION" applications/core
           docker build -t "$AUTOJUDGE_REPOSITORY:$VERSION" applications/autojudge
@@ -72,8 +86,6 @@ jobs:
             applications/core/src/main/resources/migration
 
       - name: Build telemetry images
-        env:
-          VERSION: ${{ github.event.release.tag_name }}
         working-directory: infrastructure/production/images
         run: |
           docker build -t "$ALLOY_REPOSITORY:$VERSION" -f alloy.Dockerfile .
@@ -83,8 +95,6 @@ jobs:
           docker build -t "$GRAFANA_REPOSITORY:$VERSION" -f grafana.Dockerfile .
 
       - name: Push images
-        env:
-          VERSION: ${{ github.event.release.tag_name }}
         run: |
           for repository in \
             "$CORE_REPOSITORY" \
@@ -100,8 +110,6 @@ jobs:
 
       - name: Build and push AMI
         id: ami
-        env:
-          VERSION: ${{ github.event.release.tag_name }}
         working-directory: infrastructure/production/packer
         run: |
           packer init .
@@ -171,8 +179,6 @@ jobs:
           cache-dependency-path: applications/webapp/package-lock.json
 
       - name: Build webapp
-        env:
-          VERSION: ${{ github.event.release.tag_name }}
         working-directory: applications/webapp
         run: |
           WEBAPP_URL="https://$(terraform -chdir=../../infrastructure/production output -raw webapp_domain_name)"

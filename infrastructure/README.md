@@ -7,7 +7,8 @@ conventions and the layout.
 ## Before the first production deploy
 
 Production deploys run from `.github/workflows/deploy-production.yaml` when a GitHub
-release is published. The workflow creates almost everything (ECR repositories, images,
+release is published, or manually (**Run workflow** in the Actions tab) to redeploy the
+latest release. The workflow creates almost everything (ECR repositories, images,
 AMI, database, hosts, webapp), but it assumes the items below already exist. Do them once,
 in this order, in the AWS account and region (`us-east-1`) that will host production.
 
@@ -107,7 +108,8 @@ AMI exist first.
 Publishing the release starts **Deploy Production**. The first run takes longer than
 later ones because it creates the RDS instance and the ElastiCache node. Runs are
 serialized (`concurrency: deploy-production`), and a failed run can be re-run from the
-Actions tab. Watch the Packer, migration, and `terraform apply` steps in particular.
+Actions tab. To redeploy the latest release without publishing a new one, run
+**Deploy Production** manually; it checks out and deploys the latest release's tag. Watch the Packer, migration, and `terraform apply` steps in particular.
 
 ### If a deployment fails
 

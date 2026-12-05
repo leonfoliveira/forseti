@@ -116,7 +116,8 @@ CloudWatch log group in the `autojudge_log_group_name` output.
 
 The stack requires `autojudge_ami_id`, which the production deployment
 workflow (`.github/workflows/deploy-production.yaml`) supplies after building
-the AMI with Packer. The workflow runs when a release is published: it creates
+the AMI with Packer. The workflow runs when a release is published (or manually, to
+redeploy the latest release): it creates
 the ECR repositories, pushes the Core, Autojudge, and telemetry images tagged
 with the release tag (`app_version`), builds the AMI, and applies Terraform
 (state in the `forseti-terraform-bucket` S3 bucket). The AMI is a custom x86_64 ECS-optimized AMI
