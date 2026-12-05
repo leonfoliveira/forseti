@@ -109,6 +109,15 @@ later ones because it creates the RDS instance and the ElastiCache node. Runs ar
 serialized (`concurrency: deploy-production`), and a failed run can be re-run from the
 Actions tab. Watch the Packer, migration, and `terraform apply` steps in particular.
 
+### If a deployment fails
+
+A failed run does **not** automatically roll back completed steps. Resources and images
+created or updated earlier in the run remain, and a failed Terraform apply can leave
+successfully applied resource changes in place. Flyway schema changes are not undone
+automatically. Before re-running or publishing another release, review the failed step
+and the production state; restore or correct any partial changes manually. Re-running a
+release is a retry, not a rollback to the previous version.
+
 ## After the first deploy
 
 - Read the generated passwords from SSM Parameter Store (they are `SecureString`

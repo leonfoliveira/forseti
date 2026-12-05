@@ -33,6 +33,23 @@ It runs, in order:
 5. Full `terraform apply -auto-approve`.
 6. Build the webapp with the Terraform outputs and upload it to S3 and CloudFront.
 
+### Failure and rollback behavior
+
+The workflow has no automatic rollback or compensating steps. GitHub Actions skips
+later steps after a failure, but earlier changes persist; Terraform can also have
+successfully applied some resources before an apply fails. In particular:
+
+- The Flyway task runs before the full infrastructure apply, and its database changes
+  are not automatically reversed if it or a later step fails.
+- Core and Autojudge ECS services do not enable the deployment circuit breaker with
+  rollback.
+- The webapp is synced directly to S3 (including deletion of non-asset files), so a
+  failed upload is not an atomic switch back to the previous release.
+
+Treat a failed run as potentially partially deployed. Inspect the failed step and
+production state, then recover or correct the affected resources manually before
+retrying. Re-running the release does not roll back the previous attempt.
+
 Never add steps that need a human or a local file; the workflow is the only deploy path.
 
 ## Conventions
