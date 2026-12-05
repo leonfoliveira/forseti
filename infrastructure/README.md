@@ -125,6 +125,13 @@ Actions tab. To redeploy the latest release without publishing a new one, run
 **Deploy Production** manually; it checks out and deploys the latest release's tag.
 Watch the Packer, migration, and `terraform apply` steps in particular.
 
+After the deploy succeeds, the workflow builds the MkDocs site in `documentation/` with
+the release tag as its version and publishes it to GitHub Pages. Before the first
+release, set **Settings > Pages > Source** to **GitHub Actions**. Then, under
+**Settings > Environments > github-pages**, allow release tags (for example `v*`) in
+**Deployment branches and tags**. By default only `main` can deploy, so a run started by a
+release would be rejected.
+
 ### If a deployment fails
 
 A failed run does **not** automatically roll back completed steps. Resources and images

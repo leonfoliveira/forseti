@@ -52,5 +52,6 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      pages: write
     uses: ./.github/workflows/deploy-production.yaml
     secrets: inherit
