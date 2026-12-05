@@ -64,6 +64,7 @@ module "telemetry" {
   source = "./modules/telemetry"
 
   app_name                    = local.app_name
+  app_version                 = var.app_version
   environment                 = local.environment
   vpc_id                      = module.network.vpc_id
   public_subnet_ids           = module.network.public_subnet_ids
@@ -87,6 +88,7 @@ module "core" {
   vpc_id                      = module.network.vpc_id
   public_subnet_ids           = module.network.public_subnet_ids
   core_image                  = module.repositories.core_repository_url
+  core_migration_image        = module.repositories.migration_repository_url
   core_bucket_name            = module.buckets.core_bucket_name
   core_bucket_arn             = module.buckets.core_bucket_arn
   core_db_endpoint            = module.database.core_db_endpoint

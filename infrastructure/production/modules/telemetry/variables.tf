@@ -3,6 +3,11 @@ variable "app_name" {
   type        = string
 }
 
+variable "app_version" {
+  description = "The version of the application, used as the telemetry image tag"
+  type        = string
+}
+
 variable "environment" {
   description = "The environment to deploy resources in"
   type        = string
@@ -19,27 +24,27 @@ variable "public_subnet_ids" {
 }
 
 variable "alloy_image" {
-  description = "The Alloy container image"
+  description = "The Alloy container image repository, without tag"
   type        = string
 }
 
 variable "loki_image" {
-  description = "The Loki container image"
+  description = "The Loki container image repository, without tag"
   type        = string
 }
 
 variable "mimir_image" {
-  description = "The Mimir container image"
+  description = "The Mimir container image repository, without tag"
   type        = string
 }
 
 variable "tempo_image" {
-  description = "The Tempo container image"
+  description = "The Tempo container image repository, without tag"
   type        = string
 }
 
 variable "grafana_image" {
-  description = "The Grafana container image"
+  description = "The Grafana container image repository, without tag"
   type        = string
 }
 

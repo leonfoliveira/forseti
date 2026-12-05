@@ -4,22 +4,199 @@ on:
   release:
     types: [published]
 
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TF_VAR_app_version: ${{ github.event.release.tag_name }}
+  TF_VAR_aws_region: us-east-1
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: infrastructure/production
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
       - name: Set up Terraform
         uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: Set up Packer
+        uses: hashicorp/setup-packer@v3
 
       - name: Initialize Terraform
+        working-directory: infrastructure/production
         run: terraform init
 
-      - name: Apply Terraform
+      - name: Create ECR repositories
+        working-directory: infrastructure/production
+        env:
+          TF_VAR_autojudge_ami_id: ami-pending
+        run: terraform apply -auto-approve -target=module.repositories
+
+      - name: Load ECR repository URLs
+        working-directory: infrastructure/production
+        run: |
+          terraform output -json repository_urls \
+            | jq -r 'to_entries[] | "\(.key | ascii_upcase)_REPOSITORY=\(.value)"' \
+            >> "$GITHUB_ENV"
+
+      - name: Log in to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build core, autojudge and migration images
+        env:
+          VERSION: ${{ github.event.release.tag_name }}
+        run: |
+          docker build -t "$CORE_REPOSITORY:$VERSION" applications/core
+          docker build -t "$AUTOJUDGE_REPOSITORY:$VERSION" applications/autojudge
+          docker build -t "$MIGRATION_REPOSITORY:$VERSION" \
+            -f applications/core/migration.Dockerfile \
+            applications/core/src/main/resources/migration
+
+      - name: Build telemetry images
+        env:
+          VERSION: ${{ github.event.release.tag_name }}
+        working-directory: infrastructure/production/images
+        run: |
+          docker build -t "$ALLOY_REPOSITORY:$VERSION" -f alloy.Dockerfile .
+          docker build -t "$LOKI_REPOSITORY:$VERSION" -f loki.Dockerfile .
+          docker build -t "$MIMIR_REPOSITORY:$VERSION" -f mimir.Dockerfile .
+          docker build -t "$TEMPO_REPOSITORY:$VERSION" -f tempo.Dockerfile .
+          docker build -t "$GRAFANA_REPOSITORY:$VERSION" -f grafana.Dockerfile .
+
+      - name: Push images
+        env:
+          VERSION: ${{ github.event.release.tag_name }}
+        run: |
+          for repository in \
+            "$CORE_REPOSITORY" \
+            "$AUTOJUDGE_REPOSITORY" \
+            "$MIGRATION_REPOSITORY" \
+            "$ALLOY_REPOSITORY" \
+            "$LOKI_REPOSITORY" \
+            "$MIMIR_REPOSITORY" \
+            "$TEMPO_REPOSITORY" \
+            "$GRAFANA_REPOSITORY"; do
+            docker push "$repository:$VERSION"
+          done
+
+      - name: Build and push AMI
+        id: ami
+        env:
+          VERSION: ${{ github.event.release.tag_name }}
+        working-directory: infrastructure/production/packer
+        run: |
+          packer init .
+          packer build \
+            -var "app_version=$VERSION" \
+            -var "aws_region=$AWS_REGION" \
+            .
+          echo "id=$(jq -r '.builds[-1].artifact_id | split(":")[1]' manifest.json)" >> "$GITHUB_OUTPUT"
+          
+      - name: Prepare migration
+        working-directory: infrastructure/production
+        env:
+          TF_VAR_autojudge_ami_id: ${{ steps.ami.outputs.id }}
+        run: |
+          terraform apply -auto-approve \
+            -target=module.core.aws_ecs_cluster.core \
+            -target=module.core.aws_instance.core \
+            -target=module.core.aws_ecs_task_definition.migration
+
+      - name: Run Flyway migration
+        working-directory: infrastructure/production
+        run: |
+          CLUSTER="$(terraform output -raw core_cluster_name)"
+          TASK_DEFINITION="$(terraform output -raw core_migration_task_definition_arn)"
+          LOG_GROUP="$(terraform output -raw core_migration_log_group_name)"
+
+          echo "Waiting for a container instance to join $CLUSTER"
+          for _ in $(seq 1 30); do
+            read -r -a INSTANCES <<< "$(aws ecs list-container-instances --cluster "$CLUSTER" \
+              --status ACTIVE --query 'containerInstanceArns' --output text)"
+            if [ "${#INSTANCES[@]}" -gt 0 ] && aws ecs describe-container-instances --cluster "$CLUSTER" \
+              --container-instances "${INSTANCES[@]}" \
+              --query 'containerInstances[].agentConnected' --output text | grep -q True; then
+              break
+            fi
+            sleep 10
+          done
+
+          TASK_ARN="$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$TASK_DEFINITION" \
+            --launch-type EC2 --count 1 --query 'tasks[0].taskArn' --output text)"
+          if [ -z "$TASK_ARN" ] || [ "$TASK_ARN" = "None" ]; then
+            echo "Could not start the migration task"
+            exit 1
+          fi
+
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK_ARN"
+          EXIT_CODE="$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK_ARN" \
+            --query 'tasks[0].containers[0].exitCode' --output text)"
+
+          aws logs tail "$LOG_GROUP" --since 30m || true
+          if [ "$EXIT_CODE" != "0" ]; then
+            echo "Migration failed with exit code $EXIT_CODE"
+            exit 1
+          fi
+
+      - name: Deploy production infrastructure
+        working-directory: infrastructure/production
+        env:
+          TF_VAR_autojudge_ami_id: ${{ steps.ami.outputs.id }}
         run: terraform apply -auto-approve
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: applications/webapp/package-lock.json
+
+      - name: Build webapp
+        env:
+          VERSION: ${{ github.event.release.tag_name }}
+        working-directory: applications/webapp
+        run: |
+          CORE_ENDPOINT="$(terraform -chdir=../../infrastructure/production output -raw core_endpoint)"
+          FARO_ENDPOINT="$(terraform -chdir=../../infrastructure/production output -raw faro_endpoint)"
+          npm ci --include=dev
+          VITE_ENV=production \
+          VITE_VERSION="$VERSION" \
+          VITE_API_URL="$CORE_ENDPOINT" \
+          VITE_FARO_URL="$FARO_ENDPOINT/collect" \
+          VITE_FARO_SERVICE_NAME=webapp \
+          VITE_FARO_NAMESPACE=forseti \
+          npm run build
+
+      - name: Upload webapp to S3
+        working-directory: applications/webapp
+        run: |
+          BUCKET="$(terraform -chdir=../../infrastructure/production output -raw webapp_bucket_name)"
+          DISTRIBUTION_ID="$(terraform -chdir=../../infrastructure/production output -raw webapp_distribution_id)"
+
+          # Hashed assets are immutable, everything else must be revalidated
+          aws s3 sync dist/assets "s3://$BUCKET/assets" \
+            --cache-control "public,max-age=31536000,immutable"
+          aws s3 sync dist "s3://$BUCKET" --delete --exclude "assets/*" \
+            --cache-control "no-cache"
+
+          aws cloudfront create-invalidation \
+            --distribution-id "$DISTRIBUTION_ID" --paths "/*"

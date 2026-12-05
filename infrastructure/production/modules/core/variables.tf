@@ -33,6 +33,11 @@ variable "core_image" {
   type        = string
 }
 
+variable "core_migration_image" {
+  description = "The Docker image repository for the Flyway migration, without tag"
+  type        = string
+}
+
 variable "core_bucket_name" {
   description = "The name of the core S3 bucket"
   type        = string

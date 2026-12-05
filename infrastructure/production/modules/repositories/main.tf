@@ -36,3 +36,8 @@ resource "aws_ecr_repository" "grafana" {
   name         = "${local.identifier}-grafana"
   force_delete = false
 }
+
+resource "aws_ecr_repository" "migration" {
+  name         = "${local.identifier}-migration"
+  force_delete = false
+}

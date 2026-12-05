@@ -34,6 +34,16 @@ resource "aws_s3_bucket_cors_configuration" "core" {
   }
 }
 
+resource "aws_s3_bucket_server_side_encryption_configuration" "core" {
+  bucket = aws_s3_bucket.core.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
 # -------------
 # webapp-bucket
 # -------------
@@ -52,4 +62,44 @@ resource "aws_s3_bucket_public_access_block" "webapp" {
   block_public_policy     = true
   ignore_public_acls      = true
   restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "webapp" {
+  bucket = aws_s3_bucket.webapp.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+# ----------------
+# telemetry-bucket
+# ----------------
+resource "aws_s3_bucket" "telemetry" {
+  bucket = "${local.identifier}-telemetry-bucket"
+
+  tags = {
+    Name = "${local.identifier}-telemetry-bucket"
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "telemetry" {
+  bucket = aws_s3_bucket.telemetry.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "telemetry" {
+  bucket = aws_s3_bucket.telemetry.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
 }

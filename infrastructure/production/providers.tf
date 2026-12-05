@@ -1,6 +1,14 @@
 terraform {
   required_version = ">= 1.17.3"
 
+  backend "s3" {
+    bucket       = "forseti-terraform-bucket"
+    key          = "production/terraform.tfstate"
+    region       = "us-east-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+
   required_providers {
     aws = {
       source  = "hashicorp/aws"

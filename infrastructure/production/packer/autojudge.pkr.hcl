@@ -7,9 +7,8 @@ packer {
   }
 }
 
-variable "app_name" {
-  description = "The application name used to tag the sandbox images"
-  type        = string
+locals {
+  app_name    = "forseti"
 }
 
 variable "app_version" {
@@ -24,7 +23,7 @@ variable "aws_region" {
 }
 
 source "amazon-ebs" "autojudge" {
-  ami_name      = "${var.app_name}-autojudge-${var.app_version}"
+  ami_name      = "${local.app_name}-autojudge-${var.app_version}-{{timestamp}}"
   instance_type = "t3.medium"
   region        = var.aws_region
   ssh_username  = "ec2-user"
@@ -47,8 +46,8 @@ source "amazon-ebs" "autojudge" {
   }
 
   tags = {
-    Name        = "${var.app_name}-autojudge-${var.app_version}"
-    Project     = var.app_name
+    Name        = "${local.app_name}-autojudge-${var.app_version}"
+    Project     = local.app_name
     Application = "autojudge"
     Version     = var.app_version
   }
@@ -85,5 +84,9 @@ build {
       "sudo systemctl stop ecs || true",
       "sudo rm -rf /var/lib/ecs/data/* /var/log/ecs/*",
     ]
+  }
+
+  post-processor "manifest" {
+    output = "manifest.json"
   }
 }

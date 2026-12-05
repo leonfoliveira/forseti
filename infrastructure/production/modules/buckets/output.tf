@@ -22,3 +22,13 @@ output "webapp_bucket_regional_domain_name" {
   value       = aws_s3_bucket.webapp.bucket_regional_domain_name
   description = "Regional domain name of the webapp bucket"
 }
+
+output "telemetry_bucket_name" {
+  value       = aws_s3_bucket.telemetry.bucket
+  description = "Name of the telemetry bucket"
+}
+
+output "telemetry_bucket_arn" {
+  value       = aws_s3_bucket.telemetry.arn
+  description = "ARN of the telemetry bucket"
+}

@@ -32,3 +32,8 @@ output "grafana_repository_url" {
   value       = aws_ecr_repository.grafana.repository_url
   description = "URL of the Grafana ECR repository"
 }
+
+output "migration_repository_url" {
+  value       = aws_ecr_repository.migration.repository_url
+  description = "URL of the Flyway migration ECR repository"
+}

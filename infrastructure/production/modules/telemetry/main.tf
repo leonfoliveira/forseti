@@ -167,7 +167,7 @@ resource "aws_ecs_task_definition" "telemetry" {
   container_definitions = jsonencode([
     {
       name  = "loki"
-      image = var.loki_image
+      image = "${var.loki_image}:${var.app_version}"
       healthCheck = {
         command     = ["CMD", "/busybox", "wget", "-q", "--spider", "http://localhost:3100/ready"]
         interval    = 15
@@ -178,7 +178,7 @@ resource "aws_ecs_task_definition" "telemetry" {
     },
     {
       name  = "mimir"
-      image = var.mimir_image
+      image = "${var.mimir_image}:${var.app_version}"
       healthCheck = {
         command     = ["CMD", "/busybox", "wget", "-q", "--spider", "http://localhost:9009/ready"]
         interval    = 15
@@ -189,7 +189,7 @@ resource "aws_ecs_task_definition" "telemetry" {
     },
     {
       name  = "tempo"
-      image = var.tempo_image
+      image = "${var.tempo_image}:${var.app_version}"
       healthCheck = {
         command     = ["CMD", "/busybox", "wget", "-q", "--spider", "http://localhost:3200/ready"]
         interval    = 15
@@ -200,7 +200,7 @@ resource "aws_ecs_task_definition" "telemetry" {
     },
     {
       name  = "alloy"
-      image = var.alloy_image
+      image = "${var.alloy_image}:${var.app_version}"
       links = ["loki", "mimir", "tempo"]
       dependsOn = [
         { containerName = "loki", condition = "HEALTHY" },
@@ -221,7 +221,7 @@ resource "aws_ecs_task_definition" "telemetry" {
     },
     {
       name  = "grafana"
-      image = var.grafana_image
+      image = "${var.grafana_image}:${var.app_version}"
       links = ["loki", "mimir", "tempo"]
       dependsOn = [
         { containerName = "loki", condition = "HEALTHY" },

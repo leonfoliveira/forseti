@@ -80,8 +80,9 @@ environment-specific EventBridge Scheduler group. Core sends traces, metrics and
 [AWS telemetry stack](telemetry.md#aws-telemetry-stack)); its console logs also
 go to the CloudWatch log group in the `core_log_group_name` output.
 
-The pipeline applies Flyway migrations with the `<env>-forseti-core-migration-task`
-task definition before rolling out Core; its logs are in the
+The pipeline applies Flyway migrations with the `forseti-production-core-migration-task`
+task definition before rolling out Core. It runs as a one-off task on the Core
+host, whose security group the database already allows, and its logs are in the
 `core_migration_log_group_name` output. Keep migrations compatible with the
 running Core version, because they are applied before the new tasks start. ECS
 injects the database password when tasks start; it does not rotate.
@@ -101,8 +102,12 @@ inbound traffic. ECS on EC2 lets the tasks mount the host Docker socket. Tasks m
 their telemetry to the environment's Alloy, and their console logs go to the
 CloudWatch log group in the `autojudge_log_group_name` output.
 
-The stack requires `autojudge_image` and `autojudge_ami_id`, which the
-deployment pipeline supplies. The AMI is a custom x86_64 ECS-optimized AMI
+The stack requires `autojudge_ami_id`, which the production deployment
+workflow (`.github/workflows/deploy-production.yaml`) supplies after building
+the AMI with Packer. The workflow runs when a release is published: it creates
+the ECR repositories, pushes the Core, Autojudge, and telemetry images tagged
+with the release tag (`app_version`), builds the AMI, and applies Terraform
+(state in the `forseti-terraform-bucket` S3 bucket). The AMI is a custom x86_64 ECS-optimized AMI
 (Amazon Linux 2023) with Docker, the ECS agent, and these images:
 `forseti-sb-cpp17`, `forseti-sb-java21`, `forseti-sb-node22`, and
 `forseti-sb-python312`, all tagged with the application version (`app_version`),
@@ -113,7 +118,7 @@ agent state:
 ```bash
 cd infrastructure/production/packer
 packer init .
-packer build -var app_version=<version> .
+packer build -var app_name=forseti -var app_version=<version> .
 ```
 
 Retain the ECS-optimized boot ordering so that ECS starts
