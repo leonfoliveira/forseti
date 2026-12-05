@@ -21,7 +21,7 @@ class SQSSchedulerTest {
         val objectMapper = mock<ObjectMapper>()
         val message = AutoFreezeQueueProducer.Message(UUID.randomUUID())
         whenever(objectMapper.writeValueAsString(message)).thenReturn("{}")
-        val scheduler = SQSScheduler(client, objectMapper, "queue-arn", "role-arn", "staging-group")
+        val scheduler = SQSScheduler(client, objectMapper, "queue-arn", "role-arn", group")
 
         scheduler.schedule(message, OffsetDateTime.parse("2026-01-01T10:00:00Z"), "auto-freeze-test")
         scheduler.cancel("auto-freeze-test")
@@ -30,8 +30,8 @@ class SQSSchedulerTest {
         val delete = argumentCaptor<DeleteScheduleRequest>()
         verify(client).createSchedule(create.capture())
         verify(client).deleteSchedule(delete.capture())
-        assertEquals("staging-group", create.firstValue.groupName())
-        assertEquals("staging-group", delete.firstValue.groupName())
+        assertEquals("group", create.firstValue.groupName())
+        assertEquals("group", delete.firstValue.groupName())
         assertEquals("queue-arn", create.firstValue.target().arn())
         assertEquals("role-arn", create.firstValue.target().roleArn())
     }

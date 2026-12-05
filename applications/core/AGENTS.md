@@ -112,7 +112,7 @@ CI runs `ktlintCheck`, `koverVerify`, and `build -x check` (see `.github/workflo
 ## Configuration
 
 - Base configuration is in `src/main/resources/application.yaml`.
-- Environment-specific values are in `application-development.yaml`, `application-staging.yaml`, and `application-production.yaml`.
+- Environment-specific values are in `application-development.yaml`, and `application-production.yaml`.
 - The test task forces `spring.profiles.active=test`, then integration tests register Floci/Testcontainers properties dynamically.
 - Use the existing environment-variable placeholders and defaults instead of introducing separate ad hoc configuration mechanisms.
 - `entrypoint.sh` converts secret-file environment variables (`*_FILE`) into their corresponding secret variables before starting the JAR.

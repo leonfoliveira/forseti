@@ -47,7 +47,7 @@ services:
     container_name: dev-forseti-loki
     healthcheck:
       test:
-        ["CMD", "/busybox", "wget", "--spider", "-q", "http://127.0.0.1:3100/ready"]
+        ["CMD", "/busybox", "curl", "-f", "http://localhost:3100/ready"]
       timeout: 5s
       interval: 15s
       retries: 5
@@ -71,7 +71,7 @@ services:
     container_name: dev-forseti-mimir
     healthcheck:
       test:
-        ["CMD", "/busybox", "wget", "--spider", "-q", "http://127.0.0.1:9009/ready"]
+        ["CMD", "/busybox", "curl", "-f", "http://localhost:9009/ready"]
       timeout: 5s
       interval: 15s
       retries: 5
@@ -93,7 +93,7 @@ services:
     container_name: dev-forseti-tempo
     healthcheck:
       test:
-        ["CMD", "/busybox", "wget", "--spider", "-q", "http://127.0.0.1:3200/ready"]
+        ["CMD", "/busybox", "curl", "-f", "http://localhost:3200/ready"]
       timeout: 5s
       interval: 15s
       retries: 5

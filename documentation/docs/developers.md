@@ -56,63 +56,9 @@ To inspect a problem, use `docker compose logs <service>`. When finished, use
 shared with others. This preserves volumes. Never remove volumes without
 checking whether their data is needed.
 
-## AWS deployment pipeline
-
-`.github/workflows/deploy-staging.yaml` deploys staging on every push to `main`,
-and `.github/workflows/deploy-production.yaml` deploys production when a
-release is published (after the regression test check) and then publishes this
-documentation. Both call `.github/workflows/deploy.yaml`, which:
-
-1. Applies the ECR repositories and the network (`-target=module.registry
-   -target=module.network`).
-2. Builds the Core, Flyway migration (`applications/core/migration.Dockerfile`)
-   and Autojudge images and pushes them to `<env>-forseti-core-repository`,
-   `<env>-forseti-migration-repository` and
-   `<env>-forseti-autojudge-repository`, and the Loki, Mimir, Tempo, Alloy and
-   Grafana images (`infrastructure/telemetry/Dockerfile`) to
-   `<env>-forseti-<service>-repository`. Production uses the
-   release tag (repositories are immutable, so a retried release reuses its
-   images); staging uses `latest`. Terraform receives digest references so a
-   repushed `latest` still rolls out.
-3. In parallel, builds every sandbox image on a temporary instance with Packer
-   (`infrastructure/packer/autojudge.pkr.hcl`) and creates the Autojudge AMI
-   from the latest ECS-optimized Amazon Linux 2023 AMI. Sandboxes are tagged
-   with the same version; a retried release reuses its AMI.
-4. Applies the database, the Core hosts' capacity provider and the migration
-   task definition, runs Flyway as a one-off task on a Core host (the capacity
-   provider starts one if none is running), and fails the deployment if the
-   migration fails. Then it applies the whole stack.
-5. Builds the webapp with `VITE_API_URL` set to the Core CloudFront domain
-   and `VITE_FARO_URL` set to the `telemetry_faro_url` output, uploads it to `<env>-forseti-webapp-bucket`, and invalidates the webapp
-   distribution.
-
-Before the first run, create for each environment (`infrastructure/README.md`
-has step-by-step commands):
-
-- A private, versioned S3 bucket for Terraform state (state contains the root
-  password). Each environment stores `<env>/terraform.tfstate` with S3 locking.
-- An IAM role trusted by GitHub OIDC for this repository and the matching
-  GitHub environment, allowed to manage the stack's resources, push to ECR and
-  build AMIs.
-- `staging` and `production` GitHub environments with the variables
-  `AWS_ROLE_ARN`, `TF_STATE_BUCKET`, `AUTOJUDGE_WORKERS`,
-  `AUTOJUDGE_MIN_COUNT`, `AUTOJUDGE_MAX_COUNT` and
-  `AUTOJUDGE_DESIRED_MESSAGES_BY_REPLICA`, and optionally `AWS_REGION`
-  (default `us-east-1`), `CORE_DESIRED_COUNT` and `CORE_ALLOWED_ORIGINS` (a
-  JSON list).
-
-Each job in the reusable workflow uses the GitHub environment, so environment
-protection rules apply to every job. To run Terraform locally, initialize the
-backend with the same bucket:
-
-```bash
-cd infrastructure/staging
-terraform init -backend-config="bucket=<state bucket>" -backend-config="region=us-east-1"
-```
-
 ## AWS Core deployment
 
-The staging and production Terraform stacks deploy Core on ECS with the EC2
+The production Terraform stacks deploy Core on ECS with the EC2
 launch type: an Auto Scaling group of `t3.small` hosts (standard CPU credits,
 one Core task each) in the public subnets, managed by an ECS capacity provider
 that adds a host per task during rolling deployments. The hosts only accept
