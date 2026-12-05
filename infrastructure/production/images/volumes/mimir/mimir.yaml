@@ -6,9 +6,11 @@ server:
 
 common:
   storage:
-    backend: filesystem
-    filesystem:
-      dir: /data/common
+    backend: s3
+    s3:
+      endpoint: s3.${AWS_REGION}.amazonaws.com
+      region: ${AWS_REGION}
+      bucket_name: ${TELEMETRY_BUCKET}
 
 blocks_storage:
   storage_prefix: blocks

@@ -94,6 +94,15 @@ host over HTTP, so the browser only talks HTTPS to one origin. Core runs with
 because the webapp and API share that origin. The Core and Faro hosts are also
 reachable directly by their public IPs, and Grafana is served over plain HTTP.
 
+Loki, Mimir, and Tempo store their data in the environment's telemetry S3
+bucket (`<env>-forseti-telemetry-bucket`) under the prefixes `loki/`, `blocks/`,
+`ruler/`, `alertmanager/`, and `tempo/`. Their configs read `AWS_REGION` and
+`TELEMETRY_BUCKET` from the task definition (`-config.expand-env=true`), and the
+telemetry task role grants access to the bucket. Only the Tempo WAL and the
+Loki/Mimir working directories stay on the host and are lost when the task is
+replaced. Retention is not configured, so objects are kept until the bucket is
+cleaned up.
+
 ## AWS Autojudge deployment
 
 Both Terraform environments deploy Autojudge to a separate ECS cluster backed

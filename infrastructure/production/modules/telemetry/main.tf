@@ -36,6 +36,49 @@ resource "aws_iam_instance_profile" "instance" {
   role = aws_iam_role.instance.name
 }
 
+# ------------------------------------
+# IAM roles and policies for ECS tasks
+# ------------------------------------
+resource "aws_iam_role" "task" {
+  name = "${local.identifier}-task-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action    = "sts:AssumeRole"
+        Effect    = "Allow"
+        Principal = { Service = "ecs-tasks.amazonaws.com" }
+      }
+    ]
+  })
+
+  tags = {
+    Name = "${local.identifier}-task-role"
+  }
+}
+
+resource "aws_iam_role_policy" "task" {
+  name = "${local.identifier}-task-policy"
+  role = aws_iam_role.task.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+        Effect   = "Allow"
+        Resource = "${var.telemetry_bucket_arn}/*"
+      },
+      {
+        Action   = ["s3:ListBucket", "s3:GetBucketLocation"]
+        Effect   = "Allow"
+        Resource = var.telemetry_bucket_arn
+      }
+    ]
+  })
+}
+
 # ---------------------------------------------
 # IAM roles and policies for ECS task execution
 # ---------------------------------------------
@@ -162,12 +205,17 @@ resource "aws_ecs_task_definition" "telemetry" {
   requires_compatibilities = ["EC2"]
   network_mode             = "bridge"
   memory                   = "1536"
+  task_role_arn            = aws_iam_role.task.arn
   execution_role_arn       = aws_iam_role.execution.arn
 
   container_definitions = jsonencode([
     {
       name  = "loki"
       image = "${var.loki_image}:${var.app_version}"
+      environment = [
+        { name = "AWS_REGION", value = var.aws_region },
+        { name = "TELEMETRY_BUCKET", value = var.telemetry_bucket_name },
+      ]
       healthCheck = {
         command     = ["CMD", "/busybox", "wget", "-q", "--spider", "http://localhost:3100/ready"]
         interval    = 15
@@ -179,6 +227,10 @@ resource "aws_ecs_task_definition" "telemetry" {
     {
       name  = "mimir"
       image = "${var.mimir_image}:${var.app_version}"
+      environment = [
+        { name = "AWS_REGION", value = var.aws_region },
+        { name = "TELEMETRY_BUCKET", value = var.telemetry_bucket_name },
+      ]
       healthCheck = {
         command     = ["CMD", "/busybox", "wget", "-q", "--spider", "http://localhost:9009/ready"]
         interval    = 15
@@ -190,6 +242,10 @@ resource "aws_ecs_task_definition" "telemetry" {
     {
       name  = "tempo"
       image = "${var.tempo_image}:${var.app_version}"
+      environment = [
+        { name = "AWS_REGION", value = var.aws_region },
+        { name = "TELEMETRY_BUCKET", value = var.telemetry_bucket_name },
+      ]
       healthCheck = {
         command     = ["CMD", "/busybox", "wget", "-q", "--spider", "http://localhost:3200/ready"]
         interval    = 15

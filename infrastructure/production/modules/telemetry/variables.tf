@@ -8,6 +8,11 @@ variable "app_version" {
   type        = string
 }
 
+variable "aws_region" {
+  description = "The AWS region to deploy resources in"
+  type        = string
+}
+
 variable "environment" {
   description = "The environment to deploy resources in"
   type        = string
@@ -60,5 +65,15 @@ variable "autojudge_sg_id" {
 
 variable "root_password_parameter_arn" {
   description = "The ARN of the SSM parameter containing the root password"
+  type        = string
+}
+
+variable "telemetry_bucket_name" {
+  description = "The name of the S3 bucket where Loki, Mimir and Tempo store their data"
+  type        = string
+}
+
+variable "telemetry_bucket_arn" {
+  description = "The ARN of the S3 bucket where Loki, Mimir and Tempo store their data"
   type        = string
 }

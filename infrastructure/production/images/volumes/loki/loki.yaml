@@ -11,15 +11,22 @@ common:
     kvstore:
       store: inmemory
   storage:
-    filesystem:
-      chunks_directory: /loki/chunks
-      rules_directory: /loki/rules
+    s3:
+      region: ${AWS_REGION}
+      bucketnames: ${TELEMETRY_BUCKET}
+      s3forcepathstyle: false
+
+storage_config:
+  object_prefix: loki
+  tsdb_shipper:
+    active_index_directory: /loki/tsdb-index
+    cache_location: /loki/tsdb-cache
 
 schema_config:
   configs:
     - from: "2024-01-01"
       store: tsdb
-      object_store: filesystem
+      object_store: s3
       schema: v13
       index:
         prefix: index_

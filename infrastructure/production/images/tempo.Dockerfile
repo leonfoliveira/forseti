@@ -6,4 +6,4 @@ COPY ./volumes/tempo/tempo.yaml /etc/tempo/tempo.yaml
 
 USER root
 
-CMD ["-target=all", "-config.file=/etc/tempo/tempo.yaml"]
+CMD ["-config.expand-env=true", "-target=all", "-config.file=/etc/tempo/tempo.yaml"]

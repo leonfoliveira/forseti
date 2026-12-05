@@ -66,8 +66,11 @@ module "telemetry" {
   app_name                    = local.app_name
   app_version                 = var.app_version
   environment                 = local.environment
+  aws_region                  = var.aws_region
   vpc_id                      = module.network.vpc_id
   public_subnet_ids           = module.network.public_subnet_ids
+  telemetry_bucket_name       = module.buckets.telemetry_bucket_name
+  telemetry_bucket_arn        = module.buckets.telemetry_bucket_arn
   alloy_image                 = module.repositories.alloy_repository_url
   loki_image                  = module.repositories.loki_repository_url
   mimir_image                 = module.repositories.mimir_repository_url

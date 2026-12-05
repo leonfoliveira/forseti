@@ -12,11 +12,14 @@ distributor:
 
 storage:
   trace:
-    backend: local
+    backend: s3
     wal:
       path: /var/tempo/wal
-    local:
-      path: /var/tempo/blocks
+    s3:
+      bucket: ${TELEMETRY_BUCKET}
+      endpoint: s3.${AWS_REGION}.amazonaws.com
+      region: ${AWS_REGION}
+      prefix: tempo
 
 usage_report:
   reporting_enabled: false
