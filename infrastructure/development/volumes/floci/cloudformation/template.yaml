@@ -2,12 +2,13 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: Forseti Infrastructure setup for development environment using Floci
 
 Resources:
-  # --- Secrets ---
+  # --- Parameters ---
   RootPassword:
-    Type: AWS::SecretsManager::Secret
+    Type: AWS::SSM::Parameter
     Properties:
       Name: dev-root-password
-      SecretString: forsetijudge
+      Type: String
+      Value: forsetijudge
 
   # --- S3 ---
   CoreS3Bucket:
@@ -48,7 +49,7 @@ Resources:
     Properties:
       DBInstanceIdentifier: dev-core-db
       Engine: postgres
-      EngineVersion: "16"
+      EngineVersion: "18.7"
       DBInstanceClass: db.t3.micro
       AllocatedStorage: "20"
       DBName: forseti

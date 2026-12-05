@@ -1,5 +1,0 @@
-AWSTemplateFormatVersion: "2010-09-09"
-Description: "Forseti production CloudFormation template"
-
-Resources:
-  # TODO: define production resources here

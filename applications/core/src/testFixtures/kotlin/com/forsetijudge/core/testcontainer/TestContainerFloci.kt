@@ -14,9 +14,9 @@ import software.amazon.awssdk.services.rds.RdsClient
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.S3Configuration
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
-import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient
 import software.amazon.awssdk.services.sqs.SqsAsyncClient
 import software.amazon.awssdk.services.sqs.SqsClient
+import software.amazon.awssdk.services.ssm.SsmClient
 import java.net.URI
 
 abstract class TestContainerFloci {
@@ -29,7 +29,7 @@ abstract class TestContainerFloci {
         @JvmStatic
         val floci: FlociContainer =
             FlociContainer("floci/floci:2.4.0-compat")
-                .withSecretsManagerConfig { it.enabled(true) }
+                .withSsmConfig { it.enabled(true) }
                 .withS3Config { it.enabled(true) }
                 .withElastiCacheConfig { it.enabled(true) }
                 .withRdsConfig { it.enabled(true) }
@@ -47,9 +47,9 @@ abstract class TestContainerFloci {
         val rdsClient: RdsClient
         val s3Client: S3Client
         val s3Presigner: S3Presigner
-        val secretsManagerClient: SecretsManagerClient
         val sqsClient: SqsClient
         val sqsAsyncClient: SqsAsyncClient
+        val ssmClient: SsmClient
         private val properties: Map<String, String>
 
         init {
@@ -105,14 +105,6 @@ abstract class TestContainerFloci {
                     .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build())
                     .build()
 
-            secretsManagerClient =
-                SecretsManagerClient
-                    .builder()
-                    .endpointOverride(URI.create(floci.endpoint))
-                    .credentialsProvider(credentials)
-                    .region(Region.of(floci.region))
-                    .build()
-
             sqsClient =
                 SqsClient
                     .builder()
@@ -123,6 +115,14 @@ abstract class TestContainerFloci {
 
             sqsAsyncClient =
                 SqsAsyncClient
+                    .builder()
+                    .endpointOverride(URI.create(floci.endpoint))
+                    .credentialsProvider(credentials)
+                    .region(Region.of(floci.region))
+                    .build()
+
+            ssmClient =
+                SsmClient
                     .builder()
                     .endpointOverride(URI.create(floci.endpoint))
                     .credentialsProvider(credentials)

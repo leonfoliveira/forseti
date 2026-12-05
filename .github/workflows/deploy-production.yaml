@@ -1,109 +1,208 @@
-name: Build and Deploy Production
+name: Deploy Production
 
 on:
   release:
-    types: [created]
+    types: [published]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
-  contents: write
-  pages: write
+  contents: read
   id-token: write
 
 concurrency:
-  group: build-and-deploy
+  group: deploy-production
   cancel-in-progress: false
 
+env:
+  AWS_REGION: us-east-1
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TF_VAR_aws_region: us-east-1
+
 jobs:
-  check-regression-tests:
+  deploy:
     runs-on: ubuntu-latest
-    steps:
-      - name: Check regression test status
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const { owner, repo } = context.repo;
-            const tagName = context.ref.replace('refs/tags/', '');
-
-            const tagResponse = await github.rest.git.getRef({
-              owner,
-              repo,
-              ref: `tags/${tagName}`
-            });
-            const commitSha = tagResponse.data.object.sha;
-
-            const runsResponse = await github.rest.actions.listWorkflowRuns({
-              owner,
-              repo,
-              workflow_id: 'regression-test-branch.yaml',
-              head_sha: commitSha,
-              status: 'completed'
-            });
-
-            const successfulRuns = runsResponse.data.workflow_runs.filter(
-              run => run.conclusion === 'success'
-            );
-
-            if (successfulRuns.length === 0) {
-              const mainBranchRuns = await github.rest.actions.listWorkflowRuns({
-                owner,
-                repo,
-                workflow_id: 'regression-test-branch.yaml',
-                branch: 'main',
-                status: 'completed',
-                per_page: 10
-              });
-              
-              const recentSuccessfulRun = mainBranchRuns.data.workflow_runs.find(
-                run => run.conclusion === 'success'
-              );
-              
-              if (!recentSuccessfulRun) {
-                throw new Error('No successful regression test runs found for this release. Please ensure regression tests have passed before creating a release.');
-              }
-              
-              console.log(`Found successful regression test run on main branch: ${recentSuccessfulRun.html_url}`);
-            } else {
-              console.log(`Found successful regression test run for commit ${commitSha}: ${successfulRuns[0].html_url}`);
-            }
-
-  build-and-deploy:
-    needs: check-regression-tests
-    runs-on: ubuntu-latest
-    environment: production
 
     steps:
+      - name: Resolve release version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION="${RELEASE_TAG:-$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)}"
+          if [ -z "$VERSION" ]; then
+            echo "Could not resolve the release version"
+            exit 1
+          fi
+          echo "Deploying $VERSION"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "TF_VAR_app_version=$VERSION" >> "$GITHUB_ENV"
+
       - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Get tag name
-        id: vars
-        run: echo "tag=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
-
-      - name: Set version environment variable
-        run: echo "VERSION=${{ steps.vars.outputs.tag }}" >> $GITHUB_ENV
-
-      # TODO: Add steps for building and deploying the production environment on AWS
-
-      - name: Install MkDocs and dependencies
-        run: pip install mkdocs mkdocs-material
-
-      - name: Build MkDocs site
-        working-directory: documentation
-        run: VERSION=${{ steps.vars.outputs.tag }} mkdocs build
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/checkout@v7
         with:
-          path: documentation/site
+          ref: refs/tags/${{ env.VERSION }}
 
-  deploy-pages:
-    needs: build-and-deploy
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: Set up Packer
+        uses: hashicorp/setup-packer@v3
+
+      - name: Initialize Terraform
+        working-directory: infrastructure/production
+        run: terraform init
+
+      - name: Create ECR repositories
+        working-directory: infrastructure/production
+        env:
+          TF_VAR_autojudge_ami_id: ami-pending
+        run: terraform apply -auto-approve -target=module.repositories
+
+      - name: Load ECR repository URLs
+        working-directory: infrastructure/production
+        run: |
+          terraform output -json repository_urls \
+            | jq -r 'to_entries[] | "\(.key | ascii_upcase)_REPOSITORY=\(.value)"' \
+            >> "$GITHUB_ENV"
+
+      - name: Log in to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build core, autojudge and migration images
+        run: |
+          docker build -t "$CORE_REPOSITORY:$VERSION" applications/core
+          docker build -t "$AUTOJUDGE_REPOSITORY:$VERSION" applications/autojudge
+          docker build -t "$MIGRATION_REPOSITORY:$VERSION" \
+            -f applications/core/migration.Dockerfile \
+            applications/core/src/main/resources/migration
+
+      - name: Build telemetry images
+        working-directory: infrastructure/production/images
+        run: |
+          docker build -t "$ALLOY_REPOSITORY:$VERSION" -f alloy.Dockerfile .
+          docker build -t "$LOKI_REPOSITORY:$VERSION" -f loki.Dockerfile .
+          docker build -t "$MIMIR_REPOSITORY:$VERSION" -f mimir.Dockerfile .
+          docker build -t "$TEMPO_REPOSITORY:$VERSION" -f tempo.Dockerfile .
+          docker build -t "$GRAFANA_REPOSITORY:$VERSION" -f grafana.Dockerfile .
+
+      - name: Push images
+        run: |
+          for repository in \
+            "$CORE_REPOSITORY" \
+            "$AUTOJUDGE_REPOSITORY" \
+            "$MIGRATION_REPOSITORY" \
+            "$ALLOY_REPOSITORY" \
+            "$LOKI_REPOSITORY" \
+            "$MIMIR_REPOSITORY" \
+            "$TEMPO_REPOSITORY" \
+            "$GRAFANA_REPOSITORY"; do
+            docker push "$repository:$VERSION"
+          done
+
+      - name: Build and push AMI
+        id: ami
+        working-directory: infrastructure/production/packer
+        run: |
+          packer init .
+          packer build \
+            -var "app_version=$VERSION" \
+            -var "aws_region=$AWS_REGION" \
+            .
+          echo "id=$(jq -r '.builds[-1].artifact_id | split(":")[1]' manifest.json)" >> "$GITHUB_OUTPUT"
+          
+      - name: Prepare migration
+        working-directory: infrastructure/production
+        env:
+          TF_VAR_autojudge_ami_id: ${{ steps.ami.outputs.id }}
+        run: |
+          terraform apply -auto-approve \
+            -target=module.core.aws_ecs_cluster.core \
+            -target=module.core.aws_instance.core \
+            -target=module.core.aws_ecs_task_definition.migration
+
+      - name: Run Flyway migration
+        working-directory: infrastructure/production
+        run: |
+          CLUSTER="$(terraform output -raw core_cluster_name)"
+          TASK_DEFINITION="$(terraform output -raw core_migration_task_definition_arn)"
+          LOG_GROUP="$(terraform output -raw core_migration_log_group_name)"
+
+          echo "Waiting for a container instance to join $CLUSTER"
+          for _ in $(seq 1 30); do
+            read -r -a INSTANCES <<< "$(aws ecs list-container-instances --cluster "$CLUSTER" \
+              --status ACTIVE --query 'containerInstanceArns' --output text)"
+            if [ "${#INSTANCES[@]}" -gt 0 ] && aws ecs describe-container-instances --cluster "$CLUSTER" \
+              --container-instances "${INSTANCES[@]}" \
+              --query 'containerInstances[].agentConnected' --output text | grep -q True; then
+              break
+            fi
+            sleep 10
+          done
+
+          TASK_ARN="$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$TASK_DEFINITION" \
+            --launch-type EC2 --count 1 --query 'tasks[0].taskArn' --output text)"
+          if [ -z "$TASK_ARN" ] || [ "$TASK_ARN" = "None" ]; then
+            echo "Could not start the migration task"
+            exit 1
+          fi
+
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK_ARN"
+          EXIT_CODE="$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK_ARN" \
+            --query 'tasks[0].containers[0].exitCode' --output text)"
+
+          aws logs tail "$LOG_GROUP" --since 30m || true
+          if [ "$EXIT_CODE" != "0" ]; then
+            echo "Migration failed with exit code $EXIT_CODE"
+            exit 1
+          fi
+
+      - name: Deploy production infrastructure
+        working-directory: infrastructure/production
+        env:
+          TF_VAR_autojudge_ami_id: ${{ steps.ami.outputs.id }}
+        run: terraform apply -auto-approve
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: applications/webapp/package-lock.json
+
+      - name: Build webapp
+        working-directory: applications/webapp
+        run: |
+          WEBAPP_URL="https://$(terraform -chdir=../../infrastructure/production output -raw webapp_domain_name)"
+          npm ci --include=dev
+          VITE_ENV=production \
+          VITE_VERSION="$VERSION" \
+          VITE_API_URL="$WEBAPP_URL" \
+          VITE_FARO_URL="$WEBAPP_URL/collect" \
+          VITE_FARO_SERVICE_NAME=webapp \
+          VITE_FARO_NAMESPACE=forseti \
+          npm run build
+
+      - name: Upload webapp to S3
+        working-directory: applications/webapp
+        run: |
+          BUCKET="$(terraform -chdir=../../infrastructure/production output -raw webapp_bucket_name)"
+          DISTRIBUTION_ID="$(terraform -chdir=../../infrastructure/production output -raw webapp_distribution_id)"
+
+          # Hashed assets are immutable, everything else must be revalidated
+          aws s3 sync dist/assets "s3://$BUCKET/assets" \
+            --cache-control "public,max-age=31536000,immutable"
+          aws s3 sync dist "s3://$BUCKET" --delete --exclude "assets/*" \
+            --cache-control "no-cache"
+
+          aws cloudfront create-invalidation \
+            --distribution-id "$DISTRIBUTION_ID" --paths "/*"

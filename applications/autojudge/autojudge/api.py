@@ -18,8 +18,10 @@ def start_flask_app():
     @app.route("/health")
     def health_check():
         try:
-            s3_client.list_buckets()
-            sqs_client.get_queue_url(QueueName=env.aws.sqs.submission_queue)
+            s3_client.head_bucket(Bucket=env.aws.s3.bucket)
+            sqs_client.get_queue_url(
+                QueueName=env.aws.sqs.submission_queue.rsplit("/", 1)[-1]
+            )
             return jsonify({"status": "healthy"}), 200
         except Exception as e:
             logging.error(f"Health check failed: {e}")

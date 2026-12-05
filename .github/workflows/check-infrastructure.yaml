@@ -1,0 +1,53 @@
+name: Check Infrastructure
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check-infrastructure:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infrastructure/production
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Check for changes
+        uses: dorny/paths-filter@v3
+        id: changes
+        with:
+          filters: |
+            infrastructure:
+              - 'infrastructure/production/**'
+              - '.github/workflows/check-infrastructure.yaml'
+
+      - name: Setup Terraform
+        if: steps.changes.outputs.infrastructure == 'true'
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+
+      - name: Terraform Format
+        if: steps.changes.outputs.infrastructure == 'true'
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Init
+        if: steps.changes.outputs.infrastructure == 'true'
+        run: terraform init -backend=false -input=false
+
+      - name: Terraform Validate
+        if: steps.changes.outputs.infrastructure == 'true'
+        run: terraform validate
+
+      - name: Report status
+        run: |
+          if [[ "${{ steps.changes.outputs.infrastructure }}" == "true" ]]; then
+            echo "Infrastructure checks completed successfully"
+          else
+            echo "No infrastructure changes detected, skipping checks"
+          fi

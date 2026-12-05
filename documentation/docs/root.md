@@ -3,7 +3,7 @@
 Root have the same permissions as an administrator (see [administrator guide](admin.md)) 
 plus additional capabilities. They can list, create, and delete contests through the core HTTP API. 
 These operations affect the selected installation; check the API URL before sending
-requests, especially in staging or production. The
+requests, especially in production. The
 [Bruno collection](https://github.com/leonfoliveira/forseti/tree/main/test/api)
 provides `authentication/authenticate_root` and the `contest/find_all`,
 `contest/create`, and `contest/delete` requests.

@@ -1,4 +1,4 @@
-create table execution
+create table if not exists execution
 (
     id                  uuid      not null primary key,
     created_at          timestamp not null,
@@ -17,9 +17,9 @@ create table execution
     constraint fk_details_id foreign key (details_id) references attachment (id)
 );
 
-create index idx_execution_submission_id on execution (submission_id);
+create index if not exists idx_execution_submission_id on execution (submission_id);
 
-create table execution_aud
+create table if not exists execution_aud
 (
     rev                 bigint    not null,
     revtype             smallint  not null,

@@ -9,8 +9,8 @@ import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.S3Configuration
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
 import software.amazon.awssdk.services.scheduler.SchedulerClient
-import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient
 import software.amazon.awssdk.services.sqs.SqsClient
+import software.amazon.awssdk.services.ssm.SsmClient
 import java.net.URI
 
 @Configuration
@@ -96,9 +96,9 @@ class AWSConfig(
     }
 
     @Bean
-    fun secretsManagerClient(): SecretsManagerClient {
+    fun ssmClient(): SsmClient {
         val builder =
-            SecretsManagerClient
+            SsmClient
                 .builder()
                 .region(Region.of(region))
 

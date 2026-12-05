@@ -1,5 +1,0 @@
-AWSTemplateFormatVersion: "2010-09-09"
-Description: "Forseti staging CloudFormation template"
-
-Resources:
-  # TODO: define staging resources here

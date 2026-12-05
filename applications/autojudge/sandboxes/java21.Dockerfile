@@ -1,3 +1,4 @@
+ARG VERSION=latest
 FROM forseti-sb-base:${VERSION:-latest}
 
 ENV DEBIAN_FRONTEND=noninteractive

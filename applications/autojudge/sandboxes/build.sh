@@ -1,10 +1,12 @@
 #!/bin/bash
 set -e
 
-docker build --no-cache -t forseti-sb-base:latest -f base.Dockerfile .
-docker build --no-cache -t forseti-sb-cpp17:latest -f cpp17.Dockerfile .
-docker build --no-cache -t forseti-sb-java21:latest -f java21.Dockerfile .
-docker build --no-cache -t forseti-sb-node22:latest -f node22.Dockerfile .
-docker build --no-cache -t forseti-sb-python312:latest -f python312.Dockerfile .
+# Autojudge runs sandboxes as <image>:<VERSION>, so tag the images with the app version
+VERSION="${VERSION:-latest}"
+
+docker build --no-cache -t "forseti-sb-base:${VERSION}" -f base.Dockerfile .
+for language in cpp17 java21 node22 python312; do
+  docker build --no-cache --build-arg "VERSION=${VERSION}" -t "forseti-sb-${language}:${VERSION}" -f "${language}.Dockerfile" .
+done
 
 docker image prune -f

@@ -1,4 +1,4 @@
-create table print_request
+create table if not exists print_request
 (
     id            uuid      not null primary key,
     created_at    timestamp not null,
@@ -10,9 +10,9 @@ create table print_request
     constraint fk_print_request_submission_id foreign key (submission_id) references submission (id)
 );
 
-create index idx_print_request_submission_id on print_request (submission_id);
+create index if not exists idx_print_request_submission_id on print_request (submission_id);
 
-create table print_request_aud
+create table if not exists print_request_aud
 (
     rev            bigint    not null,
     revtype        smallint  not null,
