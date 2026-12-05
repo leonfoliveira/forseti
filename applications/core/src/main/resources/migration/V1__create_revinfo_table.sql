@@ -1,4 +1,4 @@
-create table revinfo
+create table if not exists revinfo
 (
     rev         bigint primary key,
     "timestamp" timestamp not null,
@@ -7,4 +7,4 @@ create table revinfo
     trace_id    text
 );
 
-create sequence revinfo_seq increment by 50;
+create sequence if not exists revinfo_seq increment by 50;

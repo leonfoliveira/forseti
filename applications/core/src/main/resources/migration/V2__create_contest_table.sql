@@ -1,4 +1,4 @@
-create table contest
+create table if not exists contest
 (
     id                       uuid      not null primary key,
     created_at               timestamp not null,
@@ -20,9 +20,9 @@ create table contest
     is_spectator_enabled     boolean   not null default false
 );
 
-create unique index idx_contest_slug_unique_active on contest (slug) where deleted_at is null;
+create unique index if not exists idx_contest_slug_unique_active on contest (slug) where deleted_at is null;
 
-create table contest_aud
+create table if not exists contest_aud
 (
     rev                          bigint    not null,
     revtype                      smallint  not null,

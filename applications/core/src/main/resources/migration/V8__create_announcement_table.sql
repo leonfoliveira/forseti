@@ -1,4 +1,4 @@
-create table announcement
+create table if not exists announcement
 (
     id         uuid      not null primary key,
     created_at timestamp not null,
@@ -12,10 +12,10 @@ create table announcement
     constraint fk_announcement_member_id foreign key (member_id) references member (id)
 );
 
-create index idx_announcement_contest_id on announcement (contest_id);
-create index idx_announcement_member_id on announcement (member_id);
+create index if not exists idx_announcement_contest_id on announcement (contest_id);
+create index if not exists idx_announcement_member_id on announcement (member_id);
 
-create table announcement_aud
+create table if not exists announcement_aud
 (
     rev            bigint    not null,
     revtype        smallint  not null,

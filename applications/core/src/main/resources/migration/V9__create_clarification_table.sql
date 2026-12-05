@@ -1,4 +1,4 @@
-create table clarification
+create table if not exists clarification
 (
     id                 uuid      not null primary key,
     created_at         timestamp not null,
@@ -18,11 +18,11 @@ create table clarification
     constraint fk_clarification_answer_member_id foreign key (answer_member_id) references member (id)
 );
 
-create index idx_clarification_contest_id on clarification (contest_id);
-create index idx_clarification_question_member_id on clarification (question_member_id);
-create index idx_clarification_answer_member_id on clarification (answer_member_id);
+create index if not exists idx_clarification_contest_id on clarification (contest_id);
+create index if not exists idx_clarification_question_member_id on clarification (question_member_id);
+create index if not exists idx_clarification_answer_member_id on clarification (answer_member_id);
 
-create table clarification_aud
+create table if not exists clarification_aud
 (
     rev                   bigint    not null,
     revtype               smallint  not null,

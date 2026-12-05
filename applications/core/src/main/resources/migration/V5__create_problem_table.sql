@@ -1,4 +1,4 @@
-create table problem
+create table if not exists problem
 (
     id              uuid      not null primary key,
     created_at      timestamp not null,
@@ -18,9 +18,9 @@ create table problem
     constraint fk_test_cases_id foreign key (test_cases_id) references attachment (id)
 );
 
-create index idx_problem_contest_id on problem (contest_id);
+create index if not exists idx_problem_contest_id on problem (contest_id);
 
-create table problem_aud
+create table if not exists problem_aud
 (
     rev                 bigint    not null,
     revtype             smallint  not null,
