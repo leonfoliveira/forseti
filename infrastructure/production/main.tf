@@ -11,6 +11,12 @@ module "network" {
   aws_region  = var.aws_region
 }
 
+module "repositories" {
+  source = "./modules/repositories"
+
+  app_name = local.app_name
+}
+
 module "buckets" {
   source = "./modules/buckets"
 
@@ -61,11 +67,11 @@ module "telemetry" {
   environment                 = local.environment
   vpc_id                      = module.network.vpc_id
   public_subnet_ids           = module.network.public_subnet_ids
-  alloy_image                 = var.alloy_image
-  loki_image                  = var.loki_image
-  mimir_image                 = var.mimir_image
-  tempo_image                 = var.tempo_image
-  grafana_image               = var.grafana_image
+  alloy_image                 = module.repositories.alloy_repository_url
+  loki_image                  = module.repositories.loki_repository_url
+  mimir_image                 = module.repositories.mimir_repository_url
+  tempo_image                 = module.repositories.tempo_repository_url
+  grafana_image               = module.repositories.grafana_repository_url
   core_sg_id                  = module.core.core_sg_id
   autojudge_sg_id             = module.autojudge.autojudge_sg_id
   root_password_parameter_arn = module.secrets.root_password_parameter_arn
@@ -80,7 +86,7 @@ module "core" {
   aws_region                  = var.aws_region
   vpc_id                      = module.network.vpc_id
   public_subnet_ids           = module.network.public_subnet_ids
-  core_image                  = var.core_image
+  core_image                  = module.repositories.core_repository_url
   core_bucket_name            = module.buckets.core_bucket_name
   core_bucket_arn             = module.buckets.core_bucket_arn
   core_db_endpoint            = module.database.core_db_endpoint
@@ -113,7 +119,7 @@ module "autojudge" {
   vpc_id                      = module.network.vpc_id
   public_subnet_ids           = module.network.public_subnet_ids
   autojudge_ami_id            = var.autojudge_ami_id
-  autojudge_image             = var.autojudge_image
+  autojudge_image             = module.repositories.autojudge_repository_url
   core_bucket_name            = module.buckets.core_bucket_name
   core_bucket_arn             = module.buckets.core_bucket_arn
   submission_queue_url        = module.queues.submission_queue_url
