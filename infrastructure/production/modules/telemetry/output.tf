@@ -12,3 +12,8 @@ output "grafana_endpoint" {
   value       = "http://${aws_eip.telemetry.public_ip}:3000"
   description = "The public Grafana endpoint"
 }
+
+output "faro_domain_name" {
+  value       = aws_eip.telemetry.public_dns
+  description = "The public DNS name of the telemetry host"
+}

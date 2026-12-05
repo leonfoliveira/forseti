@@ -175,13 +175,12 @@ jobs:
           VERSION: ${{ github.event.release.tag_name }}
         working-directory: applications/webapp
         run: |
-          CORE_ENDPOINT="$(terraform -chdir=../../infrastructure/production output -raw core_endpoint)"
-          FARO_ENDPOINT="$(terraform -chdir=../../infrastructure/production output -raw faro_endpoint)"
+          WEBAPP_URL="https://$(terraform -chdir=../../infrastructure/production output -raw webapp_domain_name)"
           npm ci --include=dev
           VITE_ENV=production \
           VITE_VERSION="$VERSION" \
-          VITE_API_URL="$CORE_ENDPOINT" \
-          VITE_FARO_URL="$FARO_ENDPOINT/collect" \
+          VITE_API_URL="$WEBAPP_URL" \
+          VITE_FARO_URL="$WEBAPP_URL/collect" \
           VITE_FARO_SERVICE_NAME=webapp \
           VITE_FARO_NAMESPACE=forseti \
           npm run build

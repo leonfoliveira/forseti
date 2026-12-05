@@ -86,10 +86,13 @@ host, whose security group the database already allows, and its logs are in the
 `core_migration_log_group_name` output. Keep migrations compatible with the
 running Core version, because they are applied before the new tasks start. ECS
 injects the database password when tasks start; it does not rotate.
-Core issues secure `SameSite=None` cookies for its CloudFront domain. The
-webapp and API use different `cloudfront.net` sites, so browsers that block
-third-party cookies cannot keep a session until both are served from custom
-domains under the same site.
+The stack needs no domain or TLS certificate. The webapp CloudFront distribution
+(default `cloudfront.net` certificate) serves the webapp from S3 and forwards
+`/v1/*` to the Core host and `/collect` to the Faro receiver on the telemetry
+host over HTTP, so the browser only talks HTTPS to one origin. Core runs with
+`COOKIE_SECURE=false`, which issues host-only `SameSite=Lax` cookies that work
+because the webapp and API share that origin. The Core and Faro hosts are also
+reachable directly by their public IPs, and Grafana is served over plain HTTP.
 
 ## AWS Autojudge deployment
 

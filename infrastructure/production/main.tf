@@ -139,4 +139,6 @@ module "webapp" {
   webapp_bucket_id                   = module.buckets.webapp_bucket_id
   webapp_bucket_arn                  = module.buckets.webapp_bucket_arn
   webapp_bucket_regional_domain_name = module.buckets.webapp_bucket_regional_domain_name
+  core_origin_domain                 = module.core.core_domain_name
+  faro_origin_domain                 = module.telemetry.faro_domain_name
 }
