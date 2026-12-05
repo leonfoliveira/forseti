@@ -1,0 +1,134 @@
+# Forseti infrastructure
+
+Terraform (and Packer) definitions for the AWS production stack, plus the Docker Compose
+stacks used for development and regression tests. See [AGENTS.md](AGENTS.md) for
+conventions and the layout.
+
+## Before the first production deploy
+
+Production deploys run from `.github/workflows/deploy-production.yaml` when a GitHub
+release is published. The workflow creates almost everything (ECR repositories, images,
+AMI, database, hosts, webapp), but it assumes the items below already exist. Do them once,
+in this order, in the AWS account and region (`us-east-1`) that will host production.
+
+### 1. Check the AWS account
+
+- Use a dedicated AWS account, or one with no existing `forseti-production-*` resources.
+- The stack creates a VPC, two Elastic IPs, three `t3` EC2 hosts (Core, telemetry,
+  Autojudge), a `db.t3.micro` PostgreSQL instance, a `cache.t3.micro` Redis node, and
+  CloudFront distributions. Make sure the account has quota for them
+  (VPCs, Elastic IPs, running On-Demand Standard vCPUs) and that its plan allows these
+  instance types. They are not all free-tier eligible.
+- Packer builds the AMI in the region's **default VPC** with a temporary `t3.medium`.
+  If the default VPC was deleted, recreate it
+  (`aws ec2 create-default-vpc --region us-east-1`).
+
+### 2. Create the Terraform state bucket
+
+The S3 backend in [production/providers.tf](production/providers.tf) is not created by
+Terraform. Create the bucket `forseti-terraform-bucket` in `us-east-1` before the first
+`terraform init`:
+
+```bash
+aws s3api create-bucket --bucket forseti-terraform-bucket --region us-east-1
+aws s3api put-public-access-block --bucket forseti-terraform-bucket \
+  --public-access-block-configuration \
+  BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+aws s3api put-bucket-versioning --bucket forseti-terraform-bucket \
+  --versioning-configuration Status=Enabled
+aws s3api put-bucket-encryption --bucket forseti-terraform-bucket \
+  --server-side-encryption-configuration \
+  '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
+```
+
+S3 bucket names are global; if the name is taken, change `bucket` in `providers.tf` and
+the references in the documentation. Locking uses S3 lock files (`use_lockfile`), so no
+DynamoDB table is needed. The state contains the generated root and database passwords,
+so restrict access to this bucket and never copy the state into the repository.
+
+### 3. Let GitHub Actions assume an AWS role
+
+The workflow authenticates with OpenID Connect (no long-lived keys):
+
+1. Create the GitHub OIDC identity provider in IAM
+   (`https://token.actions.githubusercontent.com`, audience `sts.amazonaws.com`).
+2. Create an IAM role whose trust policy allows `sts:AssumeRoleWithWebIdentity` for that
+   provider, limited to this repository. A release publishes from its tag, so allow
+   `repo:leonfoliveira/forseti:ref:refs/tags/*` (add a `StringLike` condition on
+   `token.actions.githubusercontent.com:sub`).
+3. Attach a policy that lets the role manage everything the stack contains:
+   S3 (state bucket and the three `forseti-production-*` buckets), ECR, EC2 and VPC
+   (including AMI and key pair creation for Packer), ECS, RDS, ElastiCache, SQS, SSM
+   Parameter Store, CloudFront, CloudWatch Logs, EventBridge Scheduler, and IAM
+   (roles, policies, instance profiles, `iam:PassRole`, and
+   `iam:CreateServiceLinkedRole` for ECS, RDS, and ElastiCache). The state bucket needs
+   `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, and `s3:ListBucket`.
+4. Add the role ARN as the repository secret `AWS_ROLE_ARN`
+   (GitHub: **Settings > Secrets and variables > Actions**).
+
+The role effectively administers the account, so keep it restricted to release tags.
+Consider protecting tag creation in the repository so that only maintainers can publish
+a release.
+
+### 4. Validate the configuration
+
+Run the same checks as CI from `infrastructure/production` (no AWS credentials needed):
+
+```bash
+terraform fmt -check -recursive
+terraform init -backend=false -input=false
+terraform validate
+```
+
+Optionally, with credentials for the account, preview the stack. The variable values
+below are placeholders; the deploy workflow supplies the real ones:
+
+```bash
+terraform init
+TF_VAR_app_version=0.0.0 TF_VAR_aws_region=us-east-1 TF_VAR_autojudge_ami_id=ami-pending \
+  terraform plan
+```
+
+Do not `apply` from a workstation; the deploy workflow does it so that the images and the
+AMI exist first.
+
+### 5. Prepare the release
+
+- The release tag becomes `app_version` and the tag of every ECR image and sandbox
+  image, so use a valid Docker tag such as `v1.0.0`.
+- Make sure the `main` branch checks (`check-core`, `check-autojudge`, `check-webapp`,
+  `check-infrastructure`) and the regression tests pass for the commit being released.
+- Review Flyway migrations in `applications/core/src/main/resources/migration`. They run
+  against the production database before the new Core version starts, so on the first
+  deploy they create the whole schema.
+
+### 6. Publish the release
+
+Publishing the release starts **Deploy Production**. The first run takes longer than
+later ones because it creates the RDS instance and the ElastiCache node. Runs are
+serialized (`concurrency: deploy-production`), and a failed run can be re-run from the
+Actions tab. Watch the Packer, migration, and `terraform apply` steps in particular.
+
+## After the first deploy
+
+- Read the generated passwords from SSM Parameter Store (they are `SecureString`
+  parameters). The root password signs in to the webapp as `root` and to Grafana as
+  `root`:
+
+  ```bash
+  aws ssm get-parameter --region us-east-1 --with-decryption \
+    --name forseti-production-root-password --query Parameter.Value --output text
+  ```
+
+- Updates in root passwords reflect immediately in the webapp, but not in Grafana, 
+  which requires a server restart to take effect.
+- Get the URLs with `terraform output webapp_domain_name` (the site, served over
+  HTTPS by CloudFront, which also proxies `/v1/*` to Core and `/collect` to Faro) and
+  `terraform output grafana_endpoint`.
+- Sign in as `root` and create the first contest and admin member. Root sessions
+  expire after 15 minutes.
+- Grafana and the direct Core and Faro endpoints are public over plain HTTP, and the stack
+  has no custom domain or TLS certificate. Restrict the security groups or add a domain
+  and certificate before exposing sensitive data.
+- The database has no deletion protection and is not Multi-AZ. Review its backup
+  retention and enable deletion protection before running a real contest.
