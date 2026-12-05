@@ -43,16 +43,16 @@ export function StaffDashboardProvider({
 
   useEffect(() => {
     async function fetchDashboardData() {
-      console.debug("Fetching dashboard data");
+      Composition.logger.debug("Fetching dashboard data");
       const data = await Composition.dashboardReader.getStaffDashboard(
         contest.id,
       );
       dispatch(StaffDashboardSlice.actions.set(data));
-      console.debug("Successfully fetched dashboard data");
+      Composition.logger.debug("Successfully fetched dashboard data");
     }
 
     async function connectBroadcastListeners() {
-      console.debug("Setting up sse listeners");
+      Composition.logger.debug("Setting up sse listeners");
 
       try {
         await Composition.staffDashboardRoomListener.subscribe(
@@ -74,21 +74,21 @@ export function StaffDashboardProvider({
           () => setListenerStatus(ListenerStatus.CONNECTED),
         );
 
-        console.debug("Successfully set up sse listeners");
+        Composition.logger.debug("Successfully set up sse listeners");
         setListenerStatus(ListenerStatus.CONNECTED);
       } catch (error) {
-        console.error("Failed to setup sse listeners:", error);
+        Composition.logger.error("Failed to setup sse listeners:", error);
         setListenerStatus(ListenerStatus.FAILURE);
       }
     }
 
     async function disconnectBroadcastListeners() {
-      console.debug("Disconnecting sse listeners");
+      Composition.logger.debug("Disconnecting sse listeners");
       try {
         await Composition.staffDashboardRoomListener.unsubscribe();
-        console.debug("Successfully disconnected sse listeners");
+        Composition.logger.debug("Successfully disconnected sse listeners");
       } catch (error) {
-        console.error("Failed to disconnect sse listeners:", error);
+        Composition.logger.error("Failed to disconnect sse listeners:", error);
       }
     }
 
@@ -99,9 +99,9 @@ export function StaffDashboardProvider({
         await fetchDashboardData();
         await connectBroadcastListeners();
         state.finish();
-        console.debug("Successfully initialized dashboard");
+        Composition.logger.debug("Successfully initialized dashboard");
       } catch (error) {
-        console.error("Failed to initialize dashboard:", error);
+        Composition.logger.error("Failed to initialize dashboard:", error);
         await state.fail(error as Error);
       }
     }
@@ -115,24 +115,28 @@ export function StaffDashboardProvider({
   }, [session, contest.id]);
 
   function receiveLeaderboardCell(leaderboard: LeaderboardCellResponseDTO) {
-    console.debug("Received leaderboard cell update:", leaderboard);
+    Composition.logger.debug(
+      `Received leaderboard cell update: member ${leaderboard.memberId}, problem ${leaderboard.problemId}`,
+    );
     dispatch(StaffDashboardSlice.actions.mergeLeaderboard(leaderboard));
   }
 
   function receiveFrozenLeaderboardCell(
     leaderboard: LeaderboardCellResponseDTO,
   ) {
-    console.debug("Received frozen leaderboard cell update:", leaderboard);
+    Composition.logger.debug(
+      `Received frozen leaderboard cell update: member ${leaderboard.memberId}, problem ${leaderboard.problemId}`,
+    );
     dispatch(StaffDashboardSlice.actions.mergeFrozenLeaderboard(leaderboard));
   }
 
   function receiveSubmission(submission: SubmissionWithCodeResponseDTO) {
-    console.debug("Received submission:", submission);
+    Composition.logger.debug(`Received submission: ${submission.id}`);
     dispatch(StaffDashboardSlice.actions.mergeSubmission(submission));
   }
 
   function receiveAnnouncement(announcement: AnnouncementResponseDTO) {
-    console.debug("Received announcement:", announcement);
+    Composition.logger.debug(`Received announcement: ${announcement.id}`);
     dispatch(StaffDashboardSlice.actions.mergeAnnouncement(announcement));
 
     if (announcement.member.id !== session?.member.id) {
@@ -148,7 +152,9 @@ export function StaffDashboardProvider({
   function receiveClarificationPublished(
     clarification: ClarificationResponseDTO,
   ) {
-    console.debug("Received clarification published:", clarification);
+    Composition.logger.debug(
+      `Received clarification published: ${clarification.id}`,
+    );
     dispatch(StaffDashboardSlice.actions.mergeClarification(clarification));
     toast.info(
       "_lib.provider.dashboard.staffDashboardProvider.clarificationPublished",
@@ -156,13 +162,13 @@ export function StaffDashboardProvider({
   }
 
   function receiveContestUpdated(contest: ContestResponseDTO) {
-    console.debug("Received contest updated:", contest);
+    Composition.logger.debug(`Received contest updated: ${contest.id}`);
     dispatch(StaffDashboardSlice.actions.setContest(contest));
     dispatch(ContestSlice.actions.set(contest));
   }
 
   function receiveContestFrozen(contest: ContestResponseDTO) {
-    console.debug("Received contest frozen:", contest);
+    Composition.logger.debug(`Received contest frozen: ${contest.id}`);
     dispatch(StaffDashboardSlice.actions.freeze(contest));
     toast.info("_lib.provider.dashboard.staffDashboardProvider.contestFrozen");
   }
@@ -172,7 +178,7 @@ export function StaffDashboardProvider({
     leaderboard: LeaderboardResponseDTO;
     submissions: SubmissionWithCodeResponseDTO[];
   }) {
-    console.debug("Received contest unfrozen");
+    Composition.logger.debug("Received contest unfrozen");
     dispatch(StaffDashboardSlice.actions.unfreeze(data));
     toast.info(
       "_lib.provider.dashboard.staffDashboardProvider.contestUnfrozen",
@@ -180,7 +186,7 @@ export function StaffDashboardProvider({
   }
 
   function receivePrintRequest(printRequest: PrintRequestResponseDTO) {
-    console.debug("Received print request:", printRequest);
+    Composition.logger.debug(`Received print request: ${printRequest.id}`);
     dispatch(StaffDashboardSlice.actions.mergePrintRequest(printRequest));
   }
 

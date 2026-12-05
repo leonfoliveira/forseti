@@ -5,6 +5,7 @@ import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.application.helper.ContestAuthorizer
 import com.forsetijudge.core.application.helper.attachment.AttachmentCommiter
 import com.forsetijudge.core.application.helper.problem.TestCasesValidator
+import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.entity.Attachment
 import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
@@ -126,6 +127,10 @@ class UpdateContestService(
                     command.autoFreezeAt,
                 )
             }
+        }
+
+        if (command.slug.lowercase() in Params.CONTEST_FORBIDDEN_SLUGS) {
+            throw BusinessException("Contest slug '${command.slug}' is reserved")
         }
 
         if (contestRepository.existsBySlugAndIdNot(command.slug, contest.id)) {

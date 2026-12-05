@@ -47,7 +47,8 @@ body. For example, replace the values below with the intended contest:
 ```
 
 The slug must be unique; use letters, numbers, and hyphens, with at most 30
-characters. Choose at least one language. The start must be in the future, and
+characters. The slugs `assets`, `error`, `locales`, and `public` are reserved
+for webapp paths and are rejected regardless of letter case. Choose at least one language. The start must be in the future, and
 the end must be after the start. The response contains the new contest's
 `id` and `slug`. Creation does not create
 an administrator: open `https://<webapp-host>/<contest-slug>`, sign in with

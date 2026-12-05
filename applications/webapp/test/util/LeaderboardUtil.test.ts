@@ -1,4 +1,7 @@
+import { mock } from "jest-mock-extended";
+
 import { MemberType } from "@/domain/enumerate/MemberType";
+import { Logger } from "@/port/output/logger/Logger";
 import { MockDate } from "@/test/mock/MockDate";
 import {
   MockLeaderboardCellResponseDTO,
@@ -7,24 +10,33 @@ import {
 import { LeaderboardUtil } from "@/util/LeaderboardUtil";
 
 describe("LeaderboardUtil", () => {
+  const logger = mock<Logger>();
+
   describe("merge", () => {
     it("should ignore update for row not found in the leaderboard", () => {
       const leaderboard = MockLeaderboardResponseDTO();
       const result = LeaderboardUtil.merge(
         leaderboard,
         MockLeaderboardCellResponseDTO(),
+        logger,
       );
       expect(result).toBe(leaderboard);
+      expect(logger.warn).toHaveBeenCalled();
     });
 
     it("should ignore update for cell not found in the leaderboard row", () => {
       const leaderboard = MockLeaderboardResponseDTO();
       const row = leaderboard.rows[0];
-      const result = LeaderboardUtil.merge(leaderboard, {
-        ...MockLeaderboardCellResponseDTO(),
-        memberId: row.memberId,
-      });
+      const result = LeaderboardUtil.merge(
+        leaderboard,
+        {
+          ...MockLeaderboardCellResponseDTO(),
+          memberId: row.memberId,
+        },
+        logger,
+      );
       expect(result).toBe(leaderboard);
+      expect(logger.warn).toHaveBeenCalled();
     });
 
     it("should update an existing cell and sort the leaderboard", () => {
@@ -57,6 +69,7 @@ describe("LeaderboardUtil", () => {
           acceptedAt: now.past(2).toISOString(),
           penalty: 1,
         }),
+        logger,
       );
 
       expect(result.rows[0].score).toBe(1);
@@ -89,6 +102,7 @@ describe("LeaderboardUtil", () => {
           acceptedAt: "2026-01-01T00:10:00.000Z",
           penalty: 10,
         }),
+        logger,
       );
 
       expect(result.rows.map((it) => [it.memberName, it.overallRank])).toEqual([
@@ -131,6 +145,7 @@ describe("LeaderboardUtil", () => {
             isAccepted: true,
             acceptedAt,
           }),
+          logger,
         ).rows[0];
       };
 
@@ -167,6 +182,7 @@ describe("LeaderboardUtil", () => {
             isAccepted: false,
             acceptedAt: undefined,
           }),
+          logger,
         );
 
         expect(result.rows[0].latestAcceptedMinute).toBeUndefined();

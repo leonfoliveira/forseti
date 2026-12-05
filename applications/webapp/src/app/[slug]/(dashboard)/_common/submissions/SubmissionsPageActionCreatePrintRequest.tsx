@@ -28,9 +28,8 @@ export function SubmissionsPageActionCreatePrintRequest({
   const dialog = useDialog();
 
   async function createPrintRequest() {
-    console.debug(
-      "Creating print request for submission with ID:",
-      submission.id,
+    Composition.logger.debug(
+      `Creating print request for submission with ID: ${submission.id}`,
     );
     createPrintRequestState.start();
 
@@ -48,7 +47,7 @@ export function SubmissionsPageActionCreatePrintRequest({
       onCreatePrintRequest(printRequest);
       dialog.close();
       createPrintRequestState.finish();
-      console.debug("Print request created successfully");
+      Composition.logger.debug("Print request created successfully");
 
       onClose();
     } catch (error) {

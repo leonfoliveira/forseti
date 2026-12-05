@@ -9,7 +9,8 @@ import { AxiosDashboardRepository } from "@/infrastructure/axios/repository/Axio
 import { AxiosPrintRequestRepository } from "@/infrastructure/axios/repository/AxiosPrintRequestRepository";
 import { AxiosSessionRepository } from "@/infrastructure/axios/repository/AxiosSessionRepository";
 import { AxiosSubmissionRepository } from "@/infrastructure/axios/repository/AxiosSubmissionRepository";
-import { LocalStorageRepositoryAdapter } from "@/infrastructure/localstorage/LocalStorageRepositoryAdapter";
+import { ConsoleLogger } from "@/infrastructure/console/ConsoleLogger";
+import { LocalStorageKeyValueRepository } from "@/infrastructure/localstorage/LocalStorageKeyValueRepository";
 import { SSEAdminDashboardRoomListener } from "@/infrastructure/sse/SSEAdminDashboardRoomListener";
 import { SSEContestantDashboardRoomListener } from "@/infrastructure/sse/SSEContestantDashboardRoomListener";
 import { SSEJudgeDashboardRoomListener } from "@/infrastructure/sse/SSEJudgeDashboardRoomListener";
@@ -24,12 +25,12 @@ import { ClarificationWriter } from "@/port/input/usecase/clarification/Clarific
 import { ContestReader } from "@/port/input/usecase/contest/ContestReader";
 import { ContestWriter } from "@/port/input/usecase/contest/ContestWriter";
 import { DashboardReader } from "@/port/input/usecase/dashboard/DashboardReader";
-import { LocalStorageReader } from "@/port/input/usecase/localstorage/LocalStorageReader";
-import { LocalStorageWriter } from "@/port/input/usecase/localstorage/LocalStorageWriter";
 import { PrintRequestWriter } from "@/port/input/usecase/printRequest/PrintRequestWriter";
 import { SessionReader } from "@/port/input/usecase/session/SessionReader";
 import { SessionWriter } from "@/port/input/usecase/session/SessionWriter";
 import { SubmissionWriter } from "@/port/input/usecase/submission/SubmissionWriter";
+import { Logger } from "@/port/output/logger/Logger";
+import { KeyValueRepository } from "@/port/output/repository/KeyValueRepository";
 import { AdminDashboardRoomListener } from "@/port/output/sse/AdminDashboardRoomListener";
 import { ContestantDashboardRoomListener } from "@/port/output/sse/ContestantDashboardRoomListener";
 import { JudgeDashboardRoomListener } from "@/port/output/sse/JudgeDashboardRoomListener";
@@ -42,15 +43,16 @@ import { AuthenticationService } from "@/service/AuthenticationService";
 import { ClarificationService } from "@/service/ClarificationService";
 import { ContestService } from "@/service/ContestService";
 import { DashboardService } from "@/service/DashboardService";
-import { LocalStorageService } from "@/service/LocalStorageService";
 import { PrintRequestService } from "@/service/PrintRequestService";
 import { SessionService } from "@/service/SessionService";
 import { SubmissionService } from "@/service/SubmissionService";
 
 import { env } from "./env";
 
+const logger = new ConsoleLogger(env.logLevel);
+
 // Repositories
-const axiosClient = new AxiosClient(env.apiUrl);
+const axiosClient = new AxiosClient(env.apiUrl, logger);
 
 const announcementRepository = new AxiosAnnouncementRepository(axiosClient);
 const attachmentRepository = new AxiosAttachmentRepository(axiosClient);
@@ -59,7 +61,7 @@ const clarificationRepository = new AxiosClarificationRepository(axiosClient);
 const contestRepository = new AxiosContestRepository(axiosClient);
 const dashboardRepository = new AxiosDashboardRepository(axiosClient);
 const sessionRepository = new AxiosSessionRepository(axiosClient);
-const localStorageRepository = new LocalStorageRepositoryAdapter();
+const keyValueRepository = new LocalStorageKeyValueRepository(logger);
 const submissionRepository = new AxiosSubmissionRepository(axiosClient);
 const bucketRepository = new S3BucketRepository();
 const printRequestRepository = new AxiosPrintRequestRepository(axiosClient);
@@ -68,6 +70,7 @@ const printRequestRepository = new AxiosPrintRequestRepository(axiosClient);
 const attachmentService = new AttachmentService(
   attachmentRepository,
   bucketRepository,
+  logger,
 );
 const authenticationService = new AuthenticationService(
   authenticationRepository,
@@ -76,7 +79,6 @@ const clarificationService = new ClarificationService(clarificationRepository);
 const contestService = new ContestService(contestRepository, attachmentService);
 const dashboardService = new DashboardService(dashboardRepository);
 const sessionService = new SessionService(sessionRepository);
-const localStorageService = new LocalStorageService(localStorageRepository);
 const submissionService = new SubmissionService(
   submissionRepository,
   attachmentService,
@@ -87,20 +89,28 @@ const printRequestService = new PrintRequestService(printRequestRepository);
 // SSE Listeners
 const adminDashboardRoomListener = new SSEAdminDashboardRoomListener(
   env.apiUrl,
+  logger,
 );
 const judgeDashboardRoomListener = new SSEJudgeDashboardRoomListener(
   env.apiUrl,
+  logger,
 );
 const staffDashboardRoomListener = new SSEStaffDashboardRoomListener(
   env.apiUrl,
+  logger,
 );
 const contestantDashboardRoomListener = new SSEContestantDashboardRoomListener(
   env.apiUrl,
+  logger,
 );
 const spectatorDashboardRoomListener = new SSESpectatorDashboardRoomListener(
   env.apiUrl,
+  logger,
 );
-const memberPrivateRoomListener = new SSEMemberPrivateRoomListener(env.apiUrl);
+const memberPrivateRoomListener = new SSEMemberPrivateRoomListener(
+  env.apiUrl,
+  logger,
+);
 
 const Composition: {
   attachmentReader: AttachmentReader;
@@ -111,8 +121,8 @@ const Composition: {
   dashboardReader: DashboardReader;
   sessionReader: SessionReader;
   sessionWriter: SessionWriter;
-  localStorageReader: LocalStorageReader;
-  localStorageWriter: LocalStorageWriter;
+  keyValueRepository: KeyValueRepository;
+  logger: Logger;
   submissionWriter: SubmissionWriter;
   clarificationWriter: ClarificationWriter;
   announcementWriter: AnnouncementWriter;
@@ -132,8 +142,8 @@ const Composition: {
   dashboardReader: dashboardService,
   sessionReader: sessionService,
   sessionWriter: sessionService,
-  localStorageReader: localStorageService,
-  localStorageWriter: localStorageService,
+  keyValueRepository,
+  logger,
   submissionWriter: submissionService,
   clarificationWriter: clarificationService,
   announcementWriter: announcementService,

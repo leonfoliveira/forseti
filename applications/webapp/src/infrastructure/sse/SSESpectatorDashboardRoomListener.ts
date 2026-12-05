@@ -5,6 +5,7 @@ import { ContestResponseDTO } from "@/port/dto/response/contest/ContestResponseD
 import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardCellResponseDTO";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { SubmissionResponseDTO } from "@/port/dto/response/submission/SubmissionResponseDTO";
+import { Logger } from "@/port/output/logger/Logger";
 import { SpectatorDashboardRoomListener } from "@/port/output/sse/SpectatorDashboardRoomListener";
 
 export class SSESpectatorDashboardRoomListener
@@ -14,8 +15,8 @@ export class SSESpectatorDashboardRoomListener
   private basePath = (contestId: string) =>
     `/v1/sse/contests/${contestId}/dashboard/spectator`;
 
-  constructor(apiUrl: string) {
-    super(apiUrl);
+  constructor(apiUrl: string, logger: Logger) {
+    super(apiUrl, logger);
   }
 
   async subscribe(

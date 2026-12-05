@@ -91,7 +91,7 @@ export default function SignInPage() {
         await Composition.sessionWriter.deleteCurrent();
       }
     } catch (error) {
-      console.error(
+      Composition.logger.error(
         "Error deleting current session before entering as spectator:",
         error,
       );

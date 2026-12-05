@@ -92,6 +92,12 @@ describe("SettingsForm", () => {
       ).toBe(
         "[slug].(dashboard)._common.settings.SettingsForm.slugPatternInvalid",
       );
+      expect(
+        validate({
+          ...validData,
+          contest: { ...validData.contest, slug: "Error" },
+        }),
+      ).toBe("[slug].(dashboard)._common.settings.SettingsForm.slugReserved");
     });
 
     it("validates title", () => {

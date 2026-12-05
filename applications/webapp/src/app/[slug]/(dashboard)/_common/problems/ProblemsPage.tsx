@@ -87,14 +87,15 @@ export function ProblemsPage({
   }
 
   async function downloadTestCases(problem: ProblemWithTestCasesResponseDTO) {
-    console.debug("Downloading test cases for problem:", problem.id);
+    Composition.logger.debug(
+      `Downloading test cases for problem: ${problem.id}`,
+    );
 
     try {
       await Composition.attachmentReader.download(contestId, problem.testCases);
 
-      console.debug(
-        "Problem test cases downloaded successfully for problem:",
-        problem.id,
+      Composition.logger.debug(
+        `Problem test cases downloaded successfully for problem: ${problem.id}`,
       );
     } catch (error) {
       await errorHandler.handle(error as Error, {
@@ -107,7 +108,9 @@ export function ProblemsPage({
   }
 
   async function downloadDescription(problem: ProblemResponseDTO) {
-    console.debug("Downloading description for problem:", problem.id);
+    Composition.logger.debug(
+      `Downloading description for problem: ${problem.id}`,
+    );
 
     try {
       await Composition.attachmentReader.download(
@@ -115,9 +118,8 @@ export function ProblemsPage({
         problem.description,
       );
 
-      console.debug(
-        "Problem description downloaded successfully for problem:",
-        problem.id,
+      Composition.logger.debug(
+        `Problem description downloaded successfully for problem: ${problem.id}`,
       );
     } catch (error) {
       await errorHandler.handle(error as Error, {

@@ -32,33 +32,14 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
 
-      - name: Cache Gradle
+      - name: Set up Gradle
         if: steps.changes.outputs.core == 'true'
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('applications/core/**/*.gradle*', 'applications/core/gradle.properties') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-
+        uses: gradle/actions/setup-gradle@v4
 
-      - name: Grant execute permission for gradlew
+      - name: Run checks and build
         if: steps.changes.outputs.core == 'true'
-        run: chmod +x ./gradlew
-
-      - name: Run checks and builds in parallel
-        if: steps.changes.outputs.core == 'true'
-        run: |
-          # Run linting, testing, and builds in parallel
-          ./gradlew ktlintCheck &
-          ./gradlew koverVerify &
-          ./gradlew build -x check
-
-          # Wait for all tasks to complete
-          wait
+        run: ./gradlew ktlintCheck koverVerify build
 
       - name: Report status
         run: |

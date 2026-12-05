@@ -47,7 +47,9 @@ export function SubmissionsPageActionJudge({
   });
 
   async function judgeSubmission(data: SubmissionJudgeFormType) {
-    console.debug("Judging submission with data:", data);
+    Composition.logger.debug(
+      `Judging submission with data: ${JSON.stringify(data)}`,
+    );
     judgeState.start();
 
     try {
@@ -64,7 +66,7 @@ export function SubmissionsPageActionJudge({
       judgeForm.reset();
       dialog.close();
       judgeState.finish();
-      console.debug("Submission judged successfully");
+      Composition.logger.debug("Submission judged successfully");
 
       onClose();
     } catch (error) {

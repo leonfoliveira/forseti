@@ -27,7 +27,9 @@ export function SubmissionsPageActionResubmit({
   const dialog = useDialog();
 
   async function resubmitSubmission(submissionId: string) {
-    console.debug("Resubmitting submission with ID:", submissionId);
+    Composition.logger.debug(
+      `Resubmitting submission with ID: ${submissionId}`,
+    );
     resubmitState.start();
 
     try {
@@ -42,7 +44,7 @@ export function SubmissionsPageActionResubmit({
       onResubmit(updatedSubmission);
       dialog.close();
       resubmitState.finish();
-      console.debug("Submission resubmitted successfully");
+      Composition.logger.debug("Submission resubmitted successfully");
 
       onClose();
     } catch (error) {

@@ -38,15 +38,11 @@ jobs:
         if: steps.changes.outputs.autojudge == 'true'
         run: pip install -r requirements.txt
 
-      - name: Run checks in parallel
+      - name: Run checks
         if: steps.changes.outputs.autojudge == 'true'
         run: |
-          # Run lint and test in parallel
-          make lint &
-          make test &
-
-          # Wait for all tasks to complete
-          wait
+          make lint
+          make test
 
       - name: Report status
         run: |

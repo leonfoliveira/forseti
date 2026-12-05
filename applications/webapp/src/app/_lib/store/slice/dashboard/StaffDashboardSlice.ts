@@ -1,5 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 
+import { Composition } from "@/config/composition";
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
 import { ContestResponseDTO } from "@/port/dto/response/contest/ContestResponseDTO";
@@ -36,6 +37,7 @@ export const StaffDashboardSlice = createSlice({
       state.leaderboard = LeaderboardUtil.merge(
         state.leaderboard,
         action.payload,
+        Composition.logger,
       );
     },
     mergeFrozenLeaderboard(
@@ -45,6 +47,7 @@ export const StaffDashboardSlice = createSlice({
       state.frozenLeaderboard = LeaderboardUtil.merge(
         state.frozenLeaderboard,
         action.payload,
+        Composition.logger,
       );
     },
     mergeSubmission(state, action: { payload: SubmissionWithCodeResponseDTO }) {

@@ -18,7 +18,7 @@ function ThemeButton() {
 
 describe("ThemeProvider", () => {
   it("loads the saved theme and persists changes", async () => {
-    (Composition.localStorageReader.getKey as jest.Mock).mockReturnValue(
+    (Composition.keyValueRepository.get as jest.Mock).mockReturnValue(
       Theme.LIGHT,
     );
     render(
@@ -31,7 +31,7 @@ describe("ThemeProvider", () => {
     expect(document.documentElement).toHaveClass(Theme.LIGHT);
     fireEvent.click(screen.getByTestId("theme-button"));
     expect(screen.getByTestId("theme-button")).toHaveTextContent(Theme.DARK);
-    expect(Composition.localStorageWriter.setKey).toHaveBeenLastCalledWith(
+    expect(Composition.keyValueRepository.set).toHaveBeenLastCalledWith(
       "theme",
       Theme.DARK,
     );
