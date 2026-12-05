@@ -71,6 +71,19 @@ The role effectively administers the account, so keep it restricted to release t
 Consider protecting tag creation in the repository so that only maintainers can publish
 a release.
 
+**Plan Production Infrastructure** runs `terraform plan` against the production state on
+every push to `main` (and manually). It uses the deployed release version and autojudge
+AMI, so the plan shows only configuration changes that the next release would apply. It
+does not take the state lock, so it never blocks a deploy. It needs a separate,
+read-only role:
+
+1. Create another IAM role trusted by the same OIDC provider, limited to
+   `repo:leonfoliveira/forseti:ref:refs/heads/main`.
+2. Attach the AWS managed `ReadOnlyAccess` policy, plus `kms:Decrypt` on the
+   `aws/ssm` key so Terraform can refresh the `SecureString` parameters.
+   `ReadOnlyAccess` already covers `s3:GetObject` and `s3:ListBucket` on the state bucket.
+3. Add the role ARN as the repository secret `AWS_PLAN_ROLE_ARN`.
+
 ### 4. Validate the configuration
 
 Run the same checks as CI from `infrastructure/production` (no AWS credentials needed):

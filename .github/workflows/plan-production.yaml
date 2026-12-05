@@ -1,0 +1,71 @@
+name: Plan Production Infrastructure
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: plan-production
+  cancel-in-progress: true
+
+env:
+  AWS_REGION: us-east-1
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TF_VAR_aws_region: us-east-1
+
+jobs:
+  plan-production:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infrastructure/production
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: Terraform Init
+        run: terraform init
+
+      - name: Resolve deployed version and AMI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)"
+          AMI_ID="$(terraform state pull | jq -r '
+            .resources[]?
+            | select(.module == "module.autojudge" and .type == "aws_instance" and .name == "autojudge")
+            | .instances[0].attributes.ami // empty')"
+          echo "Planning with app_version=${VERSION:-0.0.0} and autojudge_ami_id=${AMI_ID:-ami-pending}"
+          echo "TF_VAR_app_version=${VERSION:-0.0.0}" >> "$GITHUB_ENV"
+          echo "TF_VAR_autojudge_ami_id=${AMI_ID:-ami-pending}" >> "$GITHUB_ENV"
+
+      - name: Terraform Plan
+        run: |
+          set -o pipefail
+          terraform plan -lock=false -no-color | tee plan.txt
+          {
+            echo '## Production plan'
+            echo '```'
+            grep -E '^(Plan:|No changes\.)' plan.txt || echo 'See the job log for details'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
