@@ -109,7 +109,8 @@ Publishing the release starts **Deploy Production**. The first run takes longer 
 later ones because it creates the RDS instance and the ElastiCache node. Runs are
 serialized (`concurrency: deploy-production`), and a failed run can be re-run from the
 Actions tab. To redeploy the latest release without publishing a new one, run
-**Deploy Production** manually; it checks out and deploys the latest release's tag. Watch the Packer, migration, and `terraform apply` steps in particular.
+**Deploy Production** manually; it checks out and deploys the latest release's tag.
+Watch the Packer, migration, and `terraform apply` steps in particular.
 
 ### If a deployment fails
 
@@ -119,6 +120,24 @@ successfully applied resource changes in place. Flyway schema changes are not un
 automatically. Before re-running or publishing another release, review the failed step
 and the production state; restore or correct any partial changes manually. Re-running a
 release is a retry, not a rollback to the previous version.
+
+### Rolling back to the previous release
+
+Run **Rollback Production** from the Actions tab (**Run workflow**), entering the tag of
+the latest release as confirmation. It:
+
+1. Checks that the given tag is the latest release and that a previous release exists.
+2. Deletes the latest release (the tag is kept), so the previous release becomes the
+   latest one.
+3. Runs **Deploy Production**, which deploys the new latest release.
+
+If the deploy fails after the release was deleted, re-run only the failed job, or run
+**Deploy Production** manually; re-running the whole rollback would delete another
+release.
+
+Flyway migrations are forward-only: the rollback does not revert schema changes made by
+the deleted release, so the previous version must still work with the current schema.
+Revert incompatible database changes manually before rolling back.
 
 ## After the first deploy
 
