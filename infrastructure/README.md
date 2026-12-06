@@ -48,42 +48,42 @@ the references in the documentation. Locking uses S3 lock files (`use_lockfile`)
 DynamoDB table is needed. The state contains the generated root and database passwords,
 so restrict access to this bucket and never copy the state into the repository.
 
-### 3. Let GitHub Actions assume an AWS role
+### 3. Give GitHub Actions AWS credentials
 
-The workflow authenticates with OpenID Connect (no long-lived keys):
+The workflows authenticate with the access keys of dedicated IAM users, stored as
+GitHub repository secrets (GitHub OpenID Connect federation is not available in the
+AWS free tier plan):
 
-1. Create the GitHub OIDC identity provider in IAM
-   (`https://token.actions.githubusercontent.com`, audience `sts.amazonaws.com`).
-2. Create an IAM role whose trust policy allows `sts:AssumeRoleWithWebIdentity` for that
-   provider, limited to this repository. A release publishes from its tag, so allow
-   `repo:leonfoliveira/forseti:ref:refs/tags/*` (add a `StringLike` condition on
-   `token.actions.githubusercontent.com:sub`).
-3. Create a policy using `deploy-policy.json` and attach it to the role.
-4. Add the role ARN as the repository secret `AWS_ROLE_ARN`
-   (GitHub: **Settings > Secrets and variables > Actions**).
+1. Create an IAM user for deployments, without console access.
+2. Create a policy using [deploy-policy.json](production/deploy-policy.json) and attach
+   it to the user.
+3. Create an access key for the user (use case **Application running outside AWS**).
+4. Add the key as the repository secrets `AWS_ACCESS_KEY_ID` and
+   `AWS_SECRET_ACCESS_KEY` (GitHub: **Settings > Secrets and variables > Actions**).
 
 The policy grants broad account-wide access to several services and can create and pass
-privileged stack roles, so treat the role as an account administrator. Keep its trust
-restricted to release tags and protect tag creation so only maintainers can publish a
-release. Do not name the deployment role `forseti-production-*`, since the policy can
-modify roles with that prefix.
+privileged stack roles, so treat the user as an account administrator. Unlike an OIDC
+role, the keys are not bound to release tags: any workflow in the repository that can
+read secrets can use them. Limit write access to the repository to maintainers, protect
+tag creation so only they can publish a release, and rotate the keys periodically and
+whenever they may have leaked.
 
 **Plan Production Infrastructure** runs `terraform plan` against the production state on
 every push to `main` (and manually). It uses the deployed release version and autojudge
 AMI, so the plan shows only configuration changes that the next release would apply. It
 does not take the state lock, so it never blocks a deploy. It needs a separate,
-read-only role:
+read-only user:
 
-1. Create another IAM role trusted by the same OIDC provider, limited to
-   `repo:leonfoliveira/forseti:ref:refs/heads/main`.
+1. Create another IAM user, without console access.
 2. Create a policy using [plan-policy.json](production/plan-policy.json) and attach it
-   to the role. It grants read access to the state and stack resources, plus decryption
+   to the user. It grants read access to the state and stack resources, plus decryption
    of production `SecureString` parameters through SSM in `us-east-2`. Update the
    policy if the state bucket name or production region changes.
-3. Add the role ARN as the repository secret `AWS_PLAN_ROLE_ARN`.
+3. Create an access key for the user and add it as the repository secrets
+   `AWS_PLAN_ACCESS_KEY_ID` and `AWS_PLAN_SECRET_ACCESS_KEY`.
 
-The plan role can read sensitive values from the state and production parameters;
-restrict its trust and access to workflow logs accordingly. Some infrastructure read
+The plan user can read sensitive values from the state and production parameters;
+restrict access to its keys and to workflow logs accordingly. Some infrastructure read
 permissions apply account-wide.
 
 ### 4. Validate the configuration
