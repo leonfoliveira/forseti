@@ -1,8 +1,8 @@
 # Forseti infrastructure
 
-Terraform (and Packer) definitions for the AWS production stack, plus the Docker Compose
-stacks used for development and regression tests. See [AGENTS.md](AGENTS.md) for
-conventions and the layout.
+Terraform (and Packer) definitions for the AWS production stack using a **Free Tier** account, 
+plus the Docker Compose stacks used for development and regression tests. 
+See [AGENTS.md](AGENTS.md) for conventions and the layout.
 
 ## Before the first production deploy
 
