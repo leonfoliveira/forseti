@@ -24,7 +24,7 @@ variable "aws_region" {
 
 source "amazon-ebs" "autojudge" {
   ami_name      = "${local.app_name}-autojudge-${var.app_version}-{{timestamp}}"
-  instance_type = "t3.medium"
+  instance_type = "t3.small"
   region        = var.aws_region
   ssh_username  = "ec2-user"
 
