@@ -1,0 +1,96 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "TerraformState",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::forseti-terraform-bucket"
+    },
+    {
+      "Sid": "TerraformStateObjects",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::forseti-terraform-bucket/*"
+    },
+    {
+      "Sid": "ApplicationBuckets",
+      "Effect": "Allow",
+      "Action": ["s3:Get*", "s3:List*"],
+      "Resource": [
+        "arn:aws:s3:::forseti-production-core-bucket",
+        "arn:aws:s3:::forseti-production-core-bucket/*",
+        "arn:aws:s3:::forseti-production-webapp-bucket",
+        "arn:aws:s3:::forseti-production-webapp-bucket/*",
+        "arn:aws:s3:::forseti-production-telemetry-bucket",
+        "arn:aws:s3:::forseti-production-telemetry-bucket/*"
+      ]
+    },
+    {
+      "Sid": "ReadInfrastructure",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:Describe*",
+        "ecr:Get*",
+        "ecr:List*",
+        "ec2:Describe*",
+        "ec2:Get*",
+        "ecs:Describe*",
+        "ecs:List*",
+        "rds:Describe*",
+        "rds:List*",
+        "elasticache:Describe*",
+        "elasticache:List*",
+        "sqs:Get*",
+        "sqs:List*",
+        "cloudfront:Get*",
+        "cloudfront:List*",
+        "logs:Describe*",
+        "logs:Get*",
+        "logs:List*",
+        "scheduler:Get*",
+        "scheduler:List*",
+        "iam:Get*",
+        "iam:List*"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadProductionParameters",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameters",
+        "ssm:GetParameterHistory",
+        "ssm:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:ssm:*:*:parameter/forseti-production-*"
+    },
+    {
+      "Sid": "EcsOptimizedAmiParameter",
+      "Effect": "Allow",
+      "Action": "ssm:GetParameter",
+      "Resource": "arn:aws:ssm:*:*:parameter/aws/service/ecs/optimized-ami/*"
+    },
+    {
+      "Sid": "ParameterDiscovery",
+      "Effect": "Allow",
+      "Action": "ssm:DescribeParameters",
+      "Resource": "*"
+    },
+    {
+      "Sid": "DecryptProductionParameters",
+      "Effect": "Allow",
+      "Action": "kms:Decrypt",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "kms:ViaService": "ssm.us-east-2.amazonaws.com"
+        },
+        "StringLike": {
+          "kms:EncryptionContext:PARAMETER_ARN": "arn:aws:ssm:us-east-2:*:parameter/forseti-production-*"
+        }
+      }
+    }
+  ]
+}

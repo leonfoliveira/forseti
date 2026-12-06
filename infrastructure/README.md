@@ -10,7 +10,7 @@ Production deploys run from `.github/workflows/deploy-production.yaml` when a Gi
 release is published, or manually (**Run workflow** in the Actions tab) to redeploy the
 latest release. The workflow creates almost everything (ECR repositories, images,
 AMI, database, hosts, webapp), but it assumes the items below already exist. Do them once,
-in this order, in the AWS account and region (`us-east-1`) that will host production.
+in the AWS account and region (`us-east-2`) that will host production.
 
 ### 1. Check the AWS account
 
@@ -22,16 +22,17 @@ in this order, in the AWS account and region (`us-east-1`) that will host produc
   instance types. They are not all free-tier eligible.
 - Packer builds the AMI in the region's **default VPC** with a temporary `t3.medium`.
   If the default VPC was deleted, recreate it
-  (`aws ec2 create-default-vpc --region us-east-1`).
+  (`aws ec2 create-default-vpc --region us-east-2`).
 
 ### 2. Create the Terraform state bucket
 
 The S3 backend in [production/providers.tf](production/providers.tf) is not created by
-Terraform. Create the bucket `forseti-terraform-bucket` in `us-east-1` before the first
+Create the bucket `forseti-terraform-bucket` in `us-east-2` before the first
 `terraform init`:
 
 ```bash
-aws s3api create-bucket --bucket forseti-terraform-bucket --region us-east-1
+aws s3api create-bucket --bucket forseti-terraform-bucket --region us-east-2
+  --create-bucket-configuration LocationConstraint=us-east-2
 aws s3api put-public-access-block --bucket forseti-terraform-bucket \
   --public-access-block-configuration \
   BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
@@ -57,19 +58,15 @@ The workflow authenticates with OpenID Connect (no long-lived keys):
    provider, limited to this repository. A release publishes from its tag, so allow
    `repo:leonfoliveira/forseti:ref:refs/tags/*` (add a `StringLike` condition on
    `token.actions.githubusercontent.com:sub`).
-3. Attach a policy that lets the role manage everything the stack contains:
-   S3 (state bucket and the three `forseti-production-*` buckets), ECR, EC2 and VPC
-   (including AMI and key pair creation for Packer), ECS, RDS, ElastiCache, SQS, SSM
-   Parameter Store, CloudFront, CloudWatch Logs, EventBridge Scheduler, and IAM
-   (roles, policies, instance profiles, `iam:PassRole`, and
-   `iam:CreateServiceLinkedRole` for ECS, RDS, and ElastiCache). The state bucket needs
-   `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, and `s3:ListBucket`.
+3. Create a policy using `deploy-policy.json` and attach it to the role.
 4. Add the role ARN as the repository secret `AWS_ROLE_ARN`
    (GitHub: **Settings > Secrets and variables > Actions**).
 
-The role effectively administers the account, so keep it restricted to release tags.
-Consider protecting tag creation in the repository so that only maintainers can publish
-a release.
+The policy grants broad account-wide access to several services and can create and pass
+privileged stack roles, so treat the role as an account administrator. Keep its trust
+restricted to release tags and protect tag creation so only maintainers can publish a
+release. Do not name the deployment role `forseti-production-*`, since the policy can
+modify roles with that prefix.
 
 **Plan Production Infrastructure** runs `terraform plan` against the production state on
 every push to `main` (and manually). It uses the deployed release version and autojudge
@@ -79,10 +76,15 @@ read-only role:
 
 1. Create another IAM role trusted by the same OIDC provider, limited to
    `repo:leonfoliveira/forseti:ref:refs/heads/main`.
-2. Attach the AWS managed `ReadOnlyAccess` policy, plus `kms:Decrypt` on the
-   `aws/ssm` key so Terraform can refresh the `SecureString` parameters.
-   `ReadOnlyAccess` already covers `s3:GetObject` and `s3:ListBucket` on the state bucket.
+2. Create a policy using [plan-policy.json](production/plan-policy.json) and attach it
+   to the role. It grants read access to the state and stack resources, plus decryption
+   of production `SecureString` parameters through SSM in `us-east-2`. Update the
+   policy if the state bucket name or production region changes.
 3. Add the role ARN as the repository secret `AWS_PLAN_ROLE_ARN`.
+
+The plan role can read sensitive values from the state and production parameters;
+restrict its trust and access to workflow logs accordingly. Some infrastructure read
+permissions apply account-wide.
 
 ### 4. Validate the configuration
 
@@ -99,7 +101,7 @@ below are placeholders; the deploy workflow supplies the real ones:
 
 ```bash
 terraform init
-TF_VAR_app_version=0.0.0 TF_VAR_aws_region=us-east-1 TF_VAR_autojudge_ami_id=ami-pending \
+TF_VAR_app_version=0.0.0 TF_VAR_aws_region=us-east-2 TF_VAR_autojudge_ami_id=ami-pending \
   terraform plan
 ```
 

@@ -19,7 +19,7 @@ variable "app_version" {
 variable "aws_region" {
   description = "The AWS region where the AMI is built"
   type        = string
-  default     = "us-east-1"
+  default     = "us-east-2"
 }
 
 source "amazon-ebs" "autojudge" {
