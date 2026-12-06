@@ -20,7 +20,7 @@ in the AWS account and region (`us-east-2`) that will host production.
   CloudFront distributions. Make sure the account has quota for them
   (VPCs, Elastic IPs, running On-Demand Standard vCPUs) and that its plan allows these
   instance types. They are not all free-tier eligible.
-- Packer builds the AMI in the region's **default VPC** with a temporary `t3.medium`.
+- Packer builds the AMI in the region's **default VPC** with a temporary `t3.small`.
   If the default VPC was deleted, recreate it
   (`aws ec2 create-default-vpc --region us-east-2`).
 

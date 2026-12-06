@@ -31,7 +31,7 @@ resource "aws_security_group" "core" {
 resource "aws_db_instance" "core" {
   identifier        = local.identifier
   engine            = "postgres"
-  engine_version    = "18.7"
+  engine_version    = "18.6"
   instance_class    = "db.t3.micro"
   allocated_storage = 20
   storage_type      = "gp3"
