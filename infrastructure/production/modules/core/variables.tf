@@ -33,11 +33,6 @@ variable "core_image" {
   type        = string
 }
 
-variable "core_migration_image" {
-  description = "The Docker image repository for the Flyway migration, without tag"
-  type        = string
-}
-
 variable "core_bucket_name" {
   description = "The name of the core S3 bucket"
   type        = string
@@ -123,8 +118,8 @@ variable "auto_freeze_queue_arn" {
   type        = string
 }
 
-variable "alloy_endpoint" {
-  description = "The endpoint of the alloy service"
+variable "otel_endpoint" {
+  description = "The endpoint of the OTEL collector"
   type        = string
 }
 

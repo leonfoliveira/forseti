@@ -122,47 +122,6 @@ resource "aws_iam_role_policy" "execution" {
   })
 }
 
-# -----------------------------------------
-# Security group for the telemetry instance
-# -----------------------------------------
-resource "aws_security_group" "telemetry" {
-  name        = "${local.identifier}-sg"
-  description = "Security group for the telemetry application"
-  vpc_id      = var.vpc_id
-
-  ingress {
-    from_port       = 4318
-    to_port         = 4318
-    protocol        = "tcp"
-    security_groups = [var.core_sg_id, var.autojudge_sg_id]
-  }
-
-  ingress {
-    from_port   = 12347
-    to_port     = 12347
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    from_port   = 3000
-    to_port     = 3000
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = {
-    Name = "${local.identifier}-sg"
-  }
-}
-
 # -----------------------
 # Telemetry ECS resources
 # -----------------------

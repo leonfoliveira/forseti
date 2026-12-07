@@ -28,28 +28,8 @@ variable "public_subnet_ids" {
   type        = list(string)
 }
 
-variable "alloy_image" {
-  description = "The Alloy container image repository, without tag"
-  type        = string
-}
-
-variable "loki_image" {
-  description = "The Loki container image repository, without tag"
-  type        = string
-}
-
-variable "mimir_image" {
-  description = "The Mimir container image repository, without tag"
-  type        = string
-}
-
-variable "tempo_image" {
-  description = "The Tempo container image repository, without tag"
-  type        = string
-}
-
-variable "grafana_image" {
-  description = "The Grafana container image repository, without tag"
+variable "otel_lgtm_image" {
+  description = "The OTEL-LGTM container image repository, without tag"
   type        = string
 }
 

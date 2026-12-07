@@ -68,7 +68,7 @@ variable "submission_judged_queue_arn" {
   type        = string
 }
 
-variable "alloy_endpoint" {
-  description = "The endpoint of the alloy service"
+variable "otel_endpoint" {
+  description = "The endpoint of the OTEL collector"
   type        = string
 }

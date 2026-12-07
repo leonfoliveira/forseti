@@ -11,23 +11,6 @@ resource "aws_db_subnet_group" "core" {
   }
 }
 
-resource "aws_security_group" "core" {
-  name        = "${local.identifier}-sg"
-  description = "Security group for the database"
-  vpc_id      = var.vpc_id
-
-  ingress {
-    from_port       = 5432
-    to_port         = 5432
-    protocol        = "tcp"
-    security_groups = [var.core_sg_id]
-  }
-
-  tags = {
-    Name = "${local.identifier}-sg"
-  }
-}
-
 resource "aws_db_instance" "core" {
   identifier        = local.identifier
   engine            = "postgres"

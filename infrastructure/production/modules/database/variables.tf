@@ -18,6 +18,11 @@ variable "public_subnet_ids" {
   type        = list(string)
 }
 
+variable "core_db_sg_id" {
+  description = "The ID of the core DB security group"
+  type        = string
+}
+
 variable "core_sg_id" {
   description = "The ID of the core security group"
   type        = string

@@ -12,47 +12,16 @@ resource "aws_ecr_repository" "core" {
   force_delete = false
 }
 
-resource "aws_ecr_repository" "alloy" {
-  name         = "${local.identifier}-alloy"
+resource "aws_ecr_repository" "otel-lgtm" {
+  name         = "${local.identifier}-otel-lgtm"
   force_delete = false
 }
 
-resource "aws_ecr_repository" "loki" {
-  name         = "${local.identifier}-loki"
-  force_delete = false
-}
-
-resource "aws_ecr_repository" "mimir" {
-  name         = "${local.identifier}-mimir"
-  force_delete = false
-}
-
-resource "aws_ecr_repository" "tempo" {
-  name         = "${local.identifier}-tempo"
-  force_delete = false
-}
-
-resource "aws_ecr_repository" "grafana" {
-  name         = "${local.identifier}-grafana"
-  force_delete = false
-}
-
-resource "aws_ecr_repository" "migration" {
-  name         = "${local.identifier}-migration"
-  force_delete = false
-}
-
-# Keep ECR storage near the free tier: deploys (and rollbacks) rebuild and push their images
 resource "aws_ecr_lifecycle_policy" "this" {
   for_each = {
     autojudge = aws_ecr_repository.autojudge.name
     core      = aws_ecr_repository.core.name
-    alloy     = aws_ecr_repository.alloy.name
-    loki      = aws_ecr_repository.loki.name
-    mimir     = aws_ecr_repository.mimir.name
-    tempo     = aws_ecr_repository.tempo.name
-    grafana   = aws_ecr_repository.grafana.name
-    migration = aws_ecr_repository.migration.name
+    otel-lgtm = aws_ecr_repository.otel-lgtm.name
   }
 
   repository = each.value

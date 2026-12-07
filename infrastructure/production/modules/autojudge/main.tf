@@ -80,26 +80,6 @@ resource "aws_iam_role_policy" "task" {
   })
 }
 
-# ---------------------------------------------
-# Security group for the autojudge application
-# ---------------------------------------------
-resource "aws_security_group" "autojudge" {
-  name        = "${local.identifier}-sg"
-  description = "Security group for the autojudge application"
-  vpc_id      = var.vpc_id
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = {
-    Name = "${local.identifier}-sg"
-  }
-}
-
 # -----------------------
 # AutoJudge ECS resources
 # -----------------------

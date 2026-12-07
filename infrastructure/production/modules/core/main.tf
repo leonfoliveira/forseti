@@ -142,33 +142,6 @@ resource "aws_iam_role_policy" "execution" {
   })
 }
 
-# ----------------------------------
-# Security group for the application
-# ----------------------------------
-resource "aws_security_group" "core" {
-  name        = "${local.identifier}-sg"
-  description = "Security group for the core application"
-  vpc_id      = var.vpc_id
-
-  ingress {
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = {
-    Name = "${local.identifier}-sg"
-  }
-}
-
 # -------------------------------
 # Scheduler for auto freeze tasks
 # -------------------------------
@@ -312,54 +285,6 @@ resource "aws_ecs_task_definition" "core" {
 
   tags = {
     Name = "${local.identifier}-task"
-  }
-}
-
-# ----------------------
-# Flyway migration (task)
-# ----------------------
-resource "aws_cloudwatch_log_group" "migration" {
-  name              = "/ecs/${local.identifier}-migration"
-  retention_in_days = 30
-
-  tags = {
-    Name = "${local.identifier}-migration-log-group"
-  }
-}
-
-# Run as a one-off task on the core host, whose security group the database already allows
-resource "aws_ecs_task_definition" "migration" {
-  family                   = "${local.identifier}-migration-task"
-  requires_compatibilities = ["EC2"]
-  network_mode             = "bridge"
-  memory                   = "512"
-  execution_role_arn       = aws_iam_role.execution.arn
-
-  container_definitions = jsonencode([
-    {
-      name      = "migration"
-      image     = "${var.core_migration_image}:${var.app_version}"
-      essential = true
-      environment = [
-        { name = "FLYWAY_URL", value = "jdbc:postgresql://${var.core_db_endpoint}:${var.core_db_port}/${var.core_db_name}" },
-        { name = "FLYWAY_USER", value = var.core_db_username },
-      ]
-      secrets = [
-        { name = "FLYWAY_PASSWORD", valueFrom = var.core_db_password_arn }
-      ]
-      logConfiguration = {
-        logDriver = "awslogs"
-        options = {
-          awslogs-group         = aws_cloudwatch_log_group.migration.name
-          awslogs-region        = var.aws_region
-          awslogs-stream-prefix = "migration"
-        }
-      }
-    }
-  ])
-
-  tags = {
-    Name = "${local.identifier}-migration-task"
   }
 }
 
