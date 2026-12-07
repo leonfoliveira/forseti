@@ -3,7 +3,7 @@ terraform {
 
   backend "s3" {
     bucket       = "forseti-terraform-bucket"
-    key          = "production/terraform.tfstate"
+    key          = "production/08-applications/terraform.tfstate"
     region       = "us-east-2"
     encrypt      = true
     use_lockfile = true

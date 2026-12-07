@@ -27,8 +27,8 @@ export async function initializeFaro(): Promise<void> {
     initialize({
       url: env.faroUrl,
       app: {
-        name: env.faroServiceName,
-        namespace: env.faroNamespace,
+        name: "webapp",
+        namespace: "forseti",
         environment: env.environment,
         version: env.version,
       },

@@ -195,7 +195,7 @@ resource "aws_instance" "core" {
   ami                    = data.aws_ssm_parameter.ami.value
   instance_type          = "t3.small"
   iam_instance_profile   = aws_iam_instance_profile.instance.name
-  vpc_security_group_ids = [aws_security_group.core.id]
+  vpc_security_group_ids = [var.core_sg_id]
   subnet_id              = var.public_subnet_ids[0]
 
   user_data = <<-EOF
@@ -217,10 +217,28 @@ resource "aws_ecs_task_definition" "core" {
   execution_role_arn       = aws_iam_role.execution.arn
 
   container_definitions = jsonencode([
+    # Applies the database migrations and exits; core only starts once it succeeds.
+    {
+      name      = "migration"
+      image     = "${var.core_migration_image}:${var.app_version}"
+      essential = false
+      command   = ["-connectRetries=60", "migrate"]
+      environment = [
+        { name = "FLYWAY_URL", value = "jdbc:postgresql://${var.core_db_endpoint}:${var.core_db_port}/${var.core_db_name}" },
+        { name = "FLYWAY_USER", value = var.core_db_username },
+        { name = "JAVA_ARGS", value = "-Xmx256m" },
+      ]
+      secrets = [
+        { name = "FLYWAY_PASSWORD", valueFrom = var.core_db_password_arn }
+      ]
+    },
     {
       name      = "core"
       image     = "${var.core_image}:${var.app_version}"
       essential = true
+      dependsOn = [
+        { containerName = "migration", condition = "SUCCESS" }
+      ]
       environment = [
         { name = "SPRING_PROFILES_ACTIVE", value = var.environment },
         { name = "ENV", value = var.environment },

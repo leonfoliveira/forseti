@@ -9,7 +9,7 @@ output "faro_endpoint" {
 }
 
 output "faro_domain_name" {
-  value       = module.telemetry.faro_domain_name
+  value       = module.telemetry.faro_domain
   description = "The public DNS name of the telemetry host"
 }
 

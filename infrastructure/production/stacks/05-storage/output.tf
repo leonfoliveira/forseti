@@ -1,64 +1,64 @@
 output "core_bucket_name" {
-  value       = module.buckets.core.bucket
+  value       = module.buckets.core_bucket_name
   description = "Name of the core bucket"
 }
 
 output "core_bucket_arn" {
-  value       = module.buckets.core.arn
+  value       = module.buckets.core_bucket_arn
   description = "ARN of the core bucket"
 }
 
 output "webapp_bucket_id" {
-  value       = module.buckets.webapp.id
+  value       = module.buckets.webapp_bucket_id
   description = "ID of the webapp bucket"
 }
 
 output "webapp_bucket_arn" {
-  value       = module.buckets.webapp.arn
+  value       = module.buckets.webapp_bucket_arn
   description = "ARN of the webapp bucket"
 }
 
 output "webapp_bucket_regional_domain_name" {
-  value       = module.buckets.webapp.bucket_regional_domain_name
+  value       = module.buckets.webapp_bucket_regional_domain_name
   description = "Regional domain name of the webapp bucket"
 }
 
 output "telemetry_bucket_name" {
-  value       = module.buckets.telemetry.bucket
+  value       = module.buckets.telemetry_bucket_name
   description = "Name of the telemetry bucket"
 }
 
 output "telemetry_bucket_arn" {
-  value       = module.buckets.telemetry.arn
+  value       = module.buckets.telemetry_bucket_arn
   description = "ARN of the telemetry bucket"
 }
 
 output "core_db_endpoint" {
-  value       = module.database.core.address
+  value       = module.database.core_db_endpoint
   description = "The hostname of the database instance"
 }
 
 output "core_db_port" {
-  value       = module.database.core.port
+  value       = module.database.core_db_port
   description = "The port of the database instance"
 }
 
 output "core_db_name" {
-  value       = module.database.core.db_name
+  value       = module.database.core_db_name
   description = "The name of the database"
 }
 
 output "core_db_username" {
-  value       = module.database.core.username
+  value       = module.database.core_db_username
   description = "The master username of the database instance"
 }
 
 output "core_cache_endpoint" {
-  value       = module.cache.core.cache_nodes[0].address
+  value       = module.cache.core_cache_endpoint
   description = "The endpoint of the cache node"
 }
 
 output "core_cache_port" {
-  value       = module.cache.core.port
+  value       = module.cache.core_cache_port
   description = "The port of the cache cluster"
 }

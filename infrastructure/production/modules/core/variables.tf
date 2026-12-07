@@ -28,6 +28,16 @@ variable "public_subnet_ids" {
   type        = list(string)
 }
 
+variable "core_sg_id" {
+  description = "The ID of the core security group"
+  type        = string
+}
+
+variable "core_migration_image" {
+  description = "The core migration (Flyway) container image repository, without tag"
+  type        = string
+}
+
 variable "core_image" {
   description = "The core container image repository, without tag"
   type        = string

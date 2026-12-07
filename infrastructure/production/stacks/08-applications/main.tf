@@ -12,7 +12,9 @@ module "core" {
   aws_region                  = var.aws_region
   vpc_id                      = var.vpc_id
   public_subnet_ids           = var.public_subnet_ids
+  core_sg_id                  = var.core_sg_id
   core_image                  = var.core_image
+  core_migration_image        = var.core_migration_image
   core_bucket_name            = var.core_bucket_name
   core_bucket_arn             = var.core_bucket_arn
   core_db_endpoint            = var.core_db_endpoint
@@ -44,6 +46,7 @@ module "autojudge" {
   aws_region                  = var.aws_region
   vpc_id                      = var.vpc_id
   public_subnet_ids           = var.public_subnet_ids
+  autojudge_sg_id             = var.autojudge_sg_id
   autojudge_ami_id            = var.autojudge_ami_id
   autojudge_image             = var.autojudge_image
   core_bucket_name            = var.core_bucket_name
@@ -53,4 +56,16 @@ module "autojudge" {
   submission_judged_queue_url = var.submission_judged_queue_url
   submission_judged_queue_arn = var.submission_judged_queue_arn
   otel_endpoint               = var.otel_endpoint
+}
+
+module "webapp" {
+  source = "../../modules/webapp"
+
+  app_name                           = local.app_name
+  environment                        = local.environment
+  webapp_bucket_id                   = var.webapp_bucket_id
+  webapp_bucket_arn                  = var.webapp_bucket_arn
+  webapp_bucket_regional_domain_name = var.webapp_bucket_regional_domain_name
+  core_domain                        = module.core.core_domain
+  faro_domain                        = var.faro_domain_name
 }

@@ -33,13 +33,8 @@ variable "otel_lgtm_image" {
   type        = string
 }
 
-variable "core_sg_id" {
-  description = "The ID of the core security group"
-  type        = string
-}
-
-variable "autojudge_sg_id" {
-  description = "The ID of the autojudge security group"
+variable "telemetry_sg_id" {
+  description = "The ID of the telemetry security group"
   type        = string
 }
 

@@ -4,7 +4,7 @@ locals {
 }
 
 module "security_groups" {
-  source = "../../../modules/security-groups"
+  source = "../../modules/security-groups"
 
   app_name    = local.app_name
   environment = local.environment

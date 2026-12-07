@@ -28,6 +28,11 @@ variable "public_subnet_ids" {
   type        = list(string)
 }
 
+variable "autojudge_sg_id" {
+  description = "The ID of the autojudge security group"
+  type        = string
+}
+
 variable "autojudge_ami_id" {
   description = "The AMI ID for the AutoJudge EC2 instance"
   type        = string

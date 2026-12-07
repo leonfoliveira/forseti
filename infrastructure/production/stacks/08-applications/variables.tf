@@ -18,6 +18,21 @@ variable "public_subnet_ids" {
   type        = list(string)
 }
 
+variable "core_sg_id" {
+  description = "The ID of the core security group"
+  type        = string
+}
+
+variable "autojudge_sg_id" {
+  description = "The ID of the autojudge security group"
+  type        = string
+}
+
+variable "core_migration_image" {
+  description = "The core migration (Flyway) container image repository, without tag"
+  type        = string
+}
+
 variable "core_image" {
   description = "The core container image repository, without tag"
   type        = string
@@ -130,5 +145,25 @@ variable "root_password_parameter" {
 
 variable "root_password_parameter_arn" {
   description = "The ARN of the SSM parameter containing the root password"
+  type        = string
+}
+
+variable "webapp_bucket_id" {
+  description = "The ID of the webapp S3 bucket"
+  type        = string
+}
+
+variable "webapp_bucket_arn" {
+  description = "The ARN of the webapp S3 bucket"
+  type        = string
+}
+
+variable "webapp_bucket_regional_domain_name" {
+  description = "The regional domain name of the webapp S3 bucket"
+  type        = string
+}
+
+variable "faro_domain_name" {
+  description = "The public DNS name of the telemetry host, used as the Faro origin"
   type        = string
 }

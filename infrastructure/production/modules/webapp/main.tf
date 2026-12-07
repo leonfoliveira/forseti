@@ -37,7 +37,7 @@ resource "aws_cloudfront_distribution" "webapp" {
   }
 
   origin {
-    domain_name = var.core_origin_domain
+    domain_name = var.core_domain
     origin_id   = "CoreOrigin"
 
     custom_origin_config {
@@ -51,7 +51,7 @@ resource "aws_cloudfront_distribution" "webapp" {
   }
 
   origin {
-    domain_name = var.faro_origin_domain
+    domain_name = var.faro_domain
     origin_id   = "FaroOrigin"
 
     custom_origin_config {

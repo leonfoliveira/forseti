@@ -1,20 +1,20 @@
-output "root_password_parameter_name" {
-  value       = module.secrets.root_password.name
+output "root_password_parameter" {
+  value       = module.secrets.root_password_parameter_name
   description = "The name of the root password SSM parameter"
 }
 
 output "root_password_parameter_arn" {
-  value       = module.secrets.root_password.arn
+  value       = module.secrets.root_password_parameter_arn
   description = "The ARN of the root password SSM parameter"
 }
 
-output "db_password" {
-  value       = module.secrets.db_password.value
+output "core_db_password" {
+  value       = module.secrets.db_password
   description = "The core database master password"
   sensitive   = true
 }
 
-output "db_password_parameter_arn" {
-  value       = module.secrets.db_password.arn
+output "core_db_password_arn" {
+  value       = module.secrets.db_password_parameter_arn
   description = "The ARN of the core database password SSM parameter"
 }

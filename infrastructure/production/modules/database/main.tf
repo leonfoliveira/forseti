@@ -26,7 +26,7 @@ resource "aws_db_instance" "core" {
 
   multi_az                  = false
   db_subnet_group_name      = aws_db_subnet_group.core.name
-  vpc_security_group_ids    = [aws_security_group.core.id]
+  vpc_security_group_ids    = [var.core_db_sg_id]
   publicly_accessible       = false
   final_snapshot_identifier = "${local.identifier}-final"
 

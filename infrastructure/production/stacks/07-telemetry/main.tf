@@ -13,8 +13,7 @@ module "telemetry" {
   vpc_id                      = var.vpc_id
   public_subnet_ids           = var.public_subnet_ids
   otel_lgtm_image             = var.otel_lgtm_image
-  core_sg_id                  = var.core_sg_id
-  autojudge_sg_id             = var.autojudge_sg_id
+  telemetry_sg_id             = var.telemetry_sg_id
   root_password_parameter_arn = var.root_password_parameter_arn
   telemetry_bucket_name       = var.telemetry_bucket_name
   telemetry_bucket_arn        = var.telemetry_bucket_arn

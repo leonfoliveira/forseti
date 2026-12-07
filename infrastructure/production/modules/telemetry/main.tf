@@ -137,7 +137,7 @@ resource "aws_instance" "telemetry" {
   ami                    = data.aws_ssm_parameter.ami.value
   instance_type          = "t3.small"
   iam_instance_profile   = aws_iam_instance_profile.instance.name
-  vpc_security_group_ids = [aws_security_group.telemetry.id]
+  vpc_security_group_ids = [var.telemetry_sg_id]
   subnet_id              = var.public_subnet_ids[0]
 
   user_data = <<-EOF

@@ -122,7 +122,7 @@ resource "aws_instance" "autojudge" {
   ami                    = var.autojudge_ami_id
   instance_type          = "t3.micro"
   iam_instance_profile   = aws_iam_instance_profile.instance.name
-  vpc_security_group_ids = [aws_security_group.autojudge.id]
+  vpc_security_group_ids = [var.autojudge_sg_id]
   subnet_id              = var.public_subnet_ids[0]
 
   user_data = <<-EOF

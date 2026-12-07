@@ -23,12 +23,12 @@ variable "webapp_bucket_regional_domain_name" {
   type        = string
 }
 
-variable "core_origin_domain" {
-  description = "The public DNS name of the Core host, used as the API origin"
+variable "core_domain" {
+  description = "The public domain of the core application"
   type        = string
 }
 
-variable "faro_origin_domain" {
-  description = "The public DNS name of the telemetry host, used as the Faro collector origin"
+variable "faro_domain" {
+  description = "The public domain of the Faro of OTEL collector"
   type        = string
 }
