@@ -23,7 +23,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "mimir"
+          "uid": "prometheus"
         },
         "query": {
           "query": "label_values(target_info, environment)",
@@ -142,14 +142,14 @@
       "title": "Request rate",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(rate(http_server_request_duration_count{service_name=\"core\", environment=~\"$environment\", http_route!~\"/actuator.*\"}[$__rate_interval]))",
           "range": true,
@@ -202,14 +202,14 @@
       "title": "5xx ratio",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "(sum(rate(http_server_request_duration_count{service_name=\"core\", environment=~\"$environment\", http_route!~\"/actuator.*\", http_response_status_code=~\"5..\"}[$__rate_interval])) or vector(0)) / sum(rate(http_server_request_duration_count{service_name=\"core\", environment=~\"$environment\", http_route!~\"/actuator.*\"}[$__rate_interval]))",
           "range": true,
@@ -270,14 +270,14 @@
       "title": "Latency p95",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_bucket{service_name=\"core\", environment=~\"$environment\", http_route!~\"/actuator.*|/v1/sse/.*\"}[$__rate_interval])))",
           "range": true,
@@ -330,14 +330,14 @@
       "title": "Active requests",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(http_server_active_requests{service_name=\"core\", environment=~\"$environment\"})",
           "range": true,
@@ -390,14 +390,14 @@
       "title": "Open SSE connections",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(core_sse_connections{service_name=\"core\", environment=~\"$environment\"})",
           "range": true,
@@ -451,14 +451,14 @@
       "title": "Instances",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "count(count by (instance) (jvm_memory_used{service_name=\"core\", environment=~\"$environment\"}))",
           "range": true,
@@ -511,14 +511,14 @@
       "title": "Requests by status",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum by (http_response_status_code) (rate(http_server_request_duration_count{service_name=\"core\", environment=~\"$environment\", http_route!~\"/actuator.*\"}[$__rate_interval]))",
           "range": true,
@@ -570,14 +570,14 @@
       "title": "Latency percentiles",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "histogram_quantile(0.50, sum by (le) (rate(http_server_request_duration_bucket{service_name=\"core\", environment=~\"$environment\", http_route!~\"/actuator.*|/v1/sse/.*\"}[$__rate_interval])))",
           "range": true,
@@ -588,7 +588,7 @@
           "refId": "B",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_bucket{service_name=\"core\", environment=~\"$environment\", http_route!~\"/actuator.*|/v1/sse/.*\"}[$__rate_interval])))",
           "range": true,
@@ -599,7 +599,7 @@
           "refId": "C",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_request_duration_bucket{service_name=\"core\", environment=~\"$environment\", http_route!~\"/actuator.*|/v1/sse/.*\"}[$__rate_interval])))",
           "range": true,
@@ -652,14 +652,14 @@
       "title": "Latency p95 by route",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "histogram_quantile(0.95, sum by (le, http_request_method, http_route) (rate(http_server_request_duration_bucket{service_name=\"core\", environment=~\"$environment\", http_route!~\"/actuator.*|/v1/sse/.*\"}[$__rate_interval])))",
           "range": true,
@@ -711,14 +711,14 @@
       "title": "Requests by route",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "topk(10, sum by (http_request_method, http_route) (rate(http_server_request_duration_count{service_name=\"core\", environment=~\"$environment\", http_route!~\"/actuator.*\"}[$__rate_interval])))",
           "range": true,
@@ -771,14 +771,14 @@
       "title": "Client and server errors by route",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum by (http_route, http_response_status_code) (rate(http_server_request_duration_count{service_name=\"core\", environment=~\"$environment\", http_route!~\"/actuator.*\", http_response_status_code=~\"[45]..\"}[$__rate_interval]))",
           "range": true,
@@ -843,14 +843,14 @@
       "title": "Submissions created / judged / failed",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(rate(core_submissions_created{service_name=\"core\", environment=~\"$environment\"}[$__rate_interval]))",
           "range": true,
@@ -861,7 +861,7 @@
           "refId": "B",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(rate(core_submissions_judged{service_name=\"core\", environment=~\"$environment\"}[$__rate_interval]))",
           "range": true,
@@ -872,7 +872,7 @@
           "refId": "C",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(rate(core_submissions_failed{service_name=\"core\", environment=~\"$environment\"}[$__rate_interval]))",
           "range": true,
@@ -924,14 +924,14 @@
       "title": "Judged submissions by answer",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum by (answer) (rate(core_submissions_judged{service_name=\"core\", environment=~\"$environment\"}[$__rate_interval]))",
           "range": true,
@@ -984,14 +984,14 @@
       "title": "Submissions by contest",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "topk(10, sum by (contestId) (increase(core_submissions_created{service_name=\"core\", environment=~\"$environment\"}[$__rate_interval])))",
           "range": true,
@@ -1044,14 +1044,14 @@
       "title": "SQS messages consumed",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum by (queue, result) (rate(core_sqs_messages_processed{service_name=\"core\", environment=~\"$environment\"}[$__rate_interval]))",
           "range": true,
@@ -1104,14 +1104,14 @@
       "title": "SQS handling duration p95",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "histogram_quantile(0.95, sum by (le, queue) (rate(core_sqs_messages_duration_bucket{service_name=\"core\", environment=~\"$environment\"}[$__rate_interval])))",
           "range": true,
@@ -1163,14 +1163,14 @@
       "title": "SQS messages produced",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum by (queue, result) (rate(core_sqs_messages_produced{service_name=\"core\", environment=~\"$environment\"}[$__rate_interval]))",
           "range": true,
@@ -1222,14 +1222,14 @@
       "title": "Open SSE connections",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(core_sse_connections{service_name=\"core\", environment=~\"$environment\"})",
           "range": true,
@@ -1294,14 +1294,14 @@
       "title": "Heap memory",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(jvm_memory_used{service_name=\"core\", environment=~\"$environment\", jvm_memory_type=\"heap\"})",
           "range": true,
@@ -1312,7 +1312,7 @@
           "refId": "B",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(jvm_memory_committed{service_name=\"core\", environment=~\"$environment\", jvm_memory_type=\"heap\"})",
           "range": true,
@@ -1323,7 +1323,7 @@
           "refId": "C",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(jvm_memory_limit{service_name=\"core\", environment=~\"$environment\", jvm_memory_type=\"heap\"})",
           "range": true,
@@ -1375,14 +1375,14 @@
       "title": "CPU utilization",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "avg(jvm_cpu_recent_utilization{service_name=\"core\", environment=~\"$environment\"})",
           "range": true,
@@ -1435,14 +1435,14 @@
       "title": "GC pause time",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum by (jvm_gc_name) (rate(jvm_gc_duration_sum{service_name=\"core\", environment=~\"$environment\"}[$__rate_interval]))",
           "range": true,
@@ -1495,14 +1495,14 @@
       "title": "Threads",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum by (jvm_thread_state) (jvm_thread_count{service_name=\"core\", environment=~\"$environment\"})",
           "range": true,
@@ -1554,14 +1554,14 @@
       "title": "Memory after last GC by pool",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum by (jvm_memory_pool_name) (jvm_memory_used_after_last_gc{service_name=\"core\", environment=~\"$environment\"})",
           "range": true,
@@ -1613,14 +1613,14 @@
       "title": "Loaded classes",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(jvm_class_count{service_name=\"core\", environment=~\"$environment\"})",
           "range": true,
@@ -1685,14 +1685,14 @@
       "title": "Connections",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum by (state) (db_client_connections_usage{service_name=\"core\", environment=~\"$environment\"})",
           "range": true,
@@ -1703,7 +1703,7 @@
           "refId": "B",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(db_client_connections_max{service_name=\"core\", environment=~\"$environment\"})",
           "range": true,
@@ -1755,14 +1755,14 @@
       "title": "Pending connection requests",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(db_client_connections_pending_requests{service_name=\"core\", environment=~\"$environment\"})",
           "range": true,
@@ -1815,14 +1815,14 @@
       "title": "Connection wait time p95",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "histogram_quantile(0.95, sum by (le) (rate(db_client_connections_wait_time_bucket{service_name=\"core\", environment=~\"$environment\"}[$__rate_interval])))",
           "range": true,

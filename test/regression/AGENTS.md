@@ -19,7 +19,7 @@ npm ci
 npx playwright install --with-deps
 ```
 
-The suite expects the application composition to be running before Playwright starts. It uses the same host ports as the development stack (3000, 8080, 4566), so stop the development stack first.
+The suite expects the application composition to be running before Playwright starts. It uses the same host ports as the development stack (5173, 8080, 4566), so stop the development stack first.
 From the repository root, configure Compose as the regression workflows do:
 
 ```bash
@@ -85,7 +85,7 @@ npx playwright test --headed
 For a different webapp origin:
 
 ```bash
-BASE_URL=http://localhost:3000 npm run test
+BASE_URL=http://localhost:5173 npm run test
 ```
 
 For a different core API origin:
@@ -114,7 +114,7 @@ Do not commit credentials or real secrets. The regression suite uses development
 - first-retry tracing
 - CI-only retries and forbidden `test.only` usage
 
-The default web base URL is `http://localhost:3000`. The default API base URL is `http://localhost:8080`.
+The default web base URL is `http://localhost:5173`. The default API base URL is `http://localhost:8080`.
 
 ## Source layout
 

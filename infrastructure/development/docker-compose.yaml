@@ -1,11 +1,14 @@
 name: forseti-development
 services:
+  # --------------
   # Infrastructure
+  # --------------
 
   floci:
     container_name: dev-forseti-floci
     environment:
       FLOCI_HOSTNAME: floci
+      FLOCI_INIT_HOOKS_TIMEOUT_SECONDS: 300
       FLOCI_SERVICES_DOCKER_NETWORK: dev-forseti-network
       FLOCI_STORAGE_MODE: persistent
       FLOCI_STORAGE_PERSISTENT_PATH: /app/data
@@ -24,6 +27,7 @@ services:
 
   migration:
     container_name: dev-forseti-migration
+    entrypoint: sh -c "flyway -url=$${FLYWAY_URL} -user=$${FLYWAY_USER} -password=$${FLYWAY_PASSWORD} -connectRetries=60 migrate"
     environment:
       FLYWAY_URL: jdbc:postgresql://floci:7001/forseti
       FLYWAY_USER: forseti
@@ -31,148 +35,42 @@ services:
     depends_on:
       floci:
         condition: service_healthy
-    image: forseti-migration:latest
+    image: flyway/flyway:11.9.2-alpine
     networks:
       - dev-forseti-network
+    volumes:
+      - ../../applications/core/src/main/resources/migration:/flyway/sql
 
+  # ---------
   # Telemetry
+  # ---------
 
-  loki:
-    command: -config.file=/etc/loki/loki.yaml
-    build:
-      dockerfile_inline: |
-        FROM busybox:1.38.0-musl AS busybox
-        FROM grafana/loki:3.7.11
-        COPY --from=busybox /bin/busybox /busybox
-    container_name: dev-forseti-loki
+  otel-lgtm:
+    container_name: dev-forseti-telemetry
     healthcheck:
-      test:
-        ["CMD", "/busybox", "wget", "-q", "--spider", "http://localhost:3100/ready"]
+      test: ["CMD-SHELL", "/otel-lgtm/docker/healthcheck.sh"]
       timeout: 5s
       interval: 15s
       retries: 5
       start_period: 30s
-    image: forseti-dev-loki:latest
-    networks:
-      - dev-forseti-network
-    volumes:
-      - ./volumes/loki/loki.yaml:/etc/loki/loki.yaml:ro
-      - dev-loki_data:/loki
-
-  mimir:
-    command:
-      - -config.file=/etc/mimir/mimir.yaml
-      - -distributor.otel-promote-resource-attributes=service.name,service.namespace,environment,container.id,version
-    build:
-      dockerfile_inline: |
-        FROM busybox:1.38.0-musl AS busybox
-        FROM grafana/mimir:3.2.7
-        COPY --from=busybox /bin/busybox /busybox
-    container_name: dev-forseti-mimir
-    healthcheck:
-      test:
-        ["CMD", "/busybox", "wget", "-q", "--spider", "http://localhost:9009/ready"]
-      timeout: 5s
-      interval: 15s
-      retries: 5
-      start_period: 30s
-    image: forseti-dev-mimir:latest
-    networks:
-      - dev-forseti-network
-    volumes:
-      - ./volumes/mimir/mimir.yaml:/etc/mimir/mimir.yaml:ro
-      - dev-mimir_data:/data
-
-  tempo:
-    command: -target=all -config.file=/etc/tempo/tempo.yaml
-    build:
-      dockerfile_inline: |
-        FROM busybox:1.38.0-musl AS busybox
-        FROM grafana/tempo:3.1.1
-        COPY --from=busybox /bin/busybox /busybox
-    container_name: dev-forseti-tempo
-    healthcheck:
-      test:
-        ["CMD", "/busybox", "wget", "-q", "--spider", "http://localhost:3200/ready"]
-      timeout: 5s
-      interval: 15s
-      retries: 5
-      start_period: 30s
-    image: forseti-dev-tempo:latest
-    networks:
-      - dev-forseti-network
-    user: root
-    volumes:
-      - ./volumes/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
-      - dev-tempo_data:/var/tempo
-
-  alloy:
-    command:
-      - run
-      - /etc/alloy/config.alloy
-      - --storage.path=/var/lib/alloy/data
-      - --server.http.listen-addr=0.0.0.0:12345
-    build:
-      dockerfile_inline: |
-        FROM busybox:1.38.0-musl AS busybox
-        FROM grafana/alloy:v1.22.0
-        COPY --from=busybox /bin/busybox /busybox
-    container_name: dev-forseti-alloy
-    depends_on:
-      loki:
-        condition: service_healthy
-      mimir:
-        condition: service_healthy
-      tempo:
-        condition: service_healthy
-    healthcheck:
-      test:
-        ["CMD", "/busybox", "wget", "-q", "--spider", "http://localhost:12345/-/ready"]
-      timeout: 5s
-      interval: 15s
-      retries: 5
-      start_period: 10s
-    image: forseti-dev-alloy:latest
+    image: grafana/otel-lgtm:0.42.0
     networks:
       - dev-forseti-network
     ports:
+      - 3000:3000
       - 4317:4317
       - 4318:4318
-      - 12345:12345
       - 12347:12347
     volumes:
-      - ./volumes/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - ./volumes/otel-lgtm/otelcol-config.yaml:/otel-lgtm/otelcol-config.yaml:ro
+      - ./volumes/otel-lgtm/loki-config.yaml:/otel-lgtm/loki-config.yaml:ro
+      - ./volumes/otel-lgtm/prometheus.yaml:/otel-lgtm/prometheus.yaml:ro
+      - ./volumes/otel-lgtm/grafana-dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/forseti.yaml:ro
+      - ./volumes/otel-lgtm/dashboards:/otel-lgtm/forseti-dashboards:ro
 
-  grafana:
-    container_name: dev-forseti-grafana
-    depends_on:
-      loki:
-        condition: service_healthy
-      mimir:
-        condition: service_healthy
-      tempo:
-        condition: service_healthy
-    environment:
-      GF_AUTH_ANONYMOUS_ENABLED: true
-      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
-      GF_AUTH_DISABLE_LOGIN_FORM: true
-    healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:3000/api/health"]
-      timeout: 5s
-      interval: 15s
-      retries: 5
-      start_period: 10s
-    image: grafana/grafana:13.0.14
-    networks:
-      - dev-forseti-network
-    ports:
-      - 3001:3000
-    volumes:
-      - ./volumes/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./volumes/grafana/dashboards:/etc/grafana/dashboards:ro
-      - dev-grafana_data:/var/lib/grafana
-
+  # ------------
   # Applications
+  # ------------
   
   core:
     build:
@@ -184,7 +82,7 @@ services:
         condition: service_healthy
       migration:
         condition: service_completed_successfully
-      alloy:
+      otel-lgtm:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: development
@@ -211,14 +109,15 @@ services:
       REDIS_SSE_TTL_SECONDS: 600
       OTEL_SDK_DISABLED: false
       OTEL_SERVICE_NAME: core
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
       OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
       OTEL_TRACES_EXPORTER: otlp
       OTEL_METRICS_EXPORTER: otlp
       OTEL_LOGS_EXPORTER: otlp
+      PYROSCOPE_SERVER_ADDRESS: http://otel-lgtm:4040
       COOKIE_DOMAIN: "*"
       COOKIE_SECURE: false
-      ALLOWED_ORIGINS: http://localhost:3000
+      ALLOWED_ORIGINS: http://localhost:5173
       SESSION_EXPIRATION_SECONDS: 86400
       SESSION_ROOT_EXPIRATION_SECONDS: 86400
       API_PORT: 8080
@@ -245,7 +144,7 @@ services:
         condition: service_healthy
       migration:
         condition: service_completed_successfully
-      alloy:
+      otel-lgtm:
         condition: service_healthy
     environment:
       ENV: development
@@ -261,11 +160,12 @@ services:
       OTEL_SDK_DISABLED: false
       OTEL_SERVICE_NAME: autojudge
       OTEL_SERVICE_NAMESPACE: forseti
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
       OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
       OTEL_TRACES_EXPORTER: otlp
       OTEL_METRICS_EXPORTER: otlp
       OTEL_LOGS_EXPORTER: otlp
+      PYROSCOPE_SERVER_ADDRESS: http://otel-lgtm:4040
       PORT: 8081
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8081/health"]
@@ -298,7 +198,7 @@ services:
     depends_on:
       core:
         condition: service_healthy
-      alloy:
+      otel-lgtm:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost"]
@@ -310,7 +210,7 @@ services:
     networks:
       - dev-forseti-network
     ports:
-      - 3000:80
+      - 5173:80
 
 networks:
   dev-forseti-network:

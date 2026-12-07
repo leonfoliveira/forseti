@@ -1,5 +1,6 @@
 import logging
 
+import pyroscope
 from opentelemetry import metrics, trace
 from opentelemetry._logs import set_logger_provider
 from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
@@ -12,6 +13,7 @@ from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from pyroscope.otel import PyroscopeSpanProcessor
 
 from autojudge.config.env import env
 
@@ -21,6 +23,22 @@ def _signal_endpoint(signal: str) -> str | None:
     if not env.otel_exporter_otlp_endpoint:
         return None
     return f"{env.otel_exporter_otlp_endpoint.rstrip('/')}/v1/{signal}"
+
+
+def _configure_pyroscope(tracer_provider: TracerProvider):
+    if not env.pyroscope_server_address:
+        return
+
+    pyroscope.configure(
+        application_name=env.otel_service_name,
+        server_address=env.pyroscope_server_address,
+        tags={
+            "service_namespace": env.otel_service_namespace,
+            "version": env.version,
+            "environment": env.environment,
+        },
+    )
+    tracer_provider.add_span_processor(PyroscopeSpanProcessor())
 
 
 def configure_otel():
@@ -40,6 +58,7 @@ def configure_otel():
     tracer_provider.add_span_processor(
         BatchSpanProcessor(OTLPSpanExporter(endpoint=_signal_endpoint("traces")))
     )
+    _configure_pyroscope(tracer_provider)
     trace.set_tracer_provider(tracer_provider)
 
     metric_reader = PeriodicExportingMetricReader(

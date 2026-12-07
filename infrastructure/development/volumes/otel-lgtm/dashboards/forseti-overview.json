@@ -23,7 +23,7 @@
         "type": "query",
         "datasource": {
           "type": "prometheus",
-          "uid": "mimir"
+          "uid": "prometheus"
         },
         "query": {
           "query": "label_values(target_info, environment)",
@@ -80,14 +80,14 @@
       "title": "Core request rate",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(rate(http_server_request_duration_count{service_name=\"core\", environment=~\"$environment\", http_route!~\"/actuator.*\"}[$__rate_interval]))",
           "range": true,
@@ -139,14 +139,14 @@
       "title": "Core 5xx ratio",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "(sum(rate(http_server_request_duration_count{service_name=\"core\", environment=~\"$environment\", http_response_status_code=~\"5..\", http_route!~\"/actuator.*\"}[$__rate_interval])) or vector(0)) / sum(rate(http_server_request_duration_count{service_name=\"core\", environment=~\"$environment\", http_route!~\"/actuator.*\"}[$__rate_interval]))",
           "range": true,
@@ -206,14 +206,14 @@
       "title": "Submissions created",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(increase(core_submissions_created{service_name=\"core\", environment=~\"$environment\"}[$__range])) or vector(0)",
           "range": false,
@@ -266,14 +266,14 @@
       "title": "Submissions judged",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(increase(core_submissions_judged{service_name=\"core\", environment=~\"$environment\"}[$__range])) or vector(0)",
           "range": false,
@@ -326,14 +326,14 @@
       "title": "Submissions failed",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "(sum(increase(core_submissions_failed{service_name=\"core\", environment=~\"$environment\"}[$__range])) or vector(0)) + (sum(increase(submissions_failed{service_name=\"autojudge\", environment=~\"$environment\"}[$__range])) or vector(0))",
           "range": false,
@@ -391,14 +391,14 @@
       "title": "In progress (autojudge)",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(submissions_in_progress{service_name=\"autojudge\", environment=~\"$environment\"})",
           "range": true,
@@ -451,14 +451,14 @@
       "title": "Core submissions",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(rate(core_submissions_created{service_name=\"core\", environment=~\"$environment\"}[$__rate_interval]))",
           "range": true,
@@ -469,7 +469,7 @@
           "refId": "B",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(rate(core_submissions_judged{service_name=\"core\", environment=~\"$environment\"}[$__rate_interval]))",
           "range": true,
@@ -480,7 +480,7 @@
           "refId": "C",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(rate(core_submissions_failed{service_name=\"core\", environment=~\"$environment\"}[$__rate_interval]))",
           "range": true,
@@ -532,14 +532,14 @@
       "title": "Autojudge submissions",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(rate(submissions_received{service_name=\"autojudge\", environment=~\"$environment\"}[$__rate_interval]))",
           "range": true,
@@ -550,7 +550,7 @@
           "refId": "B",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(rate(submissions_judged{service_name=\"autojudge\", environment=~\"$environment\"}[$__rate_interval]))",
           "range": true,
@@ -561,7 +561,7 @@
           "refId": "C",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "sum(rate(submissions_failed{service_name=\"autojudge\", environment=~\"$environment\"}[$__rate_interval]))",
           "range": true,
@@ -613,14 +613,14 @@
       "title": "Queue wait p95",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "histogram_quantile(0.95, sum by (le) (rate(submissions_queue_duration_bucket{service_name=\"autojudge\", environment=~\"$environment\"}[$__rate_interval])))",
           "range": true,
@@ -673,14 +673,14 @@
       "title": "Judging duration p95",
       "datasource": {
         "type": "prometheus",
-        "uid": "mimir"
+        "uid": "prometheus"
       },
       "targets": [
         {
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "mimir"
+            "uid": "prometheus"
           },
           "expr": "histogram_quantile(0.95, sum by (le) (rate(submissions_duration_bucket{service_name=\"autojudge\", environment=~\"$environment\"}[$__rate_interval])))",
           "range": true,

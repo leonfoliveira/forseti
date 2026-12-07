@@ -65,6 +65,9 @@ class Env(Settings):
         validation_alias="OTEL_EXPORTER_OTLP_ENDPOINT", default=None
     )
     otel_sdk_disabled: bool = Field(validation_alias="OTEL_SDK_DISABLED", default=True)
+    pyroscope_server_address: Optional[str] = Field(
+        validation_alias="PYROSCOPE_SERVER_ADDRESS", default=None
+    )
 
 
 env = Env()

@@ -67,5 +67,5 @@ security:
 # API server configuration
 server:
   cors:
-    allowed-origins: http://localhost:3000
+    allowed-origins: http://localhost:5173
   port: 8080

@@ -1,0 +1,91 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+        cors:
+          allowed_origins:
+            - http://*
+  faro:
+    endpoint: 0.0.0.0:12347
+    cors:
+      allowed_origins:
+        - http://localhost:5173
+  prometheus/collector:
+    config:
+      scrape_configs:
+        - job_name: "opentelemetry-collector"
+          scrape_interval: 1s
+          static_configs:
+            - targets: ["127.0.0.1:8888"]
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+    path: "/ready"
+
+processors:
+  transform/labels:
+    error_mode: propagate
+    trace_statements:
+      - context: resource
+        statements:
+          - set(attributes["service_name"], attributes["service.name"])
+          - set(attributes["service_namespace"], attributes["service.namespace"])
+          - set(attributes["version"], attributes["service.version"])
+          - set(attributes["environment"], attributes["deployment.environment.name"])
+          - set(attributes["container_id"], attributes["container.id"])
+    metric_statements:
+      - context: resource
+        statements: &label_statements
+          - set(attributes["version"], attributes["service.version"])
+          - set(attributes["environment"], attributes["deployment.environment.name"])
+    log_statements:
+      - context: resource
+        statements: *label_statements
+  batch:
+
+exporters:
+  otlp_http/metrics:
+    endpoint: http://127.0.0.1:9090/api/v1/otlp
+    tls:
+      insecure: true
+  otlp_http/traces:
+    endpoint: http://127.0.0.1:4418
+    tls:
+      insecure: true
+  otlp_http/logs:
+    endpoint: http://127.0.0.1:3100/otlp
+    tls:
+      insecure: true
+  otlp_grpc/profiles:
+    endpoint: http://127.0.0.1:4040
+    tls:
+      insecure: true
+  debug/metrics:
+    verbosity: detailed
+  debug/traces:
+    verbosity: detailed
+  debug/logs:
+    verbosity: detailed
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp, faro]
+      processors: [transform/labels, batch]
+      exporters: [otlp_http/traces]
+    metrics:
+      receivers: [otlp, prometheus/collector]
+      processors: [transform/labels, batch]
+      exporters: [otlp_http/metrics]
+    logs:
+      receivers: [otlp, faro]
+      processors: [transform/labels, batch]
+      exporters: [otlp_http/logs]
+    profiles:
+      receivers: [otlp]
+      exporters: [otlp_grpc/profiles]

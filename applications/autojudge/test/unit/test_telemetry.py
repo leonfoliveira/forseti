@@ -168,3 +168,45 @@ if not config["env"].otel_sdk_disabled:
         for scope in resource.scope_logs
         for record in scope.log_records
     )
+
+
+@pytest.mark.parametrize("address", ["http://pyroscope:4040", None])
+def test_configure_otel_profiling(monkeypatch, address):
+    from unittest.mock import patch
+
+    from pyroscope.otel import PyroscopeSpanProcessor
+
+    import autojudge.observability.setup as setup
+
+    monkeypatch.setattr(setup.env, "otel_sdk_disabled", False)
+    monkeypatch.setattr(setup.env, "pyroscope_server_address", address)
+
+    with (
+        patch.object(setup, "pyroscope") as pyroscope,
+        patch.object(setup.trace, "set_tracer_provider"),
+        patch.object(setup.metrics, "set_meter_provider"),
+        patch.object(setup, "set_logger_provider"),
+        patch.object(setup.logging, "getLogger"),
+    ):
+        providers = setup.configure_otel()
+
+    processors = providers["tracer_provider"]._active_span_processor._span_processors
+    has_profiling = any(isinstance(p, PyroscopeSpanProcessor) for p in processors)
+    for provider in providers.values():
+        provider.shutdown()
+
+    if address is None:
+        pyroscope.configure.assert_not_called()
+        assert not has_profiling
+        return
+
+    pyroscope.configure.assert_called_once_with(
+        application_name=setup.env.otel_service_name,
+        server_address=address,
+        tags={
+            "service_namespace": setup.env.otel_service_namespace,
+            "version": setup.env.version,
+            "environment": setup.env.environment,
+        },
+    )
+    assert has_profiling

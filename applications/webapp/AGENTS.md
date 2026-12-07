@@ -59,7 +59,7 @@ Do not hand-edit `package-lock.json`; use `npm install <package>` or `npm instal
 ## Common commands
 
 ```bash
-# Start Vite on port 3000
+# Start Vite on port 5173
 npm run dev
 
 # Type-check and produce the production build
