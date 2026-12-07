@@ -12,7 +12,7 @@ resource "aws_ecr_repository" "core" {
   force_delete = false
 }
 
-resource "aws_ecr_repository" "otel-lgtm" {
+resource "aws_ecr_repository" "otel_lgtm" {
   name         = "${local.identifier}-otel-lgtm"
   force_delete = false
 }
@@ -21,7 +21,7 @@ resource "aws_ecr_lifecycle_policy" "this" {
   for_each = {
     autojudge = aws_ecr_repository.autojudge.name
     core      = aws_ecr_repository.core.name
-    otel-lgtm = aws_ecr_repository.otel-lgtm.name
+    otel_lgtm = aws_ecr_repository.otel_lgtm.name
   }
 
   repository = each.value

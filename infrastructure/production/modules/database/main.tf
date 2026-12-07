@@ -22,7 +22,7 @@ resource "aws_db_instance" "core" {
 
   db_name  = "forseti"
   username = "forseti"
-  password = var.db_password
+  password = var.core_db_password
 
   multi_az                  = false
   db_subnet_group_name      = aws_db_subnet_group.core.name

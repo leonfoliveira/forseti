@@ -20,7 +20,7 @@ module "database" {
   public_subnet_ids = var.public_subnet_ids
   core_db_sg_id     = var.core_db_sg_id
   core_sg_id        = var.core_sg_id
-  db_password       = var.db_password
+  db_password       = var.core_db_password
 }
 
 module "cache" {

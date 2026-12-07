@@ -4,8 +4,7 @@ on:
   release:
     types: [published]
   workflow_dispatch:
-  workflow_call:
-
+  
 permissions:
   contents: read
 
@@ -62,171 +61,173 @@ jobs:
       - name: Set up Packer
         uses: hashicorp/setup-packer@v3
 
+      # Initialize and apply Terraform configuration for 01-params stack
       - name: Initialize Terraform
-        working-directory: infrastructure/production
+        working-directory: infrastructure/production/stacks/01-params
         run: terraform init
 
-      - name: Create ECR repositories
-        working-directory: infrastructure/production
-        env:
-          TF_VAR_autojudge_ami_id: ami-pending
-        run: terraform apply -auto-approve -target=module.repositories
-
-      - name: Load ECR repository URLs
-        working-directory: infrastructure/production
+      - name: Apply Terraform configuration
+        working-directory: infrastructure/production/stacks/01-params
+        run: terraform apply -auto-approve
+      
+      - name: Load outputs
+        working-directory: infrastructure/production/stacks/01-params
         run: |
-          terraform output -json repository_urls \
-            | jq -r 'to_entries[] | "\(.key | ascii_upcase)_REPOSITORY=\(.value)"' \
+          terraform output -json \
+            | jq -r 'to_entries[] | "\(.key)=TF_VAR_\(.value)"' \
             >> "$GITHUB_ENV"
 
-      - name: Log in to Amazon ECR
-        uses: aws-actions/amazon-ecr-login@v2
+      # Initialize and apply Terraform configuration for 02-network stack
+      - name: Initialize Terraform
+        working-directory: infrastructure/production/stacks/02-network
+        run: terraform init
 
-      - name: Build core, autojudge and migration images
+      - name: Apply Terraform configuration
+        working-directory: infrastructure/production/stacks/02-network
+        run: terraform apply -auto-approve
+        
+      - name: Load outputs
+        working-directory: infrastructure/production/stacks/02-network
         run: |
-          docker build -t "$CORE_REPOSITORY:$VERSION" applications/core
-          docker build -t "$AUTOJUDGE_REPOSITORY:$VERSION" applications/autojudge
-          docker build -t "$MIGRATION_REPOSITORY:$VERSION" \
-            -f applications/core/migration.Dockerfile \
-            applications/core/src/main/resources/migration
+          terraform output -json \
+            | jq -r 'to_entries[] | "\(.key)=TF_VAR_\(.value)"' \
+            >> "$GITHUB_ENV"
 
-      - name: Build telemetry images
-        working-directory: infrastructure/production/images
+      # Initialize and apply Terraform configuration for 03-security stack
+      - name: Initialize Terraform
+        working-directory: infrastructure/production/stacks/03-security
+        run: terraform init
+
+      - name: Apply Terraform configuration
+        working-directory: infrastructure/production/stacks/03-security
+        run: terraform apply -auto-approve
+      
+      - name: Load outputs
+        working-directory: infrastructure/production/stacks/03-security
         run: |
-          docker build -t "$ALLOY_REPOSITORY:$VERSION" -f alloy.Dockerfile .
-          docker build -t "$LOKI_REPOSITORY:$VERSION" -f loki.Dockerfile .
-          docker build -t "$MIMIR_REPOSITORY:$VERSION" -f mimir.Dockerfile .
-          docker build -t "$TEMPO_REPOSITORY:$VERSION" -f tempo.Dockerfile .
-          docker build -t "$GRAFANA_REPOSITORY:$VERSION" -f grafana.Dockerfile .
+          terraform output -json \
+            | jq -r 'to_entries[] | "\(.key)=TF_VAR_\(.value)"' \
+            >> "$GITHUB_ENV"
 
-      - name: Push images
+      # Initialize and apply Terraform configuration for 04-repositories stack
+      - name: Initialize Terraform
+        working-directory: infrastructure/production/stacks/04-repositories
+        run: terraform init
+
+      - name: Apply Terraform configuration
+        working-directory: infrastructure/production/stacks/04-repositories
+        run: terraform apply -auto-approve
+
+      - name: Load outputs
+        working-directory: infrastructure/production/stacks/04-repositories
         run: |
-          for repository in \
-            "$CORE_REPOSITORY" \
-            "$AUTOJUDGE_REPOSITORY" \
-            "$MIGRATION_REPOSITORY" \
-            "$ALLOY_REPOSITORY" \
-            "$LOKI_REPOSITORY" \
-            "$MIMIR_REPOSITORY" \
-            "$TEMPO_REPOSITORY" \
-            "$GRAFANA_REPOSITORY"; do
-            docker push "$repository:$VERSION"
-          done
+          terraform output -json \
+            | jq -r 'to_entries[] | "\(.key)=TF_VAR_\(.value)"' \
+            >> "$GITHUB_ENV"
 
-      - name: Build and push AMI
-        id: ami
+      - name: Build and push images
+        run: |
+          docker build -t "$TF_VAR_core_repository:$VERSION" applications/core
+          docker build -t "$TF_VAR_autojudge_repository:$VERSION" applications/autojudge
+          docker build -t "$TF_VAR_otel_lgtm_repository:$VERSION" infrastructure/images -f otel_lgtm.Dockerfile
+
+          docker push "$TF_VAR_core_repository:$VERSION"
+          docker push "$TF_VAR_autojudge_repository:$VERSION"
+          docker push "$TF_VAR_otel_lgtm_repository:$VERSION"
+      
+      - name: Build and push autojudge AMI
         working-directory: infrastructure/production/packer
         run: |
           packer init .
-          packer build \
+          AMI_ID=$(packer build -machine-readable \
             -var "app_version=$VERSION" \
             -var "aws_region=$AWS_REGION" \
-            .
-          echo "id=$(jq -r '.builds[-1].artifact_id | split(":")[1]' manifest.json)" >> "$GITHUB_OUTPUT"
-          
-      - name: Prepare migration
-        working-directory: infrastructure/production
-        env:
-          TF_VAR_autojudge_ami_id: ${{ steps.ami.outputs.id }}
-        run: |
-          terraform apply -auto-approve \
-            -target=module.core.aws_ecs_cluster.core \
-            -target=module.core.aws_instance.core \
-            -target=module.core.aws_ecs_task_definition.migration
+            . | awk -F, '$3 == "artifact" && $5 == "id" { print $6 }' | cut -d: -f2)
 
-      - name: Run Flyway migration
-        working-directory: infrastructure/production
-        run: |
-          CLUSTER="$(terraform output -raw core_cluster_name)"
-          TASK_DEFINITION="$(terraform output -raw core_migration_task_definition_arn)"
-          LOG_GROUP="$(terraform output -raw core_migration_log_group_name)"
+          echo "TF_VAR_autojudge_ami_id=$AMI_ID" >> "$GITHUB_ENV"
+      
+      # Initialize and apply Terraform configuration for 05-storage
+      - name: Initialize Terraform
+        working-directory: infrastructure/production/stacks/05-storage
+        run: terraform init
 
-          echo "Waiting for a container instance to join $CLUSTER"
-          for _ in $(seq 1 30); do
-            read -r -a INSTANCES <<< "$(aws ecs list-container-instances --cluster "$CLUSTER" \
-              --status ACTIVE --query 'containerInstanceArns' --output text)"
-            if [ "${#INSTANCES[@]}" -gt 0 ] && aws ecs describe-container-instances --cluster "$CLUSTER" \
-              --container-instances "${INSTANCES[@]}" \
-              --query 'containerInstances[].agentConnected' --output text | grep -q True; then
-              break
-            fi
-            sleep 10
-          done
-
-          TASK_ARN="$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$TASK_DEFINITION" \
-            --launch-type EC2 --count 1 --query 'tasks[0].taskArn' --output text)"
-          if [ -z "$TASK_ARN" ] || [ "$TASK_ARN" = "None" ]; then
-            echo "Could not start the migration task"
-            exit 1
-          fi
-
-          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK_ARN"
-          EXIT_CODE="$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK_ARN" \
-            --query 'tasks[0].containers[0].exitCode' --output text)"
-
-          aws logs tail "$LOG_GROUP" --since 30m || true
-          if [ "$EXIT_CODE" != "0" ]; then
-            echo "Migration failed with exit code $EXIT_CODE"
-            exit 1
-          fi
-
-      - name: Deploy production infrastructure
-        working-directory: infrastructure/production
-        env:
-          TF_VAR_autojudge_ami_id: ${{ steps.ami.outputs.id }}
+      - name: Apply Terraform configuration
+        working-directory: infrastructure/production/stacks/05-storage
         run: terraform apply -auto-approve
 
-      - name: Remove previous Autojudge AMIs
-        env:
-          AMI_ID: ${{ steps.ami.outputs.id }}
+      - name: Load outputs
+        working-directory: infrastructure/production/stacks/05-storage
         run: |
-          [ -n "$AMI_ID" ] || { echo "Missing deployed AMI ID"; exit 1; }
-          aws ec2 describe-images --owners self \
-            --filters "Name=name,Values=forseti-autojudge-*" \
-            --query 'Images[].[ImageId, join(`,`, BlockDeviceMappings[].Ebs.SnapshotId)]' \
-            --output text | while read -r IMAGE SNAPSHOTS; do
-              [ "$IMAGE" = "$AMI_ID" ] && continue
-              echo "Deregistering $IMAGE"
-              aws ec2 deregister-image --image-id "$IMAGE"
-              for SNAPSHOT in ${SNAPSHOTS//,/ }; do
-                aws ec2 delete-snapshot --snapshot-id "$SNAPSHOT"
-              done
-            done
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v5
+          terraform output -json \
+            | jq -r 'to_entries[] | "\(.key)=TF_VAR_\(.value)"' \
+            >> "$GITHUB_ENV"
+      
+      - name: Run migrations
+        uses: flyway/flyway:11.9.2-alpine
         with:
-          node-version: 26
-          cache: npm
-          cache-dependency-path: applications/webapp/package-lock.json
+          args: >-
+            -url="jdbc:postgresql://${TF_VAR_core_db_endpoint}:${TF_VAR_core_db_port}/${TF_VAR_core_db_name}"
+            -user="${TF_VAR_core_db_username}"
+            -password="${TF_VAR_core_db_password}"
+            -locations=filesystem:applications/core/src/main/resources/db/migration
+            migrate
 
-      - name: Build webapp
-        working-directory: applications/webapp
+      # Initialize and apply Terraform configuration for 06-messaging
+      - name: Initialize Terraform
+        working-directory: infrastructure/production/stacks/06-messaging
+        run: terraform init
+
+      - name: Apply Terraform configuration
+        working-directory: infrastructure/production/stacks/06-messaging
+        run: terraform apply -auto-approve
+
+      - name: Load outputs
+        working-directory: infrastructure/production/stacks/06-messaging
         run: |
-          WEBAPP_URL="https://$(terraform -chdir=../../infrastructure/production output -raw webapp_domain_name)"
-          npm ci --include=dev
-          VITE_ENV=production \
-          VITE_VERSION="$VERSION" \
-          VITE_API_URL="$WEBAPP_URL" \
-          VITE_FARO_URL="$WEBAPP_URL/collect" \
-          VITE_FARO_SERVICE_NAME=webapp \
-          VITE_FARO_NAMESPACE=forseti \
-          npm run build
+          terraform output -json \
+            | jq -r 'to_entries[] | "\(.key)=TF_VAR_\(.value)"' \
+            >> "$GITHUB_ENV"
 
-      - name: Upload webapp to S3
-        working-directory: applications/webapp
+      # Initialize and apply Terraform configuration for 07-telemetry
+      - name: Initialize Terraform
+        working-directory: infrastructure/production/stacks/07-telemetry
+        run: terraform init
+
+      - name: Apply Terraform configuration
+        working-directory: infrastructure/production/stacks/07-telemetry
+        run: terraform apply -auto-approve
+
+      - name: Load outputs
+        working-directory: infrastructure/production/stacks/07-telemetry
         run: |
-          BUCKET="$(terraform -chdir=../../infrastructure/production output -raw webapp_bucket_name)"
-          DISTRIBUTION_ID="$(terraform -chdir=../../infrastructure/production output -raw webapp_distribution_id)"
+          terraform output -json \
+            | jq -r 'to_entries[] | "\(.key)=TF_VAR_\(.value)"' \
+            >> "$GITHUB_ENV"
+      
+      # Initialize and apply Terraform configuration for 08-applications
+      - name: Initialize Terraform
+        working-directory: infrastructure/production/stacks/08-applications
+        run: terraform init
 
-          # Hashed assets are immutable, everything else must be revalidated
-          aws s3 sync dist/assets "s3://$BUCKET/assets" \
-            --cache-control "public,max-age=31536000,immutable"
-          aws s3 sync dist "s3://$BUCKET" --delete --exclude "assets/*" \
-            --cache-control "no-cache"
+      - name: Apply Terraform configuration
+        working-directory: infrastructure/production/stacks/08-applications
+        run: terraform apply -auto-approve
 
-          aws cloudfront create-invalidation \
-            --distribution-id "$DISTRIBUTION_ID" --paths "/*"
+      - name: Load outputs
+        working-directory: infrastructure/production/stacks/08-applications
+        run: |
+          terraform output -json \
+            | jq -r 'to_entries[] | "\(.key)=TF_VAR_\(.value)"' \
+            >> "$GITHUB_ENV"
+
+      # Display endpoints
+      - name: Display endpoints
+        run: |
+          echo "Core DB Endpoint: $TF_VAR_core_db_endpoint"
+          echo "Core Cache Endpoint: $TF_VAR_core_cache_endpoint"
+          echo "Faro Endpoint: $TF_VAR_faro_endpoint"
+          echo "Grafana Endpoint: $TF_VAR_grafana_endpoint"
+          echo "Core Endpoint: $TF_VAR_core_endpoint"
 
   documentation:
     needs: deploy

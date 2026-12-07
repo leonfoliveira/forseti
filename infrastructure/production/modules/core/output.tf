@@ -4,6 +4,6 @@ output "core_sg_id" {
 }
 
 output "core_endpoint" {
-  value       = "http://${aws_eip.core.public_ip}"
+  value       = "http://${aws_eip.core.public_dns}"
   description = "The public endpoint of the core application"
 }

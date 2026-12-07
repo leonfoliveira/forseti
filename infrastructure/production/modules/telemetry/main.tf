@@ -150,15 +150,6 @@ resource "aws_instance" "telemetry" {
   }
 }
 
-resource "aws_eip" "telemetry" {
-  instance = aws_instance.telemetry.id
-  domain   = "vpc"
-
-  tags = {
-    Name = "${local.identifier}-eip"
-  }
-}
-
 resource "aws_ecs_task_definition" "telemetry" {
   family                   = "${local.identifier}-task"
   requires_compatibilities = ["EC2"]
@@ -186,6 +177,9 @@ resource "aws_ecs_task_definition" "telemetry" {
       ]
       portMappings = [
         { containerPort = 3000, hostPort = 3000 },
+        { containerPort = 4317, hostPort = 4317 },
+        { containerPort = 4318, hostPort = 4318 },
+        { containerPort = 12347, hostPort = 12347 },
       ]
     }
   ])
@@ -208,5 +202,17 @@ resource "aws_ecs_service" "telemetry" {
 
   tags = {
     Name = "${local.identifier}-service"
+  }
+}
+
+# ----------
+# Elastic IP
+# ----------
+resource "aws_eip" "telemetry" {
+  instance = aws_instance.telemetry.id
+  domain   = "vpc"
+
+  tags = {
+    Name = "${local.identifier}-eip"
   }
 }

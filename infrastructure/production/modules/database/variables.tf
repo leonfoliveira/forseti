@@ -28,8 +28,8 @@ variable "core_sg_id" {
   type        = string
 }
 
-variable "db_password" {
-  description = "The master password of the database"
+variable "core_db_password" {
+  description = "The master password of the core database"
   type        = string
   sensitive   = true
 }
