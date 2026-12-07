@@ -117,6 +117,21 @@ resource "aws_iam_role_policy" "task" {
         Action   = ["s3:ListBucket", "s3:GetBucketLocation"]
         Effect   = "Allow"
         Resource = var.telemetry_bucket_arn
+      },
+      {
+        Action = ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"]
+        Effect = "Allow"
+        Resource = [
+          aws_cloudwatch_log_group.otel_logs.arn,
+          "${aws_cloudwatch_log_group.otel_logs.arn}:*",
+          aws_cloudwatch_log_group.otel_metrics.arn,
+          "${aws_cloudwatch_log_group.otel_metrics.arn}:*",
+        ]
+      },
+      {
+        Action   = ["xray:PutTraceSegments", "xray:PutTelemetryRecords"]
+        Effect   = "Allow"
+        Resource = "*"
       }
     ]
   })
@@ -131,6 +146,27 @@ resource "aws_cloudwatch_log_group" "telemetry" {
 
   tags = {
     Name = "/ecs/${local.identifier}"
+  }
+}
+
+# The collector copies the OTLP logs it receives here, and writes metrics here in
+# Embedded Metric Format, which CloudWatch turns into metrics in the Forseti
+# namespace. Traces go to X-Ray.
+resource "aws_cloudwatch_log_group" "otel_logs" {
+  name              = "/otel/${local.identifier}/logs"
+  retention_in_days = 7
+
+  tags = {
+    Name = "/otel/${local.identifier}/logs"
+  }
+}
+
+resource "aws_cloudwatch_log_group" "otel_metrics" {
+  name              = "/otel/${local.identifier}/metrics"
+  retention_in_days = 7
+
+  tags = {
+    Name = "/otel/${local.identifier}/metrics"
   }
 }
 
@@ -192,6 +228,9 @@ resource "aws_ecs_task_definition" "telemetry" {
       environment = [
         { name = "GF_SECURITY_ADMIN_USER", value = "root" },
         { name = "GF_AUTH_ANONYMOUS_ENABLED", value = "false" },
+        { name = "AWS_REGION", value = var.aws_region },
+        { name = "CLOUDWATCH_LOGS_LOG_GROUP", value = aws_cloudwatch_log_group.otel_logs.name },
+        { name = "CLOUDWATCH_METRICS_LOG_GROUP", value = aws_cloudwatch_log_group.otel_metrics.name },
       ]
       secrets = [
         { name = "GF_SECURITY_ADMIN_PASSWORD", valueFrom = var.root_password_parameter_arn }

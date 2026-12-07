@@ -17,3 +17,13 @@ output "faro_domain" {
   value       = aws_eip.telemetry.public_dns
   description = "The public domain of the Faro of OTEL collector"
 }
+
+output "otel_logs_log_group" {
+  value       = aws_cloudwatch_log_group.otel_logs.name
+  description = "The CloudWatch log group where the collector copies OTLP logs"
+}
+
+output "otel_metrics_log_group" {
+  value       = aws_cloudwatch_log_group.otel_metrics.name
+  description = "The CloudWatch log group where the collector writes metrics in Embedded Metric Format"
+}

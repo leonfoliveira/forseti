@@ -103,6 +103,15 @@ Loki/Mimir working directories stay on the host and are lost when the task is
 replaced. Retention is not configured, so objects are kept until the bucket is
 cleaned up.
 
+The collector also sends a copy of every OTLP and Faro signal to AWS: traces to
+X-Ray, logs to the `/otel/<app>-<env>-telemetry/logs` log group, and metrics in
+Embedded Metric Format to the `/otel/<app>-<env>-telemetry/metrics` log group,
+from which CloudWatch creates metrics in the `Forseti` namespace. Their only
+dimensions are the data point attributes plus `service_name` and `environment`.
+The collector's own metrics are not sent. The log groups keep data for 7 days
+and are in the `otel_logs_log_group` and `otel_metrics_log_group` outputs of the
+telemetry stack. The telemetry task role grants the writes.
+
 ## AWS Autojudge deployment
 
 Both Terraform environments deploy Autojudge to a separate ECS cluster backed
