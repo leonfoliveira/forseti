@@ -176,6 +176,23 @@ jobs:
           TF_VAR_autojudge_ami_id: ${{ steps.ami.outputs.id }}
         run: terraform apply -auto-approve
 
+      - name: Remove previous Autojudge AMIs
+        env:
+          AMI_ID: ${{ steps.ami.outputs.id }}
+        run: |
+          [ -n "$AMI_ID" ] || { echo "Missing deployed AMI ID"; exit 1; }
+          aws ec2 describe-images --owners self \
+            --filters "Name=name,Values=forseti-autojudge-*" \
+            --query 'Images[].[ImageId, join(`,`, BlockDeviceMappings[].Ebs.SnapshotId)]' \
+            --output text | while read -r IMAGE SNAPSHOTS; do
+              [ "$IMAGE" = "$AMI_ID" ] && continue
+              echo "Deregistering $IMAGE"
+              aws ec2 deregister-image --image-id "$IMAGE"
+              for SNAPSHOT in ${SNAPSHOTS//,/ }; do
+                aws ec2 delete-snapshot --snapshot-id "$SNAPSHOT"
+              done
+            done
+
       - name: Set up Node.js
         uses: actions/setup-node@v5
         with:
