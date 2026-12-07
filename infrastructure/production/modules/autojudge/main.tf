@@ -89,9 +89,14 @@ resource "aws_iam_role_policy" "task" {
     Version = "2012-10-17"
     Statement = [
       {
-        Action   = ["s3:GetObject"]
+        Action   = ["s3:GetObject", "s3:PutObject"]
         Effect   = "Allow"
         Resource = "${var.core_bucket_arn}/*"
+      },
+      {
+        Action   = ["s3:ListBucket"]
+        Effect   = "Allow"
+        Resource = var.core_bucket_arn
       },
       {
         Action   = ["sqs:SendMessage"]
@@ -99,12 +104,24 @@ resource "aws_iam_role_policy" "task" {
         Resource = var.submission_judged_queue_arn
       },
       {
-        Action   = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"]
+        Action   = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes", "sqs:GetQueueUrl"]
         Effect   = "Allow"
         Resource = var.submission_queue_arn
       }
     ]
   })
+}
+
+# ---------------
+# CloudWatch logs
+# ---------------
+resource "aws_cloudwatch_log_group" "autojudge" {
+  name              = "/ecs/${local.identifier}"
+  retention_in_days = 7
+
+  tags = {
+    Name = "/ecs/${local.identifier}"
+  }
 }
 
 # -----------------------
@@ -154,7 +171,15 @@ resource "aws_ecs_task_definition" "autojudge" {
 
   container_definitions = jsonencode([
     {
-      name  = "autojudge"
+      name = "autojudge"
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = aws_cloudwatch_log_group.autojudge.name
+          "awslogs-region"        = var.aws_region
+          "awslogs-stream-prefix" = "autojudge"
+        }
+      }
       image = "${var.autojudge_image}:${var.app_version}"
       environment = [
         { name = "ENV", value = var.environment },

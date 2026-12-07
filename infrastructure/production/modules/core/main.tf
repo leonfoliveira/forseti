@@ -180,6 +180,18 @@ resource "aws_iam_role_policy" "auto_freeze" {
   })
 }
 
+# ---------------
+# CloudWatch logs
+# ---------------
+resource "aws_cloudwatch_log_group" "core" {
+  name              = "/ecs/${local.identifier}"
+  retention_in_days = 7
+
+  tags = {
+    Name = "/ecs/${local.identifier}"
+  }
+}
+
 # ------------------
 # Core ECS resources
 # ------------------
@@ -217,9 +229,16 @@ resource "aws_ecs_task_definition" "core" {
   execution_role_arn       = aws_iam_role.execution.arn
 
   container_definitions = jsonencode([
-    # Applies the database migrations and exits; core only starts once it succeeds.
     {
-      name      = "migration"
+      name = "migration"
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = aws_cloudwatch_log_group.core.name
+          "awslogs-region"        = var.aws_region
+          "awslogs-stream-prefix" = "migration"
+        }
+      }
       image     = "${var.core_migration_image}:${var.app_version}"
       essential = false
       command   = ["-connectRetries=60", "migrate"]
@@ -233,7 +252,15 @@ resource "aws_ecs_task_definition" "core" {
       ]
     },
     {
-      name      = "core"
+      name = "core"
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = aws_cloudwatch_log_group.core.name
+          "awslogs-region"        = var.aws_region
+          "awslogs-stream-prefix" = "core"
+        }
+      }
       image     = "${var.core_image}:${var.app_version}"
       essential = true
       dependsOn = [

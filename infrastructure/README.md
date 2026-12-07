@@ -182,5 +182,37 @@ Revert incompatible database changes manually before rolling back.
 - Grafana and the direct Core and Faro endpoints are public over plain HTTP, and the stack
   has no custom domain or TLS certificate. Restrict the security groups or add a domain
   and certificate before exposing sensitive data.
+- Container output (Core, the Flyway migration, Autojudge, and telemetry) goes to
+  CloudWatch Logs, in the log groups `/ecs/forseti-production-core`,
+  `/ecs/forseti-production-autojudge`, and `/ecs/forseti-production-telemetry`, kept
+  for 7 days:
+
+  ```bash
+  aws logs tail /ecs/forseti-production-core --region us-east-2 --follow
+  ```
+
 - The database has no deletion protection and is not Multi-AZ. Review its backup
   retention and enable deletion protection before running a real contest.
+
+## Destroying production
+
+Run **Destroy Production** from the Actions tab (**Run workflow**) and type
+`destroy forseti-production` as confirmation. It runs
+[destroy-all.sh](production/scripts/destroy-all.sh), which:
+
+1. Loads the outputs of every stack and destroys the stacks in reverse order
+   (`08-applications` to `01-params`), skipping stacks whose state is already empty, so
+   a failed run can simply be re-run.
+2. Deletes the ECR images and empties the application buckets (submissions,
+   attachments, telemetry data, and the webapp) before destroying them.
+3. Deregisters the autojudge AMIs built by Packer and deletes their snapshots.
+
+The Terraform state bucket and the GitHub releases are kept, so publishing a release
+or running **Deploy Production** again recreates the stack, with new generated
+passwords and an empty database.
+
+RDS takes a final snapshot, `forseti-production-core-db-final`, before the database is
+deleted. Restore it manually if the data is needed. A snapshot left by a previous
+destroy blocks the next one: the workflow stops before deleting anything unless
+**delete_old_db_snapshot** is checked, which deletes it. Snapshots are billed for
+storage, so delete the final snapshot once it is no longer needed.

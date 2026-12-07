@@ -1,0 +1,66 @@
+name: Destroy Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type "destroy forseti-production" to delete every production resource and its data'
+        required: true
+        type: string
+      delete_old_db_snapshot:
+        description: "Delete the RDS final snapshot left by a previous destroy (it blocks the new one)"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Shares the deploy group, so a destroy never runs alongside a deploy.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TF_VAR_aws_region: us-east-2
+  TF_VAR_environment: production
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  destroy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check confirmation
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          if [ "$CONFIRMATION" != "destroy forseti-production" ]; then
+            echo "::error::Confirmation does not match; nothing was destroyed"
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.TF_VAR_aws_region }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: Destroy all stacks
+        env:
+          DELETE_OLD_DB_SNAPSHOT: ${{ inputs.delete_old_db_snapshot }}
+        run: infrastructure/production/scripts/destroy-all.sh

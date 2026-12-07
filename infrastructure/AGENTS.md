@@ -58,6 +58,12 @@ must remain compatible with the current schema.
 
 Never add steps that need a human or a local file; the workflow is the only deploy path.
 
+`.github/workflows/destroy-production.yaml` (manual, with a typed confirmation) runs
+`production/scripts/destroy-all.sh`, which destroys the stacks in reverse order, empties
+the buckets and ECR repositories first, and deregisters the Packer AMIs. When adding a
+stack, add it to the `stacks` list in both `destroy-all.sh` and the deploy workflow; when
+adding a bucket or repository that can hold data, empty it in `destroy-all.sh`.
+
 ## Conventions
 
 - Every module takes `app_name` and `environment` (plus `aws_region` when needed) and
@@ -78,6 +84,8 @@ Never add steps that need a human or a local file; the workflow is the only depl
 - Workloads run on ECS with the EC2 launch type in public subnets, with no NAT gateway
   and no Fargate. Keep new resources small and cost-aware.
 - Container images are tagged with `app_version`, never `latest`.
+- Send container output to a CloudWatch log group of the module (`/ecs/<identifier>`,
+  7-day retention) with the `awslogs` driver.
 - Pin provider versions in `providers.tf` and commit `.terraform.lock.hcl`.
 - Do not commit state, plans, `.terraform/`, `manifest.json`, or credentials
   (`infrastructure/.gitignore` covers state, plans, and `.terraform/`).

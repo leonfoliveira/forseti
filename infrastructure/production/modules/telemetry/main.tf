@@ -122,6 +122,18 @@ resource "aws_iam_role_policy" "task" {
   })
 }
 
+# ---------------
+# CloudWatch logs
+# ---------------
+resource "aws_cloudwatch_log_group" "telemetry" {
+  name              = "/ecs/${local.identifier}"
+  retention_in_days = 7
+
+  tags = {
+    Name = "/ecs/${local.identifier}"
+  }
+}
+
 # -----------------------
 # Telemetry ECS resources
 # -----------------------
@@ -154,13 +166,21 @@ resource "aws_ecs_task_definition" "telemetry" {
   family                   = "${local.identifier}-task"
   requires_compatibilities = ["EC2"]
   network_mode             = "bridge"
-  memory                   = "512"
+  memory                   = "1536"
   task_role_arn            = aws_iam_role.task.arn
   execution_role_arn       = aws_iam_role.execution.arn
 
   container_definitions = jsonencode([
     {
-      name  = "otel-lgtm"
+      name = "otel-lgtm"
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = aws_cloudwatch_log_group.telemetry.name
+          "awslogs-region"        = var.aws_region
+          "awslogs-stream-prefix" = "otel-lgtm"
+        }
+      }
       image = "${var.otel_lgtm_image}:${var.app_version}"
       healthCheck = {
         command     = ["CMD", "/otel-lgtm/docker/healthcheck.sh"]
@@ -171,6 +191,7 @@ resource "aws_ecs_task_definition" "telemetry" {
       }
       environment = [
         { name = "GF_SECURITY_ADMIN_USER", value = "root" },
+        { name = "GF_AUTH_ANONYMOUS_ENABLED", value = "false" },
       ]
       secrets = [
         { name = "GF_SECURITY_ADMIN_PASSWORD", valueFrom = var.root_password_parameter_arn }
