@@ -32,6 +32,33 @@ resource "aws_iam_instance_profile" "instance" {
   role = aws_iam_role.instance.name
 }
 
+# ---------------------------------------------
+# IAM roles and policies for ECS task execution
+# ---------------------------------------------
+resource "aws_iam_role" "execution" {
+  name = "${local.identifier}-execution-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action    = "sts:AssumeRole"
+        Effect    = "Allow"
+        Principal = { Service = "ecs-tasks.amazonaws.com" }
+      }
+    ]
+  })
+
+  tags = {
+    Name = "${local.identifier}-execution-role"
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "execution" {
+  role       = aws_iam_role.execution.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+}
+
 # ------------------------------------
 # IAM roles and policies for ECS tasks
 # ------------------------------------
@@ -140,7 +167,7 @@ resource "aws_ecs_task_definition" "autojudge" {
         { name = "OTEL_SDK_DISABLED", value = "false" },
         { name = "OTEL_SERVICE_NAME", value = "autojudge" },
         { name = "OTEL_SERVICE_NAMESPACE", value = "forseti" },
-        { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = var.alloy_endpoint },
+        { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = var.otel_endpoint },
         { name = "OTEL_EXPORTER_OTLP_PROTOCOL", value = "http/protobuf" },
         { name = "OTEL_TRACES_EXPORTER", value = "otlp" },
         { name = "OTEL_METRICS_EXPORTER", value = "otlp" },

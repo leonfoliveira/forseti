@@ -36,6 +36,49 @@ resource "aws_iam_instance_profile" "instance" {
   role = aws_iam_role.instance.name
 }
 
+# ---------------------------------------------
+# IAM roles and policies for ECS task execution
+# ---------------------------------------------
+resource "aws_iam_role" "execution" {
+  name = "${local.identifier}-execution-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action    = "sts:AssumeRole"
+        Effect    = "Allow"
+        Principal = { Service = "ecs-tasks.amazonaws.com" }
+      }
+    ]
+  })
+
+  tags = {
+    Name = "${local.identifier}-execution-role"
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "execution" {
+  role       = aws_iam_role.execution.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+}
+
+resource "aws_iam_role_policy" "execution" {
+  name = "${local.identifier}-execution-policy"
+  role = aws_iam_role.execution.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action   = "ssm:GetParameters"
+        Effect   = "Allow"
+        Resource = var.core_db_password_arn
+      }
+    ]
+  })
+}
+
 # ------------------------------------
 # IAM roles and policies for ECS tasks
 # ------------------------------------
@@ -94,49 +137,6 @@ resource "aws_iam_role_policy" "task" {
         Action   = "ssm:GetParameter"
         Effect   = "Allow"
         Resource = var.root_password_parameter_arn
-      }
-    ]
-  })
-}
-
-# ---------------------------------------------
-# IAM roles and policies for ECS task execution
-# ---------------------------------------------
-resource "aws_iam_role" "execution" {
-  name = "${local.identifier}-execution-role"
-
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Action    = "sts:AssumeRole"
-        Effect    = "Allow"
-        Principal = { Service = "ecs-tasks.amazonaws.com" }
-      }
-    ]
-  })
-
-  tags = {
-    Name = "${local.identifier}-execution-role"
-  }
-}
-
-resource "aws_iam_role_policy_attachment" "execution" {
-  role       = aws_iam_role.execution.name
-  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
-}
-
-resource "aws_iam_role_policy" "execution" {
-  name = "${local.identifier}-execution-policy"
-  role = aws_iam_role.execution.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Action   = "ssm:GetParameters"
-        Effect   = "Allow"
-        Resource = var.core_db_password_arn
       }
     ]
   })
@@ -208,15 +208,6 @@ resource "aws_instance" "core" {
   }
 }
 
-resource "aws_eip" "core" {
-  instance = aws_instance.core.id
-  domain   = "vpc"
-
-  tags = {
-    Name = "${local.identifier}-eip"
-  }
-}
-
 resource "aws_ecs_task_definition" "core" {
   family                   = "${local.identifier}-task"
   requires_compatibilities = ["EC2"]
@@ -252,7 +243,7 @@ resource "aws_ecs_task_definition" "core" {
         { name = "REDIS_SSL_ENABLED", value = "false" },
         { name = "OTEL_SDK_DISABLED", value = "false" },
         { name = "OTEL_SERVICE_NAME", value = "core" },
-        { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = var.alloy_endpoint },
+        { name = "OTEL_EXPORTER_OTLP_ENDPOINT", value = var.otel_endpoint },
         { name = "OTEL_EXPORTER_OTLP_PROTOCOL", value = "http/protobuf" },
         { name = "OTEL_TRACES_EXPORTER", value = "otlp" },
         { name = "OTEL_METRICS_EXPORTER", value = "otlp" },
@@ -301,5 +292,17 @@ resource "aws_ecs_service" "core" {
 
   tags = {
     Name = "${local.identifier}-service"
+  }
+}
+
+# ----------
+# Elastic IP
+# ----------
+resource "aws_eip" "core" {
+  instance = aws_instance.core.id
+  domain   = "vpc"
+
+  tags = {
+    Name = "${local.identifier}-eip"
   }
 }
