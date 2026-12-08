@@ -1,0 +1,160 @@
+# Functions agent guide
+
+This file applies to `applications/functions/` and all of its source and test files.
+
+## Project overview
+
+- Scheduled AWS Lambda functions written in TypeScript for Node.js 24.
+- Every function is bundled by esbuild into the same container image
+  (`Dockerfile`, based on `public.ecr.aws/lambda/nodejs:24`). Each Lambda
+  function picks its handler with its image command, `<name>/index.handler`.
+- The functions run in the private subnets of the production VPC and reach the
+  core PostgreSQL database and AWS APIs. They are deployed by the `11-functions`
+  stack (`infrastructure/production/stacks/11-functions.yaml`) and invoked
+  asynchronously by EventBridge Scheduler.
+- Run commands from this directory:
+
+  ```bash
+  cd applications/functions
+  npm ci
+  ```
+
+## Source layout
+
+The package follows the hexagonal architecture used by core and the webapp. Every
+interface lives in its own file, apart from its implementations:
+
+- `src/domain/`: business constants (`params.ts`), with no dependencies.
+- `src/port/input/usecase/`: use case interfaces with their command and result
+  types (for example `CleanupUncommittedAttachmentsUseCase`).
+- `src/port/output/`: interfaces the application needs from the outside world:
+  `repository/AttachmentRepository`, `bucket/AttachmentBucket`, `logger/Logger`.
+- `src/application/service/`: use case implementations. They depend only on
+  `domain`, `port`, and `util`, never on AWS, pg, or Lambda types.
+- `src/infrastructure/`: output port adapters and their technical helpers:
+  `postgres/` (`PostgresAttachmentRepository`, `createPostgresPool`, `Queryable`,
+  `PostgresConfig`), `s3/` (`S3AttachmentBucket`, shared client, `isS3NotFound`),
+  `secretsmanager/` (cached `getSecretString`), and `logger/JsonLogger` (one JSON
+  object per line on stdout, with the context set by `setContext`).
+- `src/config/`: `env.ts`, the `env` object whose getters read and validate the
+  environment variables when accessed, and `composition.ts`, the composition root
+  and the only module that instantiates adapters. Like the webapp's, it exports one
+  `Composition` object typed with port interfaces (`logger` and the use cases).
+  Every function bundle shares it, so its clients, repositories and services are
+  created on first access (`util/LazyUtil.lazy`): a function only needs the
+  environment variables and connections of what it uses. The Postgres pool
+  connects on the first query and closes idle connections after 5 seconds.
+- `src/function/<name>.ts`: the Lambda handler (driving adapter) of one function. It
+  sets the function name and request ID as the context of `Composition.logger`
+  (Lambda runs one invocation at a time per execution environment) and returns the
+  result of its use case from `Composition`. It does not catch errors: Lambda logs
+  an uncaught error and reports the invocation as failed, and its platform lines
+  (`START`, `END`, `REPORT`) record the duration.
+- `src/util/`: helpers with no dependency on the app wiring: `LazyUtil.lazy`,
+  `ConcurrencyUtil.mapSettled`, and `DateTimeUtil.toUtcTimestamp`.
+- `test/`: Jest tests (ts-jest) mirroring `src/`. `test/helpers.ts` has
+  `memoryLogger()`, `stubEnv`/`restoreEnv`, and `silenceStdout()`.
+- Import with the path aliases `@/` (`src/`) and `@/test/` (`test/`), configured in
+  `tsconfig.json` (used by esbuild) and `jest.config.ts` (`moduleNameMapper`); do not
+  use relative imports.
+- `build.mjs`: bundles every `src/function/<name>.ts` to `dist/<name>/index.js`.
+
+Dependencies point inwards: `function` → `config` → `infrastructure` →
+`port`/`application` → `domain`. `application` and `port` never import from
+`infrastructure`, `config`, or `function`, and `util` imports only ports.
+
+## Functions
+
+| Function | Schedule | What it does |
+| --- | --- | --- |
+| `cleanupUncommittedAttachments` | Daily, 01:00 UTC | Deletes `attachments/<id>` from the core bucket for every attachment with `is_commited = false` and `updated_at` more than an hour ago. Missing objects are skipped. Then it soft deletes those attachments (`deleted_at` and `updated_at` set to the run time, `version` incremented) if they are still uncommitted, recording one Hibernate Envers revision per page in `revinfo` and `attachment_aud`. Attachments whose object could not be checked or deleted are logged, counted, and kept for the next run, without failing it. |
+
+## Environment variables
+
+Functions that use the database read `DB_HOST`, `DB_PORT` (default `5432`),
+`DB_NAME`, `DB_USER`, `DB_PASSWORD_SECRET_ARN` (the plain-text password secret),
+and `DB_SSL` (default `true`). The image sets `NODE_EXTRA_CA_CERTS` to the Amazon
+RDS CA bundle, so TLS verifies the server certificate. Never put secret values in
+environment variables: pass the secret ARN and read it with `getSecretString`
+(`infrastructure/secretsmanager`).
+
+`cleanupUncommittedAttachments` also needs `ATTACHMENT_BUCKET_NAME`.
+
+## Adding a function
+
+1. Define the use case interface in `src/port/input/usecase/`, any new output port
+   in `src/port/output/`, and implement the use case in `src/application/service/`.
+   Implement new adapters in `src/infrastructure/`.
+2. Add the environment variables to `env` in `src/config/env.ts`, wire the adapters
+   and the service with `lazy` in `src/config/composition.ts`, and expose the use
+   case through a getter of `Composition`. Then create `src/function/<name>.ts`, with
+   `<name>` in camelCase (for example `cleanupUncommittedAttachments`),
+   exporting `async function handler(event, context)`, which calls
+   `Composition.logger.setContext({ function: "<name>", requestId: context.awsRequestId })`
+   and returns `Composition.<useCase>.execute(...)`. Have the service log its start
+   and result.
+   The build picks up the file automatically. Add tests mirroring each file and keep
+   coverage at 90% or more.
+3. In `infrastructure/production/stacks/11-functions.yaml`, copy the section of an
+   existing function (log group, role, function, invoke config, and schedule) and
+   rename its resources. Set `ImageConfig.Command` to
+   `<name>/index.handler` (the camelCase file name) and put the schedule in
+   `FunctionsScheduleGroup`. AWS resource names follow the infrastructure convention
+   in kebab-case, for example `forseti-production-cleanup-uncommitted-attachments`.
+   Give the role only what the function needs, on top of `FunctionsBasePolicy`. Keep
+   names within 64 characters: `forseti-production-<kebab-name>-role`.
+4. If the function reaches a new resource over the network, open it in the
+   functions security group (`05-security`). If its role needs an action that
+   `permissions-boundary.json` does not allow, add it there and tell the user to
+   update the policy in AWS by hand.
+5. Update the table above, `documentation/docs/deployment.md`, and
+   `documentation/docs/telemetry.md` when the function adds logs.
+
+## Commands
+
+```bash
+npm run lint           # tsc --noEmit and ESLint
+npm run test           # Jest
+npm run test:coverage  # Jest with the 90% coverage thresholds
+npm run build          # esbuild bundles in dist/
+```
+
+CI runs `lint`, `test:coverage`, and `build` (`.github/workflows/check-functions.yaml`).
+The deploy workflow builds the image with `--platform linux/amd64 --provenance=false`,
+because Lambda does not accept multi-platform image indexes or attestations.
+
+To try a function locally, build the image and use the Lambda runtime interface
+emulator it includes. Set `AWS_ENDPOINT_URL` to point the AWS SDK at an emulator
+such as Floci:
+
+```bash
+docker build -t forseti-functions .
+docker run --rm -p 9000:8080 -e AWS_REGION=us-east-1 -e DB_SSL=false \
+  -e AWS_ENDPOINT_URL=... -e DB_HOST=... -e DB_NAME=... -e DB_USER=... \
+  -e DB_PASSWORD_SECRET_ARN=... -e ATTACHMENT_BUCKET_NAME=... \
+  forseti-functions cleanupUncommittedAttachments/index.handler
+curl -XPOST localhost:9000/2015-03-31/functions/function/invocations -d '{}'
+```
+
+## Conventions
+
+- Use `npm ci`, and change dependencies with `npm install`; do not hand-edit
+  `package-lock.json`.
+- Log through the `Logger` passed to the job, not `console`.
+- Read the current time once in the handler and pass it to the service.
+- Core stores timestamps as UTC in `timestamp` columns: write and compare them as
+  UTC values without a zone (see `toUtcTimestamp`).
+- Core soft deletes rows by setting `deleted_at` and filters on `deleted_at is null`.
+  When a function updates a core row, also set `updated_at` and increment `version`
+  (the JPA `@Version`), so a concurrent core update fails instead of overwriting it.
+- Changes to audited core tables must write their Hibernate Envers revision like core
+  would: in the same statement, insert a `revinfo` row (rev from
+  `nextval('revinfo_seq')`, UTC timestamp; only if a row changed) and the `_aud` rows
+  with the right `revtype` (0 add, 1 modify, 2 delete) and `_mod` flags. Follow the
+  root member insert in core's `V3__create_member_table.sql` and
+  `PostgresAttachmentRepository.softDeleteUncommitted`.
+- Keep functions idempotent. Their invoke config does not retry, and the next
+  scheduled run picks up what a failed run left.
+- When a function depends on a core table or an S3 key layout, check the core
+  entity, its migrations, and the adapter that owns the layout (for example
+  `AttachmentS3Bucket.PREFIX`).

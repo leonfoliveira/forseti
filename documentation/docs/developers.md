@@ -7,6 +7,7 @@
 | `applications/core/` | Kotlin/Spring Boot API, domain logic, and workers. |
 | `applications/autojudge/` | Python worker and Docker/Isolate sandboxes. |
 | `applications/webapp/` | React/TypeScript frontend. |
+| `applications/functions/` | Scheduled TypeScript AWS Lambda functions. |
 | `infrastructure/` | Development Compose and AWS CloudFormation stacks. |
 | `test/api/` | Bruno HTTP request collection. |
 | `test/regression/` | Playwright end-to-end contest workflow. |
@@ -20,7 +21,7 @@ see [Architecture](architecture.md) and [Database](database.md).
 ## Prerequisites
 
 Use Java 21 for core, Python 3.12 for autojudge, Node.js 26 for webapp and
-regression tests, and Docker with Compose and Buildx for the development
+regression tests, Node.js 24 or later for functions, and Docker with Compose and Buildx for the development
 environment. Dependencies for each application are managed in its own
 directory.
 
@@ -71,6 +72,7 @@ For example:
 ```bash
 (cd applications/autojudge && python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt)
 (cd applications/webapp && npm ci)
+(cd applications/functions && npm ci)
 (cd test/regression && npm ci && npx playwright install --with-deps)
 python -m pip install mkdocs mkdocs-material
 ```
@@ -84,6 +86,7 @@ separately from the repository root:
 | Core | `cd applications/core && ./gradlew ktlintCheck test koverVerify` |
 | Autojudge | `cd applications/autojudge && make lint && make test` |
 | Webapp | `cd applications/webapp && npm run lint && npm run i18n:lint && npm run test:coverage && npm run build` |
+| Functions | `cd applications/functions && npm run lint && npm run test:coverage && npm run build` |
 | Regression | `cd test/regression && npm run test` |
 | Documentation | `cd documentation && mkdocs build` |
 

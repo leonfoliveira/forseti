@@ -1,0 +1,57 @@
+name: Check Functions
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check-functions:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: applications/functions
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Check for changes
+        uses: dorny/paths-filter@v3
+        id: changes
+        with:
+          filters: |
+            functions:
+              - 'applications/functions/**'
+              - '.github/workflows/check-functions.yaml'
+
+      - name: Setup Node.js
+        if: steps.changes.outputs.functions == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: "npm"
+          cache-dependency-path: applications/functions/package-lock.json
+
+      - name: Install
+        if: steps.changes.outputs.functions == 'true'
+        run: npm ci
+
+      - name: Run checks
+        if: steps.changes.outputs.functions == 'true'
+        run: |
+          npm run lint
+          npm run test:coverage
+
+      - name: Build
+        if: steps.changes.outputs.functions == 'true'
+        run: npm run build
+
+      - name: Report status
+        run: |
+          if [[ "${{ steps.changes.outputs.functions }}" == "true" ]]; then
+            echo "Functions checks completed successfully"
+          else
+            echo "No functions changes detected, skipping checks"
+          fi

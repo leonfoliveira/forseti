@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #
 # Resumes production after pause.sh: starts the NAT instance and the database,
-# then sets CoreMinCount and AutojudgeMinCount in 10-applications, which starts
-# the hosts and tasks and waits until the services are stable.
+# enables the schedules of the scheduled functions, then sets CoreMinCount and
+# AutojudgeMinCount in 10-applications, which starts the hosts and tasks and
+# waits until the services are stable.
 #
 # Every step is skipped when it is already done, so the script can be re-run.
 #
@@ -44,6 +45,8 @@ fi
 
 aws ec2 wait instance-running --instance-ids "$nat"
 [ -z "$database" ] || aws rds wait db-instance-available --db-instance-identifier "$database"
+
+set_function_schedules ENABLED
 
 set_min_counts "$core" "$autojudge"
 

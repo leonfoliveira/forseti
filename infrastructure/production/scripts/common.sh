@@ -14,7 +14,7 @@ export AWS_PAGER=""
 
 # In deploy order.
 # shellcheck disable=SC2034 # used by the scripts that source this file
-stacks=(01-params 02-domain 03-firewall 04-network 05-security 06-repositories 07-storage 08-messaging 09-telemetry 10-applications 11-audit)
+stacks=(01-params 02-domain 03-firewall 04-network 05-security 06-repositories 07-storage 08-messaging 09-telemetry 10-applications 11-functions 12-audit)
 stack_prefix="forseti-production-"
 
 stack_name() {
@@ -117,6 +117,27 @@ set_min_counts() {
     return 1
   fi
   aws cloudformation wait stack-update-complete --region "$region" --stack-name "$name"
+}
+
+# Sets the state (ENABLED or DISABLED) of every schedule of the scheduled
+# functions (11-functions), which need the database and the NAT instance.
+# update-schedule replaces the whole schedule, so each one is read first.
+set_function_schedules() {
+  local state="$1" group schedule
+  [ "$(stack_status 11-functions)" != NONE ] || return 0
+  group="$(stack_outputs 11-functions | jq -r '.FunctionsScheduleGroupName // empty')"
+  [ -n "$group" ] || return 0
+  for schedule in $(aws scheduler list-schedules --group-name "$group" \
+    --query 'Schedules[].Name' --output text); do
+    [ "$schedule" != None ] || continue
+    echo "Setting $schedule to $state"
+    aws scheduler update-schedule --cli-input-json "$(aws scheduler get-schedule \
+      --group-name "$group" --name "$schedule" --output json |
+      jq -c --arg state "$state" '{Name, GroupName, ScheduleExpression,
+        ScheduleExpressionTimezone, Description, StartDate, EndDate, KmsKeyArn,
+        ActionAfterCompletion, FlexibleTimeWindow, Target, State: $state}
+        | with_entries(select(.value != null))')" >/dev/null
+  done
 }
 
 # Prints the ID of the NAT instance of 04-network.

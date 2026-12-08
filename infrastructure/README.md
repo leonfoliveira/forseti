@@ -22,7 +22,8 @@ that region.
   Application Load Balancer, two Auto Scaling groups of EC2 hosts (Core: 1 to
   `CoreMaxCount`; Autojudge: `AutojudgeMinCount` to `AutojudgeMaxCount`), a
   PostgreSQL instance, a Redis node, and CloudFront distributions, plus a CloudWatch RUM app monitor and a Cognito
-  identity pool for the webapp's telemetry. Make sure the account has quota for them
+  identity pool for the webapp's telemetry, and scheduled Lambda functions in the VPC
+  (within the Lambda free tier at their daily rate). Make sure the account has quota for them
   (VPCs, Application Load Balancers, running On-Demand Standard vCPUs) and that its
   plan allows these instance types. They are not all free-tier eligible; the ALB and
   the NAT instance are billed while the stack exists.
@@ -76,7 +77,8 @@ Connect federation is not available in the AWS free tier plan):
    [permissions-boundary.json](production/permissions-boundary.json). Every role the
    stacks create carries it, so a role can never do more than the boundary allows (no IAM
    changes, only the application services and the `forseti-production-*` buckets and
-   roles). Create it by hand: the deploy user cannot create, change, or delete it.
+   roles). Create it by hand: the deploy user cannot create, change, or delete it. When
+   the file changes, update the policy (a new default version) before the next deploy.
 2. Create an IAM user for deployments, without console access.
 3. Create a policy using [deploy-policy.json](production/deploy-policy.json) and attach
    it to the user.
@@ -250,8 +252,8 @@ Revert incompatible database changes manually before rolling back.
   | `CoreSignInRateLimit`, `CoreRateLimit` | `03-firewall` | `100`, `5000` |
   | `CoreAllowedIpCidrs` | `03-firewall` | empty |
   | `CoreDBBackupRetentionDays` | `07-storage` | `7` |
-  | `MonthlyBudgetUsd` | `11-audit` | `100` |
-  | `TrailRetentionDays` | `11-audit` | `90` |
+  | `MonthlyBudgetUsd` | `12-audit` | `100` |
+  | `TrailRetentionDays` | `12-audit` | `90` |
 
   Core and Autojudge hosts must be x86_64 (the ECS-optimized and Packer AMIs). Change
   an instance type and its task memory together; the host memory comes from the
@@ -289,7 +291,7 @@ Revert incompatible database changes manually before rolling back.
   hop limit of 1, so containers in bridge mode cannot read the instance role
   credentials. The ECR repositories have immutable tags and scan images on push; see
   the findings in the ECR console.
-- The `11-audit` stack records every management API call in the
+- The `12-audit` stack records every management API call in the
   `forseti-production-audit-trail` CloudTrail trail (bucket
   `forseti-production-audit-trail-bucket`), runs GuardDuty and IAM Access Analyzer, and
   sends budget alerts (80% of actual or 100% of forecasted `MonthlyBudgetUsd`) and
@@ -323,7 +325,8 @@ tab and type `pause forseti-production` as confirmation. It runs
 1. Updates `10-applications` with its deployed template and parameters, but
    `CoreMinCount` and `AutojudgeMinCount` set to `0`: every Core and Autojudge task
    stops and the capacity providers terminate the hosts.
-2. Stops the database and then the NAT instance.
+2. Disables the schedules of the scheduled Lambda functions (`11-functions`), which need
+   the database, and stops the database and then the NAT instance.
 
 The API is offline while paused (the webapp still loads, but its requests fail). The
 cache, the ALB, CloudFront, WAF, the S3 buckets, the database storage, and the audit
@@ -331,7 +334,8 @@ services cannot be stopped and keep being billed. RDS starts a stopped database 
 after 7 days, so the workflow also runs daily and stops the database again when
 production is paused (`CoreMinCount` is `0`); it does nothing otherwise.
 
-Run **Resume Production** to start the NAT instance and the database and set
+Run **Resume Production** to start the NAT instance and the database, enable the
+function schedules, and set
 `CoreMinCount` and `AutojudgeMinCount` back (inputs, default `1`); it waits until the
 services are stable. **Deploy Production** refuses to run while production is paused.
 
@@ -344,7 +348,7 @@ Run **Destroy Production** from the Actions tab (**Run workflow**) and type
 `destroy forseti-production` as confirmation. It runs
 [destroy-all.sh](production/scripts/destroy-all.sh), which:
 
-1. Deletes the stacks in reverse order (`11-audit` to `01-params`), skipping
+1. Deletes the stacks in reverse order (`12-audit` to `01-params`), skipping
    stacks that do not exist, so a failed run can simply be re-run. Before deleting
    `10-applications`, it removes the scale-in protection that ECS sets on the Auto
    Scaling group hosts.

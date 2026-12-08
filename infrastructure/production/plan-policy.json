@@ -110,7 +110,9 @@
         "sns:Get*",
         "sns:List*",
         "events:Describe*",
-        "events:List*"
+        "events:List*",
+        "lambda:Get*",
+        "lambda:List*"
       ],
       "Resource": "*"
     },

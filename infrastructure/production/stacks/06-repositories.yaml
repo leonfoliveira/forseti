@@ -1,4 +1,4 @@
-AWSTemplateFormatVersion: '2010-09-09'
+AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   Forseti ECR repositories. They omit the environment (<app>-<image>) because they are
   shared by the stack. They are not force-deleted: empty them before deleting the stack.
@@ -67,6 +67,30 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-core-migration
 
+  FunctionsRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: !Sub ${AppName}-functions
+      EmptyOnDelete: false
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      LifecyclePolicy:
+        LifecyclePolicyText: !FindInMap [Lifecycle, Policy, Text]
+      RepositoryPolicyText:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: LambdaImagePull
+            Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer]
+            Condition:
+              StringLike:
+                aws:sourceArn: !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${AppName}-*
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-functions
+
 Outputs:
   AutojudgeImage:
     Description: URL of the Autojudge ECR repository
@@ -79,3 +103,7 @@ Outputs:
   CoreMigrationImage:
     Description: URL of the Core migration ECR repository
     Value: !GetAtt CoreMigrationRepository.RepositoryUri
+
+  FunctionsImage:
+    Description: URL of the scheduled Lambda functions ECR repository
+    Value: !GetAtt FunctionsRepository.RepositoryUri

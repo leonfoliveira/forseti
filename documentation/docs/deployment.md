@@ -1,7 +1,7 @@
 # Production deployment
 
 This page describes how the production CloudFormation stacks
-(`infrastructure/production/stacks/`) run Core and Autojudge on AWS. For the
+(`infrastructure/production/stacks/`) run Core, Autojudge, and the scheduled functions on AWS. For the
 system overview, see [Architecture](architecture.md); for stack dependencies,
 operating procedures, and known limitations, see the
 [infrastructure guide](https://github.com/leonfoliveira/forseti/blob/main/infrastructure/README.md).
@@ -84,7 +84,7 @@ address above `CoreSignInRateLimit` sign-in requests (default 100) or
 IP reputation and known bad inputs rule groups. Addresses in `CoreAllowedIpCidrs`,
 such as a contest venue's public IP, skip every rule.
 
-The `11-audit` stack keeps a CloudTrail trail of management events, runs GuardDuty
+The `12-audit` stack keeps a CloudTrail trail of management events, runs GuardDuty
 and IAM Access Analyzer, and emails budget alerts and high-severity GuardDuty findings
 through an SNS topic to the `ALERT_EMAIL` GitHub variable.
 
@@ -171,3 +171,24 @@ finish their submission. Only a host failure interrupts a submission, and its me
 retry after the visibility timeout. This configuration has not been runtime-certified
 on your custom AMI.
 
+## Scheduled functions
+
+The `11-functions` stack deploys the scheduled AWS Lambda functions of
+`applications/functions/`. They all run from one container image
+(`forseti-functions`, tagged with the release tag), which the deploy workflow builds for
+`linux/amd64`; each function selects its handler through its image command. The
+functions run in the private subnets with the `forseti-production-functions-sg`
+security group, which allows HTTPS out (Secrets Manager through the NAT instance, S3
+through the gateway endpoint) and PostgreSQL to the database. They read the database
+password from the `forseti-production-db-password` secret at run time and connect over
+TLS, verifying the server certificate against the Amazon RDS CA bundle in the image.
+
+EventBridge Scheduler invokes each function asynchronously from the
+`forseti-production-functions` schedule group. Functions are not retried on failure;
+they are idempotent, and the next run picks up what a failed run left. While
+production is paused, `pause.sh` disables the schedules of the group and `resume.sh`
+enables them again.
+
+| Function | Schedule | Behavior |
+| --- | --- | --- |
+| `forseti-production-cleanup-uncommitted-attachments` | Daily, 01:00 UTC | Deletes `attachments/<id>` from the Core bucket for every attachment with `is_commited = false` last updated more than an hour ago. Objects that do not exist are skipped. The attachments whose object was deleted or missing are then soft deleted (`deleted_at` set) with a Hibernate Envers revision in `revinfo` and `attachment_aud`, unless Core committed them meanwhile. Attachments whose object could not be deleted are logged and kept for the next run, without failing it. |

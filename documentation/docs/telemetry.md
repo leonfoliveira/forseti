@@ -143,6 +143,18 @@ the collector over OTLP:
 
 Log levels are `INFO` by default (`DEBUG` in Autojudge when `DEBUG` is set).
 
+The scheduled Lambda functions (`11-functions`) do not use OpenTelemetry. They
+write one JSON object per line (`timestamp`, `level`, `message`, `function`,
+`requestId`, and event fields) to `/aws/lambda/forseti-production-<function>`,
+kept for 7 days; the Lambda platform lines in the same log group are JSON too.
+Lambda logs a failed invocation's error and each invocation's duration in its
+platform lines (`START`, `END`, `REPORT`).
+`cleanupUncommittedAttachments` logs `Cleaning up uncommitted attachments` with
+the `cutoff`, a `warn` line with the `attachmentId` for each attachment it could
+not delete, and `Cleaned up uncommitted attachments` with the counts of
+attachments `found`, `deleted`, `missing`, `failed`, and `softDeleted`. Failed invocations
+appear in the `AWS/Lambda` `Errors` metric of the function; no alarm is set.
+
 ## AWS telemetry stack
 
 The `09-telemetry` stack (`infrastructure/production/stacks/09-telemetry.yaml`)
@@ -206,6 +218,7 @@ session attribute. Core's CORS configuration allows any request header.
 | How many submissions, and with which answers? | CloudWatch > Metrics > `Forseti`. |
 | Is judging keeping up? | `submissions.queue.duration`, `submissions.in_progress`, and the SQS queue metrics. |
 | What did a service log? | CloudWatch Logs Insights over the `/otel/...` and `/ecs/...` log groups. |
+| Did a scheduled function run, and what did it do? | CloudWatch Logs Insights over `/aws/lambda/forseti-production-<function>`, for example `filter message = "Cleaned up uncommitted attachments"`; the function's `AWS/Lambda` `Errors` metric. |
 | What do users see in the browser? | CloudWatch > RUM > `forseti-production-telemetry-rum-app-monitor`. |
 
 Some Logs Insights queries over `/ecs/forseti-production-core`:

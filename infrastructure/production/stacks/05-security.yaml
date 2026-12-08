@@ -1,7 +1,8 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   Forseti production security groups. Core and Autojudge only reach the internet over
-  HTTPS (AWS APIs and image registries); Core also reaches the database and the cache.
+  HTTPS (AWS APIs and image registries); Core also reaches the database and the cache, and
+  the scheduled Lambda functions the database.
 
 Parameters:
   AppName:
@@ -34,6 +35,11 @@ Resources:
           FromPort: 5432
           ToPort: 5432
           SourceSecurityGroupId: !Ref CoreSecurityGroup
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref FunctionsSecurityGroup
+          Description: PostgreSQL from the scheduled functions
       SecurityGroupEgress:
         - IpProtocol: '-1'
           CidrIp: 127.0.0.1/32
@@ -115,6 +121,22 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-autojudge-sg
 
+  FunctionsSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub ${AppName}-${Environment}-functions-sg
+      GroupDescription: Security group for the scheduled Lambda functions
+      VpcId: !Ref VpcId
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: HTTPS to AWS APIs
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-functions-sg
+
   CoreIngressFromLoadBalancer:
     Type: AWS::EC2::SecurityGroupIngress
     Properties:
@@ -145,6 +167,16 @@ Resources:
       DestinationSecurityGroupId: !GetAtt CoreCacheSecurityGroup.GroupId
       Description: Redis to the core cache
 
+  FunctionsEgressToDB:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !GetAtt FunctionsSecurityGroup.GroupId
+      IpProtocol: tcp
+      FromPort: 5432
+      ToPort: 5432
+      DestinationSecurityGroupId: !GetAtt CoreDBSecurityGroup.GroupId
+      Description: PostgreSQL to the core database
+
 Outputs:
   CoreLoadBalancerSecurityGroupId:
     Description: ID of the core load balancer security group
@@ -165,6 +197,10 @@ Outputs:
   AutojudgeSecurityGroupId:
     Description: ID of the autojudge security group
     Value: !GetAtt AutojudgeSecurityGroup.GroupId
+
+  FunctionsSecurityGroupId:
+    Description: ID of the security group of the scheduled Lambda functions
+    Value: !GetAtt FunctionsSecurityGroup.GroupId
 
   PermissionsBoundaryArn:
     Description: >-
