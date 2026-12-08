@@ -46,6 +46,7 @@ describe("AttachmentService", () => {
       filename: file.name,
       context: AttachmentContext.SUBMISSION_CODE,
       contentType: file.type,
+      size: file.size,
     });
     expect(bucket.upload).toHaveBeenCalledWith(
       "https://bucket.test/upload",

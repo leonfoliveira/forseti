@@ -4,6 +4,7 @@ import com.forsetijudge.core.domain.exception.UnauthorizedException
 import com.forsetijudge.core.factory.MockModelFactory
 import com.forsetijudge.core.port.input.usecase.session.FindSessionByIdUseCase
 import com.forsetijudge.core.port.output.cache.SessionCache
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -15,7 +16,7 @@ import java.time.OffsetDateTime
 
 class FindSessionByIdServiceTest {
     private val cache = mock<SessionCache>()
-    private val service = FindSessionByIdService(cache)
+    private val service = FindSessionByIdService(cache, dateTimeUtil = TestDateTimeUtil.system())
 
     @Test
     fun `returns an unexpired session`() {

@@ -15,7 +15,7 @@ historical and does not include all current fields or tables.
 - `updated_at`: The timestamp when the contest was last updated.
 - `deleted_at`: The timestamp when the contest was deleted, if applicable.
 - `version`: The version number of the contest record, used for optimistic locking.
-- `slug`: The URL-friendly unique identifier for the contest.
+- `slug`: The URL-friendly identifier for the contest, unique among contests that are not deleted.
 - `title`: The title of the contest.
 - `languages`: The programming languages supported in the contest (e.g., PYTHON_312, CPP_17, JAVA_21, NODE_22).
 - `start_at`: The timestamp when the contest is scheduled to start.
@@ -36,7 +36,7 @@ historical and does not include all current fields or tables.
 - `contest_id`: The UUIDv7 of the contest the member is associated with, if applicable.
 - `type`: The role of the member within the contest (e.g., ROOT, ADMIN, JUDGE, CONTESTANT).
 - `name`: The name of the member.
-- `login`: The login username of the member.
+- `login`: The login username of the member, unique within its contest among members that are not deleted.
 - `password`: The hashed password of the member.
 - `ip`: An optional IP address restriction.
 

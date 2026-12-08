@@ -13,6 +13,7 @@ import com.forsetijudge.core.port.output.repository.ClarificationRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.util.IdGenerator
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -28,7 +29,13 @@ class AnswerClarificationServiceTest {
     private val clarificationRepository = mock<ClarificationRepository>()
     private val businessEventPublisher = mock<BusinessEventPublisher>()
     private val service =
-        AnswerClarificationService(contestRepository, memberRepository, clarificationRepository, businessEventPublisher)
+        AnswerClarificationService(
+            contestRepository,
+            memberRepository,
+            clarificationRepository,
+            businessEventPublisher,
+            dateTimeUtil = TestDateTimeUtil.system(),
+        )
 
     val command =
         AnswerClarificationUseCase.Command(

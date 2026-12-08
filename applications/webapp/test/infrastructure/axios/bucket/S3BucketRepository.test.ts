@@ -11,9 +11,9 @@ describe("S3BucketRepository", () => {
 
   it("uploads the file to the signed URL with PUT", async () => {
     const file = new File(["contents"], "source.txt", { type: "text/plain" });
-    global.fetch = jest.fn().mockResolvedValue({}) as jest.MockedFunction<
-      typeof fetch
-    >;
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue({ ok: true }) as jest.MockedFunction<typeof fetch>;
 
     await repository.upload("https://bucket.test/upload", file);
 
@@ -21,6 +21,19 @@ describe("S3BucketRepository", () => {
       method: "PUT",
       body: file,
     });
+  });
+
+  it("rejects when the bucket refuses the upload", async () => {
+    const file = new File(["contents"], "source.txt", { type: "text/plain" });
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue({ ok: false, status: 403 }) as jest.MockedFunction<
+      typeof fetch
+    >;
+
+    await expect(
+      repository.upload("https://bucket.test/upload", file),
+    ).rejects.toThrow("HTTP 403");
   });
 
   it("downloads a file using the attachment metadata", async () => {

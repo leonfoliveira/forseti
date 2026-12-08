@@ -115,19 +115,15 @@ class Contest(
 
     fun hasLanguage(language: Submission.Language): Boolean = languages.contains(language)
 
-    fun hasStarted(): Boolean = !startAt.isAfter(OffsetDateTime.now())
+    fun hasStarted(now: OffsetDateTime): Boolean = !startAt.isAfter(now)
 
-    fun hasEnded(): Boolean = !endAt.isAfter(OffsetDateTime.now())
+    fun hasEnded(now: OffsetDateTime): Boolean = !endAt.isAfter(now)
 
-    fun isActive(): Boolean {
-        val currentStartAt = startAt
-        val currentEndAt = endAt
-        val now = OffsetDateTime.now()
-        return !currentStartAt.isAfter(now) && !currentEndAt.isBefore(now)
-    }
+    // The contest runs in [startAt, endAt): at endAt it has already ended
+    fun isActive(now: OffsetDateTime): Boolean = hasStarted(now) && !hasEnded(now)
 
-    fun isFrozen(): Boolean {
+    fun isFrozen(now: OffsetDateTime): Boolean {
         val currentFrozenAt = frozenAt
-        return currentFrozenAt != null && !currentFrozenAt.isAfter(OffsetDateTime.now())
+        return currentFrozenAt != null && !currentFrozenAt.isAfter(now)
     }
 }

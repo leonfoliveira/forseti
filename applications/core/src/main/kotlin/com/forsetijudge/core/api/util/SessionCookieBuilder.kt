@@ -1,13 +1,14 @@
 package com.forsetijudge.core.api.util
 
 import com.forsetijudge.core.domain.model.Session
+import com.forsetijudge.core.util.DateTimeUtil
 import org.springframework.stereotype.Service
 import java.time.Duration
-import java.time.OffsetDateTime
 
 @Service
 class SessionCookieBuilder(
     private val cookieBuilder: CookieBuilder,
+    private val dateTimeUtil: DateTimeUtil,
 ) {
     companion object {
         const val SESSION_COOKIE_NAME = "session_id"
@@ -22,7 +23,7 @@ class SessionCookieBuilder(
     fun buildCookie(session: Session): String =
         cookieBuilder
             .from(SESSION_COOKIE_NAME, session.id.toString())
-            .maxAge(Duration.between(OffsetDateTime.now(), session.expiresAt))
+            .maxAge(Duration.between(dateTimeUtil.now(), session.expiresAt))
             .build()
             .toString()
 

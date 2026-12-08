@@ -17,7 +17,8 @@ This file applies to `infrastructure/` and everything below it.
     Scaling groups and ECS capacity providers, webapp), and `11-audit` (CloudTrail,
     GuardDuty, IAM Access Analyzer, cost budget, alerts SNS topic).
   - `scripts/`: `common.sh` (stack list, names, regions, parameter resolution),
-    `deploy-stack.sh`, `plan-stack.sh`, `destroy-all.sh`, and `cleanup-amis.sh`.
+    `deploy-stack.sh`, `plan-stack.sh`, `destroy-all.sh`, `cleanup-amis.sh`, `pause.sh`,
+  and `resume.sh`.
   - `packer/autojudge.pkr.hcl`: builds the Autojudge AMI with the sandbox images from
     `applications/autojudge/sandboxes/`.
   - `images/core_migration.Dockerfile`: the Flyway migration image.
@@ -98,7 +99,16 @@ Never add steps that need a human or a local file; the workflow is the only depl
 `.github/workflows/destroy-production.yaml` (manual, with a typed confirmation) runs
 `production/scripts/destroy-all.sh`, which deletes the stacks in reverse order,
 removes the scale-in protection of the Auto Scaling group hosts and empties the buckets
-and ECR repositories first, and deregisters the Packer AMIs. When
+and ECR repositories first, and deregisters the Packer AMIs.
+
+`.github/workflows/pause-production.yaml` (manual, with a typed confirmation, plus a
+daily run that only acts while paused) runs `production/scripts/pause.sh`: it sets
+`CoreMinCount` and `AutojudgeMinCount` of `10-applications` to `0` with
+`update-stack --use-previous-template`, then stops the database and the NAT instance.
+Production is paused while `CoreMinCount` is `0`; the deploy workflow refuses to run
+then. `.github/workflows/resume-production.yaml` runs `production/scripts/resume.sh`,
+which starts them again and restores the counts. When adding a resource that can be
+stopped, stop it in `pause.sh` and start it in `resume.sh`. When
 adding a stack, add it to `stacks` in `common.sh` and to the deploy and plan workflows;
 when it is not deployed in `AWS_REGION`, update `stack_region`. When adding a bucket or
 repository that can hold data, empty it in `destroy-all.sh`.

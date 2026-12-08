@@ -4,6 +4,7 @@ import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.InternalServerException
+import java.time.OffsetDateTime
 
 class ContestAuthorizer(
     private val contest: Contest,
@@ -41,29 +42,29 @@ class ContestAuthorizer(
         return this
     }
 
-    fun requireContestNotStarted(): ContestAuthorizer {
-        if (contest.hasStarted()) {
+    fun requireContestNotStarted(now: OffsetDateTime): ContestAuthorizer {
+        if (contest.hasStarted(now)) {
             return append("Contest has already started")
         }
         return this
     }
 
-    fun requireContestStarted(): ContestAuthorizer {
-        if (!contest.hasStarted()) {
+    fun requireContestStarted(now: OffsetDateTime): ContestAuthorizer {
+        if (!contest.hasStarted(now)) {
             return append("Contest has not started yet")
         }
         return this
     }
 
-    fun requireContestNotEnded(): ContestAuthorizer {
-        if (contest.hasEnded()) {
+    fun requireContestNotEnded(now: OffsetDateTime): ContestAuthorizer {
+        if (contest.hasEnded(now)) {
             return append("Contest has ended")
         }
         return this
     }
 
-    fun requireContestActive(): ContestAuthorizer {
-        if (!contest.isActive()) {
+    fun requireContestActive(now: OffsetDateTime): ContestAuthorizer {
+        if (!contest.isActive(now)) {
             return append("Contest is not active")
         }
         return this

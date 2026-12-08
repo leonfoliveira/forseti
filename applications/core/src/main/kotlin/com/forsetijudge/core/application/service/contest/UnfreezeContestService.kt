@@ -17,6 +17,7 @@ import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -30,6 +31,7 @@ class UnfreezeContestService(
     private val leaderboardCellCacheStore: LeaderboardCellCacheStore,
     private val autoFreezeQueueProducer: AutoFreezeQueueProducer,
     private val businessEventPublisher: BusinessEventPublisher,
+    private val dateTimeUtil: DateTimeUtil,
 ) : UnfreezeContestUseCase {
     private val logger = SafeLogger(this::class)
 
@@ -57,7 +59,7 @@ class UnfreezeContestService(
             .requireMemberType(Member.Type.ROOT, Member.Type.ADMIN)
             .throwIfErrors()
 
-        if (!contest.isFrozen()) {
+        if (!contest.isFrozen(dateTimeUtil.now())) {
             throw ForbiddenException("Contest with id ${command.contestId} is not frozen")
         }
 

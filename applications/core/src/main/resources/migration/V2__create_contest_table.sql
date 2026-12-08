@@ -5,7 +5,7 @@ create table if not exists contest
     updated_at               timestamp not null,
     deleted_at               timestamp,
     version                  bigint    not null default 1,
-    slug                     text      not null unique,
+    slug                     text      not null,
     title                    text      not null,
     languages                text[] not null,
     start_at                 timestamp not null,

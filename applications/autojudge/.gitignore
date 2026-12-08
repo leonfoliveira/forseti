@@ -10,3 +10,5 @@ venv/
 # Coverage reports
 .coverage
 htmlcov/
+# Mutation testing
+mutants/

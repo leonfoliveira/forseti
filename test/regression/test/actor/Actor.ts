@@ -36,7 +36,19 @@ export class Actor {
       new RegExp(`/${contest.slug}/leaderboard/?$`),
     );
 
-    await this.page.waitForTimeout(1500);
+    await this.waitForDashboard();
+  }
+
+  /**
+   * Waits until the dashboard receives live updates, or shows the wait page of
+   * a contest that has not started (which has no live updates).
+   */
+  async waitForDashboard() {
+    const connected = this.page.locator(
+      '[data-testid="listener-status"][data-status="CONNECTED"]',
+    );
+    const waitPage = this.page.getByTestId("wait-page");
+    await expect(connected.or(waitPage).first()).toBeAttached();
   }
 
   async signOut(contest: Contest) {
@@ -109,24 +121,19 @@ export class Actor {
   }
 
   private async navigate(contest: Contest, tab: string) {
-    // Wait for any pending WebSocket operations to complete
-    await this.page.waitForTimeout(500);
-
     const dashboardPage = this.page.getByTestId("dashboard-tabs");
     const tabButton = dashboardPage.getByTestId(`tab-${tab}`);
     await tabButton.scrollIntoViewIfNeeded();
 
     await tabButton.click();
     await expect(this.page).toHaveURL(new RegExp(`/${contest.slug}/${tab}/?$`));
-
-    // Allow time for WebSocket connections to establish
-    await this.page.waitForTimeout(1000);
+    await this.waitForDashboard();
   }
 
   async checkWaitPage() {
     const waitPage = this.page.getByTestId("wait-page");
     await waitPage.scrollIntoViewIfNeeded();
-    expect(waitPage).toBeVisible();
+    await expect(waitPage).toBeVisible();
   }
 
   async checkHeader(contest: Contest) {
@@ -180,9 +187,18 @@ export class Actor {
 
   async closeToasts() {
     const toasts = this.page.getByTestId("toast");
-    while ((await toasts.count()) > 0) {
-      const toast = toasts.nth(0);
-      await toast.getByLabel("Close toast").click();
-    }
+    // Toasts animate in and may close by themselves while being clicked, so a
+    // click can miss: retry until none is left instead of clicking each once.
+    await expect(async () => {
+      const count = await toasts.count();
+      for (let i = 0; i < count; i++) {
+        await toasts
+          .first()
+          .getByLabel("Close toast")
+          .click({ force: true, timeout: 1_000 })
+          .catch(() => undefined);
+      }
+      await expect(toasts).toHaveCount(0, { timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
   }
 }

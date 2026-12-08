@@ -15,6 +15,7 @@ import com.forsetijudge.core.port.input.usecase.submission.UpdateSubmissionAnswe
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -25,6 +26,7 @@ class UpdateSubmissionAnswerService(
     private val frozenSubmissionRepository: FrozenSubmissionRepository,
     private val memberRepository: MemberRepository,
     private val businessEventPublisher: BusinessEventPublisher,
+    private val dateTimeUtil: DateTimeUtil,
 ) : UpdateSubmissionAnswerUseCase {
     private val logger = SafeLogger(this::class)
 
@@ -59,7 +61,7 @@ class UpdateSubmissionAnswerService(
 
         submissionRepository.save(submission)
         businessEventPublisher.publish(SubmissionEvent.Updated(submission.id))
-        if (!submission.contest.isFrozen()) {
+        if (!submission.contest.isFrozen(dateTimeUtil.now())) {
             frozenSubmissionRepository.save(submission.freeze())
             businessEventPublisher.publish(FrozenSubmissionEvent.Updated(submission.id))
         }

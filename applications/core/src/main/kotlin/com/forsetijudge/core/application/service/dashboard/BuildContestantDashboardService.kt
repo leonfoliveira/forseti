@@ -15,6 +15,7 @@ import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.PrintRequestRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -28,6 +29,7 @@ class BuildContestantDashboardService(
     private val clarificationRepository: ClarificationRepository,
     private val printRequestRepository: PrintRequestRepository,
     private val leaderboardBuilder: LeaderboardBuilder,
+    private val dateTimeUtil: DateTimeUtil,
 ) : BuildContestantDashboardUseCase {
     private val logger = SafeLogger(this::class)
 
@@ -54,12 +56,12 @@ class BuildContestantDashboardService(
         ContestAuthorizer(contest, member)
             .requireMemberToBelong()
             .requireMemberType(Member.Type.CONTESTANT, Member.Type.UNOFFICIAL_CONTESTANT)
-            .requireContestStarted()
+            .requireContestStarted(dateTimeUtil.now())
             .throwIfErrors()
 
-        val leaderboard = leaderboardBuilder.get(contest = contest, isFrozen = contest.isFrozen())
+        val leaderboard = leaderboardBuilder.get(contest = contest, isFrozen = contest.isFrozen(dateTimeUtil.now()))
         val submissions =
-            if (contest.isFrozen()) {
+            if (contest.isFrozen(dateTimeUtil.now())) {
                 frozenSubmissionRepository.findAllByContestId(contest.id).map { it.unfreeze() }
             } else {
                 submissionRepository.findAllByContestId(contest.id)

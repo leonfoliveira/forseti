@@ -13,6 +13,7 @@ import com.forsetijudge.core.port.input.usecase.submission.JudgeSubmissionUseCas
 import com.forsetijudge.core.port.output.repository.ExecutionRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -38,6 +39,7 @@ class JudgeSubmissionAnswerServiceTest {
             executionRepository,
             businessEventPublisher,
             metricsCollector,
+            dateTimeUtil = TestDateTimeUtil.system(),
         )
 
     val command =

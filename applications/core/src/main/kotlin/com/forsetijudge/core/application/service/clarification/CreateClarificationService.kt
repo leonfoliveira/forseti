@@ -15,6 +15,7 @@ import com.forsetijudge.core.port.output.repository.ClarificationRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.ProblemRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import jakarta.transaction.Transactional
 import jakarta.validation.Valid
@@ -29,6 +30,7 @@ class CreateClarificationService(
     private val memberRepository: MemberRepository,
     private val clarificationRepository: ClarificationRepository,
     private val businessEventPublisher: BusinessEventPublisher,
+    private val dateTimeUtil: DateTimeUtil,
 ) : CreateClarificationUseCase {
     private val logger = SafeLogger(this::class)
 
@@ -63,7 +65,7 @@ class CreateClarificationService(
         ContestAuthorizer(contest, member)
             .requireMemberToBelong()
             .requireMemberType(Member.Type.CONTESTANT, Member.Type.UNOFFICIAL_CONTESTANT)
-            .requireContestActive()
+            .requireContestActive(dateTimeUtil.now())
             .throwIfErrors()
 
         if (!contest.settings.isClarificationEnabled) {
@@ -76,6 +78,8 @@ class CreateClarificationService(
                 problem = problem,
                 member = member,
                 text = command.text,
+                createdAt = dateTimeUtil.now(),
+                updatedAt = dateTimeUtil.now(),
             )
         clarificationRepository.save(clarification)
         businessEventPublisher.publish(ClarificationEvent.Created(clarification.id))

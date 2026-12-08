@@ -11,7 +11,7 @@ import org.junit.jupiter.api.assertThrows
 import java.time.OffsetDateTime
 
 class ProblemDescriptionAuthorizationConfigTest {
-    val config = ProblemDescriptionAuthorizationConfig()
+    val config = ProblemDescriptionAuthorizationConfig(now = OffsetDateTime.now())
 
     val contest = MockEntityFactory.contest(startAt = OffsetDateTime.now().minusDays(1))
     val member = MockEntityFactory.member(contest = contest)

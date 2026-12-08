@@ -81,113 +81,86 @@ class ContestTest {
         assertEquals(expected, contest.hasLanguage(language))
     }
 
+    private fun contestBetween(
+        startAt: OffsetDateTime,
+        endAt: OffsetDateTime,
+        frozenAt: OffsetDateTime? = null,
+    ) = Contest(
+        slug = "test-contest",
+        title = "Test Contest",
+        languages = listOf(Submission.Language.JAVA_21),
+        startAt = startAt,
+        endAt = endAt,
+    ).also { it.frozenAt = frozenAt }
+
     @ParameterizedTest
     @CsvSource(
-        "2024-01-01T10:00:00Z, 2024-01-01T12:00:00Z, 2024-01-01T11:00:00Z, true",
-        "2024-01-01T10:00:00Z, 2024-01-01T12:00:00Z, 2024-01-01T09:00:00Z, false",
+        "2024-01-01T11:00:00Z, true",
+        "2024-01-01T10:00:00Z, true",
+        "2024-01-01T09:59:59.999Z, false",
     )
     fun `should return correct value for hasStarted`(
-        startAt: OffsetDateTime,
-        endAt: OffsetDateTime,
-        currentTime: OffsetDateTime,
+        now: OffsetDateTime,
         expected: Boolean,
     ) {
-        mockStatic(OffsetDateTime::class.java).use { mockedStatic ->
-            mockedStatic.whenever(OffsetDateTime::now).thenReturn(currentTime)
+        val contest = contestBetween(START_AT, END_AT)
 
-            val contest =
-                Contest(
-                    slug = "test-contest",
-                    title = "Test Contest",
-                    languages = listOf(Submission.Language.JAVA_21),
-                    startAt = startAt,
-                    endAt = endAt,
-                )
-
-            assertEquals(expected, contest.hasStarted())
-        }
+        assertEquals(expected, contest.hasStarted(now))
     }
 
     @ParameterizedTest
     @CsvSource(
-        "2024-01-01T10:00:00Z, 2024-01-01T12:00:00Z, 2024-01-01T11:00:00Z, false",
-        "2024-01-01T10:00:00Z, 2024-01-01T12:00:00Z, 2024-01-01T09:00:00Z, false",
-        "2024-01-01T10:00:00Z, 2024-01-01T12:00:00Z, 2024-01-01T13:00:00Z, true",
+        "2024-01-01T11:00:00Z, false",
+        "2024-01-01T09:00:00Z, false",
+        "2024-01-01T12:00:00Z, true",
+        "2024-01-01T13:00:00Z, true",
     )
     fun `should return correct value for hasEnded`(
-        startAt: OffsetDateTime,
-        endAt: OffsetDateTime,
-        currentTime: OffsetDateTime,
+        now: OffsetDateTime,
         expected: Boolean,
     ) {
-        mockStatic(OffsetDateTime::class.java).use { mockedStatic ->
-            mockedStatic.whenever(OffsetDateTime::now).thenReturn(currentTime)
+        val contest = contestBetween(START_AT, END_AT)
 
-            val contest =
-                Contest(
-                    slug = "test-contest",
-                    title = "Test Contest",
-                    languages = listOf(Submission.Language.JAVA_21),
-                    startAt = startAt,
-                    endAt = endAt,
-                )
-
-            assertEquals(expected, contest.hasEnded())
-        }
+        assertEquals(expected, contest.hasEnded(now))
     }
 
     @ParameterizedTest
     @CsvSource(
-        "2024-01-01T10:00:00Z, 2024-01-01T12:00:00Z, 2024-01-01T11:00:00Z, true",
-        "2024-01-01T10:00:00Z, 2024-01-01T12:00:00Z, 2024-01-01T09:00:00Z, false",
-        "2024-01-01T10:00:00Z, 2024-01-01T12:00:00Z, 2024-01-01T13:00:00Z, false",
+        "2024-01-01T11:00:00Z, true",
+        "2024-01-01T10:00:00Z, true",
+        "2024-01-01T11:59:59.999Z, true",
+        "2024-01-01T12:00:00Z, false",
+        "2024-01-01T09:00:00Z, false",
+        "2024-01-01T09:59:59.999Z, false",
     )
     fun `should return correct value for isActive`(
-        startAt: OffsetDateTime,
-        endAt: OffsetDateTime,
-        currentTime: OffsetDateTime,
+        now: OffsetDateTime,
         expected: Boolean,
     ) {
-        mockStatic(OffsetDateTime::class.java).use { mockedStatic ->
-            mockedStatic.whenever(OffsetDateTime::now).thenReturn(currentTime)
+        val contest = contestBetween(START_AT, END_AT)
 
-            val contest =
-                Contest(
-                    slug = "test-contest",
-                    title = "Test Contest",
-                    languages = listOf(Submission.Language.JAVA_21),
-                    startAt = startAt,
-                    endAt = endAt,
-                )
-
-            assertEquals(expected, contest.isActive())
-        }
+        assertEquals(expected, contest.isActive(now))
     }
 
     @ParameterizedTest
     @CsvSource(
-        "2024-01-01T10:00:00Z, 2024-01-01T12:00:00Z, 2024-01-01T09:00:00Z, false",
-        "2024-01-01T10:00:00Z, 2024-01-01T12:00:00Z, 2024-01-01T13:00:00Z, false",
+        ", 2024-01-01T11:00:00Z, false",
+        "2024-01-01T11:00:00Z, 2024-01-01T10:59:59.999Z, false",
+        "2024-01-01T11:00:00Z, 2024-01-01T11:00:00Z, true",
+        "2024-01-01T11:00:00Z, 2024-01-01T13:00:00Z, true",
     )
     fun `should return correct value for isFrozen`(
-        startAt: OffsetDateTime,
-        endAt: OffsetDateTime,
-        currentTime: OffsetDateTime,
+        frozenAt: OffsetDateTime?,
+        now: OffsetDateTime,
         expected: Boolean,
     ) {
-        mockStatic(OffsetDateTime::class.java).use { mockedStatic ->
-            mockedStatic.whenever(OffsetDateTime::now).thenReturn(currentTime)
+        val contest = contestBetween(START_AT, END_AT, frozenAt)
 
-            val contest =
-                Contest(
-                    slug = "test-contest",
-                    title = "Test Contest",
-                    languages = listOf(Submission.Language.JAVA_21),
-                    startAt = startAt,
-                    endAt = endAt,
-                )
+        assertEquals(expected, contest.isFrozen(now))
+    }
 
-            assertEquals(expected, contest.isFrozen())
-        }
+    companion object {
+        private val START_AT = OffsetDateTime.parse("2024-01-01T10:00:00Z")
+        private val END_AT = OffsetDateTime.parse("2024-01-01T12:00:00Z")
     }
 }

@@ -12,6 +12,7 @@ import com.forsetijudge.core.port.output.repository.ClarificationRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -33,6 +34,7 @@ class BuildSpectatorDashboardServiceTest {
             frozenSubmissionRepository,
             clarificationRepository,
             leaderboardBuilder,
+            dateTimeUtil = TestDateTimeUtil.system(),
         )
 
     @Test
@@ -40,7 +42,7 @@ class BuildSpectatorDashboardServiceTest {
         TestAuthentication.clear()
         val contest = MockEntityFactory.contest(startAt = OffsetDateTime.now().minusMinutes(1))
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(leaderboardBuilder.get(contest, contest.isFrozen())).thenReturn(
+        whenever(leaderboardBuilder.get(contest, contest.isFrozen(now = OffsetDateTime.now()))).thenReturn(
             MockModelFactory.leaderboard(
                 contestId = contest.id,
             ),
@@ -50,7 +52,7 @@ class BuildSpectatorDashboardServiceTest {
         whenever(clarificationRepository.findAllByContestIdAndIsPublic(contest.id)).thenReturn(emptyList())
 
         assertEquals(contest.id, service.execute(BuildSpectatorDashboardUseCase.Command(contest.id)).contest.id)
-        verify(leaderboardBuilder).get(contest, contest.isFrozen())
+        verify(leaderboardBuilder).get(contest, contest.isFrozen(now = OffsetDateTime.now()))
     }
 
     @Test
@@ -62,7 +64,7 @@ class BuildSpectatorDashboardServiceTest {
                 frozenAt = OffsetDateTime.now().minusMinutes(1),
             )
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(leaderboardBuilder.get(contest, contest.isFrozen())).thenReturn(
+        whenever(leaderboardBuilder.get(contest, contest.isFrozen(now = OffsetDateTime.now()))).thenReturn(
             MockModelFactory.leaderboard(
                 contestId = contest.id,
             ),
@@ -72,7 +74,7 @@ class BuildSpectatorDashboardServiceTest {
         whenever(clarificationRepository.findAllByContestIdAndIsPublic(contest.id)).thenReturn(emptyList())
 
         assertEquals(contest.id, service.execute(BuildSpectatorDashboardUseCase.Command(contest.id)).contest.id)
-        verify(leaderboardBuilder).get(contest, contest.isFrozen())
+        verify(leaderboardBuilder).get(contest, contest.isFrozen(now = OffsetDateTime.now()))
         verify(frozenSubmissionRepository).findAllByContestId(contest.id)
     }
 

@@ -153,122 +153,130 @@ test("Default contest behaviour", async ({ page }) => {
     status: PrintRequestStatus.PENDING,
   };
 
-  // Step 1: Use CLI to create a contest
-  await rootActor.createContest(contest);
+  await test.step("Root creates the contest through the API", async () => {
+    await rootActor.createContest(contest);
+  });
 
-  // Step 2: Sign in as root and add members
-  await rootActor.signIn(contest);
-  const rootOnSettingsPage = await rootActor.navigateToSettings(contest);
-  await rootOnSettingsPage.fillContestForm(contest);
-  await rootOnSettingsPage.openTab("members");
-  await rootOnSettingsPage.fillMemberForm(adminMember);
-  await rootOnSettingsPage.fillMemberForm(judgeMember);
-  await rootOnSettingsPage.fillMemberForm(staffMember);
-  await rootOnSettingsPage.fillMemberForm(contestantMember);
-  await rootOnSettingsPage.saveSettings();
-  await rootOnSettingsPage.signOut(contest);
+  await test.step("Root adds the members", async () => {
+    await rootActor.signIn(contest);
+    const rootOnSettingsPage = await rootActor.navigateToSettings(contest);
+    await rootOnSettingsPage.fillContestForm(contest);
+    await rootOnSettingsPage.openTab("members");
+    await rootOnSettingsPage.fillMemberForm(adminMember);
+    await rootOnSettingsPage.fillMemberForm(judgeMember);
+    await rootOnSettingsPage.fillMemberForm(staffMember);
+    await rootOnSettingsPage.fillMemberForm(contestantMember);
+    await rootOnSettingsPage.saveSettings();
+    await rootOnSettingsPage.signOut(contest);
+  });
 
-  // Step 3: Sign in as contestant, check wait page
-  await contestantActor.signIn(contest);
-  await contestantActor.checkHeader(contest);
-  await contestantActor.toggleTheme();
-  await contestantActor.checkWaitPage();
-  await contestantActor.signOut(contest);
+  await test.step("Contestant sees the wait page before the start", async () => {
+    await contestantActor.signIn(contest);
+    await contestantActor.checkHeader(contest);
+    await contestantActor.toggleTheme();
+    await contestantActor.checkWaitPage();
+    await contestantActor.signOut(contest);
+  });
 
-  // Step 4: Sign in as admin, create and announcement, add a problem, and start the contest
-  await adminActor.signIn(contest);
-  await adminActor.checkHeader(contest);
-  const adminActorOnAbout = await adminActor.navigateToAbout(contest);
-  await adminActorOnAbout.checkAbout(contest);
-  const adminActorOnAnnouncements =
-    await adminActorOnAbout.navigateToAnnouncements(contest);
-  await adminActorOnAnnouncements.createAnnouncement(announcement);
-  const adminActorOnSettings =
-    await adminActorOnAnnouncements.navigateToSettings(contest);
-  await adminActorOnSettings.openTab("problems");
-  await adminActorOnSettings.fillProblemForm(problem);
-  await adminActorOnSettings.openTab("contest");
-  await adminActorOnSettings.saveSettings();
-  await adminActorOnSettings.forceStart();
-  contest.status = ContestStatus.IN_PROGRESS;
-  await adminActor.signOut(contest);
+  await test.step("Admin creates an announcement, adds a problem and starts the contest", async () => {
+    await adminActor.signIn(contest);
+    await adminActor.checkHeader(contest);
+    const adminActorOnAbout = await adminActor.navigateToAbout(contest);
+    await adminActorOnAbout.checkAbout(contest);
+    const adminActorOnAnnouncements =
+      await adminActorOnAbout.navigateToAnnouncements(contest);
+    await adminActorOnAnnouncements.createAnnouncement(announcement);
+    const adminActorOnSettings =
+      await adminActorOnAnnouncements.navigateToSettings(contest);
+    await adminActorOnSettings.openTab("problems");
+    await adminActorOnSettings.fillProblemForm(problem);
+    await adminActorOnSettings.openTab("contest");
+    await adminActorOnSettings.saveSettings();
+    await adminActorOnSettings.forceStart();
+    contest.status = ContestStatus.IN_PROGRESS;
+    await adminActor.signOut(contest);
+  });
 
-  // Step 5: Sign in as contestant, check problems, create submissions, create print request, check leaderboard, create clarification, check announcements, check print requests,
-  await contestantActor.signIn(contest);
-  await contestantActor.checkHeader(contest);
-  const contestantActonOnProblems =
-    await contestantActor.navigateToProblems(contest);
-  await contestantActonOnProblems.checkProblems([problem]);
-  const contestantActonOnSubmissions =
-    await contestantActonOnProblems.navigateToSubmissions(contest);
-  await contestantActonOnSubmissions.createSubmission(tleSubmission);
-  await contestantActonOnSubmissions.createSubmission(reSubmission);
-  await contestantActonOnSubmissions.createSubmission(meSubmission);
-  await contestantActonOnSubmissions.createSubmission(waSubmission);
-  await contestantActonOnSubmissions.createSubmission(acSubmission);
-  await contestantActonOnSubmissions.createPrintRequest(0);
-  const contestantActonOnLeaderboard =
-    await contestantActonOnSubmissions.navigateToLeaderboard(contest);
-  await contestantActonOnLeaderboard.checkLeaderboard(leaderboard);
-  const contestantActonOnClarificationsPage =
-    await contestantActonOnLeaderboard.navigateToClarificationsPage(contest);
-  await contestantActonOnClarificationsPage.createClarification(clarification);
-  const contestantActonOnAnnouncements =
-    await contestantActonOnLeaderboard.navigateToAnnouncements(contest);
-  await contestantActonOnAnnouncements.checkAnnouncements([announcement]);
-  const contestantActonOnPrintRequestsPage =
-    await contestantActonOnAnnouncements.navigateToPrintRequestsPage(contest);
-  await contestantActonOnPrintRequestsPage.checkPrintRequests([printRequest]);
-  await contestantActonOnPrintRequestsPage.signOut(contest);
+  await test.step("Contestant submits, requests a print, asks a clarification and checks the dashboard", async () => {
+    await contestantActor.signIn(contest);
+    await contestantActor.checkHeader(contest);
+    const contestantActonOnProblems =
+      await contestantActor.navigateToProblems(contest);
+    await contestantActonOnProblems.checkProblems([problem]);
+    const contestantActonOnSubmissions =
+      await contestantActonOnProblems.navigateToSubmissions(contest);
+    await contestantActonOnSubmissions.createSubmission(tleSubmission);
+    await contestantActonOnSubmissions.createSubmission(reSubmission);
+    await contestantActonOnSubmissions.createSubmission(meSubmission);
+    await contestantActonOnSubmissions.createSubmission(waSubmission);
+    await contestantActonOnSubmissions.createSubmission(acSubmission);
+    await contestantActonOnSubmissions.createPrintRequest(0);
+    const contestantActonOnLeaderboard =
+      await contestantActonOnSubmissions.navigateToLeaderboard(contest);
+    await contestantActonOnLeaderboard.checkLeaderboard(leaderboard);
+    const contestantActonOnClarificationsPage =
+      await contestantActonOnLeaderboard.navigateToClarificationsPage(contest);
+    await contestantActonOnClarificationsPage.createClarification(clarification);
+    const contestantActonOnAnnouncements =
+      await contestantActonOnLeaderboard.navigateToAnnouncements(contest);
+    await contestantActonOnAnnouncements.checkAnnouncements([announcement]);
+    const contestantActonOnPrintRequestsPage =
+      await contestantActonOnAnnouncements.navigateToPrintRequestsPage(contest);
+    await contestantActonOnPrintRequestsPage.checkPrintRequests([printRequest]);
+    await contestantActonOnPrintRequestsPage.signOut(contest);
+  });
 
-  // Step 6: Sign in as judge, check submissions, judge a submission, resubmit a submission, answer a clarification, publish a clarification
-  await judgeActor.signIn(contest);
-  await judgeActor.checkHeader(contest);
-  const judgeActorOnSubmissions =
-    await judgeActor.navigateToSubmissions(contest);
-  await judgeActorOnSubmissions.checkSubmissions([
-    acSubmission,
-    waSubmission,
-    meSubmission,
-    reSubmission,
-    tleSubmission,
-  ]);
-  await judgeActorOnSubmissions.downloadSubmission(0);
-  await judgeActorOnSubmissions.judgeSubmission(
-    0,
-    SubmissionAnswer.WRONG_ANSWER,
-  );
-  await judgeActorOnSubmissions.resubmitSubmission(
-    0,
-    SubmissionAnswer.ACCEPTED,
-  );
-  const judgeActorOnClarificationsPage =
-    await judgeActorOnSubmissions.navigateToClarificationsPage(contest);
-  await judgeActorOnClarificationsPage.answerClarification(0);
-  await judgeActorOnClarificationsPage.publishClarification(0);
-  await judgeActorOnClarificationsPage.signOut(contest);
+  await test.step("Judge judges and resubmits a submission and answers the clarification", async () => {
+    await judgeActor.signIn(contest);
+    await judgeActor.checkHeader(contest);
+    const judgeActorOnSubmissions =
+      await judgeActor.navigateToSubmissions(contest);
+    await judgeActorOnSubmissions.checkSubmissions([
+      acSubmission,
+      waSubmission,
+      meSubmission,
+      reSubmission,
+      tleSubmission,
+    ]);
+    await judgeActorOnSubmissions.downloadSubmission(0);
+    await judgeActorOnSubmissions.judgeSubmission(
+      0,
+      SubmissionAnswer.WRONG_ANSWER,
+    );
+    await judgeActorOnSubmissions.resubmitSubmission(
+      0,
+      SubmissionAnswer.ACCEPTED,
+    );
+    const judgeActorOnClarificationsPage =
+      await judgeActorOnSubmissions.navigateToClarificationsPage(contest);
+    await judgeActorOnClarificationsPage.answerClarification(0);
+    await judgeActorOnClarificationsPage.publishClarification(0);
+    await judgeActorOnClarificationsPage.signOut(contest);
+  });
 
-  // Step 7: Sign in as staff, check print requests, complete a print request
-  await staffActor.signIn(contest);
-  const staffActorOnPrintRequestsPage =
-    await staffActor.navigateToPrintRequestsPage(contest);
-  await staffActorOnPrintRequestsPage.checkPrintRequests([printRequest]);
-  await staffActorOnPrintRequestsPage.printPrintRequest(0);
-  await staffActorOnPrintRequestsPage.completePrintRequest(0);
-  printRequest.status = PrintRequestStatus.COMPLETED;
-  await staffActorOnPrintRequestsPage.signOut(contest);
+  await test.step("Staff prints and completes the print request", async () => {
+    await staffActor.signIn(contest);
+    const staffActorOnPrintRequestsPage =
+      await staffActor.navigateToPrintRequestsPage(contest);
+    await staffActorOnPrintRequestsPage.checkPrintRequests([printRequest]);
+    await staffActorOnPrintRequestsPage.printPrintRequest(0);
+    await staffActorOnPrintRequestsPage.completePrintRequest(0);
+    printRequest.status = PrintRequestStatus.COMPLETED;
+    await staffActorOnPrintRequestsPage.signOut(contest);
+  });
 
-  // Step 8: Sign in as admin, force end the contest
-  await adminActor.signIn(contest);
-  const adminActorOnSettings2 = await adminActor.navigateToSettings(contest);
-  await adminActorOnSettings2.freeze();
-  const adminActorOnLeaderboardPage =
-    await adminActorOnSettings2.navigateToLeaderboard(contest);
-  await adminActorOnLeaderboardPage.checkRevealer();
-  const adminActorOnSettings3 =
-    await adminActorOnLeaderboardPage.navigateToSettings(contest);
-  await adminActorOnSettings3.forceEnd();
-  contest.status = ContestStatus.ENDED;
-  await adminActorOnSettings3.checkHeader(contest);
-  await adminActorOnSettings3.unfreeze();
+  await test.step("Admin freezes, ends and unfreezes the contest", async () => {
+    await adminActor.signIn(contest);
+    const adminActorOnSettings2 = await adminActor.navigateToSettings(contest);
+    await adminActorOnSettings2.freeze();
+    const adminActorOnLeaderboardPage =
+      await adminActorOnSettings2.navigateToLeaderboard(contest);
+    await adminActorOnLeaderboardPage.checkRevealer();
+    const adminActorOnSettings3 =
+      await adminActorOnLeaderboardPage.navigateToSettings(contest);
+    await adminActorOnSettings3.forceEnd();
+    contest.status = ContestStatus.ENDED;
+    await adminActorOnSettings3.checkHeader(contest);
+    await adminActorOnSettings3.unfreeze();
+  });
 });

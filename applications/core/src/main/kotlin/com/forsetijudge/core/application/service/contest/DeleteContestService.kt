@@ -9,6 +9,7 @@ import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.input.usecase.contest.DeleteContestUseCase
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -18,6 +19,7 @@ class DeleteContestService(
     private val memberRepository: MemberRepository,
     private val contestRepository: ContestRepository,
     private val businessEventPublisher: BusinessEventPublisher,
+    private val dateTimeUtil: DateTimeUtil,
 ) : DeleteContestUseCase {
     private val logger = SafeLogger(this::class)
 
@@ -41,9 +43,10 @@ class DeleteContestService(
 
         ContestAuthorizer(contest, member)
             .requireMemberType(Member.Type.ROOT)
-            .requireContestNotStarted()
+            .requireContestNotStarted(dateTimeUtil.now())
             .throwIfErrors()
 
+        memberRepository.deleteAll(contest.members)
         contestRepository.delete(contest)
         businessEventPublisher.publish(ContestEvent.Deleted(command.contestId))
 

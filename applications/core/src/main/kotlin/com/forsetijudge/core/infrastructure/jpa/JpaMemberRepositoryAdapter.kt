@@ -2,6 +2,7 @@ package com.forsetijudge.core.infrastructure.jpa
 
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
 import java.util.UUID
@@ -14,8 +15,8 @@ interface JpaMemberRepository : JpaBaseRepository<Member> {
     ): Member?
 
     @Query(
-        "SELECT m FROM Member m LEFT JOIN m.contest c " +
-            "WHERE m.id = ?1 AND (c IS NULL OR c.id = ?2) AND m.deletedAt IS NULL",
+        "SELECT m FROM Member m " +
+            "WHERE m.id = ?1 AND (fk(m.contest) IS NULL OR fk(m.contest) = ?2) AND m.deletedAt IS NULL",
     )
     fun findByIdAndContestIdOrContestIsNull(
         id: UUID,
@@ -26,8 +27,8 @@ interface JpaMemberRepository : JpaBaseRepository<Member> {
     fun findByLoginAndContestIsNull(login: String): Member?
 
     @Query(
-        "SELECT m FROM Member m LEFT JOIN m.contest c " +
-            "WHERE m.login = ?1 AND (c IS NULL OR c.id = ?2) AND m.deletedAt IS NULL",
+        "SELECT m FROM Member m " +
+            "WHERE m.login = ?1 AND (fk(m.contest) IS NULL OR fk(m.contest) = ?2) AND m.deletedAt IS NULL",
     )
     fun findByLoginAndContestIdOrContestIsNull(
         login: String,
@@ -44,7 +45,8 @@ interface JpaMemberRepository : JpaBaseRepository<Member> {
 @Repository
 class JpaMemberRepositoryAdapter(
     private val jpaMemberRepository: JpaMemberRepository,
-) : JpaBaseRepositoryAdapter<Member>(jpaMemberRepository),
+    dateTimeUtil: DateTimeUtil,
+) : JpaBaseRepositoryAdapter<Member>(jpaMemberRepository, dateTimeUtil),
     MemberRepository {
     override fun findByIdAndContestId(
         id: UUID,

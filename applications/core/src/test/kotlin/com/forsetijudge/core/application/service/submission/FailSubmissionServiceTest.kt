@@ -11,6 +11,7 @@ import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.input.usecase.submission.FailSubmissionUseCase
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -34,6 +35,7 @@ class FailSubmissionServiceTest {
             frozenSubmissionRepository,
             businessEventPublisher,
             metricsCollector,
+            dateTimeUtil = TestDateTimeUtil.system(),
         )
 
     @ParameterizedTest
@@ -49,7 +51,9 @@ class FailSubmissionServiceTest {
 
         assertEquals(Submission.Status.FAILED, submission.status)
         verify(submissionRepository).save(submission)
-        verify(businessEventPublisher).publish(SubmissionEvent.Created(submission.id))
+        verify(businessEventPublisher).publish(SubmissionEvent.Updated(submission.id))
+        // Created would enqueue the submission to the autojudge again and announce it as a new submission
+        verify(businessEventPublisher, never()).publish(any<SubmissionEvent.Created>())
         if (!isFrozen) {
             verify(frozenSubmissionRepository).save(any<FrozenSubmission>())
             verify(businessEventPublisher).publish(FrozenSubmissionEvent.Updated(submission.id))

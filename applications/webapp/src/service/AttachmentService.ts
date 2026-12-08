@@ -23,6 +23,7 @@ export class AttachmentService implements AttachmentReader, AttachmentWriter {
         filename: file.name,
         context,
         contentType: file.type,
+        size: file.size,
       });
     this.logger.debug(`Uploading attachment to URL: ${uploadUrl}`);
     await this.bucketRepository.upload(uploadUrl, file);

@@ -24,12 +24,12 @@ import com.forsetijudge.core.port.output.repository.AttachmentRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.ProblemRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import jakarta.validation.Valid
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.validation.annotation.Validated
-import java.time.OffsetDateTime
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 
@@ -45,6 +45,7 @@ class UpdateContestService(
     private val attachmentCommiter: AttachmentCommiter,
     private val autoFreezeQueueProducer: AutoFreezeQueueProducer,
     private val businessEventPublisher: BusinessEventPublisher,
+    private val dateTimeUtil: DateTimeUtil,
 ) : UpdateContestUseCase {
     private val logger = SafeLogger(this::class)
 
@@ -59,7 +60,7 @@ class UpdateContestService(
         @Valid command: UpdateContestUseCase.Command,
     ): ContestWithMembersAndProblemsResponseDTO {
         val contextMemberId = AuthenticationHelper.getCurrentMemberId()
-        val now = OffsetDateTime.now()
+        val now = dateTimeUtil.now()
 
         logger.info("Updating contest with id: ${command.contestId} by member with id: $contextMemberId")
 
@@ -74,7 +75,7 @@ class UpdateContestService(
         ContestAuthorizer(contest, member)
             .requireMemberToBelong()
             .requireMemberType(Member.Type.ROOT, Member.Type.ADMIN)
-            .requireContestNotEnded()
+            .requireContestNotEnded(dateTimeUtil.now())
             .throwIfErrors()
 
         if (command.members.any { it.type == Member.Type.ROOT }) {
@@ -84,7 +85,7 @@ class UpdateContestService(
         val isUpdatingStartAt =
             !command.startAt.truncatedTo(ChronoUnit.SECONDS).isEqual(contest.startAt.truncatedTo(ChronoUnit.SECONDS))
         if (isUpdatingStartAt) {
-            if (contest.hasStarted()) {
+            if (contest.hasStarted(dateTimeUtil.now())) {
                 throw ForbiddenException("Contest has already started and cannot have its start time updated")
             }
 
@@ -105,15 +106,12 @@ class UpdateContestService(
                     )
                 )
         if (isUpdatingAutoFreezeAt) {
-            if (contest.isFrozen()) {
+            if (contest.isFrozen(dateTimeUtil.now())) {
                 throw ForbiddenException("Contest is already frozen and cannot have its freeze time updated")
             }
 
             if (command.autoFreezeAt != null &&
-                command.autoFreezeAt.isAfter(command.endAt) &&
-                command.autoFreezeAt.isBefore(
-                    now,
-                )
+                (!command.autoFreezeAt.isBefore(command.endAt) || command.autoFreezeAt.isBefore(now))
             ) {
                 throw BusinessException("Contest freeze time must be before the end time and in the future")
             }
@@ -161,6 +159,10 @@ class UpdateContestService(
 
         val committedAttachments = commitAttachments(contest, problemsToCreate, problemsToUpdate, problemsHash)
 
+        val membersToUpdateIds = membersToUpdate.map { it.id }.toSet()
+        val membersToDelete = contest.members.filter { it.id !in membersToUpdateIds }
+        deleteMembers(membersToDelete)
+
         val createdMembers = membersToCreate.map { createMember(contest, it) }
         val createdProblems = problemsToCreate.map { createProblem(contest, it, committedAttachments) }
         // Persisting the new entities up front avoids a SELECT per entity when the contest merge cascades to them
@@ -170,11 +172,8 @@ class UpdateContestService(
         val updatedMembers = membersToUpdate.map { updateMember(membersHash, it) }
         val updatedProblems = problemsToUpdate.map { updateProblem(problemsHash, it, committedAttachments) }
 
-        val membersToUpdateIds = membersToUpdate.map { it.id }.toSet()
         val problemsToUpdateIds = problemsToUpdate.map { it.id }.toSet()
-        val membersToDelete = contest.members.filter { it.id !in membersToUpdateIds }
         val problemsToDelete = contest.problems.filter { it.id !in problemsToUpdateIds }
-        deleteMembers(membersToDelete)
         deleteProblems(problemsToDelete)
 
         contest.members = createdMembers + updatedMembers
@@ -238,6 +237,8 @@ class UpdateContestService(
                 password = hashedPassword,
                 ip = memberDTO.ip,
                 contest = contest,
+                createdAt = dateTimeUtil.now(),
+                updatedAt = dateTimeUtil.now(),
             )
 
         return member
@@ -267,6 +268,8 @@ class UpdateContestService(
                 memoryLimitMb = problemDTO.memoryLimitMb,
                 testCases = testCases,
                 contest = contest,
+                createdAt = dateTimeUtil.now(),
+                updatedAt = dateTimeUtil.now(),
             )
 
         return problem

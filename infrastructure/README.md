@@ -20,7 +20,7 @@ that region.
 - Use a dedicated AWS account, or one with no existing `forseti-production-*` resources.
 - The stack creates a VPC with two public and two private subnets, a NAT instance, an
   Application Load Balancer, two Auto Scaling groups of EC2 hosts (Core: 1 to
-  `CoreMaxCount`; Autojudge: `AutojudgeMinCount`, at least 1, to `AutojudgeMaxCount`), a
+  `CoreMaxCount`; Autojudge: `AutojudgeMinCount` to `AutojudgeMaxCount`), a
   PostgreSQL instance, a Redis node, and CloudFront distributions, plus a CloudWatch RUM app monitor and a Cognito
   identity pool for the webapp's telemetry. Make sure the account has quota for them
   (VPCs, Application Load Balancers, running On-Demand Standard vCPUs) and that its
@@ -313,6 +313,30 @@ inside the same VPC:
 
 Between the `07-storage` and the `10-applications` deploys, the old Core task still
 points at the deleted database, so plan the release outside a contest.
+
+## Pausing production
+
+To save costs while production is not used, run **Pause Production** from the Actions
+tab and type `pause forseti-production` as confirmation. It runs
+[pause.sh](production/scripts/pause.sh), which keeps every resource and its data and:
+
+1. Updates `10-applications` with its deployed template and parameters, but
+   `CoreMinCount` and `AutojudgeMinCount` set to `0`: every Core and Autojudge task
+   stops and the capacity providers terminate the hosts.
+2. Stops the database and then the NAT instance.
+
+The API is offline while paused (the webapp still loads, but its requests fail). The
+cache, the ALB, CloudFront, WAF, the S3 buckets, the database storage, and the audit
+services cannot be stopped and keep being billed. RDS starts a stopped database again
+after 7 days, so the workflow also runs daily and stops the database again when
+production is paused (`CoreMinCount` is `0`); it does nothing otherwise.
+
+Run **Resume Production** to start the NAT instance and the database and set
+`CoreMinCount` and `AutojudgeMinCount` back (inputs, default `1`); it waits until the
+services are stable. **Deploy Production** refuses to run while production is paused.
+
+Pausing needs a deployed `10-applications` template that accepts `0` for both counts:
+deploy a release that includes it before the first pause.
 
 ## Destroying production
 

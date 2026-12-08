@@ -1,0 +1,54 @@
+name: Resume Production
+
+# Starts again what Pause Production stopped: the NAT instance, the database, and the
+# Core and Autojudge services, with the given minimum counts.
+
+on:
+  workflow_dispatch:
+    inputs:
+      core_min_count:
+        description: Minimum number of Core tasks (CoreMinCount), at least 1
+        required: true
+        default: '1'
+        type: string
+      autojudge_min_count:
+        description: Minimum number of Autojudge tasks (AutojudgeMinCount)
+        required: true
+        default: '1'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-2
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  resume:
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Resume production
+        env:
+          CORE_MIN_COUNT: ${{ inputs.core_min_count }}
+          AUTOJUDGE_MIN_COUNT: ${{ inputs.autojudge_min_count }}
+        run: infrastructure/production/scripts/resume.sh "$CORE_MIN_COUNT" "$AUTOJUDGE_MIN_COUNT"

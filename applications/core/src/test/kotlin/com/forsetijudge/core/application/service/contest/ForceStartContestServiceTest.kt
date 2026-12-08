@@ -10,10 +10,10 @@ import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.input.usecase.contest.ForceStartContestUseCase
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -26,7 +26,8 @@ class ForceStartContestServiceTest {
     private val contests = mock<ContestRepository>()
     private val members = mock<MemberRepository>()
     private val events = mock<BusinessEventPublisher>()
-    private val service = ForceStartContestService(contests, members, events)
+    private val now = OffsetDateTime.now()
+    private val service = ForceStartContestService(contests, members, events, dateTimeUtil = TestDateTimeUtil.fixed(now))
 
     @AfterEach
     fun clearAuthentication() = TestAuthentication.clear()
@@ -42,7 +43,7 @@ class ForceStartContestServiceTest {
         val response = service.execute(ForceStartContestUseCase.Command(contest.id))
 
         assertEquals(contest.id, response.id)
-        assertTrue(contest.hasStarted())
+        assertEquals(now, contest.startAt)
         verify(contests).save(contest)
         verify(events).publish(ContestEvent.Updated(contest.id))
     }

@@ -14,6 +14,7 @@ import com.forsetijudge.core.port.input.usecase.clarification.AnswerClarificatio
 import com.forsetijudge.core.port.output.repository.ClarificationRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import jakarta.transaction.Transactional
 import jakarta.validation.Valid
@@ -27,6 +28,7 @@ class AnswerClarificationService(
     private val memberRepository: MemberRepository,
     private val clarificationRepository: ClarificationRepository,
     private val businessEventPublisher: BusinessEventPublisher,
+    private val dateTimeUtil: DateTimeUtil,
 ) : AnswerClarificationUseCase {
     private val logger = SafeLogger(this::class)
 
@@ -75,6 +77,7 @@ class AnswerClarificationService(
             Clarification.Answer(
                 member = member,
                 text = command.text,
+                createdAt = dateTimeUtil.now(),
             )
         clarificationRepository.save(clarification)
         businessEventPublisher.publish(ClarificationEvent.Answered(clarification.id))

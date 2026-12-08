@@ -9,6 +9,7 @@ import com.forsetijudge.core.port.input.usecase.contest.AutoFreezeContestUseCase
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -31,6 +32,7 @@ class AutoFreezeContestServiceTest {
             submissionRepository = submissionRepository,
             frozenSubmissionRepository = frozenSubmissionRepository,
             businessEventPublisher = businessEventPublisher,
+            dateTimeUtil = TestDateTimeUtil.system(),
         )
 
     private val contest = MockEntityFactory.contest()

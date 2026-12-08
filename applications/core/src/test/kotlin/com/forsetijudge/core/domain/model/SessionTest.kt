@@ -7,8 +7,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
-import org.mockito.Mockito.mockStatic
-import org.mockito.kotlin.whenever
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 
@@ -46,29 +44,25 @@ class SessionTest {
     @ParameterizedTest
     @CsvSource(
         "2023-01-01T00:00:00-03:00, true",
+        "2024-06-01T11:59:59.999Z, true",
+        "2024-06-01T12:00:00Z, false",
         "2099-01-01T00:00:00-03:00, false",
     )
     fun `should correctly determine if a session is expired`(
         expiresAt: String,
         expected: Boolean,
     ) {
-        val parsedExpiresAt = OffsetDateTime.parse(expiresAt)
+        val session =
+            Session(
+                member =
+                    Session.Member(
+                        id = IdGenerator.getUUID(),
+                        type = Member.Type.CONTESTANT,
+                        name = "Test User",
+                    ),
+                expiresAt = OffsetDateTime.parse(expiresAt),
+            )
 
-        mockStatic(OffsetDateTime::class.java).use { mockedStatic ->
-            mockedStatic.whenever(OffsetDateTime::now).thenReturn(now)
-
-            val session =
-                Session(
-                    member =
-                        Session.Member(
-                            id = IdGenerator.getUUID(),
-                            type = Member.Type.CONTESTANT,
-                            name = "Test User",
-                        ),
-                    expiresAt = parsedExpiresAt,
-                )
-
-            assertEquals(expected, session.isExpired())
-        }
+        assertEquals(expected, session.isExpired(now))
     }
 }

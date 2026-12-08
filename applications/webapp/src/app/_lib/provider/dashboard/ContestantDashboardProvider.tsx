@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { DisconnectionBanner } from "@/app/_lib/component/feedback/DisconnectionBanner";
 import { FreezeBanner } from "@/app/_lib/component/feedback/FreezeBanner";
+import { ListenerStatusMarker } from "@/app/_lib/component/feedback/ListenerStatusMarker";
 import { ErrorPage } from "@/app/_lib/component/page/ErrorPage";
 import { LoadingPage } from "@/app/_lib/component/page/LoadingPage";
 import { useDashboardReseter } from "@/app/_lib/hook/useDashboardReseter";
@@ -294,6 +295,7 @@ export function ContestantDashboardProvider({
     <>
       {ContestUtil.isFrozen(contest) && <FreezeBanner />}
       {listenerStatus === ListenerStatus.FAILURE && <DisconnectionBanner />}
+      <ListenerStatusMarker status={listenerStatus} />
       {children}
     </>
   );

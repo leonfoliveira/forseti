@@ -10,9 +10,13 @@ Forseti is a monorepo for a competitive programming contest platform.
 - [Infrastructure](infrastructure/AGENTS.md): CloudFormation and other infrastructure code.
 - [Bruno API collection](test/api/AGENTS.md): core HTTP requests.
 - [Regression tests](test/regression/AGENTS.md): Playwright end-to-end tests.
+- [Load tests](test/load/AGENTS.md): k6 load tests for the core API.
 - [Documentation](documentation/AGENTS.md): MkDocs site and editing guidance.
 
 `.github/workflows/` contains CI and deployment workflows.
+
+[BUSINESS_RULES.md](BUSINESS_RULES.md) lists the contest, judging, freeze and leaderboard rules and the code that owns
+each one; keep it in sync when changing those rules.
 
 ## Working across the repository
 
@@ -20,6 +24,9 @@ Forseti is a monorepo for a competitive programming contest platform.
   more specific guide for every area changed.
 - When changing API, queue, attachment, or other cross-service contracts, check
   the producer and consumers and update related tests and documentation.
+- SQS messages between core and autojudge are specified as JSON Schemas in
+  `contracts/sqs/`, which both applications test against; change the schema
+  first (see `contracts/sqs/README.md`).
 - When changing telemetry (OpenTelemetry/ADOT/CloudWatch RUM configuration,
   or metrics), update `documentation/docs/telemetry.md`.
 - Run focused checks for the affected areas first. See

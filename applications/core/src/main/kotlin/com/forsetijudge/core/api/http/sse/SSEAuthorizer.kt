@@ -7,6 +7,7 @@ import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
@@ -15,6 +16,7 @@ import java.util.UUID
 class SSEAuthorizer(
     private val contestRepository: ContestRepository,
     private val memberRepository: MemberRepository,
+    private val dateTimeUtil: DateTimeUtil,
 ) {
     /**
      * Authorizes the current user to access the admin dashboard room of a contest.
@@ -109,7 +111,7 @@ class SSEAuthorizer(
         ContestAuthorizer(contest, member)
             .requireMemberToBelong()
             .requireMemberType(Member.Type.CONTESTANT, Member.Type.UNOFFICIAL_CONTESTANT)
-            .requireContestStarted()
+            .requireContestStarted(dateTimeUtil.now())
             .throwIfErrors()
     }
 
@@ -127,7 +129,7 @@ class SSEAuthorizer(
                 ?: throw NotFoundException("Could not find contest with id: $contestId")
 
         ContestAuthorizer(contest, null)
-            .requireContestStarted()
+            .requireContestStarted(dateTimeUtil.now())
             .throwIfErrors()
 
         if (!contest.settings.isSpectatorEnabled) {

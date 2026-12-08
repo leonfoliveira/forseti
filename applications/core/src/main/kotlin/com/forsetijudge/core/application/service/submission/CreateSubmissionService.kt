@@ -21,6 +21,7 @@ import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import jakarta.validation.Valid
 import org.springframework.stereotype.Service
@@ -38,6 +39,7 @@ class CreateSubmissionService(
     private val attachmentCommiter: AttachmentCommiter,
     private val businessEventPublisher: BusinessEventPublisher,
     private val metricsCollector: MetricsCollector,
+    private val dateTimeUtil: DateTimeUtil,
 ) : CreateSubmissionUseCase {
     private val logger = SafeLogger(this::class)
 
@@ -65,7 +67,7 @@ class CreateSubmissionService(
         ContestAuthorizer(contest, member)
             .requireMemberToBelong()
             .requireMemberType(Member.Type.CONTESTANT, Member.Type.UNOFFICIAL_CONTESTANT)
-            .requireContestActive()
+            .requireContestActive(dateTimeUtil.now())
             .throwIfErrors()
 
         val problem =
@@ -90,6 +92,8 @@ class CreateSubmissionService(
                 language = command.language,
                 status = Submission.Status.JUDGING,
                 code = code,
+                createdAt = dateTimeUtil.now(),
+                updatedAt = dateTimeUtil.now(),
             )
         submissionRepository.save(submission)
         businessEventPublisher.publish(SubmissionEvent.Created(submission.id))

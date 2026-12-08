@@ -19,11 +19,19 @@ import com.forsetijudge.core.port.output.repository.AttachmentRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.ProblemRepository
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
+import org.mockito.kotlin.check
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -51,6 +59,7 @@ class UpdateContestServiceTest {
             committer,
             autoFreezeQueueProducer,
             events,
+            dateTimeUtil = TestDateTimeUtil.system(),
         )
 
     @AfterEach
@@ -95,6 +104,56 @@ class UpdateContestServiceTest {
         assertEquals(listOf(Submission.Language.JAVA_21), contest.languages)
         verify(contests).save(contest)
         verify(events).publish(ContestEvent.Updated(contest.id))
+    }
+
+    @Test
+    fun `deletes removed members before creating new members so logins can be reused`() {
+        val startAt = OffsetDateTime.now().plusHours(1).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        val contest = MockEntityFactory.contest(startAt = startAt, endAt = startAt.plusHours(1))
+        val removed = MockEntityFactory.member(contest = contest, login = "alice")
+        contest.members = listOf(removed)
+        val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
+        TestAuthentication.setMember(admin)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
+        whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
+        whenever(contests.existsBySlugAndIdNot(contest.slug, contest.id)).thenReturn(false)
+        whenever(hasher.hash("password")).thenReturn("hashed")
+        val command =
+            UpdateContestUseCase.Command(
+                contestId = contest.id,
+                slug = contest.slug,
+                title = contest.title,
+                languages = contest.languages,
+                startAt = contest.startAt,
+                endAt = contest.endAt,
+                autoFreezeAt = null,
+                ipCIDRs = emptyList(),
+                settings =
+                    UpdateContestUseCase.Command.Settings(
+                        isAutoJudgeEnabled = true,
+                        isClarificationEnabled = true,
+                        isPrintRequestEnabled = true,
+                        isSpectatorEnabled = true,
+                    ),
+                members =
+                    listOf(
+                        UpdateContestUseCase.Command.Member(
+                            type = Member.Type.CONTESTANT,
+                            name = "Alice",
+                            login = "alice",
+                            password = "password",
+                        ),
+                    ),
+                problems = emptyList(),
+            )
+
+        service.execute(command)
+
+        val order = inOrder(members)
+        order.verify(members).deleteAll(listOf(removed))
+        order.verify(members).saveAll(check { assertEquals(listOf("alice"), it.map { member -> member.login }) })
+        assertEquals(listOf("alice"), contest.members.map { it.login })
+        assertTrue(contest.members.none { it.id == removed.id })
     }
 
     @Test
@@ -143,6 +202,74 @@ class UpdateContestServiceTest {
             service.execute(command.copy(slug = "Error", members = emptyList()))
         }
         verify(contests, never()).save(any())
+    }
+
+    @Nested
+    inner class AutoFreezeAt {
+        private val now = OffsetDateTime.parse("2024-01-01T10:00:00Z")
+        private val startAt = now.plusHours(1)
+        private val endAt = now.plusHours(3)
+        private val fixedService =
+            UpdateContestService(
+                contests,
+                problems,
+                members,
+                attachments,
+                hasher,
+                validator,
+                committer,
+                autoFreezeQueueProducer,
+                events,
+                dateTimeUtil = TestDateTimeUtil.fixed(now),
+            )
+
+        private fun update(autoFreezeAt: OffsetDateTime) {
+            val contest = MockEntityFactory.contest(startAt = startAt, endAt = endAt, autoFreezeAt = null)
+            val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
+            TestAuthentication.setMember(admin)
+            whenever(contests.findById(contest.id)).thenReturn(contest)
+            whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
+            whenever(contests.existsBySlugAndIdNot(contest.slug, contest.id)).thenReturn(false)
+            fixedService.execute(
+                UpdateContestUseCase.Command(
+                    contestId = contest.id,
+                    slug = contest.slug,
+                    title = contest.title,
+                    languages = contest.languages,
+                    startAt = startAt,
+                    endAt = endAt,
+                    autoFreezeAt = autoFreezeAt,
+                    ipCIDRs = emptyList(),
+                    settings =
+                        UpdateContestUseCase.Command.Settings(
+                            isAutoJudgeEnabled = true,
+                            isClarificationEnabled = true,
+                            isPrintRequestEnabled = true,
+                            isSpectatorEnabled = true,
+                        ),
+                    members = emptyList(),
+                    problems = emptyList(),
+                ),
+            )
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["2024-01-01T09:59:59Z", "2024-01-01T13:00:00Z", "2024-01-01T14:00:00Z"])
+        fun `rejects a freeze time in the past or not before the end`(autoFreezeAt: String) {
+            assertThrows<BusinessException> { update(OffsetDateTime.parse(autoFreezeAt)) }
+
+            verify(autoFreezeQueueProducer, never()).produce(any(), any())
+            verify(contests, never()).save(any())
+        }
+
+        @Test
+        fun `schedules a freeze time in the future and before the end`() {
+            val autoFreezeAt = endAt.minusSeconds(1)
+
+            update(autoFreezeAt)
+
+            verify(autoFreezeQueueProducer).produce(any(), eq(autoFreezeAt))
+        }
     }
 
     @Test

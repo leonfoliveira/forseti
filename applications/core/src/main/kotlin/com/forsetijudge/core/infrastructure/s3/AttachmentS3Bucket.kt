@@ -46,11 +46,15 @@ class AttachmentS3Bucket(
         }
     }
 
-    override fun getUploadUrl(attachment: Attachment): String {
+    override fun getUploadUrl(
+        attachment: Attachment,
+        size: Long,
+    ): String {
         val url =
             s3Bucket.getUploadUrl(
                 key = "$PREFIX${attachment.id}",
                 contentType = attachment.contentType,
+                contentLength = size,
             )
 
         return if (endpointOverride.isNotBlank()) {
@@ -59,6 +63,8 @@ class AttachmentS3Bucket(
             url
         }
     }
+
+    override fun getSize(attachment: Attachment): Long? = s3Bucket.getSize("$PREFIX${attachment.id}")
 
     override fun download(attachment: Attachment): ByteArray = s3Bucket.download("$PREFIX${attachment.id}")
 

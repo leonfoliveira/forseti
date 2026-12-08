@@ -406,6 +406,7 @@ export const MockGetUploadSignedUrlRequest = (
   filename: "file.txt",
   context: AttachmentContext.PROBLEM_DESCRIPTION,
   contentType: "text/plain",
+  size: 8,
   ...overrides,
 });
 

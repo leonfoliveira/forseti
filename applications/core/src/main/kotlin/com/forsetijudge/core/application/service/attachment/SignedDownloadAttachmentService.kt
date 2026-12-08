@@ -13,6 +13,7 @@ import com.forsetijudge.core.port.input.usecase.attachment.SignedDownloadAttachm
 import com.forsetijudge.core.port.output.bucket.AttachmentBucket
 import com.forsetijudge.core.port.output.repository.AttachmentRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -22,6 +23,7 @@ class SignedDownloadAttachmentService(
     private val memberRepository: MemberRepository,
     private val attachmentRepository: AttachmentRepository,
     private val attachmentBucket: AttachmentBucket,
+    private val dateTimeUtil: DateTimeUtil,
 ) : SignedDownloadAttachmentUseCase {
     private val logger = SafeLogger(this::class)
 
@@ -48,9 +50,9 @@ class SignedDownloadAttachmentService(
 
         val config =
             when (attachment.context) {
-                Attachment.Context.PROBLEM_DESCRIPTION -> ProblemDescriptionAuthorizationConfig()
+                Attachment.Context.PROBLEM_DESCRIPTION -> ProblemDescriptionAuthorizationConfig(dateTimeUtil.now())
                 Attachment.Context.PROBLEM_TEST_CASES -> ProblemTestCasesAuthorizationConfig()
-                Attachment.Context.SUBMISSION_CODE -> SubmissionCodeAuthorizationConfig()
+                Attachment.Context.SUBMISSION_CODE -> SubmissionCodeAuthorizationConfig(dateTimeUtil.now())
                 Attachment.Context.EXECUTION_DETAILS -> ExecutionDetailsAuthorizationConfig()
             }
         config.authorizeDownload(attachment.contest, member, attachment)

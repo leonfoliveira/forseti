@@ -13,10 +13,10 @@ import com.forsetijudge.core.port.input.usecase.contest.FreezeContestUseCase
 import com.forsetijudge.core.port.output.queue.AutoFreezeQueueProducer
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.time.OffsetDateTime
 
 @Service
 class FreezeContestService(
@@ -24,6 +24,7 @@ class FreezeContestService(
     private val memberRepository: MemberRepository,
     private val autoFreezeQueueProducer: AutoFreezeQueueProducer,
     private val businessEventPublisher: BusinessEventPublisher,
+    private val dateTimeUtil: DateTimeUtil,
 ) : FreezeContestUseCase {
     private val logger = SafeLogger(this::class)
 
@@ -49,15 +50,15 @@ class FreezeContestService(
         ContestAuthorizer(contest, member)
             .requireMemberToBelong()
             .requireMemberType(Member.Type.ROOT, Member.Type.ADMIN)
-            .requireContestNotEnded()
+            .requireContestNotEnded(dateTimeUtil.now())
             .throwIfErrors()
 
-        if (contest.isFrozen()) {
+        if (contest.isFrozen(dateTimeUtil.now())) {
             throw ForbiddenException("Contest with id ${command.contestId} is already frozen")
         }
 
         contest.autoFreezeAt = null
-        contest.frozenAt = OffsetDateTime.now()
+        contest.frozenAt = dateTimeUtil.now()
         contestRepository.save(contest)
         autoFreezeQueueProducer.cancel(contestId = contest.id)
         businessEventPublisher.publish(ContestEvent.Frozen(contestId = contest.id))

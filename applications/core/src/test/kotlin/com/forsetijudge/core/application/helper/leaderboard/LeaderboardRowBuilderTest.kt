@@ -137,6 +137,27 @@ class LeaderboardRowBuilderTest {
 
             assertRow(row, member1)
         }
+
+        @ParameterizedTest
+        @ValueSource(booleans = [true, false])
+        fun `should use the latest accepted minute as the tiebreaker`(isFrozen: Boolean) {
+            val minutes = listOf(problem1 to 50L, problem2 to 10L)
+            minutes.forEach { (problem, minute) ->
+                whenever(leaderboardCellBuilder.refresh(contest, member1, problem, isFrozen)).thenReturn(
+                    MockModelFactory.leaderboardCell(
+                        memberId = member1.id,
+                        problemId = problem.id,
+                        isAccepted = true,
+                        acceptedAt = contest.startAt.plusMinutes(minute),
+                    ),
+                )
+            }
+
+            val row = leaderboardRowBuilder.refresh(contest, member1, isFrozen)
+
+            assertEquals(2, row.score)
+            assertEquals(50, row.latestAcceptedMinute)
+        }
     }
 
     @Nested

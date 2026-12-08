@@ -12,12 +12,24 @@ interface AttachmentBucket {
     fun getDownloadUrl(attachment: Attachment): String
 
     /**
-     * Returns the upload URL for an attachment
+     * Returns the upload URL for an attachment. The URL accepts only an upload of exactly [size] bytes.
      *
      * @param attachment the attachment metadata
+     * @param size the exact size in bytes of the data to be uploaded
      * @return the upload URL
      */
-    fun getUploadUrl(attachment: Attachment): String
+    fun getUploadUrl(
+        attachment: Attachment,
+        size: Long,
+    ): String
+
+    /**
+     * Returns the size of the uploaded attachment data
+     *
+     * @param attachment the attachment metadata
+     * @return the size in bytes, or null when the data has not been uploaded
+     */
+    fun getSize(attachment: Attachment): Long?
 
     /**
      * Downloads the attachment data

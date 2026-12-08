@@ -2,6 +2,7 @@ package com.forsetijudge.core.infrastructure.jpa
 
 import com.forsetijudge.core.domain.entity.Clarification
 import com.forsetijudge.core.port.output.repository.ClarificationRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
@@ -38,7 +39,8 @@ interface JpaClarificationRepository : JpaBaseRepository<Clarification> {
 @Repository
 class JpaClarificationRepositoryAdapter(
     private val jpaClarificationRepository: JpaClarificationRepository,
-) : JpaBaseRepositoryAdapter<Clarification>(jpaClarificationRepository),
+    dateTimeUtil: DateTimeUtil,
+) : JpaBaseRepositoryAdapter<Clarification>(jpaClarificationRepository, dateTimeUtil),
     ClarificationRepository {
     override fun findByIdAndContestId(
         id: UUID,

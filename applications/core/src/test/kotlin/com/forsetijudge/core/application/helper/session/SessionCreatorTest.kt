@@ -4,12 +4,11 @@ import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.output.cache.SessionCache
 import com.forsetijudge.core.util.IdGenerator
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
-import org.mockito.kotlin.whenever
 import java.time.OffsetDateTime
 
 class SessionCreatorTest {
@@ -17,29 +16,30 @@ class SessionCreatorTest {
     private val sessionCache = mock<SessionCache>()
     private val defaultExpirationSeconds = 900L
     private val rootExpirationSeconds = 3600L
+    private val now = OffsetDateTime.parse("2024-06-01T12:00:00Z")
     private val sessionCreator =
-        SessionCreator(sessionDeleter, sessionCache, defaultExpirationSeconds, rootExpirationSeconds)
-
-    private val now = OffsetDateTime.now()
+        SessionCreator(
+            sessionDeleter,
+            sessionCache,
+            defaultExpirationSeconds,
+            rootExpirationSeconds,
+            dateTimeUtil = TestDateTimeUtil.fixed(now),
+        )
 
     @Test
     fun `should create a session for a root member`() {
         val member = MockEntityFactory.member(type = Member.Type.ROOT)
         val contestId = IdGenerator.getUUID()
 
-        mockStatic(OffsetDateTime::class.java).use { mockedStatic ->
-            mockedStatic.whenever(OffsetDateTime::now).thenReturn(now)
+        val session = sessionCreator.create(contestId, member)
 
-            val session = sessionCreator.create(contestId, member)
-
-            assertEquals(contestId, session.contestId)
-            assertEquals(member.id, session.member.id)
-            assertEquals(member.type, session.member.type)
-            assertEquals(member.name, session.member.name)
-            assertEquals(now.plusSeconds(rootExpirationSeconds), session.expiresAt)
-            verify(sessionDeleter).deleteByMember(member)
-            verify(sessionCache).cache(session)
-        }
+        assertEquals(contestId, session.contestId)
+        assertEquals(member.id, session.member.id)
+        assertEquals(member.type, session.member.type)
+        assertEquals(member.name, session.member.name)
+        assertEquals(now.plusSeconds(rootExpirationSeconds), session.expiresAt)
+        verify(sessionDeleter).deleteByMember(member)
+        verify(sessionCache).cache(session)
     }
 
     @Test
@@ -47,18 +47,14 @@ class SessionCreatorTest {
         val member = MockEntityFactory.member(type = Member.Type.CONTESTANT)
         val contestId = IdGenerator.getUUID()
 
-        mockStatic(OffsetDateTime::class.java).use { mockedStatic ->
-            mockedStatic.whenever(OffsetDateTime::now).thenReturn(now)
+        val session = sessionCreator.create(contestId, member)
 
-            val session = sessionCreator.create(contestId, member)
-
-            assertEquals(contestId, session.contestId)
-            assertEquals(member.id, session.member.id)
-            assertEquals(member.type, session.member.type)
-            assertEquals(member.name, session.member.name)
-            assertEquals(now.plusSeconds(defaultExpirationSeconds), session.expiresAt)
-            verify(sessionDeleter).deleteByMember(member)
-            verify(sessionCache).cache(session)
-        }
+        assertEquals(contestId, session.contestId)
+        assertEquals(member.id, session.member.id)
+        assertEquals(member.type, session.member.type)
+        assertEquals(member.name, session.member.name)
+        assertEquals(now.plusSeconds(defaultExpirationSeconds), session.expiresAt)
+        verify(sessionDeleter).deleteByMember(member)
+        verify(sessionCache).cache(session)
     }
 }

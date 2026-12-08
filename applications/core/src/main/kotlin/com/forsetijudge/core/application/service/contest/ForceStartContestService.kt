@@ -11,16 +11,17 @@ import com.forsetijudge.core.port.dto.response.contest.toWithMembersAndProblemsR
 import com.forsetijudge.core.port.input.usecase.contest.ForceStartContestUseCase
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.time.OffsetDateTime
 
 @Service
 class ForceStartContestService(
     private val contestRepository: ContestRepository,
     private val memberRepository: MemberRepository,
     private val businessEventPublisher: BusinessEventPublisher,
+    private val dateTimeUtil: DateTimeUtil,
 ) : ForceStartContestUseCase {
     private val logger = SafeLogger(this::class)
 
@@ -46,10 +47,10 @@ class ForceStartContestService(
         ContestAuthorizer(contest, member)
             .requireMemberToBelong()
             .requireMemberType(Member.Type.ROOT, Member.Type.ADMIN)
-            .requireContestNotStarted()
+            .requireContestNotStarted(dateTimeUtil.now())
             .throwIfErrors()
 
-        contest.startAt = OffsetDateTime.now()
+        contest.startAt = dateTimeUtil.now()
         contestRepository.save(contest)
         businessEventPublisher.publish(ContestEvent.Updated(contest.id))
 

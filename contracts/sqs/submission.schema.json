@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/sqs/submission.schema.json",
+  "title": "Submission",
+  "description": "A submission to judge. Produced by core to the submission queue; consumed by autojudge. Messages that fail repeatedly reach the submission failed queue, consumed by core.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contestId",
+    "submissionId",
+    "language",
+    "codeId",
+    "codeFilename",
+    "timeLimitMs",
+    "memoryLimitMb",
+    "testCasesId"
+  ],
+  "properties": {
+    "contestId": { "type": "string", "format": "uuid" },
+    "submissionId": { "type": "string", "format": "uuid" },
+    "language": { "enum": ["CPP_17", "JAVA_21", "PYTHON_312", "NODE_22"] },
+    "codeId": { "type": "string", "format": "uuid" },
+    "codeFilename": { "type": "string", "minLength": 1 },
+    "timeLimitMs": { "type": "integer", "minimum": 1 },
+    "memoryLimitMb": { "type": "integer", "minimum": 1 },
+    "testCasesId": { "type": "string", "format": "uuid" }
+  },
+  "examples": [
+    {
+      "contestId": "019b0000-0000-7000-8000-000000000001",
+      "submissionId": "019b0000-0000-7000-8000-000000000002",
+      "language": "CPP_17",
+      "codeId": "019b0000-0000-7000-8000-000000000003",
+      "codeFilename": "main.cpp",
+      "timeLimitMs": 1000,
+      "memoryLimitMb": 256,
+      "testCasesId": "019b0000-0000-7000-8000-000000000004"
+    }
+  ]
+}

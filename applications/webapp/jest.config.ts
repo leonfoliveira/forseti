@@ -7,6 +7,7 @@ const config: Config = {
   coverageThreshold: {
     global: {
       lines: 90,
+      branches: 90,
     },
   },
   collectCoverageFrom: [

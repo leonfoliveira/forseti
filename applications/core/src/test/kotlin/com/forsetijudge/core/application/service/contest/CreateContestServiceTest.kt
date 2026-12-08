@@ -13,6 +13,7 @@ import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.input.usecase.contest.CreateContestUseCase
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -28,7 +29,7 @@ class CreateContestServiceTest {
     private val contests = mock<ContestRepository>()
     private val members = mock<MemberRepository>()
     private val events = mock<BusinessEventPublisher>()
-    private val service = CreateContestService(contests, members, events)
+    private val service = CreateContestService(contests, members, events, dateTimeUtil = TestDateTimeUtil.system())
 
     @AfterEach
     fun clearAuthentication() = TestAuthentication.clear()

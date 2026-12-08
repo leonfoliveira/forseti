@@ -76,3 +76,66 @@ resolve_parameter() {
     jq -r --arg name "$name" '.[$name] // empty' <<<"$outputs"
   fi
 }
+
+# Prints the value of a parameter of a deployed stack, or nothing if the stack
+# or the parameter does not exist.
+stack_parameter() {
+  aws cloudformation describe-stacks \
+    --region "$(stack_region "$1")" \
+    --stack-name "$(stack_name "$1")" \
+    --output json 2>/dev/null |
+    jq -r --arg name "$2" '.Stacks[0].Parameters // [] | .[] | select(.ParameterKey == $name) | .ParameterValue'
+}
+
+# Production is paused while 10-applications runs no Core task (CoreMinCount 0).
+is_paused() {
+  [ "$(stack_parameter 10-applications CoreMinCount)" = 0 ]
+}
+
+# Updates 10-applications with its deployed template and parameters, except
+# CoreMinCount and AutojudgeMinCount, and waits for the update to finish.
+set_min_counts() {
+  local core="$1" autojudge="$2" name region parameters output
+  name="$(stack_name 10-applications)"
+  region="$(stack_region 10-applications)"
+  parameters="$(aws cloudformation describe-stacks --region "$region" --stack-name "$name" \
+    --query 'Stacks[0].Parameters[].ParameterKey' --output json |
+    jq -c --arg core "$core" --arg autojudge "$autojudge" 'map(
+      if . == "CoreMinCount" then {ParameterKey: ., ParameterValue: $core}
+      elif . == "AutojudgeMinCount" then {ParameterKey: ., ParameterValue: $autojudge}
+      else {ParameterKey: ., UsePreviousValue: true} end)')"
+
+  echo "Setting CoreMinCount=$core and AutojudgeMinCount=$autojudge in $name"
+  if ! output="$(aws cloudformation update-stack --region "$region" --stack-name "$name" \
+    --use-previous-template --capabilities CAPABILITY_NAMED_IAM \
+    --parameters "$parameters" 2>&1)"; then
+    if grep -q 'No updates are to be performed' <<<"$output"; then
+      echo "$name already has these counts"
+      return
+    fi
+    echo "$output" >&2
+    return 1
+  fi
+  aws cloudformation wait stack-update-complete --region "$region" --stack-name "$name"
+}
+
+# Prints the ID of the NAT instance of 04-network.
+nat_instance_id() {
+  aws cloudformation describe-stack-resource \
+    --region "$(stack_region 04-network)" \
+    --stack-name "$(stack_name 04-network)" \
+    --logical-resource-id NatInstance \
+    --query 'StackResourceDetail.PhysicalResourceId' --output text
+}
+
+# Prints the state of an EC2 instance (pending, running, stopping, stopped...).
+instance_state() {
+  aws ec2 describe-instances --instance-ids "$1" \
+    --query 'Reservations[0].Instances[0].State.Name' --output text
+}
+
+# Prints the status of an RDS instance (available, stopping, stopped...).
+database_status() {
+  aws rds describe-db-instances --db-instance-identifier "$1" \
+    --query 'DBInstances[0].DBInstanceStatus' --output text
+}

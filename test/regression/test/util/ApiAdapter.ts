@@ -2,6 +2,7 @@ import axios from "axios";
 
 import { config } from "@/test/config";
 import { Contest } from "@/test/entity/Contest";
+import { Member, MemberType } from "@/test/entity/Member";
 import { SubmissionLanguage } from "@/test/entity/Submission";
 
 type Session = {
@@ -39,6 +40,65 @@ export class ApiAdapter {
       console.error("Error creating contest:", error);
       throw error;
     }
+  }
+
+  async createStartedContest(
+    contest: Contest,
+    members: Member[],
+  ): Promise<string> {
+    const contestId = await this.createContest(contest);
+    const headers = await this.authHeaders();
+
+    await axios.put(
+      `${config.API_URL}/v1/contests/${contestId}`,
+      {
+        slug: contest.slug,
+        title: contest.title,
+        languages: contest.languages.map((language) =>
+          this.translateLanguage(language),
+        ),
+        startAt: contest.startAt,
+        endAt: contest.endAt,
+        autoFreezeAt: null,
+        ipCIDRs: [],
+        settings: {
+          isAutoJudgeEnabled: true,
+          isClarificationEnabled: true,
+          isPrintRequestEnabled: true,
+          isSpectatorEnabled: true,
+        },
+        members: members.map((member) => ({
+          type: this.translateMemberType(member.type),
+          name: member.name,
+          login: member.login,
+          password: member.password,
+        })),
+        problems: [],
+      },
+      { headers },
+    );
+    await axios.patch(
+      `${config.API_URL}/v1/contests/${contestId}:force-start`,
+      null,
+      { headers },
+    );
+
+    return contestId;
+  }
+
+  private async authHeaders() {
+    const session = await this.getSession();
+    return {
+      Cookie: `session_id=${session.id};`,
+      "x-csrf-token": session.csrfToken,
+    };
+  }
+
+  private translateMemberType(type: MemberType): string {
+    const valueToKey = Object.fromEntries(
+      Object.entries(MemberType).map(([key, value]) => [value, key]),
+    );
+    return valueToKey[type];
   }
 
   private translateLanguage(language: SubmissionLanguage): string {

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertNull
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
@@ -162,6 +163,18 @@ class LeaderboardCellBuilderTest {
 
         @ParameterizedTest
         @ValueSource(booleans = [true, false])
+        fun `should read the frozen snapshot only while frozen`(isFrozen: Boolean) {
+            val accepted = MockEntityFactory.submission(answer = Submission.Answer.ACCEPTED)
+            whenever(submissionRepository.findAllByMemberIdAndProblemId(member.id, problem.id)).thenReturn(listOf(accepted))
+            whenever(frozenSubmissionRepository.findAllByMemberIdAndProblemId(member.id, problem.id)).thenReturn(emptyList())
+
+            val cell = leaderboardCellBuilder.refresh(contest, member, problem, isFrozen)
+
+            assertEquals(!isFrozen, cell.isAccepted)
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = [true, false])
         fun `should build cell for problems with no submissions`(isFrozen: Boolean) {
             val cell = refresh(emptyList(), isFrozen)
 
@@ -250,6 +263,128 @@ class LeaderboardCellBuilderTest {
             assertEquals(2, cell.wrongSubmissions)
             assertEquals(40 + minutesSinceStart(submissions[2]), cell.penalty)
             assertEquals(0, cell.judgingSubmissions)
+        }
+    }
+
+    /**
+     * Scoring rules at exact instants, with a contest starting at a fixed time.
+     */
+    @Nested
+    inner class ScoringBoundaries {
+        private val startAt = OffsetDateTime.parse("2026-01-01T10:00:00Z")
+        private val fixedContest = MockEntityFactory.contest(startAt = startAt, endAt = startAt.plusHours(5))
+
+        private fun cellOf(vararg submissions: Submission): Leaderboard.Cell {
+            stubSubmissions(submissions.toList())
+            return leaderboardCellBuilder.refresh(fixedContest, member, problem, isFrozen = false)
+        }
+
+        private fun at(
+            offset: Duration,
+            answer: Submission.Answer,
+        ) = MockEntityFactory.submission(createdAt = startAt.plus(offset), answer = answer)
+
+        @ParameterizedTest
+        @ValueSource(strings = ["PT0S", "PT59.999S"])
+        fun `counts no acceptance minutes within the first minute`(offset: String) {
+            val cell = cellOf(at(Duration.parse(offset), Submission.Answer.ACCEPTED))
+
+            assertEquals(0, cell.penalty)
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["PT1M", "PT1M59.999S"])
+        fun `truncates acceptance time to whole minutes`(offset: String) {
+            val cell = cellOf(at(Duration.parse(offset), Submission.Answer.ACCEPTED))
+
+            assertEquals(1, cell.penalty)
+        }
+
+        @Test
+        fun `adds twenty minutes for each rejected submission before the acceptance`() {
+            val cell =
+                cellOf(
+                    at(Duration.ofMinutes(10), Submission.Answer.WRONG_ANSWER),
+                    at(Duration.ofMinutes(20), Submission.Answer.TIME_LIMIT_EXCEEDED),
+                    at(Duration.ofMinutes(30), Submission.Answer.ACCEPTED),
+                )
+
+            assertEquals(2, cell.wrongSubmissions)
+            assertEquals(30 + 2 * 20, cell.penalty)
+            assertEquals(startAt.plusMinutes(30), cell.acceptedAt)
+        }
+
+        @Test
+        fun `ignores submissions after the first acceptance`() {
+            val cell =
+                cellOf(
+                    at(Duration.ofMinutes(30), Submission.Answer.ACCEPTED),
+                    at(Duration.ofMinutes(40), Submission.Answer.WRONG_ANSWER),
+                    at(Duration.ofMinutes(50), Submission.Answer.ACCEPTED),
+                )
+
+            assertEquals(0, cell.wrongSubmissions)
+            assertEquals(30, cell.penalty)
+            assertEquals(startAt.plusMinutes(30), cell.acceptedAt)
+        }
+
+        @Test
+        fun `orders submissions by creation time regardless of their order`() {
+            val cell =
+                cellOf(
+                    at(Duration.ofMinutes(30), Submission.Answer.ACCEPTED),
+                    at(Duration.ofMinutes(10), Submission.Answer.WRONG_ANSWER),
+                )
+
+            assertEquals(1, cell.wrongSubmissions)
+            assertEquals(30 + 20, cell.penalty)
+        }
+
+        @Test
+        fun `does not penalize compilation errors before the acceptance`() {
+            val cell =
+                cellOf(
+                    at(Duration.ofMinutes(5), Submission.Answer.COMPILATION_ERROR),
+                    at(Duration.ofMinutes(10), Submission.Answer.WRONG_ANSWER),
+                    at(Duration.ofMinutes(15), Submission.Answer.COMPILATION_ERROR),
+                    at(Duration.ofMinutes(30), Submission.Answer.ACCEPTED),
+                )
+
+            assertEquals(1, cell.wrongSubmissions)
+            assertEquals(30 + 20, cell.penalty)
+        }
+
+        @Test
+        fun `does not penalize submissions the autojudge failed to judge`() {
+            val failed =
+                MockEntityFactory.submission(
+                    createdAt = startAt.plusMinutes(5),
+                    status = Submission.Status.FAILED,
+                    answer = null,
+                )
+            val cell =
+                cellOf(
+                    failed,
+                    at(Duration.ofMinutes(10), Submission.Answer.WRONG_ANSWER),
+                    at(Duration.ofMinutes(30), Submission.Answer.ACCEPTED),
+                )
+
+            assertEquals(1, cell.wrongSubmissions)
+            assertEquals(0, cell.judgingSubmissions)
+            assertEquals(30 + 20, cell.penalty)
+        }
+
+        @Test
+        fun `does not count compilation errors of unsolved problems as attempts`() {
+            val cell =
+                cellOf(
+                    at(Duration.ofMinutes(5), Submission.Answer.COMPILATION_ERROR),
+                    at(Duration.ofMinutes(10), Submission.Answer.WRONG_ANSWER),
+                )
+
+            assertFalse(cell.isAccepted)
+            assertEquals(1, cell.wrongSubmissions)
+            assertEquals(0, cell.penalty)
         }
     }
 

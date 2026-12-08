@@ -2,6 +2,7 @@ package com.forsetijudge.core.infrastructure.jpa
 
 import com.forsetijudge.core.domain.entity.Attachment
 import com.forsetijudge.core.port.output.repository.AttachmentRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
 import java.util.UUID
@@ -23,7 +24,8 @@ interface JpaAttachmentRepository : JpaBaseRepository<Attachment> {
 @Repository
 class JpaAttachmentRepositoryAdapter(
     private val jpaAttachmentRepository: JpaAttachmentRepository,
-) : JpaBaseRepositoryAdapter<Attachment>(jpaAttachmentRepository),
+    dateTimeUtil: DateTimeUtil,
+) : JpaBaseRepositoryAdapter<Attachment>(jpaAttachmentRepository, dateTimeUtil),
     AttachmentRepository {
     override fun findByIdAndContestId(
         id: UUID,

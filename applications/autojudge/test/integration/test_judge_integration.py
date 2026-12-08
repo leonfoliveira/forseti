@@ -1,6 +1,7 @@
 import json
-from pathlib import Path
+import time
 import uuid
+from pathlib import Path
 
 import pytest
 
@@ -14,51 +15,33 @@ pytestmark = pytest.mark.usefixtures("patch_aws")
 CODE_DIR = Path(__file__).parent / "code"
 TEST_CASES = "1,2\n2,4\n"
 
-TABLE = {
-    SubmissionLanguage.CPP_17: {
-        JudgeResult.Answer.ACCEPTED: CODE_DIR / "cpp17" / "accepted.cpp",
-        JudgeResult.Answer.COMPILATION_ERROR: CODE_DIR / "cpp17" / "compilation_error.cpp",
-        JudgeResult.Answer.MEMORY_LIMIT_EXCEEDED: CODE_DIR / "cpp17" / "memory_limit_exceeded.cpp",
-        JudgeResult.Answer.RUNTIME_ERROR: CODE_DIR / "cpp17" / "runtime_error.cpp",
-        JudgeResult.Answer.TIME_LIMIT_EXCEEDED: CODE_DIR / "cpp17" / "time_limit_exceeded.cpp",
-        JudgeResult.Answer.WRONG_ANSWER: CODE_DIR / "cpp17" / "wrong_answer.cpp",
-    },
-    SubmissionLanguage.JAVA_21: {
-        JudgeResult.Answer.ACCEPTED: CODE_DIR / "java21" / "Accepted.java",
-        JudgeResult.Answer.COMPILATION_ERROR: CODE_DIR / "java21" / "CompilationError.java",
-        JudgeResult.Answer.MEMORY_LIMIT_EXCEEDED: CODE_DIR / "java21" / "MemoryLimitExceeded.java",
-        JudgeResult.Answer.RUNTIME_ERROR: CODE_DIR / "java21" / "RuntimeError.java",
-        JudgeResult.Answer.TIME_LIMIT_EXCEEDED: CODE_DIR / "java21" / "TimeLimitExceeded.java",
-        JudgeResult.Answer.WRONG_ANSWER: CODE_DIR / "java21" / "WrongAnswer.java",
-    },
-    SubmissionLanguage.NODE_22: {
-        JudgeResult.Answer.ACCEPTED: CODE_DIR / "node22" / "accepted.js",
-        JudgeResult.Answer.COMPILATION_ERROR: CODE_DIR / "node22" / "compilation_error.js",
-        JudgeResult.Answer.MEMORY_LIMIT_EXCEEDED: CODE_DIR / "node22" / "memory_limit_exceeded.js",
-        JudgeResult.Answer.RUNTIME_ERROR: CODE_DIR / "node22" / "runtime_error.js",
-        JudgeResult.Answer.TIME_LIMIT_EXCEEDED: CODE_DIR / "node22" / "time_limit_exceeded.js",
-        JudgeResult.Answer.WRONG_ANSWER: CODE_DIR / "node22" / "wrong_answer.js",
-    },
-    SubmissionLanguage.PYTHON_312: {
-        JudgeResult.Answer.ACCEPTED: CODE_DIR / "python312" / "accepted.py",
-        JudgeResult.Answer.COMPILATION_ERROR: CODE_DIR / "python312" / "compilation_error.py",
-        JudgeResult.Answer.MEMORY_LIMIT_EXCEEDED: CODE_DIR / "python312" / "memory_limit_exceeded.py",
-        JudgeResult.Answer.RUNTIME_ERROR: CODE_DIR / "python312" / "runtime_error.py",
-        JudgeResult.Answer.TIME_LIMIT_EXCEEDED: CODE_DIR / "python312" / "time_limit_exceeded.py",
-        JudgeResult.Answer.WRONG_ANSWER: CODE_DIR / "python312" / "wrong_answer.py",
-    },
-}
-
-
 def queue_url(sqs, name):
     return sqs.get_queue_url(QueueName=name)["QueueUrl"]
 
 
-def receive_one(sqs, name):
-    response = sqs.receive_message(
-        QueueUrl=queue_url(sqs, name), WaitTimeSeconds=5, MaxNumberOfMessages=1
+def receive_judged(sqs, submission_id, timeout_seconds=30):
+    """Return the judged message of submission_id, consuming it from the queue.
+
+    The judged queue is shared by every test, so messages of other submissions
+    are skipped (and deleted) instead of being mistaken for this one.
+    """
+    url = queue_url(sqs, JUDGED_QUEUE)
+    deadline = time.monotonic() + timeout_seconds
+    seen = []
+    while time.monotonic() < deadline:
+        response = sqs.receive_message(
+            QueueUrl=url, WaitTimeSeconds=2, MaxNumberOfMessages=10
+        )
+        for message in response.get("Messages", []):
+            sqs.delete_message(QueueUrl=url, ReceiptHandle=message["ReceiptHandle"])
+            body = json.loads(message["Body"])
+            if body.get("submissionId") == submission_id:
+                return body
+            seen.append(body.get("submissionId"))
+    pytest.fail(
+        f"No judged message for submission {submission_id} within "
+        f"{timeout_seconds}s; other submissions seen: {seen}"
     )
-    return json.loads(response["Messages"][0]["Body"])
 
 
 @pytest.mark.parametrize("language,code_path,expected", 
@@ -122,7 +105,7 @@ def test_judge_publishes_expected_answer(
     }
 
     Judge().judge(SubmissionSchema(**body))
-    result = receive_one(sqs, JUDGED_QUEUE)
+    result = receive_judged(sqs, submission_id)
 
     assert result["submissionId"] == submission_id
     assert result["answer"] == expected

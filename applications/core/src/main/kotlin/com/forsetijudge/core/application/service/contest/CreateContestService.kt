@@ -15,6 +15,7 @@ import com.forsetijudge.core.port.dto.response.contest.toResponseDTO
 import com.forsetijudge.core.port.input.usecase.contest.CreateContestUseCase
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import jakarta.validation.Valid
 import org.springframework.stereotype.Service
@@ -27,6 +28,7 @@ class CreateContestService(
     private val contestRepository: ContestRepository,
     private val memberRepository: MemberRepository,
     private val businessEventPublisher: BusinessEventPublisher,
+    private val dateTimeUtil: DateTimeUtil,
 ) : CreateContestUseCase {
     private val logger = SafeLogger(this::class)
 
@@ -67,6 +69,8 @@ class CreateContestService(
                 languages = command.languages,
                 startAt = command.startAt,
                 endAt = command.endAt,
+                createdAt = dateTimeUtil.now(),
+                updatedAt = dateTimeUtil.now(),
             )
         contestRepository.save(contest)
         businessEventPublisher.publish(ContestEvent.Created(contest.id))

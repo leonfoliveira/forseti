@@ -40,6 +40,7 @@ class AttachmentController(
                     filename = body.filename,
                     context = body.context,
                     contentType = body.contentType,
+                    size = body.size,
                 ),
             )
         return ResponseEntity.ok(attachment)

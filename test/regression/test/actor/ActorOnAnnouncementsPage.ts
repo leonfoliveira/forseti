@@ -14,8 +14,7 @@ export class ActorOnAnnouncementsPage extends Actor {
 
     const announcementCards =
       announcementsList.getByTestId("announcement-card");
-    const announcementCardsCount = await announcementCards.count();
-    expect(announcementCardsCount).toBe(announcements.length);
+    await expect(announcementCards).toHaveCount(announcements.length);
 
     for (let i = 0; i < announcements.length; i++) {
       const announcementCard = announcementCards.nth(i);
@@ -64,8 +63,7 @@ export class ActorOnAnnouncementsPage extends Actor {
     }, announcementsCardBeforeCount + 1);
 
     const announcementsCardAfter = this.page.getByTestId("announcement-card");
-    const announcementsCardAfterCount = await announcementsCardAfter.count();
-    expect(announcementsCardAfterCount).toBe(announcementsCardBeforeCount + 1);
+    await expect(announcementsCardAfter).toHaveCount(announcementsCardBeforeCount + 1);
 
     const newAnnouncementCard = announcementsCardAfter.first();
     await newAnnouncementCard.scrollIntoViewIfNeeded();

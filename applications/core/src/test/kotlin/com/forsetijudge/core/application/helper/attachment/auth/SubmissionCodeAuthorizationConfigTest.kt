@@ -10,7 +10,7 @@ import org.junit.jupiter.api.assertThrows
 import java.time.OffsetDateTime
 
 class SubmissionCodeAuthorizationConfigTest {
-    val config = SubmissionCodeAuthorizationConfig()
+    val config = SubmissionCodeAuthorizationConfig(now = OffsetDateTime.now())
 
     val contest =
         MockEntityFactory.contest(

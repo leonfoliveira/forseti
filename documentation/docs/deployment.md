@@ -23,7 +23,7 @@ the public subnets forwards to the tasks' dynamic host ports and checks
 `/actuator/health`; a CloudFront distribution in front of it serves the API over HTTPS
 without caching, and the ALB only accepts traffic from CloudFront. The number of tasks
 follows a target tracking policy on the service's average CPU (70%), between
-`CoreMinCount` (default 1) and `CoreMaxCount` (default 2, at least 2), and the capacity
+`CoreMinCount` (default 1; `0` only while production is paused) and `CoreMaxCount` (default 2, at least 2), and the capacity
 provider adds and removes hosts to fit them. Deployments start the new task before
 stopping the old one, so they need a second host. Because SSE messages fan out through
 Redis pub/sub, any task can serve any client. A second CloudFront distribution serves
@@ -127,8 +127,8 @@ root filesystem. Boot checks all four images before registering the host.
 Autojudge autoscales on the size of `submission-queue`. A CloudWatch alarm
 computes `ceil((visible + in-flight messages) / AutojudgeDesiredSubmissionsByInstance)`
 every minute and, while it is above zero, an Application Auto Scaling step policy sets
-the service to that many tasks, between `AutojudgeMinCount` (default and minimum `1`, so
-one instance always runs) and `AutojudgeMaxCount` (default `2`, at least `2`, at most `20`, one policy
+the service to that many tasks, between `AutojudgeMinCount` (default `1`, so
+one instance always runs; with `0`, the first submission waits for a host to start) and `AutojudgeMaxCount` (default `2`, at least `2`, at most `20`, one policy
 step per task). A second alarm returns the service to `AutojudgeMinCount` after five
 minutes without messages. Scaling in never stops a submission being judged: each worker
 receives one message at a time and, while it judges it, turns on ECS task scale-in

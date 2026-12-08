@@ -5,8 +5,11 @@ import com.forsetijudge.core.domain.entity.Attachment
 import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.exception.ForbiddenException
+import java.time.OffsetDateTime
 
-class SubmissionCodeAuthorizationConfig : AttachmentAuthorizationConfig() {
+class SubmissionCodeAuthorizationConfig(
+    private val now: OffsetDateTime,
+) : AttachmentAuthorizationConfig() {
     // Upload authorizations
 
     override fun authorizeAdminUpload(
@@ -30,7 +33,7 @@ class SubmissionCodeAuthorizationConfig : AttachmentAuthorizationConfig() {
     ) {
         ContestAuthorizer(contest, member)
             .requireMemberToBelong()
-            .requireContestActive()
+            .requireContestActive(now)
             .throwIfErrors()
     }
 
@@ -72,7 +75,7 @@ class SubmissionCodeAuthorizationConfig : AttachmentAuthorizationConfig() {
         attachment: Attachment,
     ) {
         ContestAuthorizer(contest, member)
-            .requireContestStarted()
+            .requireContestStarted(now)
             .throwIfErrors()
         if (attachment.member?.id != member.id) {
             throw ForbiddenException("Contestants can only download their own submission code attachments")

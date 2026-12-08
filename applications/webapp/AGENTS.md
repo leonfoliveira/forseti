@@ -111,6 +111,9 @@ CI runs `npm ci`, `npm run lint`, `npm run i18n:lint`, `npm run test:coverage`, 
 - Reuse shared components under `src/app/_lib/component/` and the Shadcn primitives under `_lib/component/shadcn/` before creating one-off UI.
 - Use Sonner through `useToast` for user notifications.
 - Use existing loading, error, confirmation, and disconnection patterns.
+- Dashboard providers render `ListenerStatusMarker`, a hidden `listener-status` element whose
+  `data-status` is the live-update listener status. Regression tests wait on it; keep it in
+  every dashboard provider.
 
 ## Styling
 
@@ -124,7 +127,7 @@ CI runs `npm ci`, `npm run lint`, `npm run i18n:lint`, `npm run test:coverage`, 
 
 - `src/infrastructure/axios/AxiosClient.ts` is the common HTTP client.
 - Axios repositories should only translate typed DTOs and API paths; application logic belongs in services.
-- Signed upload/download behavior belongs in attachment infrastructure and service helpers.
+- Signed upload/download behavior belongs in attachment infrastructure and service helpers. Upload URLs are signed for the exact `size` and `contentType` sent when requesting them, so upload the same `File` unchanged; `S3BucketRepository.upload` throws when the bucket refuses it.
 - Preserve API base paths beginning with `/v1` and the core application's route contracts.
 - SSE listener interfaces live in `src/port/output/sse/`; implementations live in `src/infrastructure/sse/`.
 - Update the composition root when adding or replacing a repository, service, or listener.
@@ -141,7 +144,7 @@ Jest uses:
 - the `@/` and `@/test/` module aliases
 - CSS module mocking through `identity-obj-proxy`
 - `test/jest.setup.tsx` for global DOM/UUID/router/component mocks
-- a 90% global line coverage threshold
+- 90% global line and branch coverage thresholds
 
 Test conventions:
 
@@ -154,7 +157,9 @@ Test conventions:
 - Test role-specific dashboard pages and shared pages separately where behavior differs.
 - Test success and expected error/loading branches for services and UI flows.
 
-Coverage excludes the generated Shadcn components, `src/config`, `src/domain`, and `src/port` by design. Keep 90% line coverage for the remaining collected source.
+Coverage excludes the generated Shadcn components, `src/config`, `src/domain`, and `src/port` by design. Keep 90% line and branch coverage for the remaining collected source.
+
+`npm run test:mutation` runs Stryker (`stryker.config.json`) on `src/util` and `src/app/_lib/store`, writing `reports/mutation/` (ignored), and fails below an 85% mutation score. It runs weekly in `.github/workflows/mutation-test.yaml`, not on pull requests. When changing leaderboard sorting/merging or dashboard slices, run it with `npx stryker run --mutate <file>` and kill new survivors.
 
 ## Adding or changing a feature
 

@@ -16,6 +16,7 @@ plugins {
     alias(libs.plugins.kotlinSpring)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.kover)
+    alias(libs.plugins.pitest)
     alias(libs.plugins.spring)
     `java-test-fixtures`
 }
@@ -64,6 +65,7 @@ dependencies {
     testFixturesRuntimeOnly(libs.flywayDatabasePostgresql)
 
     testImplementation(libs.jacksonModuleKotlin)
+    testImplementation(libs.jsonSchemaValidator)
     testImplementation(libs.junitJupiterApi)
     testImplementation(libs.mockitoKotlin)
     testImplementation(libs.opentelemetrySdkTesting)
@@ -137,8 +139,41 @@ kover {
             rule("Minimum Line Coverage") {
                 minBound(90)
             }
+            // A ratchet just below the current branch coverage: raise it as coverage improves
+            rule("Minimum Branch Coverage") {
+                minBound(78, kotlinx.kover.gradle.plugin.dsl.CoverageUnit.BRANCH)
+            }
         }
     }
+}
+
+// Mutation testing of the critical business rules, run on a schedule (see .github/workflows/mutation-test.yaml)
+pitest {
+    pitestVersion.set("1.30.2")
+    junit5PluginVersion.set("1.2.3")
+    targetClasses.set(
+        listOf(
+            "com.forsetijudge.core.application.helper.leaderboard.*",
+            "com.forsetijudge.core.application.helper.ContestAuthorizer*",
+            "com.forsetijudge.core.domain.entity.Contest",
+            "com.forsetijudge.core.domain.model.*",
+        ),
+    )
+    excludedClasses.set(listOf("com.forsetijudge.core.domain.model.dashboard.*"))
+    targetTests.set(
+        listOf(
+            "com.forsetijudge.core.application.helper.leaderboard.*",
+            "com.forsetijudge.core.application.helper.ContestAuthorizer*",
+            "com.forsetijudge.core.domain.*",
+        ),
+    )
+    // Kotlin null checks and logging are not business logic
+    avoidCallsTo.set(setOf("kotlin.jvm.internal", "com.forsetijudge.core.util.SafeLogger"))
+    threads.set(Runtime.getRuntime().availableProcessors())
+    outputFormats.set(listOf("HTML", "XML"))
+    timestampedReports.set(false)
+    // Remaining survivors are equivalent mutants (Kotlin inline stdlib internals); fail on regressions
+    mutationThreshold.set(85)
 }
 
 tasks.bootJar {
@@ -148,4 +183,9 @@ tasks.bootJar {
 tasks.test {
     useJUnitPlatform()
     systemProperty("spring.profiles.active", "test")
+
+    // Contract tests read the shared SQS message schemas
+    val contractsDir = rootProject.layout.projectDirectory.dir("../../contracts")
+    inputs.dir(contractsDir).withPropertyName("contracts")
+    systemProperty("contracts.dir", contractsDir.asFile.absolutePath)
 }

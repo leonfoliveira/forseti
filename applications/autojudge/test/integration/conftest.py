@@ -1,3 +1,5 @@
+import os
+
 import boto3
 import docker
 import pytest
@@ -51,22 +53,27 @@ def patch_aws(monkeypatch, s3, sqs):
         monkeypatch.setattr(f"{module}.s3_client", s3, raising=False)
 
 
-@pytest.fixture(scope="session")
-def python_sandbox_image():
-    image = f"{LANGUAGE_CONFIGS[SubmissionLanguage.PYTHON_312].image}:latest"
+def ensure_sandbox_image(language):
+    """Skip when the language's sandbox image is absent.
+
+    With REQUIRE_SANDBOX_IMAGES set (as in CI), fail instead, so missing images
+    can never silently turn the judge and sandbox tests into skips.
+    """
+    image = f"{LANGUAGE_CONFIGS[language].image}:latest"
     try:
         docker.from_env().images.get(image)
-    except (ImageNotFound, DockerException):
-        pytest.skip(f"Sandbox image {image} not built (see image/build.sh)")
+    except (ImageNotFound, DockerException) as e:
+        message = f"Sandbox image {image} not available (see sandboxes/build.sh): {e}"
+        if os.environ.get("REQUIRE_SANDBOX_IMAGES"):
+            pytest.fail(message)
+        pytest.skip(message)
+
+
+@pytest.fixture(scope="session")
+def python_sandbox_image():
+    ensure_sandbox_image(SubmissionLanguage.PYTHON_312)
 
 
 @pytest.fixture
 def require_sandbox_image():
-    def check(language):
-        image = f"{LANGUAGE_CONFIGS[language].image}:latest"
-        try:
-            docker.from_env().images.get(image)
-        except (ImageNotFound, DockerException):
-            pytest.skip(f"Sandbox image {image} not built (see sandboxes/build.sh)")
-
-    return check
+    return ensure_sandbox_image

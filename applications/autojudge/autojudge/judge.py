@@ -254,7 +254,6 @@ class Judge:
 
                 details.append(
                     JudgeResult.Detail(
-                        test_case_idx=idx,
                         exit_code=result.exit_code,
                         status=result.status,
                         cpu_time_ms=result.cpu_time_ms,

@@ -1,13 +1,14 @@
 package com.forsetijudge.core.api.util
 
 import com.forsetijudge.core.domain.model.Session
+import com.forsetijudge.core.util.DateTimeUtil
 import org.springframework.stereotype.Service
 import java.time.Duration
-import java.time.OffsetDateTime
 
 @Service
 class CsrfCookieBuilder(
     private val cookieBuilder: CookieBuilder,
+    private val dateTimeUtil: DateTimeUtil,
 ) {
     companion object {
         const val CSRF_COOKIE_NAME = "csrf_token"
@@ -22,7 +23,7 @@ class CsrfCookieBuilder(
     fun buildCookie(session: Session): String =
         cookieBuilder
             .from(CSRF_COOKIE_NAME, session.csrfToken.toString())
-            .maxAge(Duration.between(OffsetDateTime.now(), session.expiresAt))
+            .maxAge(Duration.between(dateTimeUtil.now(), session.expiresAt))
             .httpOnly(false)
             .build()
             .toString()

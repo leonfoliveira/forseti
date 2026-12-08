@@ -78,6 +78,36 @@ describe("LeaderboardUtil", () => {
       expect(result.rows[0].cells[0].penalty).toBe(1);
     });
 
+    it("should only count accepted cells in the row score and penalty", () => {
+      const leaderboard = MockLeaderboardResponseDTO();
+      const row = leaderboard.rows[0];
+      const updated = row.cells[0];
+      row.cells.push(
+        MockLeaderboardCellResponseDTO({
+          memberId: row.memberId,
+          isAccepted: false,
+          acceptedAt: undefined,
+          penalty: 0,
+        }),
+      );
+
+      const result = LeaderboardUtil.merge(
+        leaderboard,
+        MockLeaderboardCellResponseDTO({
+          problemId: updated.problemId,
+          memberId: row.memberId,
+          isAccepted: true,
+          acceptedAt: MockDate.now().past(2).toISOString(),
+          penalty: 20,
+        }),
+        logger,
+      );
+
+      const merged = result.rows.find((it) => it.memberId === row.memberId)!;
+      expect(merged.score).toBe(1);
+      expect(merged.penalty).toBe(20);
+    });
+
     it("should update the ranks of the rows", () => {
       const leaderboard = MockLeaderboardResponseDTO();
       const base = leaderboard.rows[0];
@@ -262,6 +292,37 @@ describe("LeaderboardUtil", () => {
         "00000000-0000-0000-0000-000000000002",
       ]);
     });
+
+    // Every input order must give the same result, which an inconsistent comparator cannot
+    it.each([
+      ["A", "B", "C"],
+      ["C", "B", "A"],
+      ["B", "C", "A"],
+      ["A", "C", "B"],
+    ])(
+      "should order tied rows by name, then id, regardless of input order (%s, %s, %s)",
+      (...names) => {
+        const id = (n: number) => `00000000-0000-0000-0000-00000000000${n}`;
+        const rowsByName: Record<string, ReturnType<typeof buildRow>[]> = {
+          A: [buildRow("A", 1, 1, 30, id(1))],
+          B: [buildRow("B", 1, 1, 30, id(3)), buildRow("B", 1, 1, 30, id(2))],
+          C: [buildRow("C", 1, 1, 30, id(4))],
+        };
+        const rows = names.flatMap((name) => rowsByName[name]);
+
+        for (const input of [rows, [...rows].reverse()]) {
+          const result = LeaderboardUtil.toSorted(
+            MockLeaderboardResponseDTO({ rows: input }),
+          );
+          expect(result.rows.map((it) => it.memberId)).toEqual([
+            id(1),
+            id(2),
+            id(3),
+            id(4),
+          ]);
+        }
+      },
+    );
 
     describe("ranks", () => {
       const ranksOf = (rows: ReturnType<typeof buildRow>[]) =>

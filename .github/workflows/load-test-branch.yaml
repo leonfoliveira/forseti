@@ -1,0 +1,92 @@
+name: Load Test - Branch
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Load test profile
+        type: choice
+        options:
+          - smoke
+          - load
+          - stress
+          - spike
+        default: smoke
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-test-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  load-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    env:
+      COMPOSE_FILE: infrastructure/regression/docker-compose.yaml
+      PROFILE: ${{ inputs.profile }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Docker environment information
+        run: |
+          docker version
+          docker compose version
+          docker info
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+
+      - name: Build core
+        run: docker compose build --progress=plain --pull core
+
+      - name: Start core
+        id: start
+        run: |
+          docker compose up -d --wait --wait-timeout 180 core
+          docker compose ps -a
+
+      - name: Run contest load test
+        working-directory: test/load
+        run: ./run.sh contest
+
+      - name: Run sign-in load test
+        if: ${{ !cancelled() && steps.start.outcome == 'success' }}
+        working-directory: test/load
+        run: ./run.sh sign-in
+
+      - name: Collect Docker diagnostics
+        if: always()
+        run: |
+          mkdir -p artifacts/diagnostics
+
+          docker compose ps -a \
+            > artifacts/diagnostics/compose-ps.txt 2>&1 || true
+
+          docker compose logs \
+            --no-color \
+            --timestamps \
+            > artifacts/diagnostics/compose-logs.txt 2>&1 || true
+
+          docker stats --no-stream \
+            > artifacts/diagnostics/docker-stats.txt 2>&1 || true
+
+      - name: Upload load test artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: load-test-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/
+            test/load/results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Stop core
+        if: always()
+        run: docker compose down --volumes --remove-orphans

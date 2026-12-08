@@ -21,6 +21,7 @@ import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.IdGenerator
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -40,6 +41,7 @@ class CreateSubmissionServiceTest {
     private val attachmentCommiter = mock<AttachmentCommiter>()
     private val businessEventPublisher = mock<BusinessEventPublisher>()
     private val metricsCollector = mock<MetricsCollector>()
+    private val now = OffsetDateTime.now()
     private val service =
         CreateSubmissionService(
             contestRepository,
@@ -50,6 +52,7 @@ class CreateSubmissionServiceTest {
             attachmentCommiter,
             businessEventPublisher,
             metricsCollector,
+            dateTimeUtil = TestDateTimeUtil.fixed(now),
         )
 
     @AfterEach
@@ -84,6 +87,7 @@ class CreateSubmissionServiceTest {
         assertEquals(member.id, response.member.id)
         assertEquals(problem.id, response.problem.id)
         assertEquals(Submission.Status.JUDGING, response.status)
+        assertEquals(now, response.createdAt)
         verify(submissionRepository).save(any())
         verify(businessEventPublisher).publish(SubmissionEvent.Created(response.id))
         verify(frozenSubmissionRepository).save(any<FrozenSubmission>())

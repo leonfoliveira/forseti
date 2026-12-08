@@ -14,6 +14,7 @@ import com.forsetijudge.core.port.input.usecase.submission.JudgeSubmissionUseCas
 import com.forsetijudge.core.port.output.repository.ExecutionRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -26,6 +27,7 @@ class JudgeSubmissionAnswerService(
     private val executionRepository: ExecutionRepository,
     private val businessEventPublisher: BusinessEventPublisher,
     private val metricsCollector: MetricsCollector,
+    private val dateTimeUtil: DateTimeUtil,
 ) : JudgeSubmissionUseCase {
     private val logger = SafeLogger(this::class)
 
@@ -58,7 +60,7 @@ class JudgeSubmissionAnswerService(
 
         submissionRepository.save(submission)
         businessEventPublisher.publish(SubmissionEvent.Updated(submission.id))
-        if (!submission.contest.isFrozen()) {
+        if (!submission.contest.isFrozen(dateTimeUtil.now())) {
             frozenSubmissionRepository.save(submission.freeze())
             businessEventPublisher.publish(FrozenSubmissionEvent.Updated(submission.id))
         }
@@ -82,6 +84,8 @@ class JudgeSubmissionAnswerService(
                 filename = "details-${command.detailsId}.csv",
                 contentType = "text/csv",
                 context = Attachment.Context.EXECUTION_DETAILS,
+                createdAt = dateTimeUtil.now(),
+                updatedAt = dateTimeUtil.now(),
             )
 
         val execution =
@@ -94,6 +98,8 @@ class JudgeSubmissionAnswerService(
                 maxClockTimeMs = command.maxClockTimeMs,
                 maxPeakMemoryKb = command.maxPeakMemoryKb,
                 details = detailsAttachment,
+                createdAt = dateTimeUtil.now(),
+                updatedAt = dateTimeUtil.now(),
             )
 
         executionRepository.save(execution)

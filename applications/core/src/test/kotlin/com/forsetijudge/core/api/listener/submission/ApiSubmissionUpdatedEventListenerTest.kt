@@ -10,6 +10,7 @@ import com.forsetijudge.core.port.dto.response.submission.SubmissionResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeAndExecutionsResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeResponseDTO
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -27,7 +28,7 @@ import java.util.UUID
 class ApiSubmissionUpdatedEventListenerTest {
     private val submissions = mock<SubmissionRepository>()
     private val producer = mock<SSEFanoutRedisMessageProducer>()
-    private val listener = ApiSubmissionUpdatedEventListener(submissions, producer)
+    private val listener = ApiSubmissionUpdatedEventListener(submissions, producer, dateTimeUtil = TestDateTimeUtil.system())
 
     @Test
     fun `fans out submission and leaderboard update and caches recomputed cell`() {

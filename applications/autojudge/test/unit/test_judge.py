@@ -1,8 +1,10 @@
 import json
+import uuid
 from unittest.mock import patch
 
 import pytest
 
+import autojudge.judge as judge_module
 from autojudge.judge import Judge, JudgeResult
 from autojudge.sandbox.language_config import SubmissionLanguage
 from autojudge.sandbox.models import RunResult
@@ -24,13 +26,19 @@ def submission():
     )
 
 
-def run_result(status=RunResult.Status.OK, stdout="1\n"):
+def run_result(
+    status=RunResult.Status.OK,
+    stdout="1\n",
+    cpu_time_ms=1,
+    clock_time_ms=1,
+    peak_memory_kb=1,
+):
     return RunResult(
         exit_code=0,
         status=status,
-        cpu_time_ms=1,
-        clock_time_ms=1,
-        peak_memory_kb=1,
+        cpu_time_ms=cpu_time_ms,
+        clock_time_ms=clock_time_ms,
+        peak_memory_kb=peak_memory_kb,
         stdout=stdout,
         stderr=None,
     )
@@ -64,35 +72,87 @@ def container():
 
 
 def test_run_accepted(submission, container):
-    container.run.return_value = run_result()
+    container.run.side_effect = [
+        run_result(cpu_time_ms=5, clock_time_ms=7, peak_memory_kb=100),
+        run_result(cpu_time_ms=3, clock_time_ms=9, peak_memory_kb=50),
+    ]
 
-    with patch.object(Judge, "_store_details", return_value="details-1"):
+    with patch.object(Judge, "_store_details", return_value="details-1") as store:
         result = Judge()._run(submission, "code", [("a", "1"), ("b", "1")])
 
-    assert result.answer == Answer.ACCEPTED
-    assert result.details_id == "details-1"
-    assert container.run.call_count == 2
+    assert result == JudgeResult.Final(
+        answer=Answer.ACCEPTED,
+        total_test_cases=2,
+        approved_test_cases=2,
+        max_cpu_time_ms=5,
+        max_clock_time_ms=9,
+        max_peak_memory_kb=100,
+        details_id="details-1",
+    )
+    judge_module.DockerSandboxContainer.assert_called_once_with(submission, "code")
+    assert [c.args for c in container.run.call_args_list] == [("a",), ("b",)]
+    details = store.call_args.args[0]
+    assert [(d.stdin, d.expected_stdout, d.answer) for d in details] == [
+        ("a", "1", Answer.ACCEPTED),
+        ("b", "1", Answer.ACCEPTED),
+    ]
+    assert (details[1].cpu_time_ms, details[1].clock_time_ms) == (3, 9)
+    assert (details[1].peak_memory_kb, details[1].stdout) == (50, "1\n")
     container.kill.assert_called_once()
 
 
 def test_run_stops_on_first_failure(submission, container):
-    container.run.return_value = run_result(stdout="0")
+    container.run.side_effect = [
+        run_result(cpu_time_ms=2, clock_time_ms=2, peak_memory_kb=10),
+        run_result(stdout="0", cpu_time_ms=8, clock_time_ms=9, peak_memory_kb=20),
+    ]
 
-    with patch.object(Judge, "_store_details", return_value="details-1"):
-        result = Judge()._run(submission, "code", [("a", "1"), ("b", "1")])
+    with patch.object(Judge, "_store_details", return_value="details-1") as store:
+        result = Judge()._run(submission, "code", [("a", "1"), ("b", "1"), ("c", "1")])
 
-    assert result.answer == Answer.WRONG_ANSWER
-    assert container.run.call_count == 1
+    assert result == JudgeResult.Final(
+        answer=Answer.WRONG_ANSWER,
+        total_test_cases=3,
+        approved_test_cases=1,
+        max_cpu_time_ms=8,
+        max_clock_time_ms=9,
+        max_peak_memory_kb=20,
+        details_id="details-1",
+    )
+    assert container.run.call_count == 2
+    assert [d.answer for d in store.call_args.args[0]] == [
+        Answer.ACCEPTED,
+        Answer.WRONG_ANSWER,
+    ]
     container.kill.assert_called_once()
+
+
+def test_run_without_test_cases_stores_no_details(submission, container):
+    with patch.object(Judge, "_store_details") as store:
+        result = Judge()._run(submission, "code", [])
+
+    assert result.answer == Answer.ACCEPTED
+    assert result.details_id is None
+    store.assert_not_called()
 
 
 def test_run_compilation_error(submission, container):
     container.compile.side_effect = Exception("bad")
 
-    result = Judge()._run(submission, "code", [("a", "1")])
+    with patch.object(Judge, "_store_details") as store:
+        result = Judge()._run(submission, "code", [("a", "1")])
 
-    assert result.answer == Answer.COMPILATION_ERROR
+    assert result == JudgeResult.Final(
+        answer=Answer.COMPILATION_ERROR,
+        total_test_cases=0,
+        approved_test_cases=0,
+        max_cpu_time_ms=None,
+        max_clock_time_ms=None,
+        max_peak_memory_kb=None,
+        details_id=None,
+    )
     container.run.assert_not_called()
+    store.assert_not_called()
     container.kill.assert_called_once()
 
 
@@ -127,7 +187,11 @@ def test_judge_downloads_runs_and_publishes(submission):
         "attachments/code-1",
         "attachments/tc-1",
     ]
-    assert run.call_args.args[2] == [("in", "out")]
+    assert {c.kwargs["Bucket"] for c in s3.download_file.call_args_list} == {
+        "test-bucket"
+    }
+    code_file = s3.download_file.call_args_list[0].kwargs["Filename"]
+    assert run.call_args.args == (submission, code_file, [("in", "out")])
     sent = sqs.send_message.call_args.kwargs
     assert sent["QueueUrl"] == "test-submission-judged-queue"
     body = json.loads(sent["MessageBody"])
@@ -141,6 +205,60 @@ def test_judge_downloads_runs_and_publishes(submission):
         "maxPeakMemoryKb": 1,
         "detailsId": None,
     }
+
+
+def test_publish_propagates_trace_context(submission):
+    traceparent = "00-11111111111111111111111111111111-2222222222222222-01"
+    result = JudgeResult.Final(
+        answer=Answer.ACCEPTED,
+        total_test_cases=1,
+        approved_test_cases=1,
+        max_cpu_time_ms=1,
+        max_clock_time_ms=1,
+        max_peak_memory_kb=1,
+        details_id=None,
+    )
+
+    with (
+        patch("autojudge.judge.sqs_client") as sqs,
+        patch(
+            "autojudge.judge.inject",
+            side_effect=lambda carrier: carrier.update(traceparent=traceparent),
+        ),
+    ):
+        Judge()._publish(submission, result)
+
+    assert sqs.send_message.call_args.kwargs["MessageAttributes"] == {
+        "traceparent": {"DataType": "String", "StringValue": traceparent}
+    }
+
+
+def test_store_details_uploads_csv_to_attachments():
+    detail = JudgeResult.Detail(
+        exit_code=1,
+        status="RE",
+        cpu_time_ms=1,
+        clock_time_ms=2,
+        peak_memory_kb=3,
+        stdin="1 2\n",
+        stdout=None,
+        stderr="boom",
+        expected_stdout="3",
+        answer=Answer.RUNTIME_ERROR,
+    )
+    uploaded = {}
+
+    def upload(Fileobj, Bucket, Key):
+        uploaded.update(content=Fileobj.read().decode(), bucket=Bucket, key=Key)
+
+    with patch("autojudge.judge.s3_client") as s3:
+        s3.upload_fileobj.side_effect = upload
+        attachment_id = Judge()._store_details([detail, detail])
+
+    assert uploaded["bucket"] == "test-bucket"
+    assert uploaded["key"] == f"attachments/{uuid.UUID(attachment_id)}"
+    row = ',"1 2\n",,boom,3,RUNTIME_ERROR\r\n'
+    assert uploaded["content"] == "0" + row + "1" + row
 
 
 def test_judge_records_failure_metric(submission):

@@ -15,6 +15,7 @@ import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.PrintRequestRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -26,6 +27,7 @@ class CreatePrintRequestService(
     private val submissionRepository: SubmissionRepository,
     private val printRequestRepository: PrintRequestRepository,
     private val businessEventPublisher: BusinessEventPublisher,
+    private val dateTimeUtil: DateTimeUtil,
 ) : CreatePrintRequestUseCase {
     private val logger = SafeLogger(this::class)
 
@@ -48,7 +50,7 @@ class CreatePrintRequestService(
         ContestAuthorizer(contest, member)
             .requireMemberToBelong()
             .requireMemberType(Member.Type.CONTESTANT, Member.Type.UNOFFICIAL_CONTESTANT)
-            .requireContestActive()
+            .requireContestActive(dateTimeUtil.now())
             .throwIfErrors()
 
         if (!contest.settings.isPrintRequestEnabled) {
@@ -62,6 +64,8 @@ class CreatePrintRequestService(
         val printRequest =
             PrintRequest(
                 submission = submission,
+                createdAt = dateTimeUtil.now(),
+                updatedAt = dateTimeUtil.now(),
             )
 
         printRequestRepository.save(printRequest)

@@ -10,6 +10,7 @@
 | `infrastructure/` | Development Compose and AWS CloudFormation stacks. |
 | `test/api/` | Bruno HTTP request collection. |
 | `test/regression/` | Playwright end-to-end contest workflow. |
+| `test/load/` | k6 load tests for the core API. |
 | `documentation/` | This MkDocs site. |
 
 Area-specific development notes are available in the
@@ -96,6 +97,26 @@ for browser installation and diagnostics.
 Open `test/api/` in Bruno to explore API requests. Choose the development
 environment, authenticate as needed, and check request side effects before
 sending them.
+
+## Load tests
+
+`test/load/` contains k6 load tests for the core API. Each run creates its own
+contest, so use the regression or development environment, never production.
+With the core running, run from `test/load/`:
+
+```bash
+./run.sh contest
+PROFILE=load ./run.sh contest
+PROFILE=spike ./run.sh sign-in
+```
+
+`run.sh` uses a local `k6` binary or the `grafana/k6` Docker image. Profiles
+are `smoke` (default), `load`, `stress`, and `spike`; each scenario fails when
+its error rate or latency thresholds are exceeded. See the
+[load test guide](https://github.com/leonfoliveira/forseti/blob/main/test/load/AGENTS.md)
+for scenarios and variables. In CI, collaborators run them on a pull
+request by commenting `/load-test` (optionally followed by a profile, such as
+`/load-test stress`), or on a branch through the manual load test workflow.
 
 ## Contributing
 

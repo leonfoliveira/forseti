@@ -60,13 +60,7 @@ interface UpdateContestUseCase {
         val startAt: OffsetDateTime,
         val endAt: OffsetDateTime,
         val autoFreezeAt: OffsetDateTime?,
-        val ipCIDRs: List<
-            @Pattern(
-                regexp = Params.CONTEST_IP_CIDR_PATTERN,
-                message = "Invalid IPv4 CIDR format (expected format: xxx.xxx.xxx.xxx/xx)",
-            )
-            String,
-        >,
+        val ipCIDRs: List<String>,
         @field:Valid
         val settings: Settings,
         @field:Valid
@@ -91,6 +85,11 @@ interface UpdateContestUseCase {
         @get:AssertTrue(message = "'endAt' - 'startAt' must be at most 30 days")
         val isContestSizeOnLimit: Boolean
             get() = Duration.between(startAt, endAt).toMillis() <= Duration.ofDays(30).toMillis()
+
+        @get:JsonIgnore
+        @get:AssertTrue(message = "Invalid IPv4 CIDR format (expected format: xxx.xxx.xxx.xxx/xx)")
+        val isIpCIDRsValid: Boolean
+            get() = ipCIDRs.all { IP_CIDR_REGEX.matches(it) }
 
         data class Member(
             val id: UUID? = null,
@@ -169,6 +168,10 @@ interface UpdateContestUseCase {
         @get:AssertFalse(message = "'problems.letter' must be unique")
         val isProblemLetterDuplicated: Boolean
             get() = problems.groupBy { it.letter }.any { it.value.size > 1 }
+
+        companion object {
+            private val IP_CIDR_REGEX = Regex(Params.CONTEST_IP_CIDR_PATTERN)
+        }
 
         data class Settings(
             val isAutoJudgeEnabled: Boolean,

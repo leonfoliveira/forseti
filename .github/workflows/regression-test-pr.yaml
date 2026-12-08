@@ -1,4 +1,3 @@
-
 name: Regression Test - PR
 
 on:
@@ -126,6 +125,9 @@ jobs:
           cache: npm
           cache-dependency-path: test/regression/package-lock.json
 
+      # ----------
+      # Regression
+      # ----------
       - name: Install regression test dependencies
         working-directory: test/regression
         run: npm ci
@@ -133,6 +135,10 @@ jobs:
       - name: Install Playwright browsers
         working-directory: test/regression
         run: npx playwright install --with-deps
+
+      - name: Type-check regression tests
+        working-directory: test/regression
+        run: npm run typecheck
 
       - name: Run regression tests
         working-directory: test/regression

@@ -6,4 +6,5 @@ data class SignedUploadAttachmentRequestDTO(
     val filename: String,
     val context: Attachment.Context,
     val contentType: String,
+    val size: Long,
 )
