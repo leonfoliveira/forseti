@@ -28,7 +28,10 @@ import {
 import { useContestStatusWatcher } from "@/app/_lib/hook/useContestStatusWatcher";
 import { useErrorHandler } from "@/app/_lib/hook/useErrorHandler";
 import { useToast } from "@/app/_lib/hook/useToast";
-import { SettingsFormType } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
+import {
+  PROBLEM_MEMORY_LIMIT_MAX_MB,
+  SettingsFormType,
+} from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
 import { Composition } from "@/config/composition";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { AttachmentResponseDTO } from "@/port/dto/response/attachment/AttachmentResponseDTO";
@@ -139,7 +142,8 @@ export function SettingsPageProblemsTab({
                   field={
                     <Input
                       type="number"
-                      step="512"
+                      step="64"
+                      max={PROBLEM_MEMORY_LIMIT_MAX_MB}
                       data-testid="problem-memory-limit"
                     />
                   }
@@ -275,7 +279,7 @@ export function SettingsPageProblemsTab({
               title: "",
               color: ColorUtil.getRandom(),
               timeLimitMs: "1000",
-              memoryLimitMb: "1024",
+              memoryLimitMb: PROBLEM_MEMORY_LIMIT_MAX_MB.toString(),
             } as SettingsFormType["problems"][number])
           }
           data-testid="add-problem-button"

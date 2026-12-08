@@ -42,7 +42,7 @@ test("Default contest behaviour", async ({ page }) => {
     descriptionFile: "description.pdf",
     testCasesFile: "test_cases.csv",
     timeLimit: 1000,
-    memoryLimit: 512,
+    memoryLimit: 256,
   };
   const rootMember: Member = {
     type: MemberType.ROOT,

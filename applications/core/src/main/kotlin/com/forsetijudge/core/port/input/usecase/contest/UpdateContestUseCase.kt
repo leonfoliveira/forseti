@@ -9,6 +9,7 @@ import com.forsetijudge.core.port.dto.response.contest.ContestWithMembersAndProb
 import jakarta.validation.Valid
 import jakarta.validation.constraints.AssertFalse
 import jakarta.validation.constraints.AssertTrue
+import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
@@ -143,6 +144,10 @@ interface UpdateContestUseCase {
             @field:Min(1, message = "'problems.timeLimitMs' must be positive")
             val timeLimitMs: Int,
             @field:Min(1, message = "'problems.memoryLimitMb' must be positive")
+            @field:Max(
+                Params.PROBLEM_MEMORY_LIMIT_MAX_MB,
+                message = "'problems.memoryLimitMb' must be at most {value}",
+            )
             val memoryLimitMb: Int,
             @field:Valid
             val testCases: AttachmentCommandDTO,

@@ -52,8 +52,8 @@ def test_init_creates_container_with_limits(submission, docker_client, sandbox):
 
     assert kwargs["image"] == "forseti-sb-python312:latest"
     assert kwargs["network_mode"] == "none"
-    assert kwargs["mem_limit"] == "640m"
-    assert kwargs["memswap_limit"] == "640m"
+    assert kwargs["mem_limit"] == "256m"
+    assert kwargs["memswap_limit"] == "256m"
 
 
 def test_start_initializes_isolate_and_copies_code(sandbox):

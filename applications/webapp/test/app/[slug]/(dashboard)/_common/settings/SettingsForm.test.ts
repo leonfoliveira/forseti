@@ -476,6 +476,14 @@ describe("SettingsForm", () => {
         ).toBe(
           "[slug].(dashboard)._common.settings.SettingsForm.problemMemoryLimitPositive",
         );
+        expect(
+          validate({
+            ...validData,
+            problems: [{ ...baseProblem, memoryLimitMb: "257" }],
+          }),
+        ).toBe(
+          "[slug].(dashboard)._common.settings.SettingsForm.problemMemoryLimitMax",
+        );
       });
 
       it("validates newTestCases", () => {

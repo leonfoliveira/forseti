@@ -10,6 +10,8 @@ import { UpdateContestInputDTO } from "@/port/input/usecase/contest/ContestWrite
 import { ArrayUtil } from "@/util/ArrayUtil";
 import { DateTimeUtil } from "@/util/DateTimeUtil";
 
+export const PROBLEM_MEMORY_LIMIT_MAX_MB = 256;
+
 export type SettingsFormType = {
   contest: {
     slug: string;
@@ -319,12 +321,15 @@ export class SettingsForm {
               } as Record<string, ParseKeys>),
             memoryLimitMb: Joi.number()
               .positive()
+              .max(PROBLEM_MEMORY_LIMIT_MAX_MB)
               .required()
               .messages({
                 "any.required":
                   "[slug].(dashboard)._common.settings.SettingsForm.problemMemoryLimitRequired",
                 "number.positive":
                   "[slug].(dashboard)._common.settings.SettingsForm.problemMemoryLimitPositive",
+                "number.max":
+                  "[slug].(dashboard)._common.settings.SettingsForm.problemMemoryLimitMax",
               } as Record<string, ParseKeys>),
             newTestCases: Joi.when("_id", {
               is: Joi.exist(),

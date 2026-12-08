@@ -54,7 +54,7 @@ describe("SettingsPageProblemsTab", () => {
         color: expect.any(String),
         title: "New Problem",
         timeLimitMs: "1000",
-        memoryLimitMb: "1024",
+        memoryLimitMb: "256",
         newDescription: [expect.any(File)],
         newTestCases: [expect.any(File)],
       },

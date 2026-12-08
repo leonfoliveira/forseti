@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 class DockerSandboxContainer:
     """Create and manage Docker containers for code submissions."""
 
-    CONTAINER_MEMORY_OVERHEAD_MB = 512
+    CONTAINER_MEMORY_OVERHEAD_MB = 128
 
     def __init__(self, submission: SubmissionSchema, code_file_path: os.PathLike):
         """Create a sandbox for the submission and its source file."""

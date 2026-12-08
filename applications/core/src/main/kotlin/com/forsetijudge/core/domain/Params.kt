@@ -28,5 +28,6 @@ class Params {
                 "\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$"
         const val PROBLEM_COLOR_PATTERN = "^#[0-9a-fA-F]{6}$"
         const val PROBLEM_TITLE_MAX_LENGTH = 200
+        const val PROBLEM_MEMORY_LIMIT_MAX_MB = 256L
     }
 }

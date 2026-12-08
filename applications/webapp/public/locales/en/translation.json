@@ -286,6 +286,7 @@
             "problemTimeLimitPositive": "Problem time limit must be a positive number",
             "problemMemoryLimitRequired": "Problem memory limit is required",
             "problemMemoryLimitPositive": "Problem memory limit must be a positive number",
+            "problemMemoryLimitMax": "Problem memory limit must be at most 256 MB",
             "problemTestCasesRequired": "Problem test cases are required",
             "problemTestCasesTooLarge": "Problem test cases must be smaller than 10MB",
             "problemTestCasesCSV": "Problem test cases must be in CSV format",

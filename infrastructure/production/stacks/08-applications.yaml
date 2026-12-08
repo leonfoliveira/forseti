@@ -680,7 +680,7 @@ Resources:
       Family: !Sub ${AppName}-${Environment}-autojudge-task
       RequiresCompatibilities: [EC2]
       NetworkMode: bridge
-      Memory: '640'
+      Memory: '384'
       TaskRoleArn: !GetAtt AutojudgeTaskRole.Arn
       ExecutionRoleArn: !GetAtt AutojudgeExecutionRole.Arn
       Volumes:
