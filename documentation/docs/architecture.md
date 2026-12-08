@@ -52,6 +52,6 @@ The infrastructure has two operating modes, so the system is cheap while idle an
 - **contest**: Core, the autojudge fleet, the database and the cache run in two availability zones with automatic failover, and the autojudge fleet keeps at least two instances ready and grows with the submission backlog.
 
 The mode is a CloudFormation parameter switched before and after each contest.
-See the [infrastructure guide](https://github.com/leonfoliveira/forseti/blob/main/infrastructure/production/README.md)
+See the [infrastructure guide](https://github.com/leonfoliveira/forseti/blob/main/infrastructure/README.md)
 for stack dependencies, operating procedures, and known deployment limitations,
 including migrations and sandbox image distribution.

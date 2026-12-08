@@ -13,11 +13,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  TF_IN_AUTOMATION: "true"
-  TF_INPUT: "false"
-  TF_VAR_aws_region: us-east-2
-  TF_VAR_environment: production
-  TF_VAR_domain_name: forsetijudge.com
+  AWS_REGION: us-east-2
+  ENVIRONMENT: production
+  CFN_DomainName: forsetijudge.com
 
 defaults:
   run:
@@ -28,10 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       app_version: ${{ steps.version.outputs.app_version }}
-      core_db_endpoint: ${{ steps.endpoints.outputs.core_db_endpoint }}
-      core_cache_endpoint: ${{ steps.endpoints.outputs.core_cache_endpoint }}
-      faro_endpoint: ${{ steps.endpoints.outputs.faro_endpoint }}
-      grafana_endpoint: ${{ steps.endpoints.outputs.grafana_endpoint }}
+      core_db_domain: ${{ steps.endpoints.outputs.core_db_domain }}
+      core_cache_domain: ${{ steps.endpoints.outputs.core_cache_domain }}
       core_endpoint: ${{ steps.endpoints.outputs.core_endpoint }}
       webapp_endpoint: ${{ steps.endpoints.outputs.webapp_endpoint }}
 
@@ -47,28 +43,21 @@ jobs:
             echo "Could not resolve the release version"
             exit 1
           fi
-          echo "TF_VAR_app_version=$VERSION" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "CFN_AppVersion=$VERSION" >> "$GITHUB_ENV"
           echo "app_version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      # ------
-      # Setups
-      # ------
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ env.TF_VAR_app_version }}
+          ref: refs/tags/${{ env.APP_VERSION }}
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v5
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ env.TF_VAR_aws_region }}
-
-      - name: Set up Terraform
-        uses: hashicorp/setup-terraform@v4
-        with:
-          terraform_wrapper: false
+          aws-region: ${{ env.AWS_REGION }}
 
       - name: Set up Packer
         uses: hashicorp/setup-packer@v3
@@ -80,50 +69,54 @@ jobs:
           cache: npm
           cache-dependency-path: applications/webapp/package-lock.json
 
-      # ---------------------------------------------------------------------
-      # Each stack exports its outputs as TF_VAR_* for the stacks after it
-      # ---------------------------------------------------------------------
-      - name: Apply 01-params stack
-        run: infrastructure/production/scripts/apply-stack.sh 01-params
+      - name: Resolve hosted zone
+        run: |
+          ZONE_ID="$(aws route53 list-hosted-zones-by-name --dns-name "$CFN_DomainName" \
+            --query "HostedZones[?Name=='${CFN_DomainName}.' && !Config.PrivateZone].Id | [0]" \
+            --output text)"
+          if [ -z "$ZONE_ID" ] || [ "$ZONE_ID" = None ]; then
+            echo "::error::No public hosted zone found for $CFN_DomainName"
+            exit 1
+          fi
+          echo "CFN_HostedZoneId=${ZONE_ID#/hostedzone/}" >> "$GITHUB_ENV"
 
-      - name: Apply 02-network stack
-        run: infrastructure/production/scripts/apply-stack.sh 02-network
+      - name: Deploy 01-params stack
+        run: infrastructure/production/scripts/deploy-stack.sh 01-params
 
-      - name: Apply 03-security stack
-        run: infrastructure/production/scripts/apply-stack.sh 03-security
+      - name: Deploy 02-domain stack
+        run: infrastructure/production/scripts/deploy-stack.sh 02-domain
 
-      - name: Apply 04-repositories stack
-        run: infrastructure/production/scripts/apply-stack.sh 04-repositories
+      - name: Deploy 02-network stack
+        run: infrastructure/production/scripts/deploy-stack.sh 02-network
 
-      # -------------------------
-      # Build and push artifacts
-      # -------------------------
+      - name: Deploy 03-security stack
+        run: infrastructure/production/scripts/deploy-stack.sh 03-security
+
+      - name: Deploy 04-repositories stack
+        run: infrastructure/production/scripts/deploy-stack.sh 04-repositories
+
       - name: Log in to Amazon ECR
         uses: aws-actions/amazon-ecr-login@v2
 
       - name: Build and push images
         run: |
-          docker build -t "$TF_VAR_core_image:$TF_VAR_app_version" applications/core
-          docker build -t "$TF_VAR_core_migration_image:$TF_VAR_app_version" \
+          docker build -t "$CFN_CoreImage:$APP_VERSION" applications/core
+          docker build -t "$CFN_CoreMigrationImage:$APP_VERSION" \
             -f infrastructure/production/images/core_migration.Dockerfile \
             applications/core/src/main/resources/migration
-          docker build -t "$TF_VAR_autojudge_image:$TF_VAR_app_version" applications/autojudge
-          docker build -t "$TF_VAR_otel_lgtm_image:$TF_VAR_app_version" \
-            -f infrastructure/production/images/otel_lgtm.Dockerfile \
-            infrastructure/production/images
+          docker build -t "$CFN_AutojudgeImage:$APP_VERSION" applications/autojudge
 
-          docker push "$TF_VAR_core_image:$TF_VAR_app_version"
-          docker push "$TF_VAR_core_migration_image:$TF_VAR_app_version"
-          docker push "$TF_VAR_autojudge_image:$TF_VAR_app_version"
-          docker push "$TF_VAR_otel_lgtm_image:$TF_VAR_app_version"
+          docker push "$CFN_CoreImage:$APP_VERSION"
+          docker push "$CFN_CoreMigrationImage:$APP_VERSION"
+          docker push "$CFN_AutojudgeImage:$APP_VERSION"
 
       - name: Build and push autojudge AMI
         working-directory: infrastructure/production/packer
         run: |
           packer init .
           packer build \
-            -var "app_version=$TF_VAR_app_version" \
-            -var "aws_region=$TF_VAR_aws_region" \
+            -var "app_version=$APP_VERSION" \
+            -var "aws_region=$AWS_REGION" \
             .
 
           # artifact_id has the form "<region>:<ami id>"
@@ -132,29 +125,23 @@ jobs:
             echo "::error::Could not read the AMI ID from the Packer manifest"
             exit 1
           fi
-          echo "TF_VAR_autojudge_ami_id=$AMI_ID" >> "$GITHUB_ENV"
+          echo "CFN_AutojudgeAmiId=$AMI_ID" >> "$GITHUB_ENV"
 
-      # -----------------------------------------------------------------
-      # Database migrations run in the core ECS task, before core starts
-      # -----------------------------------------------------------------
-      - name: Apply 05-storage stack
-        run: infrastructure/production/scripts/apply-stack.sh 05-storage
+      - name: Deploy 05-storage stack
+        run: infrastructure/production/scripts/deploy-stack.sh 05-storage
 
-      - name: Apply 06-messaging stack
-        run: infrastructure/production/scripts/apply-stack.sh 06-messaging
+      - name: Deploy 06-messaging stack
+        run: infrastructure/production/scripts/deploy-stack.sh 06-messaging
 
-      - name: Apply 07-telemetry stack
-        run: infrastructure/production/scripts/apply-stack.sh 07-telemetry
+      - name: Deploy 07-telemetry stack
+        run: infrastructure/production/scripts/deploy-stack.sh 07-telemetry
 
-      - name: Apply 08-applications stack
-        run: infrastructure/production/scripts/apply-stack.sh 08-applications
-        
+      - name: Deploy 08-applications stack
+        run: infrastructure/production/scripts/deploy-stack.sh 08-applications
+
       - name: Delete old autojudge AMIs
-        run: infrastructure/production/scripts/cleanup-amis.sh "$TF_VAR_autojudge_ami_id"
+        run: infrastructure/production/scripts/cleanup-amis.sh "$CFN_AutojudgeAmiId"
 
-      # ------
-      # Webapp
-      # ------
       - name: Install webapp dependencies
         working-directory: applications/webapp
         run: npm ci
@@ -163,34 +150,31 @@ jobs:
         working-directory: applications/webapp
         run: npm run build
         env:
-          VITE_ENV: ${{ env.TF_VAR_environment }}
-          VITE_VERSION: ${{ env.TF_VAR_app_version }}
-          VITE_API_URL: ${{ env.TF_VAR_core_endpoint }}
-          VITE_FARO_URL: ${{ env.TF_VAR_faro_endpoint }}/collect
+          VITE_ENV: ${{ env.ENVIRONMENT }}
+          VITE_VERSION: ${{ env.APP_VERSION }}
+          VITE_API_URL: ${{ env.CFN_CoreEndpoint }}
+          VITE_RUM_APP_MONITOR_ID: ${{ env.CFN_RumAppMonitorId }}
+          VITE_RUM_IDENTITY_POOL_ID: ${{ env.CFN_RumIdentityPoolId }}
+          VITE_RUM_REGION: ${{ env.AWS_REGION }}
 
       - name: Upload webapp to S3
         working-directory: applications/webapp
         run: |
-          aws s3 sync dist/ "s3://$TF_VAR_webapp_bucket_id" --delete --no-progress
+          aws s3 sync dist/ "s3://$CFN_WebappBucketName" --delete --no-progress
 
       - name: Invalidate CloudFront cache
         run: |
           aws cloudfront create-invalidation \
-            --distribution-id "$TF_VAR_webapp_cloudfront_distribution_id" \
+            --distribution-id "$CFN_WebappCloudfrontDistributionId" \
             --paths "/*"
 
-      # -----------------
-      # Display endpoints
-      # -----------------
       - name: Display endpoints
         id: endpoints
         run: |
-          echo "core_db_endpoint=$TF_VAR_core_db_endpoint" >> "$GITHUB_OUTPUT"
-          echo "core_cache_endpoint=$TF_VAR_core_cache_endpoint" >> "$GITHUB_OUTPUT"
-          echo "faro_endpoint=$TF_VAR_faro_endpoint" >> "$GITHUB_OUTPUT"
-          echo "grafana_endpoint=$TF_VAR_grafana_endpoint" >> "$GITHUB_OUTPUT"
-          echo "core_endpoint=$TF_VAR_core_endpoint" >> "$GITHUB_OUTPUT"
-          echo "webapp_endpoint=$TF_VAR_webapp_endpoint" >> "$GITHUB_OUTPUT"
+          echo "core_db_domain=$CFN_CoreDBDomain" >> "$GITHUB_OUTPUT"
+          echo "core_cache_domain=$CFN_CoreCacheDomain" >> "$GITHUB_OUTPUT"
+          echo "core_endpoint=$CFN_CoreEndpoint" >> "$GITHUB_OUTPUT"
+          echo "webapp_endpoint=$CFN_WebappEndpoint" >> "$GITHUB_OUTPUT"
 
           echo "Outputs:"
           cat "$GITHUB_OUTPUT"
@@ -216,10 +200,7 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.x"
-
-      # ------------------------------
-      # Build and deploy documentation
-      # ------------------------------
+          
       - name: Build documentation
         working-directory: documentation
         env:

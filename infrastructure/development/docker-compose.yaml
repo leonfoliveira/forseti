@@ -41,33 +41,6 @@ services:
     volumes:
       - ../../applications/core/src/main/resources/migration:/flyway/sql
 
-  # ---------
-  # Telemetry
-  # ---------
-
-  otel-lgtm:
-    container_name: dev-forseti-telemetry
-    healthcheck:
-      test: ["CMD-SHELL", "/otel-lgtm/docker/healthcheck.sh"]
-      timeout: 5s
-      interval: 15s
-      retries: 5
-      start_period: 30s
-    image: grafana/otel-lgtm:0.42.0
-    networks:
-      - dev-forseti-network
-    ports:
-      - 3000:3000
-      - 4317:4317
-      - 4318:4318
-      - 12347:12347
-    volumes:
-      - ./volumes/otel-lgtm/otelcol-config.yaml:/otel-lgtm/otelcol-config.yaml:ro
-      - ./volumes/otel-lgtm/loki-config.yaml:/otel-lgtm/loki-config.yaml:ro
-      - ./volumes/otel-lgtm/prometheus.yaml:/otel-lgtm/prometheus.yaml:ro
-      - ./volumes/otel-lgtm/grafana-dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/forseti.yaml:ro
-      - ./volumes/otel-lgtm/dashboards:/otel-lgtm/forseti-dashboards:ro
-
   # ------------
   # Applications
   # ------------
@@ -82,8 +55,6 @@ services:
         condition: service_healthy
       migration:
         condition: service_completed_successfully
-      otel-lgtm:
-        condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: development
       VERSION: ${VERSION:-latest}
@@ -107,14 +78,7 @@ services:
       REDIS_HOST: floci
       REDIS_PORT: 6379
       REDIS_SSE_TTL_SECONDS: 600
-      OTEL_SDK_DISABLED: false
-      OTEL_SERVICE_NAME: core
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
-      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
-      OTEL_TRACES_EXPORTER: otlp
-      OTEL_METRICS_EXPORTER: otlp
-      OTEL_LOGS_EXPORTER: otlp
-      PYROSCOPE_SERVER_ADDRESS: http://otel-lgtm:4040
+      OTEL_SDK_DISABLED: true
       COOKIE_DOMAIN: "*"
       COOKIE_SECURE: false
       ALLOWED_ORIGINS: http://localhost:5173
@@ -144,8 +108,6 @@ services:
         condition: service_healthy
       migration:
         condition: service_completed_successfully
-      otel-lgtm:
-        condition: service_healthy
     environment:
       ENV: development
       VERSION: ${VERSION:-latest}
@@ -157,15 +119,7 @@ services:
       AWS_S3_BUCKET: dev-core-bucket
       AWS_SQS_SUBMISSION_QUEUE: dev-submission-queue
       AWS_SQS_SUBMISSION_JUDGED_QUEUE: dev-submission-judged-queue
-      OTEL_SDK_DISABLED: false
-      OTEL_SERVICE_NAME: autojudge
-      OTEL_SERVICE_NAMESPACE: forseti
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
-      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
-      OTEL_TRACES_EXPORTER: otlp
-      OTEL_METRICS_EXPORTER: otlp
-      OTEL_LOGS_EXPORTER: otlp
-      PYROSCOPE_SERVER_ADDRESS: http://otel-lgtm:4040
+      OTEL_SDK_DISABLED: true
       PORT: 8081
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8081/health"]
@@ -190,13 +144,10 @@ services:
         LOG_LEVEL: debug
         VERSION: ${VERSION:-latest}
         API_URL: http://localhost:8080
-        FARO_URL: http://localhost:12347/collect
       context: ../../applications/webapp
       dockerfile: Dockerfile
     depends_on:
       core:
-        condition: service_healthy
-      otel-lgtm:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost"]
@@ -217,7 +168,3 @@ networks:
 
 volumes:
   dev-floci_data:
-  dev-loki_data:
-  dev-mimir_data:
-  dev-tempo_data:
-  dev-grafana_data:

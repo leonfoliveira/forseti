@@ -19,8 +19,8 @@ Forseti is a monorepo for a competitive programming contest platform.
   more specific guide for every area changed.
 - When changing API, queue, attachment, or other cross-service contracts, check
   the producer and consumers and update related tests and documentation.
-- When changing telemetry (OpenTelemetry/Faro configuration, metrics, or the
-  local Grafana stack), update `documentation/docs/telemetry.md`.
+- When changing telemetry (OpenTelemetry/ADOT/CloudWatch RUM configuration,
+  or metrics), update `documentation/docs/telemetry.md`.
 - Run focused checks for the affected areas first. See
   [CONTRIBUTING.md](CONTRIBUTING.md) for coverage, regression testing, and pull
   request requirements; report checks that could not be run.

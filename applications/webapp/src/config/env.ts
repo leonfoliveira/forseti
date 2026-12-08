@@ -3,5 +3,9 @@ export const env = {
   version: import.meta.env.VITE_VERSION || "latest",
   logLevel: import.meta.env.VITE_LOG_LEVEL || "debug",
   apiUrl: import.meta.env.VITE_API_URL || "http://localhost:8080",
-  faroUrl: import.meta.env.VITE_FARO_URL,
+  rum: {
+    appMonitorId: import.meta.env.VITE_RUM_APP_MONITOR_ID,
+    identityPoolId: import.meta.env.VITE_RUM_IDENTITY_POOL_ID,
+    region: import.meta.env.VITE_RUM_REGION,
+  },
 };

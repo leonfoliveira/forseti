@@ -2,16 +2,37 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "TerraformState",
+      "Sid": "CloudFormationStacks",
       "Effect": "Allow",
-      "Action": "s3:ListBucket",
-      "Resource": "arn:aws:s3:::forseti-terraform-bucket"
+      "Action": "cloudformation:*",
+      "Resource": [
+        "arn:aws:cloudformation:*:*:stack/forseti-production-*/*"
+      ]
     },
     {
-      "Sid": "TerraformStateObjects",
+      "Sid": "CloudFormationDiscovery",
       "Effect": "Allow",
-      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
-      "Resource": "arn:aws:s3:::forseti-terraform-bucket/*"
+      "Action": [
+        "cloudformation:DescribeStacks",
+        "cloudformation:ListStacks",
+        "cloudformation:GetTemplateSummary",
+        "cloudformation:ValidateTemplate"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ProductionSecrets",
+      "Effect": "Allow",
+      "Action": "secretsmanager:*",
+      "Resource": [
+        "arn:aws:secretsmanager:*:*:secret:forseti-production-*"
+      ]
+    },
+    {
+      "Sid": "SecretGeneration",
+      "Effect": "Allow",
+      "Action": "secretsmanager:GetRandomPassword",
+      "Resource": "*"
     },
     {
       "Sid": "ApplicationBuckets",
@@ -21,9 +42,7 @@
         "arn:aws:s3:::forseti-production-core-bucket",
         "arn:aws:s3:::forseti-production-core-bucket/*",
         "arn:aws:s3:::forseti-production-webapp-bucket",
-        "arn:aws:s3:::forseti-production-webapp-bucket/*",
-        "arn:aws:s3:::forseti-production-telemetry-bucket",
-        "arn:aws:s3:::forseti-production-telemetry-bucket/*"
+        "arn:aws:s3:::forseti-production-webapp-bucket/*"
       ]
     },
     {
@@ -39,7 +58,9 @@
         "cloudfront:*",
         "logs:*",
         "scheduler:*",
-        "acm:*"
+        "acm:*",
+        "rum:*",
+        "cognito-identity:*"
       ],
       "Resource": "*"
     },
@@ -82,7 +103,10 @@
     {
       "Sid": "EcsOptimizedAmiParameter",
       "Effect": "Allow",
-      "Action": "ssm:GetParameter",
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameters"
+      ],
       "Resource": "arn:aws:ssm:*:*:parameter/aws/service/ecs/optimized-ami/*"
     },
     {
@@ -92,13 +116,20 @@
       "Resource": "*"
     },
     {
-      "Sid": "ParameterStoreEncryption",
+      "Sid": "ParameterAndSecretEncryption",
       "Effect": "Allow",
-      "Action": ["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey"],
+      "Action": [
+        "kms:Decrypt",
+        "kms:Encrypt",
+        "kms:GenerateDataKey"
+      ],
       "Resource": "*",
       "Condition": {
         "StringEquals": {
-          "kms:ViaService": "ssm.us-east-2.amazonaws.com"
+          "kms:ViaService": [
+            "ssm.us-east-2.amazonaws.com",
+            "secretsmanager.us-east-2.amazonaws.com"
+          ]
         }
       }
     },
@@ -125,7 +156,10 @@
     {
       "Sid": "ReadAwsManagedPolicies",
       "Effect": "Allow",
-      "Action": ["iam:GetPolicy", "iam:GetPolicyVersion"],
+      "Action": [
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion"
+      ],
       "Resource": "arn:aws:iam::aws:policy/*"
     },
     {
@@ -138,7 +172,8 @@
           "iam:AWSServiceName": [
             "ecs.amazonaws.com",
             "rds.amazonaws.com",
-            "elasticache.amazonaws.com"
+            "elasticache.amazonaws.com",
+            "rum.amazonaws.com"
           ]
         }
       }

@@ -1,0 +1,883 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Forseti production applications: Core (ECS on EC2, behind CloudFront on api.<domain>),
+  Autojudge (ECS on EC2 with the Packer AMI) and the webapp CloudFront distribution on
+  *.<domain>.
+
+Parameters:
+  AppName:
+    Type: String
+    Description: The name of the application
+    Default: forseti
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: production
+
+  AppVersion:
+    Type: String
+    Description: The version of the application, used as the image tag
+
+  EcsAmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Description: The ECS-optimized Amazon Linux 2023 AMI, for the Core host
+    Default: /aws/service/ecs/optimized-ami/amazon-linux-2023/recommended/image_id
+
+  AutojudgeAmiId:
+    Type: AWS::EC2::Image::Id
+    Description: The AMI built by Packer for the Autojudge host
+
+  PublicSubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: The IDs of the public subnets
+
+  CoreSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: The ID of the core security group
+
+  AutojudgeSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: The ID of the autojudge security group
+
+  CoreImage:
+    Type: String
+    Description: The core container image repository, without tag
+
+  CoreMigrationImage:
+    Type: String
+    Description: The core migration (Flyway) container image repository, without tag
+
+  AutojudgeImage:
+    Type: String
+    Description: The autojudge container image repository, without tag
+
+  CoreBucketName:
+    Type: String
+    Description: The name of the core S3 bucket
+
+  CoreBucketArn:
+    Type: String
+    Description: The ARN of the core S3 bucket
+
+  CoreDBEndpoint:
+    Type: String
+    Description: The hostname of the core database
+
+  CoreDBPort:
+    Type: String
+    Description: The port of the core database
+
+  CoreDBName:
+    Type: String
+    Description: The name of the core database
+
+  CoreDBUsername:
+    Type: String
+    Description: The username for the core database
+
+  CoreDBPasswordArn:
+    Type: String
+    Description: The ARN of the Secrets Manager secret holding the core database password
+
+  CoreCacheEndpoint:
+    Type: String
+    Description: The endpoint of the core cache
+
+  CoreCachePort:
+    Type: String
+    Description: The port of the core cache
+
+  SubmissionQueueUrl:
+    Type: String
+    Description: The URL of the submission SQS queue
+
+  SubmissionQueueArn:
+    Type: String
+    Description: The ARN of the submission SQS queue
+
+  SubmissionFailedQueueUrl:
+    Type: String
+    Description: The URL of the submission failed SQS queue
+
+  SubmissionFailedQueueArn:
+    Type: String
+    Description: The ARN of the submission failed SQS queue
+
+  SubmissionJudgedQueueUrl:
+    Type: String
+    Description: The URL of the submission judged SQS queue
+
+  SubmissionJudgedQueueArn:
+    Type: String
+    Description: The ARN of the submission judged SQS queue
+
+  AutoFreezeQueueUrl:
+    Type: String
+    Description: The URL of the auto freeze SQS queue
+
+  AutoFreezeQueueArn:
+    Type: String
+    Description: The ARN of the auto freeze SQS queue
+
+  AdotConfigParameterArn:
+    Type: String
+    Description: The ARN of the SSM parameter holding the ADOT collector configuration
+
+  AdotPolicyArn:
+    Type: String
+    Description: The ARN of the IAM policy the ADOT collector sidecars need
+
+  AdotImage:
+    Type: String
+    Description: The AWS Distro for OpenTelemetry collector image, run as a sidecar of Core and Autojudge
+    Default: public.ecr.aws/aws-observability/aws-otel-collector:v0.51.0
+
+  RootPasswordName:
+    Type: String
+    Description: The name of the Secrets Manager secret holding the root password
+
+  RootPasswordArn:
+    Type: String
+    Description: The ARN of the Secrets Manager secret holding the root password
+
+  WebappBucketName:
+    Type: String
+    Description: The name of the webapp S3 bucket
+
+  WebappBucketArn:
+    Type: String
+    Description: The ARN of the webapp S3 bucket
+
+  WebappBucketRegionalDomainName:
+    Type: String
+    Description: The regional domain name of the webapp S3 bucket
+
+  DomainName:
+    Type: String
+    Description: The domain of the Route 53 public hosted zone
+
+  HostedZoneId:
+    Type: AWS::Route53::HostedZone::Id
+    Description: The ID of the Route 53 public hosted zone
+
+  CertificateArn:
+    Type: String
+    Description: The ARN of the wildcard ACM certificate, in us-east-1
+
+Mappings:
+  # IDs of the AWS managed CloudFront policies; they are the same in every account.
+  CloudFront:
+    Policies:
+      CachingDisabled: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+      CachingOptimized: 658327ea-f89d-4fab-a63d-7e88639e58f6
+      AllViewerExceptHostHeader: b689b0a8-53d0-40ab-baf2-68738e2966ac
+    HostedZone:
+      Id: Z2FDTNDATAQYW2
+
+Conditions:
+  IsUsEast1: !Equals [!Ref 'AWS::Region', us-east-1]
+
+Resources:
+  # ================================================================
+  # Core
+  # ================================================================
+
+  # ----------------------------------------
+  # IAM roles and policies for EC2 instances
+  # ----------------------------------------
+  CoreInstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${AppName}-${Environment}-core-instance-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonEC2ContainerServiceforEC2Role
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-instance-role
+
+  CoreInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      InstanceProfileName: !Sub ${AppName}-${Environment}-core-instance-profile
+      Roles: [!Ref CoreInstanceRole]
+
+  # ---------------------------------------------
+  # IAM roles and policies for ECS task execution
+  # ---------------------------------------------
+  CoreExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${AppName}-${Environment}-core-execution-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: !Sub ${AppName}-${Environment}-core-execution-policy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref CoreDBPasswordArn
+              - Effect: Allow
+                Action: ssm:GetParameters
+                Resource: !Ref AdotConfigParameterArn
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-execution-role
+
+  # ------------------------------------
+  # IAM roles and policies for ECS tasks
+  # ------------------------------------
+  CoreTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${AppName}-${Environment}-core-task-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Ref AdotPolicyArn
+      Policies:
+        - PolicyName: !Sub ${AppName}-${Environment}-core-task-policy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource: !Sub ${CoreBucketArn}/*
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !Ref SubmissionQueueArn
+              - Effect: Allow
+                Action: [sqs:ReceiveMessage, sqs:DeleteMessage, sqs:GetQueueAttributes]
+                Resource:
+                  - !Ref SubmissionFailedQueueArn
+                  - !Ref SubmissionJudgedQueueArn
+                  - !Ref AutoFreezeQueueArn
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: !GetAtt CoreAutoFreezeRole.Arn
+              - Effect: Allow
+                Action: [scheduler:CreateSchedule, scheduler:UpdateSchedule, scheduler:DeleteSchedule, scheduler:GetSchedule]
+                Resource: '*'
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/aws/reference/secretsmanager/${RootPasswordName}
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref RootPasswordArn
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-task-role
+
+  # -------------------------------
+  # Scheduler for auto freeze tasks
+  # -------------------------------
+  CoreAutoFreezeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${AppName}-${Environment}-core-auto-freeze-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: scheduler.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: !Sub ${AppName}-${Environment}-core-auto-freeze-policy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !Ref AutoFreezeQueueArn
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-auto-freeze-role
+
+  # ---------------
+  # CloudWatch logs
+  # ---------------
+  CoreLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /ecs/${AppName}-${Environment}-core
+      RetentionInDays: 7
+      Tags:
+        - Key: Name
+          Value: !Sub /ecs/${AppName}-${Environment}-core
+
+  # ------------------
+  # Core ECS resources
+  # ------------------
+  CoreCluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Sub ${AppName}-${Environment}-core-cluster
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-cluster
+
+  CoreInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref EcsAmiId
+      InstanceType: t3.small
+      IamInstanceProfile: !Ref CoreInstanceProfile
+      SecurityGroupIds: [!Ref CoreSecurityGroupId]
+      SubnetId: !Select [0, !Ref PublicSubnetIds]
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          echo "ECS_CLUSTER=${CoreCluster}" >> /etc/ecs/ecs.config
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-instance
+
+  CoreTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub ${AppName}-${Environment}-core-task
+      RequiresCompatibilities: [EC2]
+      NetworkMode: bridge
+      Memory: '1024'
+      TaskRoleArn: !GetAtt CoreTaskRole.Arn
+      ExecutionRoleArn: !GetAtt CoreExecutionRole.Arn
+      ContainerDefinitions:
+        - Name: adot
+          Image: !Ref AdotImage
+          Essential: true
+          Memory: 128
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref CoreLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: adot
+          Secrets:
+            - { Name: AOT_CONFIG_CONTENT, ValueFrom: !Ref AdotConfigParameterArn }
+          HealthCheck:
+            Command: [CMD, /healthcheck]
+            Interval: 15
+            Timeout: 5
+            Retries: 5
+            StartPeriod: 10
+        - Name: migration
+          Image: !Sub ${CoreMigrationImage}:${AppVersion}
+          Essential: false
+          Command: [-connectRetries=60, migrate]
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref CoreLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: migration
+          Environment:
+            - { Name: FLYWAY_URL, Value: !Sub 'jdbc:postgresql://${CoreDBEndpoint}:${CoreDBPort}/${CoreDBName}' }
+            - { Name: FLYWAY_USER, Value: !Ref CoreDBUsername }
+            - { Name: JAVA_ARGS, Value: -Xmx256m }
+          Secrets:
+            - { Name: FLYWAY_PASSWORD, ValueFrom: !Ref CoreDBPasswordArn }
+        - Name: core
+          Image: !Sub ${CoreImage}:${AppVersion}
+          Essential: true
+          Links: [adot]
+          DependsOn:
+            - { ContainerName: migration, Condition: SUCCESS }
+            - { ContainerName: adot, Condition: HEALTHY }
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref CoreLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: core
+          Environment:
+            - { Name: SPRING_PROFILES_ACTIVE, Value: !Ref Environment }
+            - { Name: ENV, Value: !Ref Environment }
+            - { Name: VERSION, Value: !Ref AppVersion }
+            - { Name: AWS_REGION, Value: !Ref AWS::Region }
+            - { Name: AWS_SSM_ROOT_PASSWORD_PARAMETER_NAME, Value: !Sub '/aws/reference/secretsmanager/${RootPasswordName}' }
+            - { Name: AWS_S3_BUCKET, Value: !Ref CoreBucketName }
+            - { Name: AWS_S3_SIGNED_DOWNLOAD_URL_EXPIRATION_SECONDS, Value: '3600' }
+            - { Name: AWS_S3_SIGNED_UPLOAD_URL_EXPIRATION_SECONDS, Value: '3600' }
+            - { Name: AWS_SQS_SUBMISSION_QUEUE_URL, Value: !Ref SubmissionQueueUrl }
+            - { Name: AWS_SQS_SUBMISSION_FAILED_QUEUE_URL, Value: !Ref SubmissionFailedQueueUrl }
+            - { Name: AWS_SQS_SUBMISSION_JUDGED_QUEUE_URL, Value: !Ref SubmissionJudgedQueueUrl }
+            - { Name: AWS_SQS_AUTO_FREEZE_QUEUE_URL, Value: !Ref AutoFreezeQueueUrl }
+            - { Name: AWS_SQS_AUTO_FREEZE_QUEUE_ARN, Value: !Ref AutoFreezeQueueArn }
+            - { Name: AWS_AUTO_FREEZE_SCHEDULER_ROLE_ARN, Value: !GetAtt CoreAutoFreezeRole.Arn }
+            - { Name: DB_URL, Value: !Sub 'jdbc:postgresql://${CoreDBEndpoint}:${CoreDBPort}/${CoreDBName}' }
+            - { Name: DB_USER, Value: !Ref CoreDBUsername }
+            - { Name: REDIS_HOST, Value: !Ref CoreCacheEndpoint }
+            - { Name: REDIS_PORT, Value: !Ref CoreCachePort }
+            - { Name: REDIS_SSL_ENABLED, Value: 'false' }
+            - { Name: OTEL_SDK_DISABLED, Value: 'false' }
+            - { Name: OTEL_SERVICE_NAME, Value: core }
+            - { Name: OTEL_EXPORTER_OTLP_ENDPOINT, Value: 'http://adot:4318' }
+            - { Name: OTEL_EXPORTER_OTLP_PROTOCOL, Value: http/protobuf }
+            - { Name: OTEL_TRACES_EXPORTER, Value: otlp }
+            - { Name: OTEL_METRICS_EXPORTER, Value: otlp }
+            - { Name: OTEL_LOGS_EXPORTER, Value: otlp }
+            - { Name: OTEL_PROPAGATORS, Value: 'tracecontext,baggage,xray' }
+            - { Name: COOKIE_DOMAIN, Value: !Ref DomainName }
+            - { Name: COOKIE_SECURE, Value: 'true' }
+            - { Name: ALLOWED_ORIGINS, Value: !Sub 'https://*.${DomainName}' }
+            - { Name: SESSION_EXPIRATION_SECONDS, Value: '43200' }
+            - { Name: SESSION_ROOT_EXPIRATION_SECONDS, Value: '900' }
+            - { Name: API_PORT, Value: '8080' }
+          Secrets:
+            - { Name: DB_PASSWORD, ValueFrom: !Ref CoreDBPasswordArn }
+          HealthCheck:
+            Command: [CMD-SHELL, curl -f http://localhost:8080/actuator/health || exit 1]
+            Interval: 30
+            Timeout: 5
+            Retries: 3
+            StartPeriod: 60
+          PortMappings:
+            - { ContainerPort: 8080, HostPort: 80 }
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-task
+
+  CoreService:
+    Type: AWS::ECS::Service
+    DependsOn: CoreInstance
+    Properties:
+      ServiceName: !Sub ${AppName}-${Environment}-core-service
+      Cluster: !Ref CoreCluster
+      TaskDefinition: !Ref CoreTaskDefinition
+      DesiredCount: 1
+      LaunchType: EC2
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 0
+        MaximumPercent: 100
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-service
+
+  # ----------
+  # Elastic IP
+  # ----------
+  CoreElasticIp:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      InstanceId: !Ref CoreInstance
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-eip
+
+  # --------------------------------------------
+  # CloudFront and DNS for HTTPS on api.<domain>
+  # --------------------------------------------
+  CoreDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        IPV6Enabled: true
+        PriceClass: PriceClass_100
+        Aliases: [!Sub 'api.${DomainName}']
+        Origins:
+          - Id: CoreOrigin
+            DomainName: !Sub
+              - ec2-${Ip}.${Suffix}
+              - Ip: !Join ['-', !Split ['.', !GetAtt CoreElasticIp.PublicIp]]
+                Suffix: !If [IsUsEast1, compute-1.amazonaws.com, !Sub '${AWS::Region}.compute.amazonaws.com']
+            CustomOriginConfig:
+              HTTPPort: 80
+              HTTPSPort: 443
+              OriginProtocolPolicy: http-only
+              OriginSSLProtocols: [TLSv1.2]
+              OriginReadTimeout: 60
+              OriginKeepaliveTimeout: 60
+        DefaultCacheBehavior:
+          TargetOriginId: CoreOrigin
+          AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+          CachedMethods: [GET, HEAD]
+          ViewerProtocolPolicy: https-only
+          CachePolicyId: !FindInMap [CloudFront, Policies, CachingDisabled]
+          OriginRequestPolicyId: !FindInMap [CloudFront, Policies, AllViewerExceptHostHeader]
+        Restrictions:
+          GeoRestriction:
+            RestrictionType: none
+        ViewerCertificate:
+          AcmCertificateArn: !Ref CertificateArn
+          SslSupportMethod: sni-only
+          MinimumProtocolVersion: TLSv1.2_2021
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-cdn
+
+  CoreRecords:
+    Type: AWS::Route53::RecordSetGroup
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      RecordSets:
+        - Name: !Sub api.${DomainName}
+          Type: A
+          AliasTarget:
+            DNSName: !GetAtt CoreDistribution.DomainName
+            HostedZoneId: !FindInMap [CloudFront, HostedZone, Id]
+            EvaluateTargetHealth: false
+        - Name: !Sub api.${DomainName}
+          Type: AAAA
+          AliasTarget:
+            DNSName: !GetAtt CoreDistribution.DomainName
+            HostedZoneId: !FindInMap [CloudFront, HostedZone, Id]
+            EvaluateTargetHealth: false
+
+  # ================================================================
+  # Autojudge
+  # ================================================================
+
+  # ----------------------------------------
+  # IAM roles and policies for EC2 instances
+  # ----------------------------------------
+  AutojudgeInstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${AppName}-${Environment}-autojudge-instance-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonEC2ContainerServiceforEC2Role
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-autojudge-instance-role
+
+  AutojudgeInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      InstanceProfileName: !Sub ${AppName}-${Environment}-autojudge-instance-profile
+      Roles: [!Ref AutojudgeInstanceRole]
+
+  # ---------------------------------------------
+  # IAM roles and policies for ECS task execution
+  # ---------------------------------------------
+  AutojudgeExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${AppName}-${Environment}-autojudge-execution-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: !Sub ${AppName}-${Environment}-autojudge-execution-policy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParameters
+                Resource: !Ref AdotConfigParameterArn
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-autojudge-execution-role
+
+  # ------------------------------------
+  # IAM roles and policies for ECS tasks
+  # ------------------------------------
+  AutojudgeTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${AppName}-${Environment}-autojudge-task-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Ref AdotPolicyArn
+      Policies:
+        - PolicyName: !Sub ${AppName}-${Environment}-autojudge-task-policy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource: !Sub ${CoreBucketArn}/*
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Ref CoreBucketArn
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !Ref SubmissionJudgedQueueArn
+              - Effect: Allow
+                Action: [sqs:ReceiveMessage, sqs:DeleteMessage, sqs:GetQueueAttributes, sqs:GetQueueUrl]
+                Resource: !Ref SubmissionQueueArn
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-autojudge-task-role
+
+  # ---------------
+  # CloudWatch logs
+  # ---------------
+  AutojudgeLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /ecs/${AppName}-${Environment}-autojudge
+      RetentionInDays: 7
+      Tags:
+        - Key: Name
+          Value: !Sub /ecs/${AppName}-${Environment}-autojudge
+
+  # -----------------------
+  # Autojudge ECS resources
+  # -----------------------
+  AutojudgeCluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Sub ${AppName}-${Environment}-autojudge-cluster
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-autojudge-cluster
+
+  AutojudgeInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref AutojudgeAmiId
+      InstanceType: t3.micro
+      IamInstanceProfile: !Ref AutojudgeInstanceProfile
+      SecurityGroupIds: [!Ref AutojudgeSecurityGroupId]
+      SubnetId: !Select [0, !Ref PublicSubnetIds]
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          echo "ECS_CLUSTER=${AutojudgeCluster}" >> /etc/ecs/ecs.config
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-autojudge-instance
+
+  AutojudgeTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub ${AppName}-${Environment}-autojudge-task
+      RequiresCompatibilities: [EC2]
+      NetworkMode: bridge
+      Memory: '640'
+      TaskRoleArn: !GetAtt AutojudgeTaskRole.Arn
+      ExecutionRoleArn: !GetAtt AutojudgeExecutionRole.Arn
+      Volumes:
+        - Name: docker-sock
+          Host:
+            SourcePath: /var/run/docker.sock
+        - Name: tmp
+          Host:
+            SourcePath: /tmp
+      ContainerDefinitions:
+        - Name: adot
+          Image: !Ref AdotImage
+          Essential: true
+          Memory: 128
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref AutojudgeLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: adot
+          Secrets:
+            - { Name: AOT_CONFIG_CONTENT, ValueFrom: !Ref AdotConfigParameterArn }
+          HealthCheck:
+            Command: [CMD, /healthcheck]
+            Interval: 15
+            Timeout: 5
+            Retries: 5
+            StartPeriod: 10
+        - Name: autojudge
+          Image: !Sub ${AutojudgeImage}:${AppVersion}
+          Links: [adot]
+          DependsOn:
+            - { ContainerName: adot, Condition: HEALTHY }
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref AutojudgeLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: autojudge
+          Environment:
+            - { Name: ENV, Value: !Ref Environment }
+            - { Name: VERSION, Value: !Ref AppVersion }
+            - { Name: WORKERS, Value: '1' }
+            - { Name: AWS_REGION, Value: !Ref AWS::Region }
+            - { Name: AWS_S3_BUCKET, Value: !Ref CoreBucketName }
+            - { Name: AWS_SQS_SUBMISSION_QUEUE, Value: !Ref SubmissionQueueUrl }
+            - { Name: AWS_SQS_SUBMISSION_JUDGED_QUEUE, Value: !Ref SubmissionJudgedQueueUrl }
+            - { Name: OTEL_SDK_DISABLED, Value: 'false' }
+            - { Name: OTEL_SERVICE_NAME, Value: autojudge }
+            - { Name: OTEL_SERVICE_NAMESPACE, Value: forseti }
+            - { Name: OTEL_EXPORTER_OTLP_ENDPOINT, Value: 'http://adot:4318' }
+            - { Name: OTEL_EXPORTER_OTLP_PROTOCOL, Value: http/protobuf }
+            - { Name: OTEL_TRACES_EXPORTER, Value: otlp }
+            - { Name: OTEL_METRICS_EXPORTER, Value: otlp }
+            - { Name: OTEL_LOGS_EXPORTER, Value: otlp }
+            - { Name: PORT, Value: '8081' }
+          MountPoints:
+            - { SourceVolume: docker-sock, ContainerPath: /var/run/docker.sock }
+            - { SourceVolume: tmp, ContainerPath: /tmp }
+          HealthCheck:
+            Command: [CMD-SHELL, curl -f http://localhost:8081/health || exit 1]
+            Interval: 30
+            Timeout: 5
+            Retries: 3
+            StartPeriod: 10
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-autojudge-task
+
+  AutojudgeService:
+    Type: AWS::ECS::Service
+    DependsOn: AutojudgeInstance
+    Properties:
+      ServiceName: !Sub ${AppName}-${Environment}-autojudge-service
+      Cluster: !Ref AutojudgeCluster
+      TaskDefinition: !Ref AutojudgeTaskDefinition
+      DesiredCount: 1
+      LaunchType: EC2
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 0
+        MaximumPercent: 100
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-autojudge-service
+
+  # ================================================================
+  # Webapp
+  # ================================================================
+  WebappOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub ${AppName}-${Environment}-webapp-oac
+        Description: Origin Access Control for webapp
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  WebappSpaFallbackFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-webapp-spa-fallback
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Serves index.html for paths without a file extension
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          if (request.uri.indexOf(".") === -1) {
+            request.uri = "/index.html";
+          }
+          return request;
+        }
+
+  WebappDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        IPV6Enabled: true
+        DefaultRootObject: index.html
+        PriceClass: PriceClass_100
+        Aliases: [!Sub '*.${DomainName}']
+        Origins:
+          - Id: S3Origin
+            DomainName: !Ref WebappBucketRegionalDomainName
+            OriginAccessControlId: !GetAtt WebappOriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: S3Origin
+          AllowedMethods: [GET, HEAD]
+          CachedMethods: [GET, HEAD]
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: !FindInMap [CloudFront, Policies, CachingOptimized]
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt WebappSpaFallbackFunction.FunctionARN
+        Restrictions:
+          GeoRestriction:
+            RestrictionType: none
+        ViewerCertificate:
+          AcmCertificateArn: !Ref CertificateArn
+          SslSupportMethod: sni-only
+          MinimumProtocolVersion: TLSv1.2_2021
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-webapp-cdn
+
+  WebappBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref WebappBucketName
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub ${WebappBucketArn}/*
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${WebappDistribution}
+
+  WebappRecords:
+    Type: AWS::Route53::RecordSetGroup
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      RecordSets:
+        - Name: !Sub '*.${DomainName}'
+          Type: A
+          AliasTarget:
+            DNSName: !GetAtt WebappDistribution.DomainName
+            HostedZoneId: !FindInMap [CloudFront, HostedZone, Id]
+            EvaluateTargetHealth: false
+        - Name: !Sub '*.${DomainName}'
+          Type: AAAA
+          AliasTarget:
+            DNSName: !GetAtt WebappDistribution.DomainName
+            HostedZoneId: !FindInMap [CloudFront, HostedZone, Id]
+            EvaluateTargetHealth: false
+
+Outputs:
+  CoreEndpoint:
+    Description: The public endpoint of the core application
+    Value: !Sub https://api.${DomainName}
+
+  WebappEndpoint:
+    Description: The endpoint of the webapp (any subdomain without its own record serves it)
+    Value: !Sub https://www.${DomainName}
+
+  WebappDomainName:
+    Description: The domain name of the webapp CloudFront distribution
+    Value: !GetAtt WebappDistribution.DomainName
+
+  WebappCloudfrontDistributionId:
+    Description: The ID of the webapp CloudFront distribution
+    Value: !Ref WebappDistribution

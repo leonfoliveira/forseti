@@ -15,7 +15,7 @@ Docker-based sandboxes.
 - **Spectators:** [Follow a contest without an account](spectator.md).
 - **Developers and contributors:** [Set up the project and run checks](developers.md).
 - **Operators:** Review the
-  [infrastructure deployment guide](https://github.com/leonfoliveira/forseti/blob/main/infrastructure/production/README.md)
+  [infrastructure deployment guide](https://github.com/leonfoliveira/forseti/blob/main/infrastructure/README.md)
   before deploying or changing an environment.
 
 ## How a contest works

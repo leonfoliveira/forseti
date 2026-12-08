@@ -15,17 +15,15 @@ concurrency:
 
 env:
   AWS_REGION: us-east-2
-  TF_IN_AUTOMATION: "true"
-  TF_INPUT: "false"
-  TF_VAR_aws_region: us-east-2
-  TF_VAR_domain_name: forsetijudge.com
+  CFN_DomainName: forsetijudge.com
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   plan-production:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: infrastructure/production
 
     steps:
       - name: Checkout code
@@ -38,35 +36,22 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_PLAN_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v4
-        with:
-          terraform_version: 1.17.3
-          terraform_wrapper: false
-
-      - name: Terraform Init
-        run: terraform init
-
-      - name: Resolve deployed version and AMI
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Resolve hosted zone
         run: |
-          VERSION="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)"
-          AMI_ID="$(terraform state pull | jq -r '
-            .resources[]?
-            | select(.module == "module.autojudge" and .type == "aws_instance" and .name == "autojudge")
-            | .instances[0].attributes.ami // empty')"
-          echo "Planning with app_version=${VERSION:-0.0.0} and autojudge_ami_id=${AMI_ID:-ami-pending}"
-          echo "TF_VAR_app_version=${VERSION:-0.0.0}" >> "$GITHUB_ENV"
-          echo "TF_VAR_autojudge_ami_id=${AMI_ID:-ami-pending}" >> "$GITHUB_ENV"
+          ZONE_ID="$(aws route53 list-hosted-zones-by-name --dns-name "$CFN_DomainName" \
+            --query "HostedZones[?Name=='${CFN_DomainName}.' && !Config.PrivateZone].Id | [0]" \
+            --output text)"
+          echo "CFN_HostedZoneId=${ZONE_ID#/hostedzone/}" >> "$GITHUB_ENV"
 
-      - name: Terraform Plan
+      - name: Plan every stack
         run: |
           set -o pipefail
-          terraform plan -lock=false -no-color | tee plan.txt
+          for stack in 01-params 02-domain 02-network 03-security 04-repositories 05-storage 06-messaging 07-telemetry 08-applications; do
+            infrastructure/production/scripts/plan-stack.sh "$stack"
+          done | tee plan.txt
           {
             echo '## Production plan'
             echo '```'
-            grep -E '^(Plan:|No changes\.)' plan.txt || echo 'See the job log for details'
+            grep -E '^forseti-production-' plan.txt || echo 'See the job log for details'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"

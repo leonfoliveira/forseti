@@ -15,6 +15,7 @@ nav:
       - Getting started: developers.md
       - Architecture: architecture.md
       - Database: database.md
+      - Telemetry: telemetry.md
 theme: readthedocs
 extra:
   version: !ENV [VERSION, "latest"]

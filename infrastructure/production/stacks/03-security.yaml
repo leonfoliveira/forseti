@@ -1,0 +1,104 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Forseti production security groups
+
+Parameters:
+  AppName:
+    Type: String
+    Description: The name of the application
+    Default: forseti
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: production
+
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: The ID of the VPC
+
+Resources:
+  CoreDBSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub ${AppName}-${Environment}-core-db-sg
+      GroupDescription: Security group for the database
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref CoreSecurityGroup
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 127.0.0.1/32
+          Description: No egress
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-db-sg
+
+  CoreCacheSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub ${AppName}-${Environment}-core-cache-sg
+      GroupDescription: Security group for ElastiCache
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 6379
+          ToPort: 6379
+          SourceSecurityGroupId: !Ref CoreSecurityGroup
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 127.0.0.1/32
+          Description: No egress
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-cache-sg
+
+  CoreSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub ${AppName}-${Environment}-core-sg
+      GroupDescription: Security group for the core application
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-sg
+
+  AutojudgeSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub ${AppName}-${Environment}-autojudge-sg
+      GroupDescription: Security group for the autojudge application
+      VpcId: !Ref VpcId
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-autojudge-sg
+
+Outputs:
+  CoreDBSecurityGroupId:
+    Description: ID of the core DB security group
+    Value: !GetAtt CoreDBSecurityGroup.GroupId
+
+  CoreCacheSecurityGroupId:
+    Description: ID of the core cache security group
+    Value: !GetAtt CoreCacheSecurityGroup.GroupId
+
+  CoreSecurityGroupId:
+    Description: ID of the core security group
+    Value: !GetAtt CoreSecurityGroup.GroupId
+
+  AutojudgeSecurityGroupId:
+    Description: ID of the autojudge security group
+    Value: !GetAtt AutojudgeSecurityGroup.GroupId
