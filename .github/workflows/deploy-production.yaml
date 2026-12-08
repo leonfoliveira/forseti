@@ -61,6 +61,16 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
+      - name: Check production is not paused
+        run: |
+          CORE_MIN_COUNT="$(aws cloudformation describe-stacks --stack-name forseti-production-10-applications \
+            --query "Stacks[0].Parameters[?ParameterKey=='CoreMinCount'].ParameterValue | [0]" \
+            --output text 2>/dev/null || true)"
+          if [ "$CORE_MIN_COUNT" = 0 ]; then
+            echo "::error::Production is paused (its database and NAT instance are stopped); run Resume Production first"
+            exit 1
+          fi
+
       - name: Set up Packer
         uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789
 

@@ -67,9 +67,9 @@ Parameters:
 
   CoreMinCount:
     Type: Number
-    Description: The minimum number of Core tasks (one per host)
+    Description: The minimum number of Core tasks (one per host); 0 pauses Core (scripts/pause.sh)
     Default: 1
-    MinValue: 1
+    MinValue: 0
 
   CoreMaxCount:
     Type: Number
@@ -79,9 +79,9 @@ Parameters:
 
   AutojudgeMinCount:
     Type: Number
-    Description: The minimum number of Autojudge tasks and hosts, kept running with an empty queue; at most AutojudgeMaxCount
+    Description: The minimum number of Autojudge tasks and hosts, kept running with an empty queue; at most AutojudgeMaxCount. With 0, the first submission waits for a host to start
     Default: 1
-    MinValue: 1
+    MinValue: 0
     MaxValue: 20
 
   AutojudgeMaxCount:

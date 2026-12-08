@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+#
+# Resumes production after pause.sh: starts the NAT instance and the database,
+# then sets CoreMinCount and AutojudgeMinCount in 10-applications, which starts
+# the hosts and tasks and waits until the services are stable.
+#
+# Every step is skipped when it is already done, so the script can be re-run.
+#
+# Usage: resume.sh [<core min count> [<autojudge min count>]]  (defaults 1 and 1)
+set -euo pipefail
+
+# shellcheck source=SCRIPTDIR/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
+core="${1:-1}"
+autojudge="${2:-1}"
+if ! [[ "$core" =~ ^[1-9][0-9]*$ && "$autojudge" =~ ^[0-9]+$ ]]; then
+  echo "The Core count must be at least 1 and the Autojudge count at least 0" >&2
+  exit 1
+fi
+
+nat="$(nat_instance_id)"
+case "$(instance_state "$nat")" in
+running | pending)
+  echo "NAT instance $nat is already running"
+  ;;
+*)
+  aws ec2 wait instance-stopped --instance-ids "$nat"
+  echo "Starting NAT instance $nat"
+  aws ec2 start-instances --instance-ids "$nat" >/dev/null
+  ;;
+esac
+
+database="$(stack_outputs 07-storage | jq -r '.CoreDBInstanceIdentifier // empty')"
+if [ -n "$database" ]; then
+  case "$(database_status "$database")" in
+  stopped | stopping)
+    aws rds wait db-instance-stopped --db-instance-identifier "$database"
+    echo "Starting $database"
+    aws rds start-db-instance --db-instance-identifier "$database" >/dev/null
+    ;;
+  esac
+fi
+
+aws ec2 wait instance-running --instance-ids "$nat"
+[ -z "$database" ] || aws rds wait db-instance-available --db-instance-identifier "$database"
+
+set_min_counts "$core" "$autojudge"
+
+echo "Production is running"

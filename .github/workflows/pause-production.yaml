@@ -1,0 +1,64 @@
+name: Pause Production
+
+# Stops the Core and Autojudge hosts, the database, and the NAT instance to save
+# costs, keeping every resource and its data. Resume Production starts them again.
+# The daily run only stops the database again if production is paused, because RDS
+# starts a stopped instance after 7 days.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type "pause forseti-production" to take production offline'
+        required: true
+        type: string
+  schedule:
+    - cron: '0 6 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-2
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  pause:
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Check confirmation
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          if [ "$CONFIRMATION" != "pause forseti-production" ]; then
+            echo "::error::Confirmation does not match; nothing was paused"
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Pause production
+        if: github.event_name == 'workflow_dispatch'
+        run: infrastructure/production/scripts/pause.sh
+
+      - name: Keep production paused
+        if: github.event_name == 'schedule'
+        run: infrastructure/production/scripts/pause.sh --if-paused
