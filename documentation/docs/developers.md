@@ -86,13 +86,30 @@ host, whose security group the database already allows, and its logs are in the
 `core_migration_log_group_name` output. Keep migrations compatible with the
 running Core version, because they are applied before the new tasks start. ECS
 injects the database password when tasks start; it does not rotate.
-The stack needs no domain or TLS certificate. The webapp CloudFront distribution
-(default `cloudfront.net` certificate) serves the webapp from S3 and forwards
-`/v1/*` to the Core host and `/collect` to the Faro receiver on the telemetry
-host over HTTP, so the browser only talks HTTPS to one origin. Core runs with
-`COOKIE_SECURE=false`, which issues host-only `SameSite=Lax` cookies that work
-because the webapp and API share that origin. The Core and Faro hosts are also
-reachable directly by their public IPs, and Grafana is served over plain HTTP.
+The stack is served on the domain set by `TF_VAR_domain_name` in the workflows
+(`forsetijudge.com`), whose Route 53 public hosted zone is created once outside
+Terraform. A wildcard ACM certificate (`*.<domain>`, in `us-east-1`) covers every
+subdomain, and each public endpoint has its own CloudFront distribution that
+terminates HTTPS and forwards to the host over HTTP:
+
+| Name | Serves |
+| --- | --- |
+| `*.<domain>` | The webapp, from S3. Any subdomain without its own record. |
+| `api.<domain>` | Core (port 80 on the Core host). |
+| `grafana.<domain>` | Grafana (port 3000 on the telemetry host). |
+| `faro.<domain>` | The Faro receiver (port 12347 on the telemetry host). |
+| `db.<domain>` | CNAME to the RDS endpoint, only reachable from the VPC. |
+| `cache.<domain>` | CNAME to the ElastiCache node, only reachable from the VPC. |
+
+The webapp is built with `VITE_API_URL=https://api.<domain>` and
+`VITE_FARO_URL=https://faro.<domain>/collect`, so it calls Core and Faro
+cross-origin. Core runs with `COOKIE_SECURE=true` and
+`COOKIE_DOMAIN=<domain>`, which issues `Secure`, `SameSite=None` cookies shared by
+every subdomain, and `ALLOWED_ORIGINS=https://*.<domain>`, which only lets HTTPS
+pages under the domain make credentialed requests. Each entry of
+`ALLOWED_ORIGINS` is an origin pattern, so a `*` subdomain wildcard is accepted.
+The Faro receiver accepts the same origins (`FARO_ALLOWED_ORIGIN`). The Core and
+telemetry hosts are still reachable directly by their public IPs over HTTP.
 
 Loki, Mimir, and Tempo store their data in the environment's telemetry S3
 bucket (`<env>-forseti-telemetry-bucket`) under the prefixes `loki/`, `blocks/`,

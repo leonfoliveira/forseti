@@ -48,7 +48,34 @@ the references in the documentation. Locking uses S3 lock files (`use_lockfile`)
 DynamoDB table is needed. The state contains the generated root and database passwords,
 so restrict access to this bucket and never copy the state into the repository.
 
-### 3. Give GitHub Actions AWS credentials
+### 3. Create the hosted zone and delegate the domain
+
+The stack serves the webapp on `*.<domain>`, Core on `api.<domain>`, Grafana on
+`grafana.<domain>`, and Faro on `faro.<domain>`, and adds `db.<domain>` and
+`cache.<domain>` records. The domain is `TF_VAR_domain_name` in the deploy, plan, and
+destroy workflows (`forsetijudge.com`). Terraform looks up its Route 53 public hosted
+zone but does not create it: destroying and recreating a zone would give it new name
+servers and break the delegation at the registrar. Create it once:
+
+```bash
+aws route53 create-hosted-zone --name forsetijudge.com \
+  --caller-reference "forseti-$(date +%s)" \
+  --query DelegationSet.NameServers --output text
+```
+
+Then, at the registrar (GoDaddy: **My Products > the domain > DNS > Nameservers >
+Change nameservers > I'll use my own nameservers**), replace the nameservers with the
+four printed above. Check the delegation before deploying, because the deploy waits
+for the ACM certificate to be validated through this zone:
+
+```bash
+dig +short NS forsetijudge.com
+```
+
+Delegation usually takes minutes but can take up to 48 hours. The hosted zone costs
+about $0.50 per month and is kept by **Destroy Production**.
+
+### 4. Give GitHub Actions AWS credentials
 
 The workflows authenticate with the access keys of dedicated IAM users, stored as
 GitHub repository secrets (GitHub OpenID Connect federation is not available in the
@@ -86,7 +113,7 @@ The plan user can read sensitive values from the state and production parameters
 restrict access to its keys and to workflow logs accordingly. Some infrastructure read
 permissions apply account-wide.
 
-### 4. Validate the configuration
+### 5. Validate the configuration
 
 Run the same checks as CI from `infrastructure/production` (no AWS credentials needed):
 
@@ -102,13 +129,14 @@ below are placeholders; the deploy workflow supplies the real ones:
 ```bash
 terraform init
 TF_VAR_app_version=0.0.0 TF_VAR_aws_region=us-east-2 TF_VAR_autojudge_ami_id=ami-pending \
+  TF_VAR_domain_name=forsetijudge.com \
   terraform plan
 ```
 
 Do not `apply` from a workstation; the deploy workflow does it so that the images and the
 AMI exist first.
 
-### 5. Prepare the release
+### 6. Prepare the release
 
 - The release tag becomes `app_version` and the tag of every ECR image and sandbox
   image, so use a valid Docker tag such as `v1.0.0`.
@@ -118,7 +146,7 @@ AMI exist first.
   against the production database before the new Core version starts, so on the first
   deploy they create the whole schema.
 
-### 6. Publish the release
+### 7. Publish the release
 
 Publishing the release starts **Deploy Production**. The first run takes longer than
 later ones because it creates the RDS instance and the ElastiCache node. Runs are
@@ -174,14 +202,15 @@ Revert incompatible database changes manually before rolling back.
 
 - Updates in root passwords reflect immediately in the webapp, but not in Grafana, 
   which requires a server restart to take effect.
-- Get the URLs with `terraform output webapp_domain_name` (the site, served over
-  HTTPS by CloudFront, which also proxies `/v1/*` to Core and `/collect` to Faro) and
-  `terraform output grafana_endpoint`.
+- The site is served on any subdomain of the domain (for example
+  `https://www.forsetijudge.com`), Core on `https://api.forsetijudge.com`, and Grafana
+  on `https://grafana.forsetijudge.com`, all over HTTPS through CloudFront.
 - Sign in as `root` and create the first contest and admin member. Root sessions
   expire after 15 minutes.
-- Grafana and the direct Core and Faro endpoints are public over plain HTTP, and the stack
-  has no custom domain or TLS certificate. Restrict the security groups or add a domain
-  and certificate before exposing sensitive data.
+- Core and the telemetry host are still reachable directly by their public IPs over
+  plain HTTP (ports 80, 3000, and 12347). Restrict their security groups to CloudFront
+  (the `com.amazonaws.global.cloudfront.origin-facing` prefix list) before exposing
+  sensitive data.
 - Container output (Core, the Flyway migration, Autojudge, and telemetry) goes to
   CloudWatch Logs, in the log groups `/ecs/forseti-production-core`,
   `/ecs/forseti-production-autojudge`, and `/ecs/forseti-production-telemetry`, kept
