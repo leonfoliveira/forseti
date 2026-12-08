@@ -19,8 +19,12 @@ target "base" {
 }
 
 target "_language" {
-  args     = { VERSION = VERSION }
-  contexts = { "forseti-sb-base:${VERSION}" = "target:base" }
+  args = { VERSION = VERSION }
+  # BuildKit drops ":latest" when matching named contexts, so the key must be
+  # untagged for the default VERSION.
+  contexts = {
+    (VERSION == "latest" ? "forseti-sb-base" : "forseti-sb-base:${VERSION}") = "target:base"
+  }
 }
 
 target "cpp17" {
