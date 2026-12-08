@@ -12,6 +12,8 @@ class IsolateMeta(BaseModel):
 
     exit_code: Optional[int]
     max_rss: Optional[int]
+    cg_mem: Optional[int] = None
+    cg_oom_killed: bool = False
     status: Optional[str]
     time: Optional[float]
     time_wall: Optional[float]

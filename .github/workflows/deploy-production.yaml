@@ -4,8 +4,7 @@ on:
   release:
     types: [published]
   workflow_dispatch:
-  workflow_call:
-
+  
 permissions:
   contents: read
 
@@ -15,15 +14,22 @@ concurrency:
 
 env:
   AWS_REGION: us-east-2
-  TF_IN_AUTOMATION: "true"
-  TF_INPUT: "false"
-  TF_VAR_aws_region: us-east-2
+  ENVIRONMENT: production
+  CFN_DomainName: forsetijudge.com
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.version.outputs.version }}
+      app_version: ${{ steps.version.outputs.app_version }}
+      core_db_domain: ${{ steps.endpoints.outputs.core_db_domain }}
+      core_cache_domain: ${{ steps.endpoints.outputs.core_cache_domain }}
+      core_endpoint: ${{ steps.endpoints.outputs.core_endpoint }}
+      webapp_endpoint: ${{ steps.endpoints.outputs.webapp_endpoint }}
 
     steps:
       - name: Resolve release version
@@ -37,15 +43,14 @@ jobs:
             echo "Could not resolve the release version"
             exit 1
           fi
-          echo "Deploying $VERSION"
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "TF_VAR_app_version=$VERSION" >> "$GITHUB_ENV"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "CFN_AppVersion=$VERSION" >> "$GITHUB_ENV"
+          echo "app_version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ env.VERSION }}
+          ref: refs/tags/${{ env.APP_VERSION }}
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v5
@@ -54,162 +59,125 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Set up Terraform
-        uses: hashicorp/setup-terraform@v4
-        with:
-          terraform_wrapper: false
-
       - name: Set up Packer
         uses: hashicorp/setup-packer@v3
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: applications/webapp/package-lock.json
 
-      - name: Initialize Terraform
-        working-directory: infrastructure/production
-        run: terraform init
-
-      - name: Create ECR repositories
-        working-directory: infrastructure/production
-        env:
-          TF_VAR_autojudge_ami_id: ami-pending
-        run: terraform apply -auto-approve -target=module.repositories
-
-      - name: Load ECR repository URLs
-        working-directory: infrastructure/production
+      - name: Resolve hosted zone
         run: |
-          terraform output -json repository_urls \
-            | jq -r 'to_entries[] | "\(.key | ascii_upcase)_REPOSITORY=\(.value)"' \
-            >> "$GITHUB_ENV"
+          ZONE_ID="$(aws route53 list-hosted-zones-by-name --dns-name "$CFN_DomainName" \
+            --query "HostedZones[?Name=='${CFN_DomainName}.' && !Config.PrivateZone].Id | [0]" \
+            --output text)"
+          if [ -z "$ZONE_ID" ] || [ "$ZONE_ID" = None ]; then
+            echo "::error::No public hosted zone found for $CFN_DomainName"
+            exit 1
+          fi
+          echo "CFN_HostedZoneId=${ZONE_ID#/hostedzone/}" >> "$GITHUB_ENV"
+
+      - name: Deploy 01-params stack
+        run: infrastructure/production/scripts/deploy-stack.sh 01-params
+
+      - name: Deploy 02-domain stack
+        run: infrastructure/production/scripts/deploy-stack.sh 02-domain
+
+      - name: Deploy 02-network stack
+        run: infrastructure/production/scripts/deploy-stack.sh 02-network
+
+      - name: Deploy 03-security stack
+        run: infrastructure/production/scripts/deploy-stack.sh 03-security
+
+      - name: Deploy 04-repositories stack
+        run: infrastructure/production/scripts/deploy-stack.sh 04-repositories
 
       - name: Log in to Amazon ECR
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build core, autojudge and migration images
+      - name: Build and push images
         run: |
-          docker build -t "$CORE_REPOSITORY:$VERSION" applications/core
-          docker build -t "$AUTOJUDGE_REPOSITORY:$VERSION" applications/autojudge
-          docker build -t "$MIGRATION_REPOSITORY:$VERSION" \
-            -f applications/core/migration.Dockerfile \
+          docker build -t "$CFN_CoreImage:$APP_VERSION" applications/core
+          docker build -t "$CFN_CoreMigrationImage:$APP_VERSION" \
+            -f infrastructure/production/images/core_migration.Dockerfile \
             applications/core/src/main/resources/migration
+          docker build -t "$CFN_AutojudgeImage:$APP_VERSION" applications/autojudge
 
-      - name: Build telemetry images
-        working-directory: infrastructure/production/images
-        run: |
-          docker build -t "$ALLOY_REPOSITORY:$VERSION" -f alloy.Dockerfile .
-          docker build -t "$LOKI_REPOSITORY:$VERSION" -f loki.Dockerfile .
-          docker build -t "$MIMIR_REPOSITORY:$VERSION" -f mimir.Dockerfile .
-          docker build -t "$TEMPO_REPOSITORY:$VERSION" -f tempo.Dockerfile .
-          docker build -t "$GRAFANA_REPOSITORY:$VERSION" -f grafana.Dockerfile .
+          docker push "$CFN_CoreImage:$APP_VERSION"
+          docker push "$CFN_CoreMigrationImage:$APP_VERSION"
+          docker push "$CFN_AutojudgeImage:$APP_VERSION"
 
-      - name: Push images
-        run: |
-          for repository in \
-            "$CORE_REPOSITORY" \
-            "$AUTOJUDGE_REPOSITORY" \
-            "$MIGRATION_REPOSITORY" \
-            "$ALLOY_REPOSITORY" \
-            "$LOKI_REPOSITORY" \
-            "$MIMIR_REPOSITORY" \
-            "$TEMPO_REPOSITORY" \
-            "$GRAFANA_REPOSITORY"; do
-            docker push "$repository:$VERSION"
-          done
-
-      - name: Build and push AMI
-        id: ami
+      - name: Build and push autojudge AMI
         working-directory: infrastructure/production/packer
         run: |
           packer init .
           packer build \
-            -var "app_version=$VERSION" \
+            -var "app_version=$APP_VERSION" \
             -var "aws_region=$AWS_REGION" \
             .
-          echo "id=$(jq -r '.builds[-1].artifact_id | split(":")[1]' manifest.json)" >> "$GITHUB_OUTPUT"
-          
-      - name: Prepare migration
-        working-directory: infrastructure/production
-        env:
-          TF_VAR_autojudge_ami_id: ${{ steps.ami.outputs.id }}
-        run: |
-          terraform apply -auto-approve \
-            -target=module.core.aws_ecs_cluster.core \
-            -target=module.core.aws_instance.core \
-            -target=module.core.aws_ecs_task_definition.migration
 
-      - name: Run Flyway migration
-        working-directory: infrastructure/production
-        run: |
-          CLUSTER="$(terraform output -raw core_cluster_name)"
-          TASK_DEFINITION="$(terraform output -raw core_migration_task_definition_arn)"
-          LOG_GROUP="$(terraform output -raw core_migration_log_group_name)"
-
-          echo "Waiting for a container instance to join $CLUSTER"
-          for _ in $(seq 1 30); do
-            read -r -a INSTANCES <<< "$(aws ecs list-container-instances --cluster "$CLUSTER" \
-              --status ACTIVE --query 'containerInstanceArns' --output text)"
-            if [ "${#INSTANCES[@]}" -gt 0 ] && aws ecs describe-container-instances --cluster "$CLUSTER" \
-              --container-instances "${INSTANCES[@]}" \
-              --query 'containerInstances[].agentConnected' --output text | grep -q True; then
-              break
-            fi
-            sleep 10
-          done
-
-          TASK_ARN="$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$TASK_DEFINITION" \
-            --launch-type EC2 --count 1 --query 'tasks[0].taskArn' --output text)"
-          if [ -z "$TASK_ARN" ] || [ "$TASK_ARN" = "None" ]; then
-            echo "Could not start the migration task"
+          # artifact_id has the form "<region>:<ami id>"
+          AMI_ID="$(jq -r '.builds[-1].artifact_id' manifest.json | cut -d: -f2)"
+          if [[ "$AMI_ID" != ami-* ]]; then
+            echo "::error::Could not read the AMI ID from the Packer manifest"
             exit 1
           fi
+          echo "CFN_AutojudgeAmiId=$AMI_ID" >> "$GITHUB_ENV"
 
-          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK_ARN"
-          EXIT_CODE="$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK_ARN" \
-            --query 'tasks[0].containers[0].exitCode' --output text)"
+      - name: Deploy 05-storage stack
+        run: infrastructure/production/scripts/deploy-stack.sh 05-storage
 
-          aws logs tail "$LOG_GROUP" --since 30m || true
-          if [ "$EXIT_CODE" != "0" ]; then
-            echo "Migration failed with exit code $EXIT_CODE"
-            exit 1
-          fi
+      - name: Deploy 06-messaging stack
+        run: infrastructure/production/scripts/deploy-stack.sh 06-messaging
 
-      - name: Deploy production infrastructure
-        working-directory: infrastructure/production
-        env:
-          TF_VAR_autojudge_ami_id: ${{ steps.ami.outputs.id }}
-        run: terraform apply -auto-approve
+      - name: Deploy 07-telemetry stack
+        run: infrastructure/production/scripts/deploy-stack.sh 07-telemetry
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v5
-        with:
-          node-version: 26
-          cache: npm
-          cache-dependency-path: applications/webapp/package-lock.json
+      - name: Deploy 08-applications stack
+        run: infrastructure/production/scripts/deploy-stack.sh 08-applications
+
+      - name: Delete old autojudge AMIs
+        run: infrastructure/production/scripts/cleanup-amis.sh "$CFN_AutojudgeAmiId"
+
+      - name: Install webapp dependencies
+        working-directory: applications/webapp
+        run: npm ci
 
       - name: Build webapp
         working-directory: applications/webapp
-        run: |
-          WEBAPP_URL="https://$(terraform -chdir=../../infrastructure/production output -raw webapp_domain_name)"
-          npm ci --include=dev
-          VITE_ENV=production \
-          VITE_VERSION="$VERSION" \
-          VITE_API_URL="$WEBAPP_URL" \
-          VITE_FARO_URL="$WEBAPP_URL/collect" \
-          VITE_FARO_SERVICE_NAME=webapp \
-          VITE_FARO_NAMESPACE=forseti \
-          npm run build
+        run: npm run build
+        env:
+          VITE_ENV: ${{ env.ENVIRONMENT }}
+          VITE_VERSION: ${{ env.APP_VERSION }}
+          VITE_API_URL: ${{ env.CFN_CoreEndpoint }}
+          VITE_RUM_APP_MONITOR_ID: ${{ env.CFN_RumAppMonitorId }}
+          VITE_RUM_IDENTITY_POOL_ID: ${{ env.CFN_RumIdentityPoolId }}
+          VITE_RUM_REGION: ${{ env.AWS_REGION }}
 
       - name: Upload webapp to S3
         working-directory: applications/webapp
         run: |
-          BUCKET="$(terraform -chdir=../../infrastructure/production output -raw webapp_bucket_name)"
-          DISTRIBUTION_ID="$(terraform -chdir=../../infrastructure/production output -raw webapp_distribution_id)"
+          aws s3 sync dist/ "s3://$CFN_WebappBucketName" --delete --no-progress
 
-          # Hashed assets are immutable, everything else must be revalidated
-          aws s3 sync dist/assets "s3://$BUCKET/assets" \
-            --cache-control "public,max-age=31536000,immutable"
-          aws s3 sync dist "s3://$BUCKET" --delete --exclude "assets/*" \
-            --cache-control "no-cache"
-
+      - name: Invalidate CloudFront cache
+        run: |
           aws cloudfront create-invalidation \
-            --distribution-id "$DISTRIBUTION_ID" --paths "/*"
+            --distribution-id "$CFN_WebappCloudfrontDistributionId" \
+            --paths "/*"
+
+      - name: Display endpoints
+        id: endpoints
+        run: |
+          echo "core_db_domain=$CFN_CoreDBDomain" >> "$GITHUB_OUTPUT"
+          echo "core_cache_domain=$CFN_CoreCacheDomain" >> "$GITHUB_OUTPUT"
+          echo "core_endpoint=$CFN_CoreEndpoint" >> "$GITHUB_OUTPUT"
+          echo "webapp_endpoint=$CFN_WebappEndpoint" >> "$GITHUB_OUTPUT"
+
+          echo "Outputs:"
+          cat "$GITHUB_OUTPUT"
 
   documentation:
     needs: deploy
@@ -226,17 +194,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ needs.deploy.outputs.version }}
+          ref: refs/tags/${{ needs.deploy.outputs.app_version }}
 
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: "3.x"
-
+          
       - name: Build documentation
         working-directory: documentation
         env:
-          VERSION: ${{ needs.deploy.outputs.version }}
+          VERSION: ${{ needs.deploy.outputs.app_version }}
         run: |
           python -m pip install mkdocs mkdocs-material
           mkdocs build

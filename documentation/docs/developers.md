@@ -7,7 +7,7 @@
 | `applications/core/` | Kotlin/Spring Boot API, domain logic, and workers. |
 | `applications/autojudge/` | Python worker and Docker/Isolate sandboxes. |
 | `applications/webapp/` | React/TypeScript frontend. |
-| `infrastructure/` | Development Compose and AWS Terraform stacks. |
+| `infrastructure/` | Development Compose and AWS CloudFormation stacks. |
 | `test/api/` | Bruno HTTP request collection. |
 | `test/regression/` | Playwright end-to-end contest workflow. |
 | `documentation/` | This MkDocs site. |
@@ -58,72 +58,77 @@ checking whether their data is needed.
 
 ## AWS Core deployment
 
-The production Terraform stacks deploy Core on ECS with the EC2
-launch type: an Auto Scaling group of `t3.small` hosts (standard CPU credits,
-one Core task each) in the public subnets, managed by an ECS capacity provider
-that adds a host per task during rolling deployments. The hosts only accept
-traffic from an ALB that is only reachable through a CloudFront distribution,
-which serves the API over HTTPS without caching. The same ALB serves the
-telemetry distribution. A second CloudFront distribution serves the
-webapp from its private S3 bucket. The stack requires `core_image` and
-`core_migration_image`, which the deployment pipeline supplies. The webapp
-CloudFront origin is always allowed by the API and the Core bucket's CORS; add
-other origins with `core_allowed_origins`. The site is available at the
-`webapp_cloudfront_domain_name` output.
-Terraform generates the root password and
-stores it in the `<env>-forseti-core-root-password` SSM Parameter Store
-SecureString (the `core_root_password_parameter_name` output), which Core reads
-at sign-in. The password also appears in Terraform state, so protect the state
-as a secret and do not commit it. Core uses the database password that
-Terraform generates into the `<env>-forseti-core-db-password` parameter and an
-environment-specific EventBridge Scheduler group. Core sends traces, metrics and logs to the environment's Alloy (see
-[AWS telemetry stack](telemetry.md#aws-telemetry-stack)); its console logs also
-go to the CloudWatch log group in the `core_log_group_name` output.
+The production CloudFormation stacks (`infrastructure/production/stacks/`) deploy
+Core on ECS with the EC2 launch type: one `t3.small` host with an Elastic IP in a
+public subnet runs one Core task, behind a CloudFront distribution that serves the API
+over HTTPS without caching. A second CloudFront distribution serves the webapp from its
+private S3 bucket. The `08-applications` stack takes the `CoreImage` and
+`CoreMigrationImage` repositories from `04-repositories`, and the deployment pipeline
+supplies the release tag (`AppVersion`).
 
-The pipeline applies Flyway migrations with the `forseti-production-core-migration-task`
-task definition before rolling out Core. It runs as a one-off task on the Core
-host, whose security group the database already allows, and its logs are in the
-`core_migration_log_group_name` output. Keep migrations compatible with the
-running Core version, because they are applied before the new tasks start. ECS
-injects the database password when tasks start; it does not rotate.
-The stack needs no domain or TLS certificate. The webapp CloudFront distribution
-(default `cloudfront.net` certificate) serves the webapp from S3 and forwards
-`/v1/*` to the Core host and `/collect` to the Faro receiver on the telemetry
-host over HTTP, so the browser only talks HTTPS to one origin. Core runs with
-`COOKIE_SECURE=false`, which issues host-only `SameSite=Lax` cookies that work
-because the webapp and API share that origin. The Core and Faro hosts are also
-reachable directly by their public IPs, and Grafana is served over plain HTTP.
+The `01-params` stack generates the root password into the
+`forseti-production-root-password` Secrets Manager secret, which Core reads at sign-in
+through the SSM `/aws/reference/secretsmanager/` path, and the database password into
+`forseti-production-db-password`, which ECS injects into Core and the migration when
+tasks start; it does not rotate. Core schedules auto freezes with EventBridge
+Scheduler. Core sends traces, metrics and logs to the ADOT collector sidecar in its
+task, which forwards them to X-Ray and CloudWatch (see
+[AWS telemetry stack](telemetry.md#aws-telemetry-stack)); its console logs go to the
+`/ecs/forseti-production-core` log group.
 
-Loki, Mimir, and Tempo store their data in the environment's telemetry S3
-bucket (`<env>-forseti-telemetry-bucket`) under the prefixes `loki/`, `blocks/`,
-`ruler/`, `alertmanager/`, and `tempo/`. Their configs read `AWS_REGION` and
-`TELEMETRY_BUCKET` from the task definition (`-config.expand-env=true`), and the
-telemetry task role grants access to the bucket. Only the Tempo WAL and the
-Loki/Mimir working directories stay on the host and are lost when the task is
-replaced. Retention is not configured, so objects are kept until the bucket is
-cleaned up.
+The Core task runs a Flyway `migration` container that must finish successfully before
+the `core` container starts, on the Core host, whose security group the database
+already allows. Its logs are in the `migration/` streams of the Core log group. Keep
+migrations compatible with the running Core version, because they are applied before
+the new task serves traffic.
+The stack is served on the domain set by `CFN_DomainName` in the workflows
+(`forsetijudge.com`), whose Route 53 public hosted zone is created once outside
+CloudFormation. A wildcard ACM certificate (`*.<domain>`, in `us-east-1`) covers every
+subdomain, and each public endpoint has its own CloudFront distribution that
+terminates HTTPS and forwards to the host over HTTP:
+
+| Name | Serves |
+| --- | --- |
+| `*.<domain>` | The webapp, from S3. Any subdomain without its own record. |
+| `api.<domain>` | Core (port 80 on the Core host). |
+| `db.<domain>` | CNAME to the RDS endpoint, only reachable from the VPC. |
+| `cache.<domain>` | CNAME to the ElastiCache node, only reachable from the VPC. |
+
+The webapp is built with `VITE_API_URL=https://api.<domain>`, so it calls Core
+cross-origin, and with the CloudWatch RUM app monitor and identity pool of the
+telemetry stack (`VITE_RUM_*`). Core runs with `COOKIE_SECURE=true` and
+`COOKIE_DOMAIN=<domain>`, which issues `Secure`, `SameSite=None` cookies shared by
+every subdomain, and `ALLOWED_ORIGINS=https://*.<domain>`, which only lets HTTPS
+pages under the domain make credentialed requests. Each entry of
+`ALLOWED_ORIGINS` is an origin pattern, so a `*` subdomain wildcard is accepted.
+The Core host is still reachable directly by its public IP over HTTP.
+
+Telemetry has no hosts of its own: the Core and Autojudge tasks run an AWS Distro
+for OpenTelemetry collector sidecar that sends traces to X-Ray and logs and metrics
+to CloudWatch, and the webapp reports to CloudWatch RUM. See
+[Telemetry](telemetry.md).
 
 ## AWS Autojudge deployment
 
-Both Terraform environments deploy Autojudge to a separate ECS cluster backed
-by dedicated EC2 instances in the public subnets, whose public IP gives the
-tasks access to AWS without a NAT gateway; their security group allows no
-inbound traffic. ECS on EC2 lets the tasks mount the host Docker socket. Tasks mount `/var/run/docker.sock` and `/tmp`, consume
-`submission-queue`, publish to `submission-judged-queue`, and read/write
-`attachments/*` in the Core bucket. There is no public listener. Tasks send
-their telemetry to the environment's Alloy, and their console logs go to the
-CloudWatch log group in the `autojudge_log_group_name` output.
+The `08-applications` stack deploys Autojudge to a separate ECS cluster backed by a
+dedicated `t3.micro` instance in a public subnet, whose public IP gives the tasks access
+to AWS without a NAT gateway; its security group allows no inbound traffic. ECS on EC2
+lets the tasks mount the host Docker socket. Tasks mount `/var/run/docker.sock` and
+`/tmp`, consume `submission-queue`, publish to `submission-judged-queue`, and read/write
+`attachments/*` in the Core bucket. There is no public listener. Tasks send their
+telemetry to the ADOT collector sidecar in the task, and their console logs go to the
+`/ecs/forseti-production-autojudge` log group.
 
-The stack requires `autojudge_ami_id`, which the production deployment
-workflow (`.github/workflows/deploy-production.yaml`) supplies after building
-the AMI with Packer. The workflow runs when a release is published (or manually, to
-redeploy the latest release): it creates
-the ECR repositories, pushes the Core, Autojudge, and telemetry images tagged
-with the release tag (`app_version`), builds the AMI, and applies Terraform
-(state in the `forseti-terraform-bucket` S3 bucket). The AMI is a custom x86_64 ECS-optimized AMI
+The stack requires `AutojudgeAmiId`, which the production deployment workflow
+(`.github/workflows/deploy-production.yaml`) supplies after building the AMI with
+Packer. The workflow runs when a release is published (or manually, to redeploy the
+latest release): it deploys the stacks up to the ECR repositories, pushes the Core,
+migration, and Autojudge images tagged with the release tag (`AppVersion`), builds the
+AMI, and deploys the remaining stacks with `infrastructure/production/scripts/deploy-stack.sh`.
+The AMI is a custom x86_64 ECS-optimized AMI
 (Amazon Linux 2023) with Docker, the ECS agent, and these images:
 `forseti-sb-cpp17`, `forseti-sb-java21`, `forseti-sb-node22`, and
-`forseti-sb-python312`, all tagged with the application version (`app_version`),
+`forseti-sb-python312`, all tagged with the application version (`AppVersion`),
 which is the tag Autojudge runs. `infrastructure/production/packer/autojudge.pkr.hcl`
 builds them with `applications/autojudge/sandboxes/build.sh` and clears the ECS
 agent state:
@@ -131,7 +136,7 @@ agent state:
 ```bash
 cd infrastructure/production/packer
 packer init .
-packer build -var app_name=forseti -var app_version=<version> .
+packer build -var app_version=<version> .
 ```
 
 Retain the ECS-optimized boot ordering so that ECS starts
@@ -146,10 +151,24 @@ between `autojudge_min_count` (at least `1`) and `autojudge_max_count` (at most
 `autojudge_min_count` after five minutes without messages. An ECS capacity
 provider with managed scaling adds and removes the EC2 hosts (one task per
 host) and protects hosts with running tasks from scale-in. The hosts are
-`m7i-flex.large` with a 30 GiB encrypted root disk; size the AMI and submission
-memory limits accordingly, leaving room for the worker and OS. Flex instances
-may run below full CPU performance for short periods, which can affect
-time-limit measurements.
+`t3.micro` instances with 1 GiB of memory. Sandbox containers are started
+through the Docker socket, outside the ECS task reservation, so the memory is
+split between the OS, ECS agent and Docker (about 200 MiB), the autojudge task
+(384 MiB: ADOT 128 MiB plus the worker), and one sandbox of at most 384 MiB.
+That sandbox gets the problem memory limit, capped at 256 MB, plus 128 MB of
+headroom for isolate and compilers.
+
+Isolate runs in control group mode: the problem memory limit caps the memory
+the submission actually uses (`--cg-mem`), not its address space, so the Java
+and Node runtimes can start and use the whole limit. The Java heap and the
+Node old space are sized from the limit, a control group out-of-memory kill is
+reported as memory limit exceeded, and peak memory is the control group peak.
+Standard output and error go to files limited to 10 MB each; larger output is
+a runtime error. Time limits are CPU time, capped at 10000 ms, with one extra
+second of wall time. The instances use unlimited CPU credits so that sustained
+judging is not throttled to the burstable baseline, which would distort time
+measurements; sustained use above the baseline is billed.
+
 Docker socket access grants host-level control, so never place other workloads
 or secrets on these instances. Deployments may interrupt running submissions;
 unfinished messages remain in SQS for retry. This configuration has not been

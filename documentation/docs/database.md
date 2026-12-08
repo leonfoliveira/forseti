@@ -161,5 +161,5 @@ snapshot table and does not have a corresponding audit table.
 Flyway applies versioned migrations in order and records them in
 `flyway_schema_history`. The development Compose stack runs a migration
 service. Production migrations require a separate step; see the
-[infrastructure guide](https://github.com/leonfoliveira/forseti/blob/main/infrastructure/production/README.md)
+[infrastructure guide](https://github.com/leonfoliveira/forseti/blob/main/infrastructure/README.md)
 before deployment.

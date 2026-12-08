@@ -335,6 +335,23 @@ describe("SettingsForm", () => {
     describe("problems validation", () => {
       const baseProblem = validData.problems[0];
 
+      it("validates problems count", () => {
+        expect(
+          validate({
+            ...validData,
+            problems: Array.from({ length: 20 }, () => baseProblem),
+          }),
+        ).toBeUndefined();
+        expect(
+          validate({
+            ...validData,
+            problems: Array.from({ length: 21 }, () => baseProblem),
+          }),
+        ).toBe(
+          "[slug].(dashboard)._common.settings.SettingsForm.problemsTooMany",
+        );
+      });
+
       it("validates color", () => {
         expect(
           validate({
@@ -459,6 +476,14 @@ describe("SettingsForm", () => {
         ).toBe(
           "[slug].(dashboard)._common.settings.SettingsForm.problemTimeLimitPositive",
         );
+        expect(
+          validate({
+            ...validData,
+            problems: [{ ...baseProblem, timeLimitMs: "10001" }],
+          }),
+        ).toBe(
+          "[slug].(dashboard)._common.settings.SettingsForm.problemTimeLimitMax",
+        );
 
         expect(
           validate({
@@ -475,6 +500,14 @@ describe("SettingsForm", () => {
           }),
         ).toBe(
           "[slug].(dashboard)._common.settings.SettingsForm.problemMemoryLimitPositive",
+        );
+        expect(
+          validate({
+            ...validData,
+            problems: [{ ...baseProblem, memoryLimitMb: "257" }],
+          }),
+        ).toBe(
+          "[slug].(dashboard)._common.settings.SettingsForm.problemMemoryLimitMax",
         );
       });
 
@@ -534,6 +567,20 @@ describe("SettingsForm", () => {
 
     describe("members validation", () => {
       const baseMember = validData.members[0];
+
+      it("validates members count", () => {
+        const members = (length: number) =>
+          Array.from({ length }, (_, i) => ({
+            ...baseMember,
+            login: `member${i}`,
+          }));
+        expect(
+          validate({ ...validData, members: members(500) }),
+        ).toBeUndefined();
+        expect(validate({ ...validData, members: members(501) })).toBe(
+          "[slug].(dashboard)._common.settings.SettingsForm.membersTooMany",
+        );
+      });
 
       it("validates type", () => {
         expect(

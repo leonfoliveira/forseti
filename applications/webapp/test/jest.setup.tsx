@@ -39,7 +39,7 @@ jest.mock("@/config/env", () => ({
   env: {
     logLevel: "debug",
     apiUrl: "http://localhost",
-    faroUrl: "http://localhost/collect",
+    rum: {},
   },
 }));
 

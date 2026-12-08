@@ -10,6 +10,11 @@ import { UpdateContestInputDTO } from "@/port/input/usecase/contest/ContestWrite
 import { ArrayUtil } from "@/util/ArrayUtil";
 import { DateTimeUtil } from "@/util/DateTimeUtil";
 
+export const CONTEST_MEMBERS_MAX_COUNT = 500;
+export const CONTEST_PROBLEMS_MAX_COUNT = 20;
+export const PROBLEM_TIME_LIMIT_MAX_MS = 10_000;
+export const PROBLEM_MEMORY_LIMIT_MAX_MB = 256;
+
 export type SettingsFormType = {
   contest: {
     slug: string;
@@ -310,21 +315,27 @@ export class SettingsForm {
             } as Record<string, ParseKeys>),
             timeLimitMs: Joi.number()
               .positive()
+              .max(PROBLEM_TIME_LIMIT_MAX_MS)
               .required()
               .messages({
                 "any.required":
                   "[slug].(dashboard)._common.settings.SettingsForm.problemTimeLimitRequired",
                 "number.positive":
                   "[slug].(dashboard)._common.settings.SettingsForm.problemTimeLimitPositive",
+                "number.max":
+                  "[slug].(dashboard)._common.settings.SettingsForm.problemTimeLimitMax",
               } as Record<string, ParseKeys>),
             memoryLimitMb: Joi.number()
               .positive()
+              .max(PROBLEM_MEMORY_LIMIT_MAX_MB)
               .required()
               .messages({
                 "any.required":
                   "[slug].(dashboard)._common.settings.SettingsForm.problemMemoryLimitRequired",
                 "number.positive":
                   "[slug].(dashboard)._common.settings.SettingsForm.problemMemoryLimitPositive",
+                "number.max":
+                  "[slug].(dashboard)._common.settings.SettingsForm.problemMemoryLimitMax",
               } as Record<string, ParseKeys>),
             newTestCases: Joi.when("_id", {
               is: Joi.exist(),
@@ -353,7 +364,12 @@ export class SettingsForm {
             } as Record<string, ParseKeys>),
           }).unknown(),
         )
-        .required(),
+        .max(CONTEST_PROBLEMS_MAX_COUNT)
+        .required()
+        .messages({
+          "array.max":
+            "[slug].(dashboard)._common.settings.SettingsForm.problemsTooMany",
+        } as Record<string, ParseKeys>),
       members: Joi.array()
         .items(
           Joi.object({
@@ -421,7 +437,12 @@ export class SettingsForm {
               } as Record<string, ParseKeys>),
           }).unknown(),
         )
-        .required(),
+        .max(CONTEST_MEMBERS_MAX_COUNT)
+        .required()
+        .messages({
+          "array.max":
+            "[slug].(dashboard)._common.settings.SettingsForm.membersTooMany",
+        } as Record<string, ParseKeys>),
     }).unknown();
 
   static parseFiles(files: File[] | undefined) {

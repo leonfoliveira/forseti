@@ -1,11 +1,14 @@
 name: forseti-regression
 services:
+  # --------------
   # Infrastructure
+  # --------------
 
   floci:
     container_name: regression-forseti-floci
     environment:
       FLOCI_HOSTNAME: floci
+      FLOCI_INIT_HOOKS_TIMEOUT_SECONDS: 300
       FLOCI_SERVICES_DOCKER_NETWORK: regression-forseti-network
       FLOCI_STORAGE_MODE: memory
     image: floci/floci:2.4.0-compat
@@ -36,7 +39,9 @@ services:
     volumes:
       - ../../applications/core/src/main/resources/migration:/flyway/sql
 
+  # ------------
   # Applications
+  # ------------
 
   core:
     build:
@@ -74,7 +79,7 @@ services:
       OTEL_SDK_DISABLED: true
       COOKIE_DOMAIN: "*"
       COOKIE_SECURE: false
-      ALLOWED_ORIGINS: http://localhost:3000
+      ALLOWED_ORIGINS: http://localhost:5173
       SESSION_EXPIRATION_SECONDS: 86400
       SESSION_ROOT_EXPIRATION_SECONDS: 86400
       API_PORT: 8080
@@ -129,7 +134,6 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - /tmp:/tmp
 
-  # VITE_FARO_URL is intentionally unset, which disables Faro in the webapp
   webapp:
     container_name: regression-forseti-webapp
     build:
@@ -143,7 +147,7 @@ services:
       core:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost"]
+      test: ["CMD-SHELL", "curl -f http://localhost:5173"]
       timeout: 5s
       interval: 15s
       retries: 5
@@ -152,7 +156,7 @@ services:
     networks:
       - regression-forseti-network
     ports:
-      - 3000:80
+      - 5173:80
 
 networks:
   regression-forseti-network:

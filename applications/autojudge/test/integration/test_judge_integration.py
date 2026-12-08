@@ -117,7 +117,7 @@ def test_judge_publishes_expected_answer(
         "codeId": code_id,
         "codeFilename": code_path.name,
         "timeLimitMs": 1000,
-        "memoryLimitMb": 1024,
+        "memoryLimitMb": 256,
         "testCasesId": test_cases_id,
     }
 

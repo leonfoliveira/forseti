@@ -9,6 +9,7 @@ import com.forsetijudge.core.port.dto.response.contest.ContestWithMembersAndProb
 import jakarta.validation.Valid
 import jakarta.validation.constraints.AssertFalse
 import jakarta.validation.constraints.AssertTrue
+import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
@@ -69,8 +70,16 @@ interface UpdateContestUseCase {
         @field:Valid
         val settings: Settings,
         @field:Valid
+        @field:Size(
+            max = Params.CONTEST_MEMBERS_MAX_COUNT,
+            message = "'members' must have at most {max} items",
+        )
         val members: List<Member>,
         @field:Valid
+        @field:Size(
+            max = Params.CONTEST_PROBLEMS_MAX_COUNT,
+            message = "'problems' must have at most {max} items",
+        )
         val problems: List<Problem>,
     ) {
         @get:JsonIgnore
@@ -141,8 +150,16 @@ interface UpdateContestUseCase {
             @field:Valid
             val description: AttachmentCommandDTO,
             @field:Min(1, message = "'problems.timeLimitMs' must be positive")
+            @field:Max(
+                Params.PROBLEM_TIME_LIMIT_MAX_MS,
+                message = "'problems.timeLimitMs' must be at most {value}",
+            )
             val timeLimitMs: Int,
             @field:Min(1, message = "'problems.memoryLimitMb' must be positive")
+            @field:Max(
+                Params.PROBLEM_MEMORY_LIMIT_MAX_MB,
+                message = "'problems.memoryLimitMb' must be at most {value}",
+            )
             val memoryLimitMb: Int,
             @field:Valid
             val testCases: AttachmentCommandDTO,

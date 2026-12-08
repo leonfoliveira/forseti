@@ -56,13 +56,22 @@ class HttpConfig(
     /**
      * Configure CORS to allow requests from the frontend application.
      *
+     * Each comma-separated entry of `server.cors.allowed-origins` is an origin pattern: an exact
+     * origin such as `http://localhost:5173`, or one whose subdomain is a `*` wildcard, which
+     * matches every subdomain of the given domain.
+     *
      * @param registry the CORS registry to configure
      */
     override fun addCorsMappings(registry: CorsRegistry) {
         registry
             .addMapping("/**")
-            .allowedOrigins(*allowedOrigins.split(",").map { it.trim() }.toTypedArray())
-            .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+            .allowedOriginPatterns(
+                *allowedOrigins
+                    .split(",")
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .toTypedArray(),
+            ).allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
             .exposedHeaders(HttpHeaders.CONTENT_DISPOSITION)
             .allowCredentials(true)
     }

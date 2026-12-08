@@ -2,28 +2,53 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "TerraformState",
+      "Sid": "CloudFormationChangeSets",
       "Effect": "Allow",
-      "Action": "s3:ListBucket",
-      "Resource": "arn:aws:s3:::forseti-terraform-bucket"
+      "Action": [
+        "cloudformation:CreateChangeSet",
+        "cloudformation:DescribeChangeSet",
+        "cloudformation:DeleteChangeSet",
+        "cloudformation:ListChangeSets",
+        "cloudformation:GetTemplate"
+      ],
+      "Resource": [
+        "arn:aws:cloudformation:*:*:stack/forseti-production-*/*"
+      ]
     },
     {
-      "Sid": "TerraformStateObjects",
+      "Sid": "CloudFormationDiscovery",
       "Effect": "Allow",
-      "Action": "s3:GetObject",
-      "Resource": "arn:aws:s3:::forseti-terraform-bucket/*"
+      "Action": [
+        "cloudformation:DescribeStacks",
+        "cloudformation:ListStacks",
+        "cloudformation:GetTemplateSummary",
+        "cloudformation:ValidateTemplate"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadProductionSecrets",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:DescribeSecret",
+        "secretsmanager:ListSecretVersionIds"
+      ],
+      "Resource": [
+        "arn:aws:secretsmanager:*:*:secret:forseti-production-*"
+      ]
     },
     {
       "Sid": "ApplicationBuckets",
       "Effect": "Allow",
-      "Action": ["s3:Get*", "s3:List*"],
+      "Action": [
+        "s3:Get*",
+        "s3:List*"
+      ],
       "Resource": [
         "arn:aws:s3:::forseti-production-core-bucket",
         "arn:aws:s3:::forseti-production-core-bucket/*",
         "arn:aws:s3:::forseti-production-webapp-bucket",
-        "arn:aws:s3:::forseti-production-webapp-bucket/*",
-        "arn:aws:s3:::forseti-production-telemetry-bucket",
-        "arn:aws:s3:::forseti-production-telemetry-bucket/*"
+        "arn:aws:s3:::forseti-production-webapp-bucket/*"
       ]
     },
     {
@@ -51,7 +76,17 @@
         "scheduler:Get*",
         "scheduler:List*",
         "iam:Get*",
-        "iam:List*"
+        "iam:List*",
+        "acm:Describe*",
+        "acm:Get*",
+        "acm:List*",
+        "route53:Get*",
+        "route53:List*",
+        "rum:Get*",
+        "rum:List*",
+        "cognito-identity:Describe*",
+        "cognito-identity:Get*",
+        "cognito-identity:List*"
       ],
       "Resource": "*"
     },
@@ -69,7 +104,10 @@
     {
       "Sid": "EcsOptimizedAmiParameter",
       "Effect": "Allow",
-      "Action": "ssm:GetParameter",
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameters"
+      ],
       "Resource": "arn:aws:ssm:*:*:parameter/aws/service/ecs/optimized-ami/*"
     },
     {

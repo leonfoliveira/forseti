@@ -70,13 +70,14 @@ changes after editing; reset discards unsaved changes.
   time, allowed IP ranges and languages, and feature switches for automatic
   judging, clarifications, printing, and spectators. Times are displayed in
   the browser's local time zone. Changing the slug changes the contest link.
-- **Problems:** add, remove, reorder, and configure problems. Supply a title,
-  color, time limit in milliseconds, memory limit in megabytes, PDF statement,
-  and CSV test cases. Problem letters follow their order.
-- **Members:** add, edit, or remove contest members and set their role, name,
-  login, password, and optional IP restriction. CSV import replaces the
-  members currently in the form; review the resulting list before saving.
-  Distribute credentials privately.
+- **Problems:** add, remove, reorder, and configure up to 20 problems. Supply
+  a title, color, time limit in milliseconds (at most 10000), memory limit in
+  megabytes (at most 256), PDF statement, and CSV test cases. Problem letters
+  follow their order.
+- **Members:** add, edit, or remove up to 500 contest members and set their
+  role, name, login, password, and optional IP restriction. CSV import
+  replaces the members currently in the form; review the resulting list
+  before saving. Distribute credentials privately.
 
 ![Administrator view of the Settings page, Problems tab](img/screens/admin-settings-problems.jpg)
 

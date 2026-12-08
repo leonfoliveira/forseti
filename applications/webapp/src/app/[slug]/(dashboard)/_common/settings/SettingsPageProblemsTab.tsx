@@ -1,3 +1,4 @@
+import type { ParseKeys } from "i18next";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
@@ -12,7 +13,7 @@ import { ControlledField } from "@/app/_lib/component/form/ControlledField";
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { Badge } from "@/app/_lib/component/shadcn/badge";
 import { Button } from "@/app/_lib/component/shadcn/button";
-import { FieldSet } from "@/app/_lib/component/shadcn/field";
+import { FieldError, FieldSet } from "@/app/_lib/component/shadcn/field";
 import { Input } from "@/app/_lib/component/shadcn/input";
 import {
   Item,
@@ -28,7 +29,12 @@ import {
 import { useContestStatusWatcher } from "@/app/_lib/hook/useContestStatusWatcher";
 import { useErrorHandler } from "@/app/_lib/hook/useErrorHandler";
 import { useToast } from "@/app/_lib/hook/useToast";
-import { SettingsFormType } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
+import {
+  CONTEST_PROBLEMS_MAX_COUNT,
+  PROBLEM_MEMORY_LIMIT_MAX_MB,
+  PROBLEM_TIME_LIMIT_MAX_MS,
+  SettingsFormType,
+} from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
 import { Composition } from "@/config/composition";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { AttachmentResponseDTO } from "@/port/dto/response/attachment/AttachmentResponseDTO";
@@ -77,6 +83,9 @@ export function SettingsPageProblemsTab({
   }
 
   const hasContestEnded = contestStatus === ContestStatus.ENDED;
+  const problemsError =
+    form.formState.errors.problems?.message ??
+    form.formState.errors.problems?.root?.message;
 
   return (
     <FieldSet disabled={isUpdateLoading || hasContestEnded}>
@@ -126,6 +135,7 @@ export function SettingsPageProblemsTab({
                     <Input
                       type="number"
                       step="500"
+                      max={PROBLEM_TIME_LIMIT_MAX_MS}
                       data-testid="problem-time-limit"
                     />
                   }
@@ -139,7 +149,8 @@ export function SettingsPageProblemsTab({
                   field={
                     <Input
                       type="number"
-                      step="512"
+                      step="64"
+                      max={PROBLEM_MEMORY_LIMIT_MAX_MB}
                       data-testid="problem-memory-limit"
                     />
                   }
@@ -268,14 +279,20 @@ export function SettingsPageProblemsTab({
             </ItemActions>
           </Item>
         ))}
+        {problemsError && (
+          <FieldError>
+            <FormattedMessage id={problemsError as ParseKeys} />
+          </FieldError>
+        )}
         <Button
           type="button"
+          disabled={fields.length >= CONTEST_PROBLEMS_MAX_COUNT}
           onClick={() =>
             append({
               title: "",
               color: ColorUtil.getRandom(),
               timeLimitMs: "1000",
-              memoryLimitMb: "1024",
+              memoryLimitMb: PROBLEM_MEMORY_LIMIT_MAX_MB.toString(),
             } as SettingsFormType["problems"][number])
           }
           data-testid="add-problem-button"

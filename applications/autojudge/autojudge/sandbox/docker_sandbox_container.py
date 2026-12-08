@@ -20,7 +20,17 @@ logger = logging.getLogger(__name__)
 class DockerSandboxContainer:
     """Create and manage Docker containers for code submissions."""
 
-    CONTAINER_MEMORY_OVERHEAD_MB = 512
+    CONTAINER_MEMORY_OVERHEAD_MB = 128
+    OUTPUT_LIMIT_KB = 10240
+    BOX_PATH = "/var/local/lib/isolate/0/box"
+    CGROUP_SETUP_SCRIPT = (
+        "set -e; cd /sys/fs/cgroup; mkdir -p init;"
+        " for pid in $(cat cgroup.procs); do"
+        " echo $pid > init/cgroup.procs 2>/dev/null || true; done;"
+        " echo '+memory +pids' > cgroup.subtree_control;"
+        " mkdir -p isolate; echo '+memory +pids' > isolate/cgroup.subtree_control;"
+        " mkdir -p /run/isolate; echo /sys/fs/cgroup/isolate > /run/isolate/cgroup"
+    )
 
     def __init__(self, submission: SubmissionSchema, code_file_path: os.PathLike):
         """Create a sandbox for the submission and its source file."""
@@ -76,10 +86,11 @@ class DockerSandboxContainer:
         )
 
         self.container.start()
-        self.container.exec_run(cmd=["isolate", "--init"])
+        self._exec(["sh", "-c", self.CGROUP_SETUP_SCRIPT], workdir="/")
+        self._exec(["isolate", "--cg", "--init"], workdir="/")
         self._copy(
             src_path=self.code_file_path,
-            dest_path="/var/local/lib/isolate/0/box",
+            dest_path=self.BOX_PATH,
             filename=self.submission.code_filename,
         )
 
@@ -113,25 +124,28 @@ class DockerSandboxContainer:
         logger.debug(f"Running code for submission: {self.submission.submission_id}")
         isolate_command = [
             "isolate",
+            "--cg",
             "--box-id=0",
             "--silent",
             "--processes=64",
             f"--time={self.submission.time_limit_ms / 1000}",
             f"--wall-time={self.submission.time_limit_ms / 1000 + 1}",
-            f"--mem={self.submission.memory_limit_mb * 1024}",
+            f"--cg-mem={self.submission.memory_limit_mb * 1024}",
+            f"--fsize={self.OUTPUT_LIMIT_KB}",
+            "--stdout=.stdout",
+            "--stderr=.stderr",
             "--meta=/tmp/meta",
             "--run",
             "--",
         ]
-        run_command = self.config.create_run_command(self.submission.code_filename)
+        run_command = self.config.create_run_command(
+            self.submission.code_filename, self.submission.memory_limit_mb
+        )
         cmd = isolate_command + run_command
 
-        stdout = None
-        stderr = None
-        try:
-            stdout = self._exec(cmd, stdin=stdin)
-        except Exception as e:
-            stderr = str(e)
+        _, _, isolate_stderr = self._exec_raw(cmd, stdin=stdin)
+        stdout = self._exec(["cat", ".stdout"])
+        stderr = self._exec(["cat", ".stderr"]) or None
 
         raw_metadata = self._exec(["cat", "/tmp/meta"])
         metadata = {}
@@ -158,17 +172,22 @@ class DockerSandboxContainer:
         meta = IsolateMeta(
             exit_code=_to_int_or_none(metadata.get("exitcode")),
             max_rss=_to_int_or_none(metadata.get("max-rss")) or 0,
+            cg_mem=_to_int_or_none(metadata.get("cg-mem")),
+            cg_oom_killed=metadata.get("cg-oom-killed") == "1",
             status=metadata.get("status"),
             time=_to_float_or_none(metadata.get("time")) or 0.0,
             time_wall=_to_float_or_none(metadata.get("time-wall")) or 0.0,
         )
+
+        if meta.status == IsolateMeta.Status.XX:
+            raise RuntimeError(f"Sandbox internal error: {meta} {isolate_stderr}")
 
         return RunResult(
             exit_code=meta.exit_code or 0,
             status=self._parse_status(meta, stderr),
             cpu_time_ms=int((meta.time or 0) * 1000),
             clock_time_ms=int((meta.time_wall or 0) * 1000),
-            peak_memory_kb=meta.max_rss or 0,
+            peak_memory_kb=meta.cg_mem or meta.max_rss or 0,
             stdout=stdout,
             stderr=stderr,
         )
@@ -187,8 +206,20 @@ class DockerSandboxContainer:
         stream.seek(0)
         self.container.put_archive(path=dest_path, data=stream.read())
 
-    def _exec(self, cmd: list[str], stdin: str | None = None) -> str:
+    def _exec(
+        self, cmd: list[str], stdin: str | None = None, workdir: str = BOX_PATH
+    ) -> str:
         """Execute a container command and return its standard output."""
+
+        exit_code, stdout, stderr = self._exec_raw(cmd, stdin=stdin, workdir=workdir)
+        if exit_code != 0:
+            raise Exception(stderr)
+        return stdout
+
+    def _exec_raw(
+        self, cmd: list[str], stdin: str | None = None, workdir: str = BOX_PATH
+    ) -> tuple[int, str, str]:
+        """Execute a container command and return its exit code and output."""
 
         api = docker_client.api
         exec_id = api.exec_create(
@@ -197,7 +228,7 @@ class DockerSandboxContainer:
             stdin=stdin is not None,
             stdout=True,
             stderr=True,
-            workdir="/var/local/lib/isolate/0/box",
+            workdir=workdir,
         )["Id"]
 
         sock = api.exec_start(exec_id, socket=True)
@@ -219,9 +250,7 @@ class DockerSandboxContainer:
 
         stdout = stdout_bytes.decode(errors="replace")
         stderr = stderr_bytes.decode(errors="replace")
-        if exit_code != 0:
-            raise Exception(stderr)
-        return stdout
+        return exit_code, stdout, stderr
 
     def _demux(self, raw_output: bytes) -> tuple[bytes, bytes]:
         """Split Docker's multiplexed output into stdout and stderr."""
@@ -253,7 +282,7 @@ class DockerSandboxContainer:
             raise RuntimeError(f"Sandbox internal error: {isolate_meta}")
 
         if isolate_meta.status is not None:
-            if (isolate_meta.max_rss or 0) > self.submission.memory_limit_mb * 1024:
+            if isolate_meta.cg_oom_killed:
                 return RunResult.Status.MLE
 
             mle_patterns = [

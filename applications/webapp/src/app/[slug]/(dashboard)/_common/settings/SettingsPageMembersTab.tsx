@@ -1,3 +1,4 @@
+import type { ParseKeys } from "i18next";
 import { PlusIcon, TrashIcon, UploadIcon } from "lucide-react";
 import { useRef } from "react";
 import { useFieldArray, UseFormReturn } from "react-hook-form";
@@ -6,7 +7,7 @@ import { AsyncButton } from "@/app/_lib/component/form/AsyncButton";
 import { ControlledField } from "@/app/_lib/component/form/ControlledField";
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { Button } from "@/app/_lib/component/shadcn/button";
-import { FieldSet } from "@/app/_lib/component/shadcn/field";
+import { FieldError, FieldSet } from "@/app/_lib/component/shadcn/field";
 import { Input } from "@/app/_lib/component/shadcn/input";
 import {
   NativeSelect,
@@ -30,7 +31,10 @@ import { useContestStatusWatcher } from "@/app/_lib/hook/useContestStatusWatcher
 import { useLoadableState } from "@/app/_lib/hook/useLoadableState";
 import { useToast } from "@/app/_lib/hook/useToast";
 import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
-import { SettingsFormType } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
+import {
+  CONTEST_MEMBERS_MAX_COUNT,
+  SettingsFormType,
+} from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
 import { Composition } from "@/config/composition";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { MemberType } from "@/domain/enumerate/MemberType";
@@ -79,6 +83,9 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
   }
 
   const hasContestEnded = contestStatus === ContestStatus.ENDED;
+  const membersError =
+    form.formState.errors.members?.message ??
+    form.formState.errors.members?.root?.message;
 
   return (
     <FieldSet className="min-w-0" disabled={isUpdateLoading || hasContestEnded}>
@@ -213,8 +220,14 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
           </TableBody>
         </Table>
         <Separator />
+        {membersError && (
+          <FieldError>
+            <FormattedMessage id={membersError as ParseKeys} />
+          </FieldError>
+        )}
         <Button
           type="button"
+          disabled={fields.length >= CONTEST_MEMBERS_MAX_COUNT}
           onClick={() =>
             append({
               name: "",

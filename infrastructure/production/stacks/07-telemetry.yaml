@@ -1,0 +1,219 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Forseti production telemetry: the configuration and IAM policy of the AWS Distro for
+  OpenTelemetry (ADOT) collector sidecars that send traces to X-Ray and logs and metrics
+  to CloudWatch, and the CloudWatch RUM app monitor of the webapp.
+
+Parameters:
+  AppName:
+    Type: String
+    Description: The name of the application
+    Default: forseti
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: production
+
+  DomainName:
+    Type: String
+    Description: The domain of the Route 53 public hosted zone, whose subdomains serve the webapp
+
+Resources:
+  # ------------------------------------------------------------
+  # CloudWatch log groups written by the ADOT collector sidecars
+  # ------------------------------------------------------------
+  OtelLogsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /otel/${AppName}-${Environment}-telemetry/logs
+      RetentionInDays: 7
+      Tags:
+        - Key: Name
+          Value: !Sub /otel/${AppName}-${Environment}-telemetry/logs
+
+  OtelMetricsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /otel/${AppName}-${Environment}-telemetry/metrics
+      RetentionInDays: 7
+      Tags:
+        - Key: Name
+          Value: !Sub /otel/${AppName}-${Environment}-telemetry/metrics
+
+  # ----------------------------
+  # ADOT collector configuration
+  # ----------------------------
+  AdotConfigParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-telemetry-adot-config
+      Type: String
+      Tier: Standard
+      Value: !Sub |
+        extensions:
+          health_check:
+            endpoint: 0.0.0.0:13133
+
+        receivers:
+          otlp:
+            protocols:
+              grpc:
+                endpoint: 0.0.0.0:4317
+              http:
+                endpoint: 0.0.0.0:4318
+
+        processors:
+          resourcedetection:
+            detectors: [env, ecs]
+            timeout: 5s
+            override: false
+          # CloudWatch metric dimensions only come from data point attributes.
+          transform/cloudwatch:
+            error_mode: ignore
+            metric_statements:
+              - context: datapoint
+                statements:
+                  - set(attributes["service_name"], resource.attributes["service.name"])
+                  - set(attributes["environment"], resource.attributes["deployment.environment.name"])
+          batch:
+
+        exporters:
+          awsxray:
+            region: ${AWS::Region}
+          awsemf:
+            region: ${AWS::Region}
+            namespace: Forseti
+            log_group_name: ${OtelMetricsLogGroup}
+            log_stream_name: otel-metrics
+            dimension_rollup_option: NoDimensionRollup
+          awscloudwatchlogs:
+            region: ${AWS::Region}
+            log_group_name: ${OtelLogsLogGroup}
+            log_stream_name: otel-logs
+
+        service:
+          extensions: [health_check]
+          pipelines:
+            traces:
+              receivers: [otlp]
+              processors: [resourcedetection, batch]
+              exporters: [awsxray]
+            metrics:
+              receivers: [otlp]
+              processors: [transform/cloudwatch, batch]
+              exporters: [awsemf]
+            logs:
+              receivers: [otlp]
+              processors: [resourcedetection, batch]
+              exporters: [awscloudwatchlogs]
+      Tags:
+        Name: !Sub ${AppName}-${Environment}-telemetry-adot-config
+
+  AdotPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub ${AppName}-${Environment}-telemetry-adot-policy
+      Description: Lets the ADOT collector sidecars write traces to X-Ray and logs and metrics to CloudWatch
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: [logs:CreateLogStream, logs:PutLogEvents, logs:DescribeLogStreams]
+            Resource:
+              - !GetAtt OtelLogsLogGroup.Arn
+              - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${OtelLogsLogGroup}:*
+              - !GetAtt OtelMetricsLogGroup.Arn
+              - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${OtelMetricsLogGroup}:*
+          - Effect: Allow
+            Action: [xray:PutTraceSegments, xray:PutTelemetryRecords]
+            Resource: '*'
+
+  # --------------
+  # CloudWatch RUM
+  # --------------
+  RumIdentityPool:
+    Type: AWS::Cognito::IdentityPool
+    Properties:
+      IdentityPoolName: !Sub ${AppName}-${Environment}-telemetry-rum-identity-pool
+      AllowUnauthenticatedIdentities: true
+      AllowClassicFlow: false
+      IdentityPoolTags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-telemetry-rum-identity-pool
+
+  RumGuestRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${AppName}-${Environment}-telemetry-rum-guest-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: cognito-identity.amazonaws.com }
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                cognito-identity.amazonaws.com:aud: !Ref RumIdentityPool
+              ForAnyValue:StringLike:
+                cognito-identity.amazonaws.com:amr: unauthenticated
+      Policies:
+        - PolicyName: !Sub ${AppName}-${Environment}-telemetry-rum-guest-policy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: rum:PutRumEvents
+                Resource: !Sub arn:${AWS::Partition}:rum:${AWS::Region}:${AWS::AccountId}:appmonitor/${AppName}-${Environment}-telemetry-rum-app-monitor
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-telemetry-rum-guest-role
+
+  RumIdentityPoolRoles:
+    Type: AWS::Cognito::IdentityPoolRoleAttachment
+    Properties:
+      IdentityPoolId: !Ref RumIdentityPool
+      Roles:
+        unauthenticated: !GetAtt RumGuestRole.Arn
+
+  RumAppMonitor:
+    Type: AWS::RUM::AppMonitor
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-telemetry-rum-app-monitor
+      Domain: !Sub '*.${DomainName}'
+      CwLogEnabled: false
+      AppMonitorConfiguration:
+        AllowCookies: true
+        EnableXRay: true
+        SessionSampleRate: 1
+        Telemetries: [errors, performance, http]
+        IdentityPoolId: !Ref RumIdentityPool
+        GuestRoleArn: !GetAtt RumGuestRole.Arn
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-telemetry-rum-app-monitor
+
+Outputs:
+  AdotConfigParameterArn:
+    Description: The ARN of the SSM parameter holding the ADOT collector configuration
+    Value: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AdotConfigParameter}
+
+  AdotPolicyArn:
+    Description: The ARN of the IAM policy the tasks running an ADOT collector sidecar need
+    Value: !Ref AdotPolicy
+
+  OtelLogsLogGroup:
+    Description: The CloudWatch log group where the ADOT collectors write OTLP logs
+    Value: !Ref OtelLogsLogGroup
+
+  OtelMetricsLogGroup:
+    Description: The CloudWatch log group where the ADOT collectors write metrics in Embedded Metric Format
+    Value: !Ref OtelMetricsLogGroup
+
+  RumAppMonitorId:
+    Description: The ID of the webapp CloudWatch RUM app monitor
+    Value: !GetAtt RumAppMonitor.Id
+
+  RumIdentityPoolId:
+    Description: The ID of the Cognito identity pool the webapp uses to send RUM events
+    Value: !Ref RumIdentityPool
