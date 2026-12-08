@@ -216,6 +216,18 @@ Parameters:
     Type: AWS::Route53::HostedZone::Id
     Description: The ID of the Route 53 public hosted zone
 
+  CoreCloudFrontPriceClass:
+    Type: String
+    Description: The price class of the api.<domain> CloudFront distribution, which sets the edge locations that serve Core
+    Default: PriceClass_100
+    AllowedValues: [PriceClass_100, PriceClass_200, PriceClass_All]
+
+  WebappCloudFrontPriceClass:
+    Type: String
+    Description: The price class of the *.<domain> CloudFront distribution, which sets the edge locations that serve the webapp
+    Default: PriceClass_100
+    AllowedValues: [PriceClass_100, PriceClass_200, PriceClass_All]
+
   CertificateArn:
     Type: String
     Description: The ARN of the wildcard ACM certificate, in us-east-1
@@ -666,7 +678,7 @@ Resources:
       DistributionConfig:
         Enabled: true
         IPV6Enabled: true
-        PriceClass: PriceClass_100
+        PriceClass: !Ref CoreCloudFrontPriceClass
         Aliases: [!Sub 'api.${DomainName}']
         Origins:
           - Id: CoreOrigin
@@ -1167,7 +1179,7 @@ Resources:
         Enabled: true
         IPV6Enabled: true
         DefaultRootObject: index.html
-        PriceClass: PriceClass_100
+        PriceClass: !Ref WebappCloudFrontPriceClass
         Aliases: [!Sub '*.${DomainName}']
         Origins:
           - Id: S3Origin

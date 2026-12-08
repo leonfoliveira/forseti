@@ -208,13 +208,17 @@ Revert incompatible database changes manually before rolling back.
   | `CoreMinCount`, `CoreMaxCount` | `08-applications` | `1`, `2` |
   | `AutojudgeMinCount`, `AutojudgeMaxCount` | `08-applications` | `1`, `4` |
   | `AutojudgeDesiredSubmissionsByInstance` | `08-applications` | `5` |
+  | `CoreCloudFrontPriceClass`, `WebappCloudFrontPriceClass` | `08-applications` | `PriceClass_100` |
 
   Core and Autojudge hosts must be x86_64 (the ECS-optimized and Packer AMIs). Each
   Core task reserves 2048 CPU units and 1024 MiB, so a Core host needs at least 2 vCPUs
   and 2 GiB. Autojudge runs one task per host and needs at least 1 GiB; burstable
   Autojudge types (`t2`, `t3`, `t3a`) run with unlimited CPU credits. Changing
   `CoreDBInstanceClass` or `CoreCacheNodeType` modifies the database or the cache in
-  place, with a short interruption.
+  place, with a short interruption. The CloudFront price classes (`PriceClass_100`,
+  `PriceClass_200`, or `PriceClass_All`) choose the edge locations of `api.<domain>` and
+  `*.<domain>`: `PriceClass_100` only uses North America and Europe, so users elsewhere
+  get higher latency.
 - Container output (Core, the Flyway migration, Autojudge, and their ADOT collector
   sidecars) goes to CloudWatch Logs, in the log groups `/ecs/forseti-production-core`
   and `/ecs/forseti-production-autojudge`, kept for 7 days:
