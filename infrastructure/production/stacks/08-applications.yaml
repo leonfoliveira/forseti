@@ -663,6 +663,8 @@ Resources:
     Properties:
       ImageId: !Ref AutojudgeAmiId
       InstanceType: t3.micro
+      CreditSpecification:
+        CPUCredits: unlimited
       IamInstanceProfile: !Ref AutojudgeInstanceProfile
       SecurityGroupIds: [!Ref AutojudgeSecurityGroupId]
       SubnetId: !Select [0, !Ref PublicSubnetIds]

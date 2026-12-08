@@ -29,14 +29,15 @@ LANGUAGE_CONFIGS = {
             "-std=c++17",
             "-DONLINE_JUDGE",
         ],
-        create_run_command=lambda _: ["/box/a.out"],
+        create_run_command=lambda _, __: ["/box/a.out"],
     ),
     SubmissionLanguage.JAVA_21: Config(
         image="forseti-sb-java21",
         create_compile_command=lambda code_filename: ["javac", code_filename],
-        create_run_command=lambda code_filename: [
+        create_run_command=lambda code_filename, memory_limit_mb: [
             "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
             "-XX:-UseContainerSupport",
+            f"-XX:MaxRAM={memory_limit_mb}m",
             "-XX:MaxRAMPercentage=80.0",
             "-XX:+UseSerialGC",
             "-Xss256k",
@@ -52,7 +53,7 @@ LANGUAGE_CONFIGS = {
     SubmissionLanguage.PYTHON_312: Config(
         image="forseti-sb-python312",
         create_compile_command=lambda _: None,
-        create_run_command=lambda code_filename: [
+        create_run_command=lambda code_filename, _: [
             "/usr/bin/python3",
             f"/box/{code_filename}",
         ],
@@ -60,8 +61,9 @@ LANGUAGE_CONFIGS = {
     SubmissionLanguage.NODE_22: Config(
         image="forseti-sb-node22",
         create_compile_command=lambda _: None,
-        create_run_command=lambda code_filename: [
+        create_run_command=lambda code_filename, memory_limit_mb: [
             "/usr/bin/node",
+            f"--max-old-space-size={memory_limit_mb * 4 // 5}",
             f"/box/{code_filename}",
         ],
     ),

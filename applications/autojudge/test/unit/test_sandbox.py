@@ -57,10 +57,14 @@ def test_init_creates_container_with_limits(submission, docker_client, sandbox):
 
 
 def test_start_initializes_isolate_and_copies_code(sandbox):
-    sandbox.start()
+    with patch.object(sandbox, "_exec") as exec_:
+        sandbox.start()
 
     sandbox.container.start.assert_called_once()
-    sandbox.container.exec_run.assert_called_once_with(cmd=["isolate", "--init"])
+    setup, init = exec_.call_args_list
+    assert setup.args[0][:2] == ["sh", "-c"]
+    assert "cgroup.subtree_control" in setup.args[0][2]
+    assert init.args[0] == ["isolate", "--cg", "--init"]
     put = sandbox.container.put_archive.call_args.kwargs
     assert put["path"] == "/var/local/lib/isolate/0/box"
 
@@ -116,8 +120,8 @@ def test_parse_status_runtime_error(sandbox):
     assert sandbox._parse_status(meta(status="RE"), "boom") == RunResult.Status.RE
 
 
-def test_parse_status_mle_by_memory(sandbox):
-    result = sandbox._parse_status(meta(status="SG", max_rss=128 * 1024 + 1), None)
+def test_parse_status_mle_by_cgroup_oom_kill(sandbox):
+    result = sandbox._parse_status(meta(status="SG", cg_oom_killed=True), None)
 
     assert result == RunResult.Status.MLE
 
@@ -128,26 +132,65 @@ def test_parse_status_mle_by_stderr(sandbox, pattern):
 
 
 def test_run_success(sandbox):
-    raw_meta = "time:0.012\ntime-wall:0.05\nmax-rss:3000\n\nbadline\n"
-    with patch.object(sandbox, "_exec", side_effect=["42\n", raw_meta]) as exec_:
+    raw_meta = "time:0.012\ntime-wall:0.05\nmax-rss:3000\ncg-mem:2000\n\nbadline\n"
+    with (
+        patch.object(sandbox, "_exec_raw", return_value=(0, "", "")) as exec_raw,
+        patch.object(sandbox, "_exec", side_effect=["42\n", "", raw_meta]),
+    ):
         result = sandbox.run("input")
 
-    assert exec_.call_args_list[0].kwargs == {"stdin": "input"}
+    cmd = exec_raw.call_args.args[0]
+    assert exec_raw.call_args.kwargs == {"stdin": "input"}
+    assert "--cg" in cmd
+    assert "--cg-mem=131072" in cmd
+    assert "--time=1.0" in cmd
+    assert "--wall-time=2.0" in cmd
+    assert "--fsize=10240" in cmd
+    assert "--stdout=.stdout" in cmd
     assert result.status == RunResult.Status.OK
     assert result.stdout == "42\n"
+    assert result.stderr is None
     assert result.cpu_time_ms == 12
     assert result.clock_time_ms == 50
-    assert result.peak_memory_kb == 3000
+    assert result.peak_memory_kb == 2000
 
 
 def test_run_failure_captures_stderr(sandbox):
     raw_meta = "status:RE\nexitcode:1\n"
-    with patch.object(
-        sandbox, "_exec", side_effect=[Exception("trace"), raw_meta]
+    with (
+        patch.object(sandbox, "_exec_raw", return_value=(1, "", "")),
+        patch.object(sandbox, "_exec", side_effect=["", "trace", raw_meta]),
     ):
         result = sandbox.run("")
 
     assert result.status == RunResult.Status.RE
     assert result.stderr == "trace"
-    assert result.stdout is None
+    assert result.stdout == ""
     assert result.exit_code == 1
+
+
+def test_run_mle_when_cgroup_oom_killed(sandbox):
+    raw_meta = "status:SG\nexitsig:9\ncg-mem:131072\ncg-oom-killed:1\n"
+    with (
+        patch.object(sandbox, "_exec_raw", return_value=(1, "", "")),
+        patch.object(sandbox, "_exec", side_effect=["", "", raw_meta]),
+    ):
+        result = sandbox.run("")
+
+    assert result.status == RunResult.Status.MLE
+    assert result.peak_memory_kb == 131072
+
+
+def test_run_internal_error_raises_with_isolate_stderr(sandbox):
+    with (
+        patch.object(sandbox, "_exec_raw", return_value=(2, "", "cgroup missing")),
+        patch.object(sandbox, "_exec", side_effect=["", "", "status:XX\n"]),
+    ):
+        with pytest.raises(RuntimeError, match="cgroup missing"):
+            sandbox.run("")
+
+
+def test_exec_raises_on_non_zero_exit(sandbox):
+    with patch.object(sandbox, "_exec_raw", return_value=(1, "", "failed")):
+        with pytest.raises(Exception, match="failed"):
+            sandbox._exec(["false"])

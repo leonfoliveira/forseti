@@ -156,9 +156,19 @@ through the Docker socket, outside the ECS task reservation, so the memory is
 split between the OS, ECS agent and Docker (about 200 MiB), the autojudge task
 (384 MiB: ADOT 128 MiB plus the worker), and one sandbox of at most 384 MiB.
 That sandbox gets the problem memory limit, capped at 256 MB, plus 128 MB of
-headroom for isolate and compilers. Burstable instances may run below full CPU
-performance once their CPU credits run out, which can affect time-limit
-measurements. Problem time limits are capped at 10000 ms.
+headroom for isolate and compilers.
+
+Isolate runs in control group mode: the problem memory limit caps the memory
+the submission actually uses (`--cg-mem`), not its address space, so the Java
+and Node runtimes can start and use the whole limit. The Java heap and the
+Node old space are sized from the limit, a control group out-of-memory kill is
+reported as memory limit exceeded, and peak memory is the control group peak.
+Standard output and error go to files limited to 10 MB each; larger output is
+a runtime error. Time limits are CPU time, capped at 10000 ms, with one extra
+second of wall time. The instances use unlimited CPU credits so that sustained
+judging is not throttled to the burstable baseline, which would distort time
+measurements; sustained use above the baseline is billed.
+
 Docker socket access grants host-level control, so never place other workloads
 or secrets on these instances. Deployments may interrupt running submissions;
 unfinished messages remain in SQS for retry. This configuration has not been

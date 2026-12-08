@@ -99,6 +99,8 @@ The script builds and tags the following images with `$VERSION` (default `latest
 
 Keep `LANGUAGE_CONFIGS` in `autojudge/sandbox/language_config.py` synchronized with the sandbox Dockerfiles and integration fixtures. Sandbox containers must remain networkless, non-privilege-enhancing, resource-limited, and process-limited.
 
+Isolate runs in control group mode (`--cg`): `DockerSandboxContainer.start()` delegates the container's cgroup v2 hierarchy to Isolate, memory limits use `--cg-mem`, and memory limit exceeded comes from `cg-oom-killed`. Do not switch back to `--mem`, which limits address space and prevents the Java and Node runtimes from starting at 256 MB.
+
 Do not weaken Docker sandbox isolation casually. Changes to `DockerSandboxContainer` must preserve container cleanup and result-status mapping for:
 
 - accepted output

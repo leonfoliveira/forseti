@@ -58,21 +58,26 @@ def test_cpp_commands():
         "a.out",
         "main.cpp",
     ]
-    assert config.create_run_command("main.cpp") == ["/box/a.out"]
+    assert config.create_run_command("main.cpp", 256) == ["/box/a.out"]
 
 
 def test_java_commands():
     config = LANGUAGE_CONFIGS[SubmissionLanguage.JAVA_21]
 
     assert config.create_compile_command("Main.java") == ["javac", "Main.java"]
-    assert config.create_run_command("Main.java")[-1] == "Main"
+    run_command = config.create_run_command("Main.java", 256)
+    assert run_command[-1] == "Main"
+    assert "-XX:MaxRAM=256m" in run_command
 
 
 def test_interpreted_languages_have_no_compile_step():
-    for language, binary in [
-        (SubmissionLanguage.PYTHON_312, "/usr/bin/python3"),
-        (SubmissionLanguage.NODE_22, "/usr/bin/node"),
+    for language, run_command in [
+        (SubmissionLanguage.PYTHON_312, ["/usr/bin/python3", "/box/main"]),
+        (
+            SubmissionLanguage.NODE_22,
+            ["/usr/bin/node", "--max-old-space-size=204", "/box/main"],
+        ),
     ]:
         config = LANGUAGE_CONFIGS[language]
         assert config.create_compile_command("main") is None
-        assert config.create_run_command("main") == [binary, "/box/main"]
+        assert config.create_run_command("main", 256) == run_command
