@@ -12,7 +12,12 @@ from autojudge.judge import Judge, JudgeResult
 from autojudge.sandbox.language_config import LANGUAGE_CONFIGS
 from autojudge.schema.submission_schema import SubmissionSchema
 
-CONTRACTS_DIR = Path(__file__).resolve().parents[4] / "contracts" / "sqs"
+# Searched upwards so the tests also run from copies of the tree (e.g. mutmut's mutants/)
+CONTRACTS_DIR = next(
+    parent / "contracts" / "sqs"
+    for parent in Path(__file__).resolve().parents
+    if (parent / "contracts" / "sqs").is_dir()
+)
 
 
 def load_schema(name):

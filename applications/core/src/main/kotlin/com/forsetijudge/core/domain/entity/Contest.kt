@@ -119,11 +119,8 @@ class Contest(
 
     fun hasEnded(now: OffsetDateTime): Boolean = !endAt.isAfter(now)
 
-    fun isActive(now: OffsetDateTime): Boolean {
-        val currentStartAt = startAt
-        val currentEndAt = endAt
-        return !currentStartAt.isAfter(now) && !currentEndAt.isBefore(now)
-    }
+    // The contest runs in [startAt, endAt): at endAt it has already ended
+    fun isActive(now: OffsetDateTime): Boolean = hasStarted(now) && !hasEnded(now)
 
     fun isFrozen(now: OffsetDateTime): Boolean {
         val currentFrozenAt = frozenAt

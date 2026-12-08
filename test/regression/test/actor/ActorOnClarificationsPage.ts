@@ -14,8 +14,7 @@ export class ActorOnClarificationsPage extends Actor {
 
     const clarificationCards =
       clarificationsList.getByTestId("clarification-card");
-    const clarificationCardsCount = await clarificationCards.count();
-    expect(clarificationCardsCount).toBe(clarifications.length);
+    await expect(clarificationCards).toHaveCount(clarifications.length);
 
     for (let i = 0; i < clarifications.length; i++) {
       const clarificationCard = clarificationCards.nth(i);
@@ -106,8 +105,7 @@ export class ActorOnClarificationsPage extends Actor {
 
     const clarificationCardsAfter =
       clarificationsList.getByTestId("clarification-card");
-    const clarificationCardsCountAfter = await clarificationCardsAfter.count();
-    expect(clarificationCardsCountAfter).toBe(
+    await expect(clarificationCardsAfter).toHaveCount(
       clarificationCardsCountBefore + 1,
     );
     const newClarificationCard = clarificationCardsAfter.first();

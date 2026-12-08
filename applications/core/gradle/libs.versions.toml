@@ -19,6 +19,7 @@ mockitoKotlin = "6.4.0"
 nettySocketio = "2.0.14"
 opencsv = "5.12.0"
 opentelemetry = "1.66.0"
+pitest = "1.19.0"
 opentelemetryInstrumentationLogbackMdc = "2.31.1-alpha"
 postgresql = "42.7.13"
 snakeyaml = "2.7"
@@ -80,4 +81,5 @@ kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", versio
 kotlinSpring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotlin" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
+pitest = { id = "info.solidsoft.pitest", version.ref = "pitest" }
 spring = { id = "org.springframework.boot", version.ref = "springBoot" }

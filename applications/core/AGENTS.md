@@ -64,8 +64,11 @@ Do not make controllers or services depend on JPA, Redis, AWS, or Spring infrast
 # Apply Kotlin formatting
 ./gradlew ktlintFormat
 
-# Verify the 90% line-coverage threshold
+# Verify the 90% line and 78% branch coverage thresholds
 ./gradlew koverVerify
+
+# Mutation testing of leaderboard, ContestAuthorizer and domain rules (report in build/reports/pitest/)
+./gradlew pitest
 
 # Build the application without the dedicated check tasks
 ./gradlew build -x check
@@ -149,7 +152,12 @@ Tests mirror source packages under `src/test/kotlin/com/forsetijudge/core/`.
 - `contract/SqsContractTest` checks SQS producers and consumers against the JSON Schemas in
   `contracts/sqs/` (path given by the `contracts.dir` system property). Update the schema when
   a queue message or the `Submission.Language`/`Submission.Answer` enums change.
-- Keep code coverage at or above the 90% line threshold configured by Kover.
+- Keep code coverage at or above the thresholds configured by Kover: 90% lines and 78% branches.
+- PIT (`./gradlew pitest`) mutates the leaderboard helpers, `ContestAuthorizer`, `Contest` and
+  `domain.model` and fails below an 85% mutation score. It runs weekly in
+  `.github/workflows/mutation-test.yaml`, not on pull requests. When changing those rules, run it and
+  kill new survivors with assertions on exact values; the remaining survivors are equivalent mutants
+  in Kotlin's inlined stdlib code (`count`, `withIndex`, `maxOf`).
 
 ## Adding or changing a feature
 
@@ -167,7 +175,7 @@ When implementing a feature:
 
 - Format with `./gradlew ktlintFormat` or verify with `./gradlew ktlintCheck`.
 - Run the smallest relevant test target, then `./gradlew test` when feasible.
-- Run `./gradlew koverVerify`; keep total line coverage at least 90%.
+- Run `./gradlew koverVerify`; keep total line coverage at least 90% and branch coverage at least 78%.
 - Check for generated or build-only changes before committing.
 - Do not edit `build/` or `opentelemetry-javaagent.jar` as source.
 - If changing the database schema, inspect migrations and verify that the entity annotations and H2/Floci test setup remain compatible.

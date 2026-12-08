@@ -51,7 +51,9 @@ class FailSubmissionServiceTest {
 
         assertEquals(Submission.Status.FAILED, submission.status)
         verify(submissionRepository).save(submission)
-        verify(businessEventPublisher).publish(SubmissionEvent.Created(submission.id))
+        verify(businessEventPublisher).publish(SubmissionEvent.Updated(submission.id))
+        // Created would enqueue the submission to the autojudge again and announce it as a new submission
+        verify(businessEventPublisher, never()).publish(any<SubmissionEvent.Created>())
         if (!isFrozen) {
             verify(frozenSubmissionRepository).save(any<FrozenSubmission>())
             verify(businessEventPublisher).publish(FrozenSubmissionEvent.Updated(submission.id))

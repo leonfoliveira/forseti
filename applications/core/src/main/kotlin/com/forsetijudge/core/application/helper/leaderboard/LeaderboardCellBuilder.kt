@@ -183,11 +183,12 @@ class LeaderboardCellBuilder(
         val firstAcceptedSubmission =
             sortedSubmissions
                 .firstOrNull { it.answer == Submission.Answer.ACCEPTED }
-        // Compilation errors are not counted as attempts, so they add no penalty
+        // Only judged rejections are attempts: compilation errors and submissions the autojudge failed to judge add no
+        // penalty
         val wrongSubmissionsBeforeAccepted =
             sortedSubmissions
                 .takeWhile { it.answer != Submission.Answer.ACCEPTED }
-                .count { it.status != Submission.Status.JUDGING && it.answer != Submission.Answer.COMPILATION_ERROR }
+                .count { it.status == Submission.Status.JUDGED && it.answer != Submission.Answer.COMPILATION_ERROR }
         val judgingSubmissions =
             sortedSubmissions
                 .takeWhile { it.answer != Submission.Answer.ACCEPTED }

@@ -128,9 +128,10 @@ class ContestTest {
     @CsvSource(
         "2024-01-01T11:00:00Z, true",
         "2024-01-01T10:00:00Z, true",
-        "2024-01-01T12:00:00Z, true",
+        "2024-01-01T11:59:59.999Z, true",
+        "2024-01-01T12:00:00Z, false",
         "2024-01-01T09:00:00Z, false",
-        "2024-01-01T12:00:00.001Z, false",
+        "2024-01-01T09:59:59.999Z, false",
     )
     fun `should return correct value for isActive`(
         now: OffsetDateTime,

@@ -51,10 +51,9 @@ export class ActorOnSettingsPage extends Actor {
     await addProblemButton.click();
 
     const problemItems = settingsProblemsTab.getByTestId("problem-item");
-    const problemItemsCount = await problemItems.count();
-    expect(problemItemsCount).toBe(problemItemsBeforeCount + 1);
+    await expect(problemItems).toHaveCount(problemItemsBeforeCount + 1);
 
-    const lastProblemItem = problemItems.nth(problemItemsCount - 1);
+    const lastProblemItem = problemItems.last();
     await lastProblemItem.scrollIntoViewIfNeeded();
 
     const titleInput = lastProblemItem.getByLabel("Title");
@@ -86,10 +85,9 @@ export class ActorOnSettingsPage extends Actor {
     await addMemberButton.click();
 
     const memberRows = settingsMembersTab.getByTestId("member-row");
-    const memberRowsCount = await memberRows.count();
-    expect(memberRowsCount).toBe(memberRowsBeforeCount + 1);
+    await expect(memberRows).toHaveCount(memberRowsBeforeCount + 1);
 
-    const lastMemberRow = memberRows.nth(memberRowsCount - 1);
+    const lastMemberRow = memberRows.last();
     await lastMemberRow.scrollIntoViewIfNeeded();
 
     const nameInput = lastMemberRow.getByTestId("member-name");

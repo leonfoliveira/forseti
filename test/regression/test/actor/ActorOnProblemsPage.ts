@@ -14,10 +14,9 @@ export class ActorOnProblemsPage extends Actor {
     const problemsTable = this.page.getByTestId("problems-table");
 
     const problemRows = problemsTable.getByTestId("problem-row");
-    const problemRowsCount = await problemRows.count();
-    expect(problemRowsCount).toBe(problems.length);
+    await expect(problemRows).toHaveCount(problems.length);
 
-    for (let i = 0; i < problemRowsCount; i++) {
+    for (let i = 0; i < problems.length; i++) {
       const problemRow = problemRows.nth(i);
       const problem = problems[i];
       await problemRow.scrollIntoViewIfNeeded();
@@ -48,10 +47,9 @@ export class ActorOnProblemsPage extends Actor {
     const problemsTable = this.page.getByTestId("problems-table");
 
     const problemRows = problemsTable.getByTestId("problem-row");
-    const problemRowsCount = await problemRows.count();
-    expect(problemRowsCount).toBe(problems.length);
+    await expect(problemRows).toHaveCount(problems.length);
 
-    for (let i = 0; i < problemRowsCount; i++) {
+    for (let i = 0; i < problems.length; i++) {
       const problemRow = problemRows.nth(i);
       const cell = leaderboardRow.cells[i];
       await problemRow.scrollIntoViewIfNeeded();

@@ -136,6 +136,10 @@ jobs:
         working-directory: test/regression
         run: npx playwright install --with-deps
 
+      - name: Type-check regression tests
+        working-directory: test/regression
+        run: npm run typecheck
+
       - name: Run regression tests
         working-directory: test/regression
         run: npm run test

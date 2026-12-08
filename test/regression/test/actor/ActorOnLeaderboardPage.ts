@@ -13,10 +13,9 @@ export class ActorOnLeaderboardPage extends Actor {
     const leaderboardTable = this.page.getByTestId("leaderboard-table");
 
     const memberRows = leaderboardTable.getByTestId("leaderboard-member-row");
-    const memberRowsCount = await memberRows.count();
-    expect(memberRowsCount).toBe(leaderboard.rows.length);
+    await expect(memberRows).toHaveCount(leaderboard.rows.length);
 
-    for (let i = 0; i < memberRowsCount; i++) {
+    for (let i = 0; i < leaderboard.rows.length; i++) {
       const memberRow = memberRows.nth(i);
       const row = leaderboard.rows[i];
       await memberRow.scrollIntoViewIfNeeded();
@@ -31,10 +30,9 @@ export class ActorOnLeaderboardPage extends Actor {
       await expect(nameCell).toHaveText(row.memberName);
       await expect(scoreCell).toHaveText(String(row.score));
       await expect(penaltyCell).not.toBeEmpty();
-      const problemCellsCount = await problemCells.count();
-      expect(problemCellsCount).toBe(row.cells.length);
+      await expect(problemCells).toHaveCount(row.cells.length);
 
-      for (let j = 0; j < problemCellsCount; j++) {
+      for (let j = 0; j < row.cells.length; j++) {
         const problemCell = problemCells.nth(j);
         const problem = row.cells[j];
 

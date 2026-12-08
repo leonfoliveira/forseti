@@ -44,7 +44,7 @@ class FailSubmissionService(
         submission.status = Submission.Status.FAILED
 
         submissionRepository.save(submission)
-        businessEventPublisher.publish(SubmissionEvent.Created(submission.id))
+        businessEventPublisher.publish(SubmissionEvent.Updated(submission.id))
         if (!submission.contest.isFrozen(dateTimeUtil.now())) {
             frozenSubmissionRepository.save(submission.freeze())
             businessEventPublisher.publish(FrozenSubmissionEvent.Updated(submission.id))

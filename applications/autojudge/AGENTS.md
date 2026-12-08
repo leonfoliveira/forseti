@@ -148,9 +148,16 @@ The pytest configuration:
 
 - discovers tests under `test/`
 - adds the application directory to `pythonpath`
-- requires 90% coverage for `autojudge`
+- requires 90% coverage for `autojudge`, measuring branches too
 - generates terminal and `htmlcov/` reports
 - defines the `integration` marker
+
+Mutation testing: `[tool.mutmut]` in `pyproject.toml` mutates `judge.py`, `parse_util.py` and
+`submission_schema.py` against the unit tests. mutmut is not in `requirements.txt`; install it
+(`pip install mutmut==3.10.0`) and run `mutmut run`, then `mutmut results` / `mutmut show <name>`.
+Its working copy `mutants/` is ignored. It runs weekly in `.github/workflows/mutation-test.yaml` and
+fails below a 70% score; most survivors are log, span and metric names. Tests must not depend on
+their location in the tree (they also run from `mutants/`).
 
 Unit test conventions:
 

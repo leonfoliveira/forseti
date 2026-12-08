@@ -163,6 +163,18 @@ class LeaderboardCellBuilderTest {
 
         @ParameterizedTest
         @ValueSource(booleans = [true, false])
+        fun `should read the frozen snapshot only while frozen`(isFrozen: Boolean) {
+            val accepted = MockEntityFactory.submission(answer = Submission.Answer.ACCEPTED)
+            whenever(submissionRepository.findAllByMemberIdAndProblemId(member.id, problem.id)).thenReturn(listOf(accepted))
+            whenever(frozenSubmissionRepository.findAllByMemberIdAndProblemId(member.id, problem.id)).thenReturn(emptyList())
+
+            val cell = leaderboardCellBuilder.refresh(contest, member, problem, isFrozen)
+
+            assertEquals(!isFrozen, cell.isAccepted)
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = [true, false])
         fun `should build cell for problems with no submissions`(isFrozen: Boolean) {
             val cell = refresh(emptyList(), isFrozen)
 
@@ -339,6 +351,26 @@ class LeaderboardCellBuilderTest {
                 )
 
             assertEquals(1, cell.wrongSubmissions)
+            assertEquals(30 + 20, cell.penalty)
+        }
+
+        @Test
+        fun `does not penalize submissions the autojudge failed to judge`() {
+            val failed =
+                MockEntityFactory.submission(
+                    createdAt = startAt.plusMinutes(5),
+                    status = Submission.Status.FAILED,
+                    answer = null,
+                )
+            val cell =
+                cellOf(
+                    failed,
+                    at(Duration.ofMinutes(10), Submission.Answer.WRONG_ANSWER),
+                    at(Duration.ofMinutes(30), Submission.Answer.ACCEPTED),
+                )
+
+            assertEquals(1, cell.wrongSubmissions)
+            assertEquals(0, cell.judgingSubmissions)
             assertEquals(30 + 20, cell.penalty)
         }
 

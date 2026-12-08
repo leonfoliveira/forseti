@@ -14,8 +14,7 @@ export class ActorOnPrintRequestsPage extends Actor {
 
     const printRequestRows =
       printRequestsTable.getByTestId("print-request-row");
-    const printRequestRowsCount = await printRequestRows.count();
-    expect(printRequestRowsCount).toBe(printRequests.length);
+    await expect(printRequestRows).toHaveCount(printRequests.length);
 
     for (let i = 0; i < printRequests.length; i++) {
       const printRequestRow = printRequestRows.nth(i);
@@ -31,10 +30,10 @@ export class ActorOnPrintRequestsPage extends Actor {
       const problemCell = printRequestRow.getByTestId("print-request-problem");
       const statusCell = printRequestRow.getByTestId("print-request-status");
 
-      expect(timestampCell).not.toBeEmpty();
-      expect(contestantCell).toHaveText(printRequest.submission.member.name);
-      expect(problemCell).toHaveText(printRequest.submission.problem.letter);
-      expect(statusCell).toHaveText(printRequest.status);
+      await expect(timestampCell).not.toBeEmpty();
+      await expect(contestantCell).toHaveText(printRequest.submission.member.name);
+      await expect(problemCell).toHaveText(printRequest.submission.problem.letter);
+      await expect(statusCell).toHaveText(printRequest.status);
     }
   }
 
@@ -66,6 +65,6 @@ export class ActorOnPrintRequestsPage extends Actor {
     await completeButton.click();
 
     const statusCell = printRequestRow.getByTestId("print-request-status");
-    expect(statusCell).toHaveText(PrintRequestStatus.COMPLETED);
+    await expect(statusCell).toHaveText(PrintRequestStatus.COMPLETED);
   }
 }

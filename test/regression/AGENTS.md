@@ -108,20 +108,25 @@ Do not commit credentials or real secrets. The regression suite uses development
 - 15-second assertions timeout
 - 5-second action timeout
 - 15-second navigation timeout
-- 500 ms slow motion
+- no slow motion, unless `SLOW_MO` (milliseconds) is set to watch a local run
 - HTML reporting
-- video recording
+- video kept only for failed tests
 - first-retry tracing
-- CI-only retries and forbidden `test.only` usage
+- CI-only retries, `failOnFlakyTests` (a test that passes only on retry fails
+  the run), and forbidden `test.only` usage
 
 The default web base URL is `http://localhost:5173`. The default API base URL is `http://localhost:8080`.
 
 ## Source layout
 
-- `test/default.spec.ts`: the primary full-contest scenario.
+- `test/default.spec.ts`: the primary full-contest scenario, one `test.step`
+  per stage so reports show which stage failed.
+- `test/access.spec.ts`: independent role-access scenarios (dashboard tabs per
+  role and the settings page by URL), set up through `ApiAdapter`.
 - `test/actor/`: page actors and role-specific page interactions.
 - `test/entity/`: typed contest, member, problem, submission, leaderboard, announcement, clarification, and print-request data.
-- `test/util/ApiAdapter.ts`: root sign-in and API setup.
+- `test/util/ApiAdapter.ts`: root sign-in and API setup, including
+  `createStartedContest` for scenarios whose setup is not under test.
 - `test/util/DateUtil.ts`: date formatting helpers.
 - `test/util/FileUtil.ts`: fixture file loading helpers.
 - `test/files/`: uploaded PDFs, CSV test cases, member fixtures, and submission source programs.
@@ -163,7 +168,7 @@ Both workflows:
 3. Build base and Python sandbox images.
 4. Start the Compose services (Floci, migration, core, autojudge, webapp).
 5. Install Node dependencies and Chromium.
-6. Run `npm run test`.
+6. Run `npm run typecheck` and `npm run test`.
 7. Preserve Compose diagnostics and Playwright reports/videos.
 8. Tear down the Compose environment and volumes.
 
@@ -178,8 +183,15 @@ CI sets `CI=true`, so Playwright forbids `test.only`, enables one retry, and use
 - Keep classes and entity types explicit.
 - Use Playwright `expect`, `Page`, and locator APIs rather than raw DOM selectors.
 - Account for role and authentication state when reusing a `Page` between actors.
-- Use the suite's existing wait patterns for WebSocket/SSE-driven UI updates.
-- Avoid fixed sleeps except when the suite is deliberately waiting for real-time UI/SSE behavior.
+- Do not use fixed sleeps (`waitForTimeout`). `Actor.waitForDashboard()` waits
+  until the dashboard's live updates are connected (the hidden
+  `listener-status` marker with `data-status="CONNECTED"`) or the wait page is
+  shown; sign-in and tab navigation already call it.
+- Await every locator assertion, and assert counts with
+  `await expect(locator).toHaveCount(n)`, which retries, never with
+  `expect(await locator.count())`, which reads once and races SSE updates.
+- Wait for the UI condition that ends an interaction (for example a menu that
+  closes after an async action) before starting the next one.
 - Increase only the existing timeout configuration or Playwright locator assertion timeouts when justified.
 
 ## Adding or changing a scenario
@@ -203,7 +215,7 @@ CI sets `CI=true`, so Playwright forbids `test.only`, enables one retry, and use
 
 ## Before completing a change
 
-- Validate TypeScript by running the suite or invoking `npx tsc --noEmit -p tsconfig.json`.
+- Validate TypeScript with `npm run typecheck` (CI runs it before the suite).
 - Run the focused regression spec against a healthy Docker Compose environment.
 - Run `npm run test` for complete regression behavior when infrastructure permits.
 - Review `test-results/` and `playwright-report/` for failures or generated evidence.

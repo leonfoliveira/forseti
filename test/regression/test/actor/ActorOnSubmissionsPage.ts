@@ -14,10 +14,9 @@ export class ActorOnSubmissionsPage extends Actor {
     const submissionsTable = this.page.getByTestId("submissions-table");
 
     const submissionRows = submissionsTable.getByTestId("submission-row");
-    const submissionRowsCount = await submissionRows.count();
-    expect(submissionRowsCount).toBe(submissions.length);
+    await expect(submissionRows).toHaveCount(submissions.length);
 
-    for (let i = 0; i < submissionRowsCount; i++) {
+    for (let i = 0; i < submissions.length; i++) {
       const submissionRow = submissionRows.nth(i);
       const submission = submissions[i];
       await submissionRow.scrollIntoViewIfNeeded();
@@ -55,6 +54,9 @@ export class ActorOnSubmissionsPage extends Actor {
     await downloadActionButton.click();
     const download = await downloadPromise;
     expect(await download.path()).toBeTruthy();
+    // The menu closes only after the download finishes, which can be after the
+    // browser receives the file; opening it again before would toggle it shut
+    await expect(downloadActionButton).toBeHidden();
   }
 
   async resubmitSubmission(index: number, answer: SubmissionAnswer) {
@@ -159,8 +161,7 @@ export class ActorOnSubmissionsPage extends Actor {
     }, submissionRowsCountBefore + 1);
 
     const submissionRowsAfter = submissionsTable.getByTestId("submission-row");
-    const submissionRowsCountAfter = await submissionRowsAfter.count();
-    expect(submissionRowsCountAfter).toBe(submissionRowsCountBefore + 1);
+    await expect(submissionRowsAfter).toHaveCount(submissionRowsCountBefore + 1);
 
     const newSubmissionRow = submissionRowsAfter.first();
     await newSubmissionRow.scrollIntoViewIfNeeded();
