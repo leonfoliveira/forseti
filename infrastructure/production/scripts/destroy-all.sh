@@ -48,7 +48,7 @@ for ((i = ${#stacks[@]} - 1; i >= 0; i--)); do
     # Repositories are not emptied on delete: remove their images first.
     # Deleting an image index can leave its child manifests behind, so repeat.
     # The outputs are repository URIs: <registry>/<repository name>.
-    for url in $(jq -r '.AutojudgeImage, .CoreImage, .CoreMigrationImage | values' <<<"$outputs"); do
+    for url in $(jq -r '.AutojudgeImage, .CoreImage, .CoreMigrationImage, .FunctionsImage | values' <<<"$outputs"); do
       repository="${url#*/}"
       for _ in 1 2 3 4 5; do
         images="$(aws ecr list-images --repository-name "$repository" --query imageIds --output json)"
@@ -73,7 +73,7 @@ for ((i = ${#stacks[@]} - 1; i >= 0; i--)); do
       aws rds wait db-instance-available --db-instance-identifier "$database"
     fi
     ;;
-  11-audit)
+  12-audit)
     # Stop the trail so no new log files arrive, then empty its bucket.
     trail="$(jq -r '.TrailName // empty' <<<"$outputs")"
     [ -z "$trail" ] || aws cloudtrail stop-logging --name "$trail"

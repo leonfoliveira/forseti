@@ -7,6 +7,7 @@
 | `applications/core/` | Kotlin/Spring Boot API, domain logic, and workers. |
 | `applications/autojudge/` | Python worker and Docker/Isolate sandboxes. |
 | `applications/webapp/` | React/TypeScript frontend. |
+| `applications/functions/` | Scheduled TypeScript AWS Lambda functions. |
 | `infrastructure/` | Development Compose and AWS CloudFormation stacks. |
 | `test/api/` | Bruno HTTP request collection. |
 | `test/regression/` | Playwright end-to-end contest workflow. |
@@ -20,7 +21,7 @@ see [Architecture](architecture.md) and [Database](database.md).
 ## Prerequisites
 
 Use Java 21 for core, Python 3.12 for autojudge, Node.js 26 for webapp and
-regression tests, and Docker with Compose and Buildx for the development
+regression tests, Node.js 24 or later for functions, and Docker with Compose and Buildx for the development
 environment. Dependencies for each application are managed in its own
 directory.
 
@@ -52,6 +53,18 @@ The webapp is available at `http://localhost:5173`, and core at
 services and runs the Flyway migration service. Other languages need their
 corresponding sandbox images from `applications/autojudge/sandboxes/`.
 
+The scheduled functions (`applications/functions/`) run in Floci's Lambda, from
+the image that the `functions` service builds; they are not scheduled in
+development. Invoke one with the AWS CLI, for example:
+
+```bash
+aws --endpoint-url http://localhost:4566 --region us-east-1 \
+  lambda invoke --function-name dev-cleanup-uncommitted-attachments out.json
+```
+
+After changing a function, rebuild its image with
+`docker compose up -d --build functions`.
+
 To inspect a problem, use `docker compose logs <service>`. When finished, use
 `docker compose down` from the same configured shell only if the stack is not
 shared with others. This preserves volumes. Never remove volumes without
@@ -71,6 +84,7 @@ For example:
 ```bash
 (cd applications/autojudge && python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt)
 (cd applications/webapp && npm ci)
+(cd applications/functions && npm ci)
 (cd test/regression && npm ci && npx playwright install --with-deps)
 python -m pip install mkdocs mkdocs-material
 ```
@@ -84,6 +98,7 @@ separately from the repository root:
 | Core | `cd applications/core && ./gradlew ktlintCheck test koverVerify` |
 | Autojudge | `cd applications/autojudge && make lint && make test` |
 | Webapp | `cd applications/webapp && npm run lint && npm run i18n:lint && npm run test:coverage && npm run build` |
+| Functions | `cd applications/functions && npm run lint && npm run test:coverage && npm run build` |
 | Regression | `cd test/regression && npm run test` |
 | Documentation | `cd documentation && mkdocs build` |
 

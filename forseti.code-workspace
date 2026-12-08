@@ -1,0 +1,19 @@
+{
+	"folders": [
+		{
+			"path": "."
+		}
+	],
+	"settings": {
+		"jest.virtualFolders": [
+			{
+				"name": "webapp",
+				"rootPath": "applications/webapp"
+			},
+			{
+				"name": "functions",
+				"rootPath": "applications/functions"
+			}
+		]
+	}
+}

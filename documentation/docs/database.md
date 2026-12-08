@@ -156,6 +156,11 @@ snapshot table and does not have a corresponding audit table.
 - `ip`: The IP address from which the revision was made, if applicable.
 - `trace_id`: The trace identifier associated with the revision, if applicable.
 
+Revisions written outside core, such as the root member insert in the `V3`
+migration and the soft deletes of the `cleanupUncommittedAttachments`
+scheduled function, take their `rev` from `revinfo_seq` and have no member, IP,
+or trace.
+
 ## Revisions
 
 Flyway applies versioned migrations in order and records them in

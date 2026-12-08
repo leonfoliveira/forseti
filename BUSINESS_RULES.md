@@ -112,6 +112,14 @@ Implemented in `application/helper/leaderboard/` and mirrored for live updates i
   - as defense in depth, committing an attachment (using it in a submission or problem) checks its stored size and
     rejects one whose data was never uploaded (`application/helper/attachment/AttachmentCommiter.kt`);
   - the webapp checks the same limit before uploading, for a quick error message.
+- An attachment must be committed within an hour of its last update (the default upload URL expiration,
+  `AWS_S3_SIGNED_UPLOAD_URL_EXPIRATION_SECONDS`, is also an hour). Every day at 01:00 UTC the
+  `cleanupUncommittedAttachments` Lambda function (`applications/functions/`) deletes the S3 object of every
+  attachment with `is_commited = false`, `deleted_at` null and an older `updated_at`, then soft deletes it
+  (`deleted_at` and `updated_at` set, `version` incremented, only if still uncommitted), recording a Hibernate Envers
+  revision (`revinfo` without member, `attachment_aud` with `revtype` 1) in the same statement. Core no longer finds a
+  soft-deleted attachment (`JpaAttachmentRepositoryAdapter` filters `deletedAt IS NULL`), so it cannot be committed.
+  An attachment whose object could not be deleted keeps its row and is retried the next day.
 
 ## Sessions and access
 

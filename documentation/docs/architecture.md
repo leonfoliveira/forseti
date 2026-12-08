@@ -31,6 +31,8 @@ and Floci in place of AWS services.
 - **core**: The core backend service that handles the main application logic, including contest management, user management, and integration with other microservices. It has a RESTful API for communication with the frontend and other services and Server-Sent Events (SSE) for real-time updates, fanned out between instances through Redis pub/sub. It runs on Amazon ECS with the EC2 launch type on an Auto Scaling group, behind an ALB (Application Load Balancer) that distributes incoming traffic across availability zones.
 - **autojudge**: The autojudge service executes and evaluates submissions from the submission queue and publishes results to the judged queue. It runs on its own EC2 fleet, separate from core, because it needs access to the Docker daemon and executes untrusted code. Its Auto Scaling group follows the size of the submission queue (one instance per `AutojudgeDesiredSubmissionsByInstance` submissions), always keeps at least one instance running, and never stops an instance in the middle of a submission.
 
+- **functions**: Scheduled AWS Lambda functions written in TypeScript for maintenance jobs, such as deleting the files of attachments that were uploaded but never committed. EventBridge Scheduler invokes them asynchronously; they run in the private subnets and reach the database and S3. See [Production deployment](deployment.md#scheduled-functions).
+
 ### Storage
 
 - **webapp-bucket**: An S3 bucket that stores the frontend assets for the web application, which are then distributed via CloudFront.

@@ -14,8 +14,10 @@ This file applies to `infrastructure/` and everything below it.
     `06-repositories`, `07-storage` (buckets, RDS, ElastiCache, DNS
     records), `08-messaging`, `09-telemetry` (ADOT collector configuration and policy,
     CloudWatch RUM), `10-applications` (Core behind an ALB, Autojudge, their Auto
-    Scaling groups and ECS capacity providers, webapp), and `11-audit` (CloudTrail,
-    GuardDuty, IAM Access Analyzer, cost budget, alerts SNS topic).
+    Scaling groups and ECS capacity providers, webapp), `11-functions` (the scheduled
+    Lambda functions of `applications/functions/` and their EventBridge Scheduler
+    schedules), and `12-audit` (CloudTrail, GuardDuty, IAM Access Analyzer, cost budget,
+    alerts SNS topic).
   - `scripts/`: `common.sh` (stack list, names, regions, parameter resolution),
     `deploy-stack.sh`, `plan-stack.sh`, `destroy-all.sh`, `cleanup-amis.sh`, `pause.sh`,
   and `resume.sh`.
@@ -27,7 +29,8 @@ This file applies to `infrastructure/` and everything below it.
     hand, that every stack role must carry; the deploy policy only lets the deploy user
     create and change roles that have it.
 - `development/`: telemetry-free Docker Compose stack for local development (Floci
-  emulates AWS).
+  emulates AWS; its CloudFormation template also defines the scheduled functions as
+  Lambda functions on the `forseti-functions` image, unscheduled).
 - `regression/`: telemetry-free Docker Compose stack used by `test/regression/`.
 - [README.md](README.md): required steps before the first production deploy.
 
@@ -54,11 +57,11 @@ or manually via `workflow_dispatch` for the latest release. The release tag beco
 
 1. Deploy `01-params`, `02-domain`, `03-firewall`, `04-network`, `05-security`, and
    `06-repositories`.
-2. Build and push the Core, Autojudge, and migration images. ECR tags are immutable, so
+2. Build and push the Core, Autojudge, migration, and functions images. ECR tags are immutable, so
    an image whose release tag already exists is not built again.
 3. Build the Autojudge AMI with Packer and pass its ID as `AutojudgeAmiId`.
-4. Deploy `07-storage`, `08-messaging`, `09-telemetry`, `10-applications`, and
-   `11-audit`. The Core task runs the Flyway migration container before Core starts.
+4. Deploy `07-storage`, `08-messaging`, `09-telemetry`, `10-applications`,
+   `11-functions`, and `12-audit`. The Core task runs the Flyway migration container before Core starts.
 5. Start an instance refresh of the Core Auto Scaling group, which replaces only hosts
    whose launch template version (the ECS-optimized AMI) is outdated. Autojudge tasks
    only run on hosts with the new `AutojudgeAmiId` (a `memberOf` placement constraint),
@@ -104,10 +107,11 @@ and ECR repositories first, and deregisters the Packer AMIs.
 `.github/workflows/pause-production.yaml` (manual, with a typed confirmation, plus a
 daily run that only acts while paused) runs `production/scripts/pause.sh`: it sets
 `CoreMinCount` and `AutojudgeMinCount` of `10-applications` to `0` with
-`update-stack --use-previous-template`, then stops the database and the NAT instance.
+`update-stack --use-previous-template`, then disables the schedules of `11-functions` (`FunctionsScheduleGroupName`) and stops
+the database and the NAT instance.
 Production is paused while `CoreMinCount` is `0`; the deploy workflow refuses to run
 then. `.github/workflows/resume-production.yaml` runs `production/scripts/resume.sh`,
-which starts them again and restores the counts. When adding a resource that can be
+which starts them again, enables the schedules, and restores the counts. When adding a resource that can be
 stopped, stop it in `pause.sh` and start it in `resume.sh`. When
 adding a stack, add it to `stacks` in `common.sh` and to the deploy and plan workflows;
 when it is not deployed in `AWS_REGION`, update `stack_region`. When adding a bucket or
@@ -124,10 +128,11 @@ repository that can hold data, empty it in `destroy-all.sh`.
   use `Fn::ImportValue`, so a stack can be replaced without unexporting its values.
 - Every parameter and output has a `Description`. Keep outputs in sync with what the
   workflows read (`CoreImage`, `CoreMigrationImage`, `AutojudgeImage`, `CoreEndpoint`,
-  `WebappEndpoint`, `WebappBucketName`, `WebappCloudfrontDistributionId`,
+  `WebappEndpoint`, `FunctionsImage`, `WebappBucketName`, `WebappCloudfrontDistributionId`,
   `RumAppMonitorId`, `RumIdentityPoolId`, `CoreDBDomain`, `CoreCacheDomain`,
   `CoreAutoScalingGroupName`, and, in `destroy-all.sh`, `AutojudgeAutoScalingGroupName`,
-  `CoreDBInstanceIdentifier`, `TrailName`, and `TrailBucketName`) and with the
+  `CoreDBInstanceIdentifier`, `TrailName`, `TrailBucketName`, and, in `common.sh`,
+  `FunctionsScheduleGroupName`) and with the
   parameters of the later stacks.
 - Use Secrets Manager for secrets and inject them into tasks with ECS `Secrets`. Never
   put secret values in `Environment`, outputs, workflows, or docs.
@@ -142,7 +147,9 @@ repository that can hold data, empty it in `destroy-all.sh`.
 - Only the core ALB and the NAT instance run in the public subnets. Core, Autojudge, the
   database, and the cache run in the private subnets, whose outbound traffic goes
   through the NAT instance (an EC2 instance, not a NAT gateway) and S3 traffic through the
-  gateway endpoint. Core and Autojudge run on ECS with the EC2 launch type through
+  gateway endpoint. The scheduled functions run in the private subnets too, with
+  the `functions-sg` security group (HTTPS out, PostgreSQL to the database). Core and
+  Autojudge run on ECS with the EC2 launch type through
   capacity providers backed by Auto Scaling groups (one task per host), with no
   Fargate. Keep new resources small and cost-aware.
 - The core ALB only accepts HTTP from CloudFront (the origin-facing prefix list) and
@@ -158,7 +165,10 @@ repository that can hold data, empty it in `destroy-all.sh`.
 - Container images are tagged with `AppVersion`, never `latest`.
 - Send container output to a CloudWatch log group of the component
   (`/ecs/<AppName>-<Environment>-<component>`, 7-day retention) with the `awslogs`
-  driver.
+  driver. Lambda functions log to `/aws/lambda/<function name>`, also kept 7 days.
+- Lambda functions use the functions image tagged `AppVersion`, are invoked by
+  EventBridge Scheduler (not EventBridge rules). See [applications/functions/AGENTS.md](../applications/functions/AGENTS.md)
+  to add one.
 - Keep templates under 51,200 bytes: `deploy-stack.sh` passes them inline, without an
   S3 bucket.
 - Do not commit `manifest.json` (Packer output) or credentials.
@@ -167,7 +177,8 @@ repository that can hold data, empty it in `destroy-all.sh`.
 
 Environment variables, queue names, bucket names, and parameter names in task
 definitions are consumed by the applications. When changing them, check
-`applications/core/` and `applications/autojudge/` (configuration and tests), the
+`applications/core/`, `applications/autojudge/`, and `applications/functions/`
+(configuration and tests), the
 Compose files in `development/` and `regression/`, and the
 [documentation](../documentation/AGENTS.md). When changing telemetry (the ADOT collector,
 X-Ray, CloudWatch, or CloudWatch RUM), follow the root [AGENTS.md](../AGENTS.md) and

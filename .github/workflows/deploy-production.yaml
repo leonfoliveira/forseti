@@ -143,6 +143,8 @@ jobs:
             -f infrastructure/production/images/core_migration.Dockerfile \
             applications/core/src/main/resources/migration
           push_image "$CFN_AutojudgeImage" applications/autojudge
+          # Lambda only accepts single-platform image manifests, without attestations.
+          push_image "$CFN_FunctionsImage" --platform linux/amd64 --provenance=false applications/functions
 
       - name: Build and push autojudge AMI
         working-directory: infrastructure/production/packer
@@ -173,8 +175,11 @@ jobs:
       - name: Deploy 10-applications stack
         run: infrastructure/production/scripts/deploy-stack.sh 10-applications
 
-      - name: Deploy 11-audit stack
-        run: infrastructure/production/scripts/deploy-stack.sh 11-audit
+      - name: Deploy 11-functions stack
+        run: infrastructure/production/scripts/deploy-stack.sh 11-functions
+
+      - name: Deploy 12-audit stack
+        run: infrastructure/production/scripts/deploy-stack.sh 12-audit
 
       - name: Refresh Core hosts
         run: |

@@ -1,0 +1,244 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Forseti production scheduled Lambda functions (applications/functions). Every function
+  runs from the same container image (FunctionsImage, tagged AppVersion) with its own
+  handler, in the private subnets with the functions security group, which reaches the
+  core database and AWS APIs. EventBridge Scheduler invokes the functions asynchronously.
+
+  To add a function, copy the resources of one function section (log group, role,
+  function, invoke config and schedule), rename them, and give the role only what
+  the function needs.
+
+Parameters:
+  AppName:
+    Type: String
+    Description: The name of the application
+    Default: forseti
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: production
+
+  AppVersion:
+    Type: String
+    Description: The release tag of the functions image
+    AllowedPattern: ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$
+
+  FunctionsImage:
+    Type: String
+    Description: URL of the scheduled Lambda functions ECR repository
+
+  PrivateSubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: The IDs of the private subnets
+
+  FunctionsSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: ID of the security group of the scheduled Lambda functions
+
+  PermissionsBoundaryArn:
+    Type: String
+    Description: The ARN of the permissions boundary every stack role must have
+
+  CoreDBEndpoint:
+    Type: String
+    Description: The hostname of the database instance
+
+  CoreDBPort:
+    Type: String
+    Description: The port of the database instance
+
+  CoreDBName:
+    Type: String
+    Description: The name of the database
+
+  CoreDBUsername:
+    Type: String
+    Description: The master username of the database instance
+
+  CoreDBPasswordArn:
+    Type: String
+    Description: The ARN of the Secrets Manager secret holding the core database password
+
+  CoreBucketName:
+    Type: String
+    Description: Name of the core bucket
+
+  CoreBucketArn:
+    Type: String
+    Description: ARN of the core bucket
+
+
+Resources:
+  # ================================================================
+  # Shared by every function
+  # ================================================================
+  FunctionsBasePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub ${AppName}-${Environment}-functions-base-policy
+      Description: Logs and VPC network interfaces of the scheduled Lambda functions
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: [logs:CreateLogStream, logs:PutLogEvents]
+            Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${AppName}-${Environment}-*:*
+          - Effect: Allow
+            Action:
+              - ec2:CreateNetworkInterface
+              - ec2:DescribeNetworkInterfaces
+              - ec2:DescribeSubnets
+              - ec2:DeleteNetworkInterface
+              - ec2:AssignPrivateIpAddresses
+              - ec2:UnassignPrivateIpAddresses
+            Resource: "*"
+
+  FunctionsScheduleGroup:
+    Type: AWS::Scheduler::ScheduleGroup
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-functions
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-functions
+
+  FunctionsSchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${AppName}-${Environment}-functions-scheduler-role
+      PermissionsBoundary: !Ref PermissionsBoundaryArn
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: scheduler.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      Policies:
+        - PolicyName: !Sub ${AppName}-${Environment}-functions-scheduler-policy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${AppName}-${Environment}-*
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-functions-scheduler-role
+
+  # ================================================================
+  # cleanupUncommittedAttachments
+  # ================================================================
+  CleanupUncommittedAttachmentsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AppName}-${Environment}-cleanup-uncommitted-attachments
+      RetentionInDays: 7
+      Tags:
+        - Key: Name
+          Value: !Sub /aws/lambda/${AppName}-${Environment}-cleanup-uncommitted-attachments
+
+  CleanupUncommittedAttachmentsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${AppName}-${Environment}-cleanup-uncommitted-attachments-role
+      PermissionsBoundary: !Ref PermissionsBoundaryArn
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Ref FunctionsBasePolicy
+      Policies:
+        - PolicyName: !Sub ${AppName}-${Environment}-cleanup-uncommitted-attachments-policy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref CoreDBPasswordArn
+              - Effect: Allow
+                Action: [s3:GetObject, s3:DeleteObject]
+                Resource: !Sub ${CoreBucketArn}/attachments/*
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Ref CoreBucketArn
+                Condition:
+                  StringLike:
+                    s3:prefix: attachments/*
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-cleanup-uncommitted-attachments-role
+
+  CleanupUncommittedAttachmentsFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub ${AppName}-${Environment}-cleanup-uncommitted-attachments
+      Description: Deletes the objects of attachments never committed within an hour
+      Role: !GetAtt CleanupUncommittedAttachmentsRole.Arn
+      PackageType: Image
+      Code:
+        ImageUri: !Sub ${FunctionsImage}:${AppVersion}
+      ImageConfig:
+        Command: [cleanupUncommittedAttachments/index.handler]
+      Architectures: [x86_64]
+      MemorySize: 256
+      Timeout: 900
+      VpcConfig:
+        SubnetIds: !Ref PrivateSubnetIds
+        SecurityGroupIds: [!Ref FunctionsSecurityGroupId]
+      LoggingConfig:
+        LogGroup: !Ref CleanupUncommittedAttachmentsLogGroup
+        LogFormat: JSON
+      Environment:
+        Variables:
+          DB_HOST: !Ref CoreDBEndpoint
+          DB_PORT: !Ref CoreDBPort
+          DB_NAME: !Ref CoreDBName
+          DB_USER: !Ref CoreDBUsername
+          DB_PASSWORD_SECRET_ARN: !Ref CoreDBPasswordArn
+          ATTACHMENT_BUCKET_NAME: !Ref CoreBucketName
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-cleanup-uncommitted-attachments
+
+  CleanupUncommittedAttachmentsInvokeConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName: !Ref CleanupUncommittedAttachmentsFunction
+      Qualifier: $LATEST
+      MaximumRetryAttempts: 0
+      MaximumEventAgeInSeconds: 3600
+
+  CleanupUncommittedAttachmentsSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-cleanup-uncommitted-attachments
+      GroupName: !Ref FunctionsScheduleGroup
+      Description: Runs cleanupUncommittedAttachments every day at 01:00 UTC
+      ScheduleExpression: cron(0 1 * * ? *)
+      ScheduleExpressionTimezone: UTC
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      State: ENABLED
+      Target:
+        Arn: !GetAtt CleanupUncommittedAttachmentsFunction.Arn
+        RoleArn: !GetAtt FunctionsSchedulerRole.Arn
+        Input: "{}"
+        RetryPolicy:
+          MaximumRetryAttempts: 3
+          MaximumEventAgeInSeconds: 3600
+
+Outputs:
+  FunctionsScheduleGroupName:
+    Description: The name of the schedule group of the scheduled functions
+    Value: !Ref FunctionsScheduleGroup
+
+  CleanupUncommittedAttachmentsFunctionName:
+    Description: The name of the cleanupUncommittedAttachments function
+    Value: !Ref CleanupUncommittedAttachmentsFunction

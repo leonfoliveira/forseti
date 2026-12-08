@@ -72,7 +72,8 @@
         "access-analyzer:*",
         "budgets:*",
         "sns:*",
-        "events:*"
+        "events:*",
+        "lambda:*"
       ],
       "Resource": "*"
     },
