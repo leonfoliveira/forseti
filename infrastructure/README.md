@@ -17,11 +17,10 @@ only accepts certificates from that region.
 ### 1. Check the AWS account
 
 - Use a dedicated AWS account, or one with no existing `forseti-production-*` resources.
-- The stack creates a VPC with two public and two private subnets, a `t3.micro` NAT
-  instance, an Application Load Balancer, two Auto Scaling groups of `t3` EC2 hosts
-  (Core: `t3.small`, 1 to `CoreMaxCount`; Autojudge: `t3.micro`, `AutojudgeMinCount`
-  (at least 1) to `AutojudgeMaxCount`), a `db.t3.micro` PostgreSQL instance, a `cache.t3.micro` Redis
-  node, and CloudFront distributions, plus a CloudWatch RUM app monitor and a Cognito
+- The stack creates a VPC with two public and two private subnets, a NAT instance, an
+  Application Load Balancer, two Auto Scaling groups of EC2 hosts (Core: 1 to
+  `CoreMaxCount`; Autojudge: `AutojudgeMinCount`, at least 1, to `AutojudgeMaxCount`), a
+  PostgreSQL instance, a Redis node, and CloudFront distributions, plus a CloudWatch RUM app monitor and a Cognito
   identity pool for the webapp's telemetry. Make sure the account has quota for them
   (VPCs, Application Load Balancers, running On-Demand Standard vCPUs) and that its
   plan allows these instance types. They are not all free-tier eligible; the ALB and
@@ -195,10 +194,27 @@ Revert incompatible database changes manually before rolling back.
   Autojudge lose access to SQS, ECR, CloudWatch, and the other AWS APIs (S3 keeps
   working through the gateway endpoint). EC2 automatic recovery restarts it after a
   hardware failure.
-- Capacity is set by `08-applications` parameters (`CoreMinCount`, `CoreMaxCount`,
-  `AutojudgeMinCount`, `AutojudgeMaxCount`, `AutojudgeDesiredSubmissionsByInstance`).
-  Override them with `CFN_<name>` in the deploy workflow; see
-  [developers.md](../documentation/docs/developers.md) for how each fleet scales.
+- Capacity is set by stack parameters. Override them with `CFN_<name>` in the deploy
+  workflow `env`; see [developers.md](../documentation/docs/developers.md) for how each
+  fleet scales:
+
+  | Parameter | Stack | Default |
+  | --- | --- | --- |
+  | `NatInstanceType` | `02-network` | `t3.micro` |
+  | `CoreDBInstanceClass` | `05-storage` | `db.t3.micro` |
+  | `CoreCacheNodeType` | `05-storage` | `cache.t3.micro` |
+  | `CoreInstanceType` | `08-applications` | `t3.small` |
+  | `AutojudgeInstanceType` | `08-applications` | `t3.micro` |
+  | `CoreMinCount`, `CoreMaxCount` | `08-applications` | `1`, `2` |
+  | `AutojudgeMinCount`, `AutojudgeMaxCount` | `08-applications` | `1`, `4` |
+  | `AutojudgeDesiredSubmissionsByInstance` | `08-applications` | `5` |
+
+  Core and Autojudge hosts must be x86_64 (the ECS-optimized and Packer AMIs). Each
+  Core task reserves 2048 CPU units and 1024 MiB, so a Core host needs at least 2 vCPUs
+  and 2 GiB. Autojudge runs one task per host and needs at least 1 GiB; burstable
+  Autojudge types (`t2`, `t3`, `t3a`) run with unlimited CPU credits. Changing
+  `CoreDBInstanceClass` or `CoreCacheNodeType` modifies the database or the cache in
+  place, with a short interruption.
 - Container output (Core, the Flyway migration, Autojudge, and their ADOT collector
   sidecars) goes to CloudWatch Logs, in the log groups `/ecs/forseti-production-core`
   and `/ecs/forseti-production-autojudge`, kept for 7 days:

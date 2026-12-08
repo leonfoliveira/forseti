@@ -27,6 +27,18 @@ Parameters:
     Type: AWS::EC2::SecurityGroup::Id
     Description: The ID of the core cache security group
 
+  CoreDBInstanceClass:
+    Type: String
+    Description: The instance class of the core PostgreSQL database
+    Default: db.t3.micro
+    AllowedPattern: ^db\.[a-z0-9]+\.[a-z0-9]+$
+
+  CoreCacheNodeType:
+    Type: String
+    Description: The node type of the core Redis cache
+    Default: cache.t3.micro
+    AllowedPattern: ^cache\.[a-z0-9]+\.[a-z0-9]+$
+
   CoreDBPasswordArn:
     Type: String
     Description: The ARN of the Secrets Manager secret holding the core database password
@@ -108,7 +120,7 @@ Resources:
       DBInstanceIdentifier: !Sub ${AppName}-${Environment}-core-database
       Engine: postgres
       EngineVersion: '18.6'
-      DBInstanceClass: db.t3.micro
+      DBInstanceClass: !Ref CoreDBInstanceClass
       AllocatedStorage: '20'
       StorageType: gp3
       Port: '5432'
@@ -150,7 +162,7 @@ Resources:
     Properties:
       ClusterName: !Sub ${AppName}-${Environment}-core-cache-node
       Engine: redis
-      CacheNodeType: cache.t3.micro
+      CacheNodeType: !Ref CoreCacheNodeType
       NumCacheNodes: 1
       CacheParameterGroupName: default.redis7
       Port: 6379

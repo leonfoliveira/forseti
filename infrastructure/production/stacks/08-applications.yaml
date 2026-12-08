@@ -41,6 +41,18 @@ Parameters:
     Type: List<AWS::EC2::Subnet::Id>
     Description: The IDs of the private subnets, where the Core and Autojudge hosts run
 
+  CoreInstanceType:
+    Type: String
+    Description: The x86_64 instance type of the Core hosts; it needs at least 2 vCPUs and 2 GiB of memory, because each Core task reserves 2048 CPU units and 1024 MiB
+    Default: t3.small
+    AllowedPattern: ^[a-z0-9]+\.[a-z0-9]+$
+
+  AutojudgeInstanceType:
+    Type: String
+    Description: The x86_64 instance type of the Autojudge hosts (one task per host); it needs at least 1 GiB of memory for the task and one sandbox. Burstable types (t2, t3, t3a) run with unlimited CPU credits
+    Default: t3.micro
+    AllowedPattern: ^[a-z0-9]+\.[a-z0-9]+$
+
   CoreMinCount:
     Type: Number
     Description: The minimum number of Core tasks (one per host)
@@ -209,7 +221,6 @@ Parameters:
     Description: The ARN of the wildcard ACM certificate, in us-east-1
 
 Mappings:
-  # IDs of the AWS managed CloudFront policies; they are the same in every account.
   CloudFront:
     Policies:
       CachingDisabled: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
@@ -217,6 +228,12 @@ Mappings:
       AllViewerExceptHostHeader: b689b0a8-53d0-40ab-baf2-68738e2966ac
     HostedZone:
       Id: Z2FDTNDATAQYW2
+
+Conditions:
+  IsAutojudgeBurstable: !Or
+    - !Equals [!Select [0, !Split ['.', !Ref AutojudgeInstanceType]], t2]
+    - !Equals [!Select [0, !Split ['.', !Ref AutojudgeInstanceType]], t3]
+    - !Equals [!Select [0, !Split ['.', !Ref AutojudgeInstanceType]], t3a]
 
 Resources:
   # ================================================================
@@ -380,7 +397,7 @@ Resources:
       LaunchTemplateName: !Sub ${AppName}-${Environment}-core-launch-template
       LaunchTemplateData:
         ImageId: !Ref EcsAmiId
-        InstanceType: t3.small
+        InstanceType: !Ref CoreInstanceType
         IamInstanceProfile:
           Arn: !GetAtt CoreInstanceProfile.Arn
         SecurityGroupIds: [!Ref CoreSecurityGroupId]
@@ -821,9 +838,11 @@ Resources:
       LaunchTemplateName: !Sub ${AppName}-${Environment}-autojudge-launch-template
       LaunchTemplateData:
         ImageId: !Ref AutojudgeAmiId
-        InstanceType: t3.micro
-        CreditSpecification:
-          CpuCredits: unlimited
+        InstanceType: !Ref AutojudgeInstanceType
+        CreditSpecification: !If
+          - IsAutojudgeBurstable
+          - CpuCredits: unlimited
+          - !Ref AWS::NoValue
         IamInstanceProfile:
           Arn: !GetAtt AutojudgeInstanceProfile.Arn
         SecurityGroupIds: [!Ref AutojudgeSecurityGroupId]

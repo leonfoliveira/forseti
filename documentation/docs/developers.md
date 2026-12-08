@@ -60,13 +60,14 @@ checking whether their data is needed.
 
 The production CloudFormation stacks (`infrastructure/production/stacks/`) deploy
 a VPC with two public and two private subnets in two availability zones. The public
-subnets hold only the Core Application Load Balancer and a `t3.micro` NAT instance;
+subnets hold only the Core Application Load Balancer and a NAT instance;
 Core, Autojudge, the database, and the cache run in the private subnets, whose outbound
 traffic goes through the NAT instance (S3 through a gateway endpoint).
 
 Core runs on ECS with the EC2 launch type, through a capacity provider backed by an
-Auto Scaling group of `t3.small` hosts in the private subnets, one task per host. The
-ALB in the public subnets forwards to the tasks' dynamic host ports and checks
+Auto Scaling group of `CoreInstanceType` hosts (default `t3.small`) in the private
+subnets. Each task reserves 2048 CPU units, so a 2-vCPU host runs one task. The ALB in
+the public subnets forwards to the tasks' dynamic host ports and checks
 `/actuator/health`; a CloudFront distribution in front of it serves the API over HTTPS
 without caching, and the ALB only accepts traffic from CloudFront. The number of tasks
 follows a target tracking policy on the service's average CPU (70%), between
@@ -124,7 +125,8 @@ to CloudWatch, and the webapp reports to CloudWatch RUM. See
 ## AWS Autojudge deployment
 
 The `08-applications` stack deploys Autojudge to a separate ECS cluster backed by an
-Auto Scaling group of `t3.micro` hosts in the private subnets, which reach AWS through
+Auto Scaling group of `AutojudgeInstanceType` hosts (default `t3.micro`) in the private
+subnets, which reach AWS through
 the NAT instance; their security group allows no inbound traffic. ECS on EC2
 lets the tasks mount the host Docker socket. Tasks mount `/var/run/docker.sock` and
 `/tmp`, consume `submission-queue`, publish to `submission-judged-queue`, and read/write
@@ -172,8 +174,8 @@ the worker to finish the current submission. An ECS capacity provider with manag
 the EC2 hosts (one task per host, `distinctInstance`) and protects hosts with running
 tasks from scale-in. Tasks only run on hosts built from the current `AutojudgeAmiId`
 (`memberOf(attribute:ecs.ami-id == ...)`), so after a release the capacity provider
-launches hosts with the new sandbox images and scales in the old ones. The hosts are
-`t3.micro` instances with 1 GiB of memory. Sandbox containers are started
+launches hosts with the new sandbox images and scales in the old ones. With the
+default `t3.micro` (1 GiB of memory), sandbox containers are started
 through the Docker socket, outside the ECS task reservation, so the memory is
 split between the OS, ECS agent and Docker (about 200 MiB), the autojudge task
 (384 MiB: ADOT 128 MiB plus the worker), and one sandbox of at most 384 MiB.
@@ -187,7 +189,7 @@ Node old space are sized from the limit, a control group out-of-memory kill is
 reported as memory limit exceeded, and peak memory is the control group peak.
 Standard output and error go to files limited to 10 MB each; larger output is
 a runtime error. Time limits are CPU time, capped at 10000 ms, with one extra
-second of wall time. The instances use unlimited CPU credits so that sustained
+second of wall time. Burstable instances (`t2`, `t3`, `t3a`) use unlimited CPU credits so that sustained
 judging is not throttled to the burstable baseline, which would distort time
 measurements; sustained use above the baseline is billed.
 

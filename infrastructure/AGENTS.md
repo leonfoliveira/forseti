@@ -115,7 +115,7 @@ repository that can hold data, empty it in `destroy-all.sh`.
   name IAM resources need `CAPABILITY_NAMED_IAM`, which `deploy-stack.sh` grants.
 - Only the core ALB and the NAT instance run in the public subnets. Core, Autojudge, the
   database, and the cache run in the private subnets, whose outbound traffic goes
-  through the NAT instance (a `t3.micro`, not a NAT gateway) and S3 traffic through the
+  through the NAT instance (an EC2 instance, not a NAT gateway) and S3 traffic through the
   gateway endpoint. Core and Autojudge run on ECS with the EC2 launch type through
   capacity providers backed by Auto Scaling groups (one task per host), with no
   Fargate. Keep new resources small and cost-aware.
