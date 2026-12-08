@@ -242,6 +242,7 @@ Revert incompatible database changes manually before rolling back.
   | `CoreCacheNodeType` | `07-storage` | `cache.t3.micro` |
   | `CoreInstanceType` | `10-applications` | `t3.small` |
   | `AutojudgeInstanceType` | `10-applications` | `t3.small` |
+  | `CoreTaskMemory`, `AutojudgeTaskMemory` | `10-applications` | `1792`, `384` (MiB) |
   | `CoreMinCount`, `CoreMaxCount` | `10-applications` | `1`, `2` |
   | `AutojudgeMinCount`, `AutojudgeMaxCount` | `10-applications` | `1`, `2` |
   | `AutojudgeDesiredSubmissionsByInstance` | `10-applications` | `5` |
@@ -252,14 +253,20 @@ Revert incompatible database changes manually before rolling back.
   | `MonthlyBudgetUsd` | `11-audit` | `100` |
   | `TrailRetentionDays` | `11-audit` | `90` |
 
-  Core and Autojudge hosts must be x86_64 (the ECS-optimized and Packer AMIs). Each
-  Core task reserves 2048 CPU units and 1792 MiB (ADOT 128 MiB, Core 1664 MiB, of which
-  the JVM may use 70%), so a Core host needs at least 2 vCPUs and 2 GiB. Autojudge runs
-  one task per host and needs at least 2 GiB: the task reserves 384 MiB, and one sandbox
-  of up to 1152 MiB (the 1024 MB problem memory limit plus 128 MB) runs beside it,
-  outside the task reservation, so ECS does not account for it. The problem memory limit
-  (`PROBLEM_MEMORY_LIMIT_MAX_MB` in Core and the webapp) assumes this host size: lower it
-  before choosing a smaller `AutojudgeInstanceType`; burstable
+  Core and Autojudge hosts must be x86_64 (the ECS-optimized and Packer AMIs). Change
+  an instance type and its task memory together; the host memory comes from the
+  instance type. Each Core task reserves 2048 CPU units and `CoreTaskMemory` MiB, shared
+  by ADOT, the migration, and Core, whose JVM sizes its heap to 65% of it
+  (`-XX:MaxRAM=<CoreTaskMemory>m -XX:MaxRAMPercentage=65`); it must fit the memory ECS
+  registers on a host (a little less than the instance's, about 1.9 GiB on a
+  `t3.small`), so a Core host needs at least 2 vCPUs. Autojudge runs one task per host,
+  reserving `AutojudgeTaskMemory` MiB for ADOT and the worker, which judges one
+  submission at a time; one sandbox of up to 1152 MiB (the 1024 MB problem memory limit
+  plus 128 MB) runs beside it, outside the task reservation, so ECS does not account for
+  it. An Autojudge host must fit about 200 MiB for the OS, Docker, and the ECS agent,
+  the task, and the sandbox: 2 GiB with the defaults. The problem memory limit
+  (`PROBLEM_MEMORY_LIMIT_MAX_MB` in Core and the webapp) is not a stack parameter: lower
+  it before choosing an Autojudge host with less memory; burstable
   Autojudge types (`t2`, `t3`, `t3a`) run with unlimited CPU credits. Changing
   `CoreDBInstanceClass` or `CoreCacheNodeType` modifies the database or the cache in
   place, with a short interruption. The CloudFront price classes (`PriceClass_100`,

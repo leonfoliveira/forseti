@@ -66,8 +66,8 @@ traffic goes through the NAT instance (S3 through a gateway endpoint).
 
 Core runs on ECS with the EC2 launch type, through a capacity provider backed by an
 Auto Scaling group of `CoreInstanceType` hosts (default `t3.small`) in the private
-subnets. Each task reserves 2048 CPU units and 1792 MiB (the JVM uses up to 70% of the
-core container's 1664 MiB), so a 2-vCPU host runs one task. The ALB in
+subnets. Each task reserves 2048 CPU units and `CoreTaskMemory` MiB (default 1792; the
+JVM heap gets 65% of it), so a 2-vCPU host runs one task. The ALB in
 the public subnets forwards to the tasks' dynamic host ports and checks
 `/actuator/health`; a CloudFront distribution in front of it serves the API over HTTPS
 without caching, and the ALB only accepts traffic from CloudFront. The number of tasks
@@ -198,7 +198,8 @@ launches hosts with the new sandbox images and scales in the old ones. With the
 default `t3.small` (2 GiB of memory), sandbox containers are started
 through the Docker socket, outside the ECS task reservation, so the memory is
 split between the OS, ECS agent and Docker (about 200 MiB), the autojudge task
-(384 MiB: ADOT 128 MiB plus the worker, which judges one submission at a time),
+(`AutojudgeTaskMemory`, default 384 MiB: ADOT 128 MiB plus the worker, which
+judges one submission at a time),
 and one sandbox of at most 1152 MiB. That sandbox gets the problem memory limit,
 capped at 1024 MB, plus 128 MB of headroom for isolate and compilers. The cap
 (`PROBLEM_MEMORY_LIMIT_MAX_MB` in Core and the webapp) assumes a 2 GiB host:

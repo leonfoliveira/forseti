@@ -43,15 +43,27 @@ Parameters:
 
   CoreInstanceType:
     Type: String
-    Description: The x86_64 instance type of the Core hosts; it needs at least 2 vCPUs and 2 GiB of memory, because each Core task reserves 2048 CPU units and 1792 MiB
+    Description: The x86_64 instance type of the Core hosts; it needs 2 vCPUs and room for CoreTaskMemory
     Default: t3.small
     AllowedPattern: ^[a-z0-9]+\.[a-z0-9]+$
 
+  CoreTaskMemory:
+    Type: Number
+    Description: The MiB of each Core task; the JVM heap gets 65% of it. It must fit the memory ECS registers on a host
+    Default: 1792
+    MinValue: 768
+
   AutojudgeInstanceType:
     Type: String
-    Description: The x86_64 instance type of the Autojudge hosts (one task per host); it needs at least 2 GiB of memory for the 384 MiB task and one sandbox of up to 1152 MiB (the 1024 MB problem memory limit plus 128 MB), which runs outside the task reservation. Burstable types (t2, t3, t3a) run with unlimited CPU credits
+    Description: The x86_64 instance type of the Autojudge hosts; it must fit ~200 MiB for the OS, AutojudgeTaskMemory, and a sandbox of up to 1152 MiB. t2, t3, and t3a run with unlimited CPU credits
     Default: t3.small
     AllowedPattern: ^[a-z0-9]+\.[a-z0-9]+$
+
+  AutojudgeTaskMemory:
+    Type: Number
+    Description: The MiB of each Autojudge task (ADOT and the worker); sandboxes use the rest of the host
+    Default: 384
+    MinValue: 256
 
   CoreMinCount:
     Type: Number
@@ -67,21 +79,21 @@ Parameters:
 
   AutojudgeMinCount:
     Type: Number
-    Description: The minimum number of Autojudge tasks and hosts (one task per host), kept running even with an empty queue; at most AutojudgeMaxCount
+    Description: The minimum number of Autojudge tasks and hosts, kept running with an empty queue; at most AutojudgeMaxCount
     Default: 1
     MinValue: 1
     MaxValue: 20
 
   AutojudgeMaxCount:
     Type: Number
-    Description: The maximum number of Autojudge tasks and hosts; at least 2 so a deployment can replace a task on a new host, and at most 20, the steps of the scale-out policy
+    Description: The maximum number of Autojudge tasks and hosts; from 2 (a deployment needs a new host) to 20 (the scale-out steps)
     Default: 2
     MinValue: 2
     MaxValue: 20
 
   AutojudgeDesiredSubmissionsByInstance:
     Type: Number
-    Description: The submissions in submission-queue (waiting or being judged) per Autojudge instance; the fleet runs ceil(submissions / this value) instances
+    Description: Submissions in submission-queue (waiting or being judged) per Autojudge instance; instances = ceil(submissions / this)
     Default: 5
     MinValue: 1
 
@@ -506,7 +518,7 @@ Resources:
       RequiresCompatibilities: [EC2]
       NetworkMode: bridge
       Cpu: '2048'
-      Memory: '1792'
+      Memory: !Ref CoreTaskMemory
       TaskRoleArn: !GetAtt CoreTaskRole.Arn
       ExecutionRoleArn: !GetAtt CoreExecutionRole.Arn
       ContainerDefinitions:
@@ -547,7 +559,6 @@ Resources:
         - Name: core
           Image: !Sub ${CoreImage}:${AppVersion}
           Essential: true
-          Memory: 1664
           Links: [adot]
           DependsOn:
             - { ContainerName: migration, Condition: SUCCESS }
@@ -592,7 +603,7 @@ Resources:
             - { Name: SESSION_EXPIRATION_SECONDS, Value: '43200' }
             - { Name: SESSION_ROOT_EXPIRATION_SECONDS, Value: '900' }
             - { Name: API_PORT, Value: '8080' }
-            - { Name: JAVA_TOOL_OPTIONS, Value: '-XX:MaxRAMPercentage=70' }
+            - { Name: JAVA_TOOL_OPTIONS, Value: !Sub '-XX:MaxRAM=${CoreTaskMemory}m -XX:MaxRAMPercentage=65' }
           Secrets:
             - { Name: DB_PASSWORD, ValueFrom: !Ref CoreDBPasswordArn }
             - { Name: REDIS_PASSWORD, ValueFrom: !Ref CoreCacheAuthTokenArn }
@@ -994,7 +1005,7 @@ Resources:
       Family: !Sub ${AppName}-${Environment}-autojudge-task
       RequiresCompatibilities: [EC2]
       NetworkMode: bridge
-      Memory: '384'
+      Memory: !Ref AutojudgeTaskMemory
       TaskRoleArn: !GetAtt AutojudgeTaskRole.Arn
       ExecutionRoleArn: !GetAtt AutojudgeExecutionRole.Arn
       Volumes:
