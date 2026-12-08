@@ -14,20 +14,19 @@ export AWS_PAGER=""
 
 # In deploy order.
 # shellcheck disable=SC2034 # used by the scripts that source this file
-stacks=(01-params 02-domain 02-network 03-security 04-repositories 05-storage 06-messaging 07-telemetry 08-applications)
+stacks=(01-params 02-domain 03-firewall 04-network 05-security 06-repositories 07-storage 08-messaging 09-telemetry 10-applications 11-audit)
 stack_prefix="forseti-production-"
 
 stack_name() {
   echo "${stack_prefix}$1"
 }
 
-# CloudFront only accepts ACM certificates from us-east-1.
+# CloudFront only accepts ACM certificates and web ACLs from us-east-1.
 stack_region() {
-  if [ "$1" = 02-domain ]; then
-    echo us-east-1
-  else
-    echo "$AWS_REGION"
-  fi
+  case "$1" in
+  02-domain | 03-firewall) echo us-east-1 ;;
+  *) echo "$AWS_REGION" ;;
+  esac
 }
 
 # Prints the status of a stack, or NONE if it does not exist.

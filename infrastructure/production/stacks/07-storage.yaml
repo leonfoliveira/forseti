@@ -1,8 +1,9 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   Forseti production storage: S3 buckets, the core PostgreSQL database and the core Redis
-  cache in the private subnets. Buckets are not force-deleted: empty them before deleting
-  the stack.
+  cache in the private subnets, all encrypted at rest. Buckets only accept HTTPS and the
+  cache requires TLS and an AUTH token. Buckets are not force-deleted: empty them before
+  deleting the stack, and turn off the database deletion protection first.
 
 Parameters:
   AppName:
@@ -43,6 +44,17 @@ Parameters:
     Type: String
     Description: The ARN of the Secrets Manager secret holding the core database password
 
+  CoreCacheAuthTokenArn:
+    Type: String
+    Description: The ARN of the Secrets Manager secret holding the core cache AUTH token
+
+  CoreDBBackupRetentionDays:
+    Type: Number
+    Description: The number of days RDS keeps automated backups of the core database
+    Default: 7
+    MinValue: 1
+    MaxValue: 35
+
   DomainName:
     Type: String
     Description: The domain of the Route 53 public hosted zone
@@ -72,12 +84,28 @@ Resources:
         CorsRules:
           - AllowedHeaders: ['*']
             AllowedMethods: [GET, PUT]
-            AllowedOrigins: ['*']
+            AllowedOrigins: [!Sub 'https://${DomainName}', !Sub 'https://*.${DomainName}']
             ExposedHeaders: [ETag]
             MaxAge: 3000
       Tags:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-core-bucket
+
+  CoreBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref CoreBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt CoreBucket.Arn, !Sub '${CoreBucket.Arn}/*']
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
 
   # -------------
   # webapp-bucket
@@ -127,6 +155,10 @@ Resources:
       DBName: forseti
       MasterUsername: forseti
       MasterUserPassword: !Sub '{{resolve:secretsmanager:${CoreDBPasswordArn}:SecretString}}'
+      StorageEncrypted: true
+      DeletionProtection: true
+      BackupRetentionPeriod: !Ref CoreDBBackupRetentionDays
+      CopyTagsToSnapshot: true
       MultiAZ: false
       DBSubnetGroupName: !Ref CoreDBSubnetGroup
       VPCSecurityGroups: [!Ref CoreDBSecurityGroupId]
@@ -158,20 +190,26 @@ Resources:
           Value: !Sub ${AppName}-${Environment}-core-cache-private-subnet-group
 
   CoreCache:
-    Type: AWS::ElastiCache::CacheCluster
+    Type: AWS::ElastiCache::ReplicationGroup
     Properties:
-      ClusterName: !Sub ${AppName}-${Environment}-core-cache-node
+      ReplicationGroupId: !Sub ${AppName}-${Environment}-core-cache
+      ReplicationGroupDescription: Core Redis cache, a single node
       Engine: redis
+      EngineVersion: '7.1'
       CacheNodeType: !Ref CoreCacheNodeType
-      NumCacheNodes: 1
+      NumCacheClusters: 1
+      AutomaticFailoverEnabled: false
+      MultiAZEnabled: false
       CacheParameterGroupName: default.redis7
       Port: 6379
       CacheSubnetGroupName: !Ref CoreCacheSubnetGroup
-      VpcSecurityGroupIds: [!Ref CoreCacheSecurityGroupId]
-      AZMode: single-az
+      SecurityGroupIds: [!Ref CoreCacheSecurityGroupId]
+      AtRestEncryptionEnabled: true
+      TransitEncryptionEnabled: true
+      AuthToken: !Sub '{{resolve:secretsmanager:${CoreCacheAuthTokenArn}:SecretString}}'
       Tags:
         - Key: Name
-          Value: !Sub ${AppName}-${Environment}-core-cache-node
+          Value: !Sub ${AppName}-${Environment}-core-cache
 
   CoreCacheRecord:
     Type: AWS::Route53::RecordSet
@@ -180,7 +218,7 @@ Resources:
       Name: !Sub cache.${DomainName}
       Type: CNAME
       TTL: '300'
-      ResourceRecords: [!GetAtt CoreCache.RedisEndpoint.Address]
+      ResourceRecords: [!GetAtt CoreCache.PrimaryEndPoint.Address]
 
 Outputs:
   CoreBucketName:
@@ -203,6 +241,10 @@ Outputs:
     Description: Regional domain name of the webapp bucket
     Value: !GetAtt WebappBucket.RegionalDomainName
 
+  CoreDBInstanceIdentifier:
+    Description: The identifier of the database instance
+    Value: !Ref CoreDB
+
   CoreDBEndpoint:
     Description: The hostname of the database instance
     Value: !GetAtt CoreDB.Endpoint.Address
@@ -224,13 +266,13 @@ Outputs:
     Value: !Ref CoreDBRecord
 
   CoreCacheEndpoint:
-    Description: The endpoint of the cache node
-    Value: !GetAtt CoreCache.RedisEndpoint.Address
+    Description: The primary endpoint of the cache
+    Value: !GetAtt CoreCache.PrimaryEndPoint.Address
 
   CoreCachePort:
-    Description: The port of the cache cluster
-    Value: !GetAtt CoreCache.RedisEndpoint.Port
+    Description: The port of the cache
+    Value: !GetAtt CoreCache.PrimaryEndPoint.Port
 
   CoreCacheDomain:
-    Description: The custom DNS name of the cache node
+    Description: The custom DNS name of the cache
     Value: !Ref CoreCacheRecord

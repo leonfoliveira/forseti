@@ -11,8 +11,9 @@ release is published, or manually (**Run workflow** in the Actions tab) to redep
 latest release. The workflow creates almost everything (ECR repositories, images,
 AMI, database, hosts, webapp), but it assumes the items below already exist. Do them once,
 in the AWS account and region (`us-east-2`) that will host production. The wildcard
-certificate stack (`02-domain`) is the only one deployed in `us-east-1`, because CloudFront
-only accepts certificates from that region.
+certificate stack (`02-domain`) and the web ACL stack (`03-firewall`) are the only ones
+deployed in `us-east-1`, because CloudFront only accepts certificates and web ACLs from
+that region.
 
 ### 1. Check the AWS account
 
@@ -25,6 +26,16 @@ only accepts certificates from that region.
   (VPCs, Application Load Balancers, running On-Demand Standard vCPUs) and that its
   plan allows these instance types. They are not all free-tier eligible; the ALB and
   the NAT instance are billed while the stack exists.
+- The stack also creates security services with a small monthly cost: an AWS WAF web
+  ACL on `api.<domain>` (about $5 per web ACL, $1 per rule, four or five rules, and
+  $0.60 per million requests), four Secrets Manager secrets ($0.40 each), a CloudTrail
+  trail of management events (the first trail is free; its bucket keeps 90 days of logs),
+  GuardDuty (a 30-day free trial, then a few dollars per month for an account this size),
+  an IAM Access Analyzer for external access, and a monthly cost budget (both free).
+  Check that the account's plan offers WAF, GuardDuty, and CloudTrail before the first
+  deploy. A region allows only one GuardDuty detector and one account Access Analyzer:
+  if the account already has them, set `CFN_GuardDutyEnabled=false` or
+  `CFN_AccessAnalyzerEnabled=false` in the deploy workflow `env`.
 - Packer builds the AMI in the region's **default VPC** with a temporary `t3.small`.
   If the default VPC was deleted, recreate it
   (`aws ec2 create-default-vpc --region us-east-2`).
@@ -57,23 +68,38 @@ about $0.50 per month and is kept by **Destroy Production**.
 
 ### 3. Give GitHub Actions AWS credentials
 
-The workflows authenticate with the access keys of dedicated IAM users, stored as
-GitHub repository secrets (GitHub OpenID Connect federation is not available in the
-AWS free tier plan):
+The workflows authenticate with the access keys of dedicated IAM users (GitHub OpenID
+Connect federation is not available in the AWS free tier plan):
 
-1. Create an IAM user for deployments, without console access.
-2. Create a policy using [deploy-policy.json](production/deploy-policy.json) and attach
+1. Create the permissions boundary of the stack roles: an IAM policy named exactly
+   `forseti-permissions-boundary`, from
+   [permissions-boundary.json](production/permissions-boundary.json). Every role the
+   stacks create carries it, so a role can never do more than the boundary allows (no IAM
+   changes, only the application services and the `forseti-production-*` buckets and
+   roles). Create it by hand: the deploy user cannot create, change, or delete it.
+2. Create an IAM user for deployments, without console access.
+3. Create a policy using [deploy-policy.json](production/deploy-policy.json) and attach
    it to the user.
-3. Create an access key for the user (use case **Application running outside AWS**).
-4. Add the key as the repository secrets `AWS_ACCESS_KEY_ID` and
-   `AWS_SECRET_ACCESS_KEY` (GitHub: **Settings > Secrets and variables > Actions**).
+4. Create an access key for the user (use case **Application running outside AWS**).
+5. Create a GitHub environment named `production` (**Settings > Environments**), add the
+   key as its environment secrets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, and
+   add maintainers as **Required reviewers**. Only the deploy and destroy jobs run in that
+   environment, so no other workflow can read the keys, and each run waits for a
+   reviewer's approval. Allow release tags (for example `v*`) and `main` in
+   **Deployment branches and tags**.
 
-The policy grants broad account-wide access to several services and can create and pass
-privileged stack roles, so treat the user as an account administrator. Unlike an OIDC
-role, the keys are not bound to release tags: any workflow in the repository that can
-read secrets can use them. Limit write access to the repository to maintainers, protect
-tag creation so only they can publish a release, and rotate the keys periodically and
-whenever they may have leaked.
+The policy grants broad account-wide access to the infrastructure services, but it can
+only create, change, and pass `forseti-production-*` roles that carry the permissions
+boundary, and it cannot remove the boundary or change its policy, so the keys cannot be
+used to create an administrator role. Still treat them as highly privileged: limit write
+access to the repository to maintainers, protect tag creation so only they can publish a
+release, and rotate the keys periodically and whenever they may have leaked. The
+production workflows pin every action to a commit SHA; update the SHAs deliberately.
+
+Set the repository or `production` environment variable `ALERT_EMAIL` (**Settings >
+Secrets and variables > Actions > Variables**) to the address that receives the budget
+alerts and the high-severity GuardDuty findings; after the first deploy, confirm the
+subscription from the email AWS sends. Without it the alerts topic has no subscriber.
 
 **Plan Production Infrastructure** creates a CloudFormation change set for every deployed
 stack on every push to `main` (and manually), prints its changes, and deletes it; stacks
@@ -110,7 +136,7 @@ stacks (the plan workflow does the same):
 
 ```bash
 CFN_DomainName=forsetijudge.com CFN_HostedZoneId=<zone id> \
-  scripts/plan-stack.sh 08-applications
+  scripts/plan-stack.sh 10-applications
 ```
 
 Do not deploy from a workstation; the deploy workflow does it so that the images and the
@@ -188,8 +214,19 @@ Revert incompatible database changes manually before rolling back.
   expire after 15 minutes.
 - Core runs in the private subnets and is only reachable through
   `https://api.<domain>`: the ALB accepts HTTP only from CloudFront (the
-  `com.amazonaws.global.cloudfront.origin-facing` prefix list). Any CloudFront
-  distribution can reach the ALB, not only the stack's own.
+  `com.amazonaws.global.cloudfront.origin-facing` prefix list), and only forwards
+  requests carrying the `X-Origin-Verify` header that the stack's own distribution adds
+  (its value is the `forseti-production-core-origin-secret` secret). Other requests get
+  403, and `/actuator` paths get 404. The ALB health checks reach the hosts directly.
+- The AWS WAF web ACL of `api.<domain>` (`03-firewall`) answers 429 to an IP address
+  that sends more than `CoreSignInRateLimit` sign-in requests (`POST` to a path ending
+  in `:sign-in`) or more than `CoreRateLimit` API requests in 5 minutes, and blocks
+  requests matched by the AWS managed IP reputation and known bad inputs rule groups. A
+  contest venue puts many contestants behind one public IP: before an on-site contest,
+  add the venue's address to `CoreAllowedIpCidrs` (for example
+  `CFN_CoreAllowedIpCidrs=203.0.113.10/32` in the deploy workflow `env`) or raise the
+  limits. Blocked requests appear in the web ACL's sampled requests and in the
+  CloudWatch `AWS/WAFV2` metrics (in `us-east-1`).
 - The NAT instance is a single host in one availability zone: if it stops, Core and
   Autojudge lose access to SQS, ECR, CloudWatch, and the other AWS APIs (S3 keeps
   working through the gateway endpoint). EC2 automatic recovery restarts it after a
@@ -200,15 +237,20 @@ Revert incompatible database changes manually before rolling back.
 
   | Parameter | Stack | Default |
   | --- | --- | --- |
-  | `NatInstanceType` | `02-network` | `t3.micro` |
-  | `CoreDBInstanceClass` | `05-storage` | `db.t3.micro` |
-  | `CoreCacheNodeType` | `05-storage` | `cache.t3.micro` |
-  | `CoreInstanceType` | `08-applications` | `t3.small` |
-  | `AutojudgeInstanceType` | `08-applications` | `t3.micro` |
-  | `CoreMinCount`, `CoreMaxCount` | `08-applications` | `1`, `2` |
-  | `AutojudgeMinCount`, `AutojudgeMaxCount` | `08-applications` | `1`, `2` |
-  | `AutojudgeDesiredSubmissionsByInstance` | `08-applications` | `5` |
-  | `CoreCloudFrontPriceClass`, `WebappCloudFrontPriceClass` | `08-applications` | `PriceClass_100` |
+  | `NatInstanceType` | `04-network` | `t3.micro` |
+  | `CoreDBInstanceClass` | `07-storage` | `db.t3.micro` |
+  | `CoreCacheNodeType` | `07-storage` | `cache.t3.micro` |
+  | `CoreInstanceType` | `10-applications` | `t3.small` |
+  | `AutojudgeInstanceType` | `10-applications` | `t3.micro` |
+  | `CoreMinCount`, `CoreMaxCount` | `10-applications` | `1`, `2` |
+  | `AutojudgeMinCount`, `AutojudgeMaxCount` | `10-applications` | `1`, `2` |
+  | `AutojudgeDesiredSubmissionsByInstance` | `10-applications` | `5` |
+  | `CoreCloudFrontPriceClass`, `WebappCloudFrontPriceClass` | `10-applications` | `PriceClass_100` |
+  | `CoreSignInRateLimit`, `CoreRateLimit` | `03-firewall` | `100`, `5000` |
+  | `CoreAllowedIpCidrs` | `03-firewall` | empty |
+  | `CoreDBBackupRetentionDays` | `07-storage` | `7` |
+  | `MonthlyBudgetUsd` | `11-audit` | `100` |
+  | `TrailRetentionDays` | `11-audit` | `90` |
 
   Core and Autojudge hosts must be x86_64 (the ECS-optimized and Packer AMIs). Each
   Core task reserves 2048 CPU units and 1024 MiB, so a Core host needs at least 2 vCPUs
@@ -227,8 +269,20 @@ Revert incompatible database changes manually before rolling back.
   aws logs tail /ecs/forseti-production-core --region us-east-2 --follow
   ```
 
-- The database has no deletion protection and is not Multi-AZ. Review its backup
-  retention and enable deletion protection before running a real contest.
+- The database is encrypted at rest, has deletion protection, and keeps automated
+  backups for `CoreDBBackupRetentionDays`; it is not Multi-AZ. The cache is encrypted at
+  rest and in transit and requires the AUTH token in the
+  `forseti-production-cache-auth-token` secret, which ECS injects into Core as
+  `REDIS_PASSWORD`. Host volumes are encrypted, and the hosts only accept IMDSv2 with a
+  hop limit of 1, so containers in bridge mode cannot read the instance role
+  credentials. The ECR repositories have immutable tags and scan images on push; see
+  the findings in the ECR console.
+- The `11-audit` stack records every management API call in the
+  `forseti-production-audit-trail` CloudTrail trail (bucket
+  `forseti-production-audit-trail-bucket`), runs GuardDuty and IAM Access Analyzer, and
+  sends budget alerts (80% of actual or 100% of forecasted `MonthlyBudgetUsd`) and
+  GuardDuty findings of severity 7 or more to the `forseti-production-audit-alerts` SNS
+  topic.
 
 ## Moving an existing stack to the private subnets
 
@@ -245,7 +299,7 @@ inside the same VPC:
 - The Core and Autojudge ECS services are created again with capacity providers
   (`*-ecs-service`), and the Core Elastic IP is released.
 
-Between the `05-storage` and the `08-applications` deploys, the old Core task still
+Between the `07-storage` and the `10-applications` deploys, the old Core task still
 points at the deleted database, so plan the release outside a contest.
 
 ## Destroying production
@@ -254,12 +308,13 @@ Run **Destroy Production** from the Actions tab (**Run workflow**) and type
 `destroy forseti-production` as confirmation. It runs
 [destroy-all.sh](production/scripts/destroy-all.sh), which:
 
-1. Deletes the stacks in reverse order (`08-applications` to `01-params`), skipping
+1. Deletes the stacks in reverse order (`11-audit` to `01-params`), skipping
    stacks that do not exist, so a failed run can simply be re-run. Before deleting
-   `08-applications`, it removes the scale-in protection that ECS sets on the Auto
+   `10-applications`, it removes the scale-in protection that ECS sets on the Auto
    Scaling group hosts.
 2. Deletes the ECR images and empties the application buckets (submissions,
-   attachments and the webapp) before deleting them.
+   attachments and the webapp) before deleting them. It stops the CloudTrail trail and
+   empties its bucket, and turns off the database deletion protection.
 3. Deregisters the autojudge AMIs built by Packer and deletes their snapshots.
 
 The hosted zone and the GitHub releases are kept, so publishing a release

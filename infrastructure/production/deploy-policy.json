@@ -35,14 +35,16 @@
       "Resource": "*"
     },
     {
-      "Sid": "ApplicationBuckets",
+      "Sid": "ProductionBuckets",
       "Effect": "Allow",
       "Action": "s3:*",
       "Resource": [
         "arn:aws:s3:::forseti-production-core-bucket",
         "arn:aws:s3:::forseti-production-core-bucket/*",
         "arn:aws:s3:::forseti-production-webapp-bucket",
-        "arn:aws:s3:::forseti-production-webapp-bucket/*"
+        "arn:aws:s3:::forseti-production-webapp-bucket/*",
+        "arn:aws:s3:::forseti-production-audit-trail-bucket",
+        "arn:aws:s3:::forseti-production-audit-trail-bucket/*"
       ]
     },
     {
@@ -64,7 +66,29 @@
         "cognito-identity:*",
         "application-autoscaling:*",
         "elasticloadbalancing:*",
-        "cloudwatch:*"
+        "cloudwatch:*",
+        "wafv2:*",
+        "guardduty:*",
+        "access-analyzer:*",
+        "budgets:*",
+        "sns:*",
+        "events:*"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "AuditTrail",
+      "Effect": "Allow",
+      "Action": "cloudtrail:*",
+      "Resource": "arn:aws:cloudtrail:*:*:trail/forseti-production-*"
+    },
+    {
+      "Sid": "AuditTrailDiscovery",
+      "Effect": "Allow",
+      "Action": [
+        "cloudtrail:DescribeTrails",
+        "cloudtrail:GetTrailStatus",
+        "cloudtrail:ListTrails"
       ],
       "Resource": "*"
     },
@@ -141,13 +165,80 @@
       }
     },
     {
-      "Sid": "StackIamResources",
+      "Sid": "StackRolesWithBoundary",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:PutRolePermissionsBoundary"
+      ],
+      "Resource": "arn:aws:iam::*:role/forseti-production-*",
+      "Condition": {
+        "StringLike": {
+          "iam:PermissionsBoundary": "arn:aws:iam::*:policy/forseti-permissions-boundary"
+        }
+      }
+    },
+    {
+      "Sid": "StackRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:DeleteRole",
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListRolePolicies",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListInstanceProfilesForRole",
+        "iam:ListRoleTags",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateRole",
+        "iam:UpdateRoleDescription",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:PassRole"
+      ],
+      "Resource": "arn:aws:iam::*:role/forseti-production-*"
+    },
+    {
+      "Sid": "StackInstanceProfiles",
       "Effect": "Allow",
       "Action": "iam:*",
+      "Resource": "arn:aws:iam::*:instance-profile/forseti-production-*"
+    },
+    {
+      "Sid": "StackManagedPolicies",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreatePolicy",
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicy",
+        "iam:DeletePolicyVersion",
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion",
+        "iam:ListPolicyVersions",
+        "iam:ListEntitiesForPolicy",
+        "iam:SetDefaultPolicyVersion",
+        "iam:TagPolicy",
+        "iam:UntagPolicy"
+      ],
+      "Resource": "arn:aws:iam::*:policy/forseti-production-*"
+    },
+    {
+      "Sid": "KeepPermissionsBoundary",
+      "Effect": "Deny",
+      "Action": [
+        "iam:DeleteRolePermissionsBoundary",
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicy",
+        "iam:DeletePolicyVersion",
+        "iam:SetDefaultPolicyVersion"
+      ],
       "Resource": [
         "arn:aws:iam::*:role/forseti-production-*",
-        "arn:aws:iam::*:instance-profile/forseti-production-*",
-        "arn:aws:iam::*:policy/forseti-production-*"
+        "arn:aws:iam::*:policy/forseti-permissions-boundary"
       ]
     },
     {
@@ -183,7 +274,10 @@
             "rum.amazonaws.com",
             "autoscaling.amazonaws.com",
             "elasticloadbalancing.amazonaws.com",
-            "ecs.application-autoscaling.amazonaws.com"
+            "ecs.application-autoscaling.amazonaws.com",
+            "guardduty.amazonaws.com",
+            "malware-protection.guardduty.amazonaws.com",
+            "access-analyzer.amazonaws.com"
           ]
         }
       }

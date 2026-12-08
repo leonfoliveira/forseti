@@ -38,7 +38,7 @@
       ]
     },
     {
-      "Sid": "ApplicationBuckets",
+      "Sid": "ProductionBuckets",
       "Effect": "Allow",
       "Action": [
         "s3:Get*",
@@ -48,7 +48,9 @@
         "arn:aws:s3:::forseti-production-core-bucket",
         "arn:aws:s3:::forseti-production-core-bucket/*",
         "arn:aws:s3:::forseti-production-webapp-bucket",
-        "arn:aws:s3:::forseti-production-webapp-bucket/*"
+        "arn:aws:s3:::forseti-production-webapp-bucket/*",
+        "arn:aws:s3:::forseti-production-audit-trail-bucket",
+        "arn:aws:s3:::forseti-production-audit-trail-bucket/*"
       ]
     },
     {
@@ -92,7 +94,23 @@
         "elasticloadbalancing:Describe*",
         "cloudwatch:Describe*",
         "cloudwatch:Get*",
-        "cloudwatch:List*"
+        "cloudwatch:List*",
+        "wafv2:Get*",
+        "wafv2:List*",
+        "wafv2:Describe*",
+        "guardduty:Get*",
+        "guardduty:List*",
+        "access-analyzer:Get*",
+        "access-analyzer:List*",
+        "budgets:ViewBudget",
+        "budgets:Describe*",
+        "cloudtrail:Describe*",
+        "cloudtrail:Get*",
+        "cloudtrail:List*",
+        "sns:Get*",
+        "sns:List*",
+        "events:Describe*",
+        "events:List*"
       ],
       "Resource": "*"
     },

@@ -23,6 +23,7 @@ and Floci in place of AWS services.
 
 - **Route53**: AWS Route 53 is used for domain name system (DNS) management, routing user requests to the appropriate CloudFront distribution and ensuring high availability and reliability.
 - **CloudFront**: AWS CloudFront is used as a content delivery network (CDN) in front of both the frontend (assets served from a private S3 bucket) and the core API. For the API nothing is cached: CloudFront terminates TLS close to the users and reuses connections to the origin. The load balancer only accepts requests that come through CloudFront.
+- **AWS WAF**: A web ACL on the core API's CloudFront distribution rate limits requests per IP address (sign-in and the whole API) and blocks known malicious IP addresses and request patterns before they reach the load balancer.
 - **VPC**: Two availability zones, each with a public and a private subnet. Only the load balancer and a NAT instance run in the public subnets. Core, autojudge, the database and the cache run in the private subnets; core and autojudge reach AWS services through the NAT instance (a small EC2 instance instead of a NAT gateway, to keep costs low) and S3 through a gateway endpoint.
 
 ### Computing

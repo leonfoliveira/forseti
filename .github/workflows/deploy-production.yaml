@@ -16,6 +16,7 @@ env:
   AWS_REGION: us-east-2
   ENVIRONMENT: production
   CFN_DomainName: forsetijudge.com
+  CFN_AlertEmail: ${{ vars.ALERT_EMAIL }}
 
 defaults:
   run:
@@ -24,6 +25,7 @@ defaults:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment: production
     outputs:
       app_version: ${{ steps.version.outputs.app_version }}
       core_db_domain: ${{ steps.endpoints.outputs.core_db_domain }}
@@ -48,22 +50,22 @@ jobs:
           echo "app_version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: refs/tags/${{ env.APP_VERSION }}
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Set up Packer
-        uses: hashicorp/setup-packer@v3
+        uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789
       
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 22
           cache: npm
@@ -97,29 +99,40 @@ jobs:
       - name: Deploy 02-domain stack
         run: infrastructure/production/scripts/deploy-stack.sh 02-domain
 
-      - name: Deploy 02-network stack
-        run: infrastructure/production/scripts/deploy-stack.sh 02-network
+      - name: Deploy 03-firewall stack
+        run: infrastructure/production/scripts/deploy-stack.sh 03-firewall
 
-      - name: Deploy 03-security stack
-        run: infrastructure/production/scripts/deploy-stack.sh 03-security
+      - name: Deploy 04-network stack
+        run: infrastructure/production/scripts/deploy-stack.sh 04-network
 
-      - name: Deploy 04-repositories stack
-        run: infrastructure/production/scripts/deploy-stack.sh 04-repositories
+      - name: Deploy 05-security stack
+        run: infrastructure/production/scripts/deploy-stack.sh 05-security
+
+      - name: Deploy 06-repositories stack
+        run: infrastructure/production/scripts/deploy-stack.sh 06-repositories
 
       - name: Log in to Amazon ECR
-        uses: aws-actions/amazon-ecr-login@v2
+        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783
 
       - name: Build and push images
         run: |
-          docker build -t "$CFN_CoreImage:$APP_VERSION" applications/core
-          docker build -t "$CFN_CoreMigrationImage:$APP_VERSION" \
+          push_image() {
+            local image="$1"
+            shift
+            if aws ecr describe-images --repository-name "${image#*/}" \
+              --image-ids "imageTag=$APP_VERSION" >/dev/null 2>&1; then
+              echo "$image:$APP_VERSION already exists and tags are immutable; skipping"
+              return
+            fi
+            docker build -t "$image:$APP_VERSION" "$@"
+            docker push "$image:$APP_VERSION"
+          }
+
+          push_image "$CFN_CoreImage" applications/core
+          push_image "$CFN_CoreMigrationImage" \
             -f infrastructure/production/images/core_migration.Dockerfile \
             applications/core/src/main/resources/migration
-          docker build -t "$CFN_AutojudgeImage:$APP_VERSION" applications/autojudge
-
-          docker push "$CFN_CoreImage:$APP_VERSION"
-          docker push "$CFN_CoreMigrationImage:$APP_VERSION"
-          docker push "$CFN_AutojudgeImage:$APP_VERSION"
+          push_image "$CFN_AutojudgeImage" applications/autojudge
 
       - name: Build and push autojudge AMI
         working-directory: infrastructure/production/packer
@@ -138,17 +151,20 @@ jobs:
           fi
           echo "CFN_AutojudgeAmiId=$AMI_ID" >> "$GITHUB_ENV"
 
-      - name: Deploy 05-storage stack
-        run: infrastructure/production/scripts/deploy-stack.sh 05-storage
+      - name: Deploy 07-storage stack
+        run: infrastructure/production/scripts/deploy-stack.sh 07-storage
 
-      - name: Deploy 06-messaging stack
-        run: infrastructure/production/scripts/deploy-stack.sh 06-messaging
+      - name: Deploy 08-messaging stack
+        run: infrastructure/production/scripts/deploy-stack.sh 08-messaging
 
-      - name: Deploy 07-telemetry stack
-        run: infrastructure/production/scripts/deploy-stack.sh 07-telemetry
+      - name: Deploy 09-telemetry stack
+        run: infrastructure/production/scripts/deploy-stack.sh 09-telemetry
 
-      - name: Deploy 08-applications stack
-        run: infrastructure/production/scripts/deploy-stack.sh 08-applications
+      - name: Deploy 10-applications stack
+        run: infrastructure/production/scripts/deploy-stack.sh 10-applications
+
+      - name: Deploy 11-audit stack
+        run: infrastructure/production/scripts/deploy-stack.sh 11-audit
 
       - name: Refresh Core hosts
         run: |
@@ -210,12 +226,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: refs/tags/${{ needs.deploy.outputs.app_version }}
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.x"
           
@@ -228,13 +244,13 @@ jobs:
           mkdocs build
 
       - name: Configure GitHub Pages
-        uses: actions/configure-pages@v6
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
 
       - name: Upload documentation
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
           path: documentation/site
 
       - name: Deploy to GitHub Pages
         id: pages
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

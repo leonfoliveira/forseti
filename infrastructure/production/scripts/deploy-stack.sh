@@ -10,7 +10,7 @@
 # A stack whose creation failed (ROLLBACK_COMPLETE) cannot be updated, so it is
 # deleted and created again.
 #
-# Usage: deploy-stack.sh <stack>, e.g. deploy-stack.sh 02-network
+# Usage: deploy-stack.sh <stack>, e.g. deploy-stack.sh 04-network
 set -euo pipefail
 
 # shellcheck source=SCRIPTDIR/common.sh

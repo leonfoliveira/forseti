@@ -22,7 +22,7 @@ the submission queues in SQS message attributes (W3C `traceparent`).
 
 ## AWS telemetry stack
 
-The `07-telemetry` stack (`infrastructure/production/stacks/07-telemetry.yaml`)
+The `09-telemetry` stack (`infrastructure/production/stacks/09-telemetry.yaml`)
 creates no hosts. It provides:
 
 - The `forseti-production-telemetry-adot-config` SSM parameter with the
@@ -41,7 +41,7 @@ resource.
 
 ### ADOT collector sidecars
 
-The Core and Autojudge task definitions (`08-applications`) run the
+The Core and Autojudge task definitions (`10-applications`) run the
 `public.ecr.aws/aws-observability/aws-otel-collector` image as an essential `adot`
 container. ECS injects the configuration from SSM as `AOT_CONFIG_CONTENT`, so the
 execution roles can read that parameter. The application containers link to it

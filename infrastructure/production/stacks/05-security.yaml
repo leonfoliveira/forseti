@@ -1,5 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Forseti production security groups
+Description: >-
+  Forseti production security groups. Core and Autojudge only reach the internet over
+  HTTPS (AWS APIs and image registries); Core also reaches the database and the cache.
 
 Parameters:
   AppName:
@@ -88,8 +90,11 @@ Resources:
       GroupDescription: Security group for the core application
       VpcId: !Ref VpcId
       SecurityGroupEgress:
-        - IpProtocol: '-1'
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
           CidrIp: 0.0.0.0/0
+          Description: HTTPS to AWS APIs and image registries
       Tags:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-core-sg
@@ -101,8 +106,11 @@ Resources:
       GroupDescription: Security group for the autojudge application
       VpcId: !Ref VpcId
       SecurityGroupEgress:
-        - IpProtocol: '-1'
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
           CidrIp: 0.0.0.0/0
+          Description: HTTPS to AWS APIs and image registries
       Tags:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-autojudge-sg
@@ -116,6 +124,26 @@ Resources:
       ToPort: 65535
       SourceSecurityGroupId: !GetAtt CoreLoadBalancerSecurityGroup.GroupId
       Description: ECS dynamic host ports from the core load balancer
+
+  CoreEgressToDB:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !GetAtt CoreSecurityGroup.GroupId
+      IpProtocol: tcp
+      FromPort: 5432
+      ToPort: 5432
+      DestinationSecurityGroupId: !GetAtt CoreDBSecurityGroup.GroupId
+      Description: PostgreSQL to the core database
+
+  CoreEgressToCache:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !GetAtt CoreSecurityGroup.GroupId
+      IpProtocol: tcp
+      FromPort: 6379
+      ToPort: 6379
+      DestinationSecurityGroupId: !GetAtt CoreCacheSecurityGroup.GroupId
+      Description: Redis to the core cache
 
 Outputs:
   CoreLoadBalancerSecurityGroupId:
@@ -137,3 +165,9 @@ Outputs:
   AutojudgeSecurityGroupId:
     Description: ID of the autojudge security group
     Value: !GetAtt AutojudgeSecurityGroup.GroupId
+
+  PermissionsBoundaryArn:
+    Description: >-
+      The ARN of the permissions boundary every stack role must have, created by hand from
+      permissions-boundary.json; the deploy user can only create roles with it
+    Value: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/${AppName}-permissions-boundary

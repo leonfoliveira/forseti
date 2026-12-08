@@ -7,8 +7,8 @@
 # Stacks that do not exist are skipped, which makes the script safe to re-run
 # after a partial failure.
 #
-# Data is deleted: the application buckets are emptied and the ECR images
-# removed. RDS takes a final snapshot (DeletionPolicy: Snapshot, named by
+# Data is deleted: the application and trail buckets are emptied and the ECR
+# images removed. RDS takes a final snapshot (DeletionPolicy: Snapshot, named by
 # CloudFormation), which is kept.
 #
 # Usage: destroy-all.sh
@@ -30,7 +30,7 @@ for ((i = ${#stacks[@]} - 1; i >= 0; i--)); do
 
   outputs="$(stack_outputs "$stack")"
   case "$stack" in
-  08-applications)
+  10-applications)
     # ECS managed termination protection keeps hosts protected from scale-in,
     # which can block the deletion of their Auto Scaling groups.
     for group in $(jq -r '.CoreAutoScalingGroupName, .AutojudgeAutoScalingGroupName | values' <<<"$outputs"); do
@@ -44,7 +44,7 @@ for ((i = ${#stacks[@]} - 1; i >= 0; i--)); do
       fi
     done
     ;;
-  04-repositories)
+  06-repositories)
     # Repositories are not emptied on delete: remove their images first.
     # Deleting an image index can leave its child manifests behind, so repeat.
     # The outputs are repository URIs: <registry>/<repository name>.
@@ -58,12 +58,30 @@ for ((i = ${#stacks[@]} - 1; i >= 0; i--)); do
       done
     done
     ;;
-  05-storage)
+  07-storage)
     # CloudFormation cannot delete buckets with objects: empty them first.
     for bucket in $(jq -r '.CoreBucketName, .WebappBucketName | values' <<<"$outputs"); do
       echo "Emptying s3://$bucket"
       aws s3 rm "s3://$bucket" --recursive --only-show-errors
     done
+    # Deletion protection blocks the deletion of the database.
+    database="$(jq -r '.CoreDBInstanceIdentifier // empty' <<<"$outputs")"
+    if [ -n "$database" ]; then
+      echo "Turning off the deletion protection of $database"
+      aws rds modify-db-instance --db-instance-identifier "$database" \
+        --no-deletion-protection --apply-immediately >/dev/null
+      aws rds wait db-instance-available --db-instance-identifier "$database"
+    fi
+    ;;
+  11-audit)
+    # Stop the trail so no new log files arrive, then empty its bucket.
+    trail="$(jq -r '.TrailName // empty' <<<"$outputs")"
+    [ -z "$trail" ] || aws cloudtrail stop-logging --name "$trail"
+    bucket="$(jq -r '.TrailBucketName // empty' <<<"$outputs")"
+    if [ -n "$bucket" ]; then
+      echo "Emptying s3://$bucket"
+      aws s3 rm "s3://$bucket" --recursive --only-show-errors
+    fi
     ;;
   esac
 

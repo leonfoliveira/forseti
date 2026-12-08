@@ -75,15 +75,18 @@ follows a target tracking policy on the service's average CPU (70%), between
 provider adds and removes hosts to fit them. Deployments start the new task before
 stopping the old one, so they need a second host. Because SSE messages fan out through
 Redis pub/sub, any task can serve any client. A second CloudFront distribution serves
-the webapp from its private S3 bucket. The `08-applications` stack takes the `CoreImage` and
-`CoreMigrationImage` repositories from `04-repositories`, and the deployment pipeline
+the webapp from its private S3 bucket. The `10-applications` stack takes the `CoreImage` and
+`CoreMigrationImage` repositories from `06-repositories`, and the deployment pipeline
 supplies the release tag (`AppVersion`).
 
 The `01-params` stack generates the root password into the
 `forseti-production-root-password` Secrets Manager secret, which Core reads at sign-in
 through the SSM `/aws/reference/secretsmanager/` path, and the database password into
 `forseti-production-db-password`, which ECS injects into Core and the migration when
-tasks start; it does not rotate. Core schedules auto freezes with EventBridge
+tasks start; it does not rotate. The database is encrypted at rest and has deletion
+protection. The cache requires TLS and the AUTH token in
+`forseti-production-cache-auth-token`, which ECS injects into Core as
+`REDIS_PASSWORD`. Core schedules auto freezes with EventBridge
 Scheduler. Core sends traces, metrics and logs to the ADOT collector sidecar in its
 task, which forwards them to X-Ray and CloudWatch (see
 [AWS telemetry stack](telemetry.md#aws-telemetry-stack)); its console logs go to the
@@ -115,7 +118,23 @@ every subdomain, and `ALLOWED_ORIGINS=https://*.<domain>`, which only lets HTTPS
 pages under the domain make credentialed requests. Each entry of
 `ALLOWED_ORIGINS` is an origin pattern, so a `*` subdomain wildcard is accepted.
 Core has no public address: the ALB security group only allows the CloudFront
-origin-facing prefix list.
+origin-facing prefix list, and the ALB only forwards requests carrying the
+`X-Origin-Verify` header that the `api.<domain>` distribution adds (the
+`forseti-production-core-origin-secret` secret); anything else gets 403, and
+`/actuator` paths are not served publicly. Both distributions add the CloudFront
+managed security headers (HSTS, `X-Content-Type-Options`, `X-Frame-Options`,
+`Referrer-Policy`).
+
+Rate limiting is done by AWS WAF, not by Core: the `03-firewall` stack (in `us-east-1`)
+attaches a web ACL to the `api.<domain>` distribution that answers 429 to an IP
+address above `CoreSignInRateLimit` sign-in requests (default 100) or
+`CoreRateLimit` API requests (default 5000) in 5 minutes, and applies the AWS managed
+IP reputation and known bad inputs rule groups. Addresses in `CoreAllowedIpCidrs`,
+such as a contest venue's public IP, skip every rule.
+
+The `11-audit` stack keeps a CloudTrail trail of management events, runs GuardDuty
+and IAM Access Analyzer, and emails budget alerts and high-severity GuardDuty findings
+through an SNS topic to the `ALERT_EMAIL` GitHub variable.
 
 Telemetry has no hosts of its own: the Core and Autojudge tasks run an AWS Distro
 for OpenTelemetry collector sidecar that sends traces to X-Ray and logs and metrics
@@ -124,7 +143,7 @@ to CloudWatch, and the webapp reports to CloudWatch RUM. See
 
 ## AWS Autojudge deployment
 
-The `08-applications` stack deploys Autojudge to a separate ECS cluster backed by an
+The `10-applications` stack deploys Autojudge to a separate ECS cluster backed by an
 Auto Scaling group of `AutojudgeInstanceType` hosts (default `t3.micro`) in the private
 subnets, which reach AWS through
 the NAT instance; their security group allows no inbound traffic. ECS on EC2
