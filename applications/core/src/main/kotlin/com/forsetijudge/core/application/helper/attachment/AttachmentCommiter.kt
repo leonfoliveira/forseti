@@ -1,9 +1,12 @@
 package com.forsetijudge.core.application.helper.attachment
 
+import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.entity.Attachment
+import com.forsetijudge.core.domain.exception.BusinessException
 import com.forsetijudge.core.domain.exception.ConflictException
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
+import com.forsetijudge.core.port.output.bucket.AttachmentBucket
 import com.forsetijudge.core.port.output.repository.AttachmentRepository
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Component
@@ -12,6 +15,7 @@ import java.util.UUID
 @Component
 class AttachmentCommiter(
     private val attachmentRepository: AttachmentRepository,
+    private val attachmentBucket: AttachmentBucket,
 ) {
     private val logger = SafeLogger(this::class)
 
@@ -81,6 +85,13 @@ class AttachmentCommiter(
         }
         if (attachment.context != context) {
             throw ForbiddenException("Attachment with id ${attachment.id} has invalid context ${attachment.context}")
+        }
+
+        val size =
+            attachmentBucket.getSize(attachment)
+                ?: throw BusinessException("Attachment with id ${attachment.id} has not been uploaded")
+        if (size > Params.ATTACHMENT_MAX_SIZE_BYTES) {
+            throw BusinessException("Attachment with id ${attachment.id} must be at most 10 MiB")
         }
         attachment.isCommited = true
     }

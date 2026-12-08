@@ -4,7 +4,9 @@ import com.forsetijudge.core.util.SafeLogger
 import software.amazon.awssdk.core.sync.RequestBody
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.GetObjectRequest
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
+import software.amazon.awssdk.services.s3.model.S3Exception
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest
@@ -42,6 +44,7 @@ class S3Bucket(
     fun getUploadUrl(
         key: String,
         contentType: String,
+        contentLength: Long,
     ): String {
         logger.info("Generating signed upload URL for file with key: $key")
 
@@ -51,6 +54,7 @@ class S3Bucket(
                 .bucket(bucketName)
                 .key(key)
                 .contentType(contentType)
+                .contentLength(contentLength)
                 .build()
 
         val presignRequest =
@@ -61,6 +65,23 @@ class S3Bucket(
                 .build()
 
         return s3PreSigner.presignPutObject(presignRequest).url().toString()
+    }
+
+    fun getSize(key: String): Long? {
+        logger.info("Getting size of file with key: $key")
+
+        val objectRequest =
+            HeadObjectRequest
+                .builder()
+                .bucket(bucketName)
+                .key(key)
+                .build()
+
+        return try {
+            s3Client.headObject(objectRequest).contentLength()
+        } catch (ex: S3Exception) {
+            if (ex.statusCode() == 404) null else throw ex
+        }
     }
 
     fun download(key: String): ByteArray {

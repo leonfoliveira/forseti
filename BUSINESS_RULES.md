@@ -1,0 +1,127 @@
+# Business rules
+
+The rules Forseti enforces, with the code that owns each one. When changing behavior described here, update this file, the
+tests that pin the rule, and the user guides in `documentation/docs/`. Paths are relative to
+`applications/core/src/main/kotlin/com/forsetijudge/core/` unless stated otherwise.
+
+## Roles
+
+| Role | Scope | Can |
+|---|---|---|
+| `ROOT` | All contests (not a contest member) | Create and delete contests; everything `ADMIN` can do |
+| `ADMIN` | One contest | Configure the contest, freeze/unfreeze, force start/end, announce, judge, print |
+| `JUDGE` | One contest | Re-judge, change verdicts, answer and publish clarifications |
+| `STAFF` | One contest | Handle print requests |
+| `CONTESTANT` | One contest | Submit, ask clarifications, request prints; ranked officially |
+| `UNOFFICIAL_CONTESTANT` | One contest | Same as `CONTESTANT`, but has no official `rank` |
+| Spectator (no session) | One contest | View leaderboard, problems and submissions, only when `isSpectatorEnabled` |
+
+- A contest cannot have `ROOT` members (`UpdateContestService`).
+- Authorization for every action goes through `application/helper/ContestAuthorizer.kt` (membership, role and contest
+  phase); attachment downloads/uploads through `application/helper/attachment/auth/`.
+
+## Contest lifecycle
+
+- A contest runs in the half-open interval **`[startAt, endAt)`**: it has started at `startAt` and has already ended at
+  `endAt` (`domain/entity/Contest.kt`; the webapp's `ContestUtil.getStatus` follows the same rule).
+- `startAt` must be before `endAt`, and a contest lasts at most 30 days (`UpdateContestUseCase`).
+- Only `ROOT` creates contests. Slugs are unique, match `^[a-zA-Z0-9_-]+$`, are at most 30 characters, and cannot be one
+  of the reserved webapp paths (`assets`, `error`, `locales`, `public`) — see `domain/Params.kt`.
+- A contest can be updated only until it ends. `startAt` can change only before the contest starts, and only to a time in
+  the future.
+- Only `ROOT` deletes contests, and only before they start.
+- **Force start** sets `startAt = now` (only before the start). **Force end** sets `endAt = now` (only while active).
+- Before the start, only `ROOT`, `ADMIN` and `JUDGE` can access the contest; contestants see a waiting page and
+  spectators are refused (`requireMemberCanAccessNotStartedContest`, dashboard services).
+- Limits: up to 500 members, 20 problems, 100 test cases per problem; time limit 1–10,000 ms; memory limit 1–1,024 MB;
+  problem letters and member logins unique within a contest (`domain/Params.kt`, `UpdateContestUseCase`).
+
+## Freeze
+
+- An `ADMIN` freezes manually (not after the end) or schedules `autoFreezeAt`, delivered through a delayed queue
+  (`FreezeContestService`, `AutoFreezeContestService`). `autoFreezeAt` must be in the future and strictly before `endAt`
+  (`UpdateContestService`). Freezing manually cancels a scheduled freeze. A frozen contest cannot have its freeze time
+  changed.
+- `frozen_submission` mirrors `submission` while the contest is not frozen. During the freeze:
+  - new submissions are still copied, so others see them as **pending** (`JUDGING`);
+  - verdict changes (autojudge, manual answer, re-judge, failure) are **not** copied, so verdicts stay hidden.
+- Contestants and spectators see the frozen leaderboard and frozen submission list; each contestant always sees their own
+  submissions live. `ADMIN`, `JUDGE` and `STAFF` see both leaderboards.
+- **Unfreeze** copies every submission with `updatedAt` after `frozenAt` into the frozen table, clears `frozenAt` and
+  evicts the frozen leaderboard cache (`UnfreezeContestService`). This depends on `updatedAt` being refreshed on every
+  save (`domain/entity/BaseEntityListener.kt`).
+
+## Submissions and judging
+
+- Only contestants submit, only while the contest is active, only in a language the contest allows, for a problem of the
+  contest (`CreateSubmissionService`). Languages: `CPP_17`, `JAVA_21`, `PYTHON_312`, `NODE_22`.
+- Status flow: `JUDGING` → `JUDGED` (with an answer) or `FAILED` (the autojudge could not judge it).
+  - The autojudge result is accepted only while the submission is `JUDGING`; a late result is rejected
+    (`JudgeSubmissionAnswerService`). A failure for a submission no longer `JUDGING` is ignored (`FailSubmissionService`).
+  - `JUDGE`/`ADMIN` can set an answer manually or re-judge (back to `JUDGING`, answer cleared) at any time.
+  - New and re-judged submissions are sent to the autojudge only when `isAutoJudgeEnabled`; otherwise judges set verdicts.
+- Answers: `ACCEPTED`, `WRONG_ANSWER`, `COMPILATION_ERROR`, `RUNTIME_ERROR`, `TIME_LIMIT_EXCEEDED`,
+  `MEMORY_LIMIT_EXCEEDED`. The SQS messages are specified in `contracts/sqs/`.
+- The autojudge (`applications/autojudge/autojudge/judge.py`):
+  - compiles once; a compilation failure is `COMPILATION_ERROR` with no test cases run;
+  - runs test cases in file order and **stops at the first non-accepted one**;
+  - compares output after trimming leading and trailing whitespace only;
+  - maps the sandbox status: OK → compare output, TLE → `TIME_LIMIT_EXCEEDED`, MLE → `MEMORY_LIMIT_EXCEEDED`, anything
+    else → `RUNTIME_ERROR`;
+  - enforces CPU time = problem time limit, wall time = time limit + 1 s, at most 64 processes, no network, read-only
+    system (see `sandbox/docker_sandbox_container.py` and the hostile sandbox tests).
+- Test case files are CSV with exactly two columns (input, expected output) per row (`application/helper/problem/TestCasesValidator.kt`).
+
+## Leaderboard
+
+Implemented in `application/helper/leaderboard/` and mirrored for live updates in
+`applications/webapp/src/util/LeaderboardUtil.ts`; keep both in sync.
+
+- Rows: members of type `CONTESTANT` and `UNOFFICIAL_CONTESTANT`.
+- A problem is solved by its **first** `ACCEPTED` submission (by `createdAt`).
+- Penalty of a solved problem = minutes from `startAt` to that submission (truncated) + **20 minutes per earlier
+  attempt**. An attempt is a `JUDGED` submission whose answer is not `ACCEPTED` and not `COMPILATION_ERROR`; `FAILED`
+  and `JUDGING` submissions are not attempts. Unsolved problems add no penalty.
+- Order: more problems solved → lower total penalty → earlier last accepted minute (rows without any accepted problem
+  first) → member name → member id.
+- Ranking is standard competition ranking (1, 2, 2, 4); rows tie only on the first three criteria, never on name/id.
+  `overallRank` covers all rows; `rank` covers only `CONTESTANT` rows and is empty for unofficial contestants.
+- Cells are cached in Redis (live and frozen separately). A change to scoring rules requires flushing the `leaderboard`
+  and `frozen_leaderboard` caches on deploy, or old cells keep the old penalty.
+
+## Clarifications, announcements and print requests
+
+- **Clarifications** (only when `isClarificationEnabled`): contestants ask while the contest is active, optionally about a
+  problem. `JUDGE`/`ADMIN` answer once; an answered clarification can be published to everyone. Contestants see their
+  own clarifications and the published ones.
+- **Announcements**: created by `ADMIN`, visible to everyone in the contest.
+- **Print requests** (only when `isPrintRequestEnabled`): a contestant requests a print of **their own** submission while
+  the contest is active. `STAFF`/`ADMIN` move it from `PENDING` to `COMPLETED` or `REFUSED`, once.
+
+## Attachments
+
+- Problem statements are PDF, test cases CSV, submission code `text/*` (`domain/Params.kt`).
+- Statements: contestants and spectators download only after the start (spectators only when `isSpectatorEnabled`).
+- Test cases and execution details: never downloadable by contestants, staff or spectators.
+- Submission code: a contestant downloads only their own; spectators never.
+- Attachments are limited to 10 MiB, enforced by S3 itself:
+  - the upload request declares the exact `size`, which the core validates (0 to 10 MiB) in `SignedUploadAttachmentUseCase`;
+  - the upload URL is presigned with that `Content-Length` and the `Content-Type` (`infrastructure/s3/adapter/S3Bucket.kt`),
+    so S3 answers 403 to an upload of any other size, without `Content-Length` (chunked), or with another content type;
+    changing the headers breaks the signature;
+  - as defense in depth, committing an attachment (using it in a submission or problem) checks its stored size and
+    rejects one whose data was never uploaded (`application/helper/attachment/AttachmentCommiter.kt`);
+  - the webapp checks the same limit before uploading, for a quick error message.
+
+## Sessions and access
+
+- One session per member: signing in deletes the previous one (`SignInService`, `SessionCreator`).
+- Sessions last 6 hours by default and 15 minutes for `ROOT` (`SESSION_EXPIRATION_SECONDS`,
+  `SESSION_ROOT_EXPIRATION_SECONDS`).
+- `ROOT` signs in with the password from the secret vault; other members with their hashed password.
+- For non-`ROOT` sessions, the request IP must be inside one of the contest's `ipCIDRs` (when any are set) and equal to
+  the member's fixed `ip` (when set) (`api/http/middleware/AuthenticationFilter.kt`).
+
+## Known gaps
+
+Behavior that differs from the intended rule; fix the code and move the item to the right section. None are known.

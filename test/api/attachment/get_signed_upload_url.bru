@@ -18,7 +18,8 @@ body:json {
   {
     "filename": "{{attachment_filename}}",
     "context": "{{attachment_context}}",
-    "contentType": "{{attachment_content_type}}"
+    "contentType": "{{attachment_content_type}}",
+    "size": {{attachment_size}}
   }
 }
 
@@ -26,6 +27,7 @@ vars:pre-request {
   attachment_filename: problem_description.pdf
   attachment_context: PROBLEM_DESCRIPTION
   attachment_content_type: application/pdf
+  attachment_size: 119581
 }
 
 vars:post-response {

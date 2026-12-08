@@ -14,12 +14,33 @@ class SignedUploadAttachmentUseCaseCommandTest {
         filename: String? = "file.txt",
         contentType: String = "text/plain",
         context: Attachment.Context = Attachment.Context.SUBMISSION_CODE,
+        size: Long = 1,
     ) = SignedUploadAttachmentUseCase.Command(
         contestId = UUID.randomUUID(),
         filename = filename,
         contentType = contentType,
         context = context,
+        size = size,
     )
+
+    @ParameterizedTest
+    @CsvSource("0", "${Params.ATTACHMENT_MAX_SIZE_BYTES}")
+    fun `should accept sizes up to the maximum`(size: Long) {
+        assertValid(command(size = size))
+    }
+
+    @Test
+    fun `should reject negative size`() {
+        assertViolations(command(size = -1), "'size' must not be negative")
+    }
+
+    @Test
+    fun `should reject size above the maximum`() {
+        assertViolations(
+            command(size = Params.ATTACHMENT_MAX_SIZE_BYTES + 1),
+            "'size' must be at most ${Params.ATTACHMENT_MAX_SIZE_BYTES} bytes",
+        )
+    }
 
     @ParameterizedTest
     @CsvSource(

@@ -127,7 +127,7 @@ CI runs `npm ci`, `npm run lint`, `npm run i18n:lint`, `npm run test:coverage`, 
 
 - `src/infrastructure/axios/AxiosClient.ts` is the common HTTP client.
 - Axios repositories should only translate typed DTOs and API paths; application logic belongs in services.
-- Signed upload/download behavior belongs in attachment infrastructure and service helpers.
+- Signed upload/download behavior belongs in attachment infrastructure and service helpers. Upload URLs are signed for the exact `size` and `contentType` sent when requesting them, so upload the same `File` unchanged; `S3BucketRepository.upload` throws when the bucket refuses it.
 - Preserve API base paths beginning with `/v1` and the core application's route contracts.
 - SSE listener interfaces live in `src/port/output/sse/`; implementations live in `src/infrastructure/sse/`.
 - Update the composition root when adding or replacing a repository, service, or listener.

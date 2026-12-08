@@ -111,10 +111,7 @@ class UpdateContestService(
             }
 
             if (command.autoFreezeAt != null &&
-                command.autoFreezeAt.isAfter(command.endAt) &&
-                command.autoFreezeAt.isBefore(
-                    now,
-                )
+                (!command.autoFreezeAt.isBefore(command.endAt) || command.autoFreezeAt.isBefore(now))
             ) {
                 throw BusinessException("Contest freeze time must be before the end time and in the future")
             }

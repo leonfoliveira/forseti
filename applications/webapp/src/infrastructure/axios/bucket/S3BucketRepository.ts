@@ -3,10 +3,13 @@ import { BucketRepository } from "@/port/output/bucket/BucketRepository";
 
 export class S3BucketRepository implements BucketRepository {
   async upload(signedUrl: string, file: File): Promise<void> {
-    await fetch(signedUrl, {
+    const response = await fetch(signedUrl, {
       method: "PUT",
       body: file,
     });
+    if (!response.ok) {
+      throw new Error(`Failed to upload file: HTTP ${response.status}`);
+    }
   }
 
   async download(

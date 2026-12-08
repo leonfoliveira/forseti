@@ -81,7 +81,7 @@ class SignedUploadAttachmentService(
                 updatedAt = dateTimeUtil.now(),
             )
         attachmentRepository.save(attachment)
-        val uploadUrl = attachmentBucket.getUploadUrl(attachment)
+        val uploadUrl = attachmentBucket.getUploadUrl(attachment, command.size)
 
         logger.info("Attachment created successfully with id = ${attachment.id}")
         return attachment.toUploadSignedResponseDTO(uploadUrl)

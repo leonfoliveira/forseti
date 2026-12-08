@@ -72,11 +72,13 @@ changes after editing; reset discards unsaved changes.
   time, allowed IP ranges and languages, and feature switches for automatic
   judging, clarifications, printing, and spectators. Times are displayed in
   the browser's local time zone. Changing the slug changes the contest link.
+  The automatic freeze time must be in the future and before the end time.
 - **Problems:** add, remove, reorder, and configure up to 20 problems. Supply
   a title, color, time limit in milliseconds (at most 10000), memory limit in
   megabytes (at most 1024), PDF statement, and CSV test cases (one test case
-  per row with input and output columns, at most 100 test cases). Problem
-  letters follow their order.
+  per row with input and output columns, at most 100 test cases). Statements
+  and test case files are limited to 10 MiB each. Problem letters follow their
+  order.
 - **Members:** add, edit, or remove up to 500 contest members and set their
   role, name, login, password, and optional IP restriction. CSV import
   replaces the members currently in the form; review the resulting list

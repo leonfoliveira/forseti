@@ -34,7 +34,7 @@ and Floci in place of AWS services.
 ### Storage
 
 - **webapp-bucket**: An S3 bucket that stores the frontend assets for the web application, which are then distributed via CloudFront.
-- **core-bucket**: An S3 bucket used by the core backend service for storing and retrieving files, such as contest problem descriptions, submission code files, and other static assets required by the application. Browsers upload and download these files directly through signed URLs.
+- **core-bucket**: An S3 bucket used by the core backend service for storing and retrieving files, such as contest problem descriptions, submission code files, and other static assets required by the application. Browsers upload and download these files directly through signed URLs. An upload URL is signed for the exact size and content type declared when it is requested (at most 10 MiB), so S3 rejects any other upload.
 - **core-cache**: A caching layer for the core backend service deployed on AWS ElastiCache with Valkey (Redis-compatible), providing fast access to frequently used data and improving overall system performance. Sessions, leaderboard data and recent SSE messages are stored here to reduce database load and enhance response times.
 - **core-db**: The primary database for the core backend service, deployed on AWS RDS for PostgreSQL. It stores all persistent data, including user information, contest details, and submission records, ensuring data durability and consistency.
 

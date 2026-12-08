@@ -20,7 +20,9 @@ function url(path) {
 }
 
 function expectStatus(response, status, name) {
-  const ok = check(response, { [`${name} status is ${status}`]: (r) => r.status === status });
+  const ok = check(response, {
+    [`${name} status is ${status}`]: (r) => r.status === status,
+  });
   return ok;
 }
 
@@ -64,11 +66,18 @@ export function contestSignIn(contestId, login, password) {
   return sessionFrom(response);
 }
 
-export function batchContestSignIn(contestId, logins, password, chunkSize = 25) {
+export function batchContestSignIn(
+  contestId,
+  logins,
+  password,
+  chunkSize = 25,
+) {
   const sessions = [];
   for (let start = 0; start < logins.length; start += chunkSize) {
     const chunk = logins.slice(start, start + chunkSize);
-    const responses = http.batch(chunk.map((login) => contestSignInRequest(contestId, login, password)));
+    const responses = http.batch(
+      chunk.map((login) => contestSignInRequest(contestId, login, password)),
+    );
     responses.forEach((response, index) => {
       requireStatus(response, 200, `sign-in of ${chunk[index]}`);
       sessions.push(sessionFrom(response));
@@ -87,28 +96,40 @@ export function createContest(session, contest) {
 }
 
 export function updateContest(session, contestId, contest) {
-  const response = http.put(url(`/v1/contests/${contestId}`), JSON.stringify(contest), {
-    headers: authHeaders(session, JSON_HEADERS),
-    tags: { name: "update_contest" },
-    timeout: "300s",
-  });
+  const response = http.put(
+    url(`/v1/contests/${contestId}`),
+    JSON.stringify(contest),
+    {
+      headers: authHeaders(session, JSON_HEADERS),
+      tags: { name: "update_contest" },
+      timeout: "300s",
+    },
+  );
   requireStatus(response, 200, "update contest");
   return response.json();
 }
 
 export function forceStartContest(session, contestId) {
-  const response = http.patch(url(`/v1/contests/${contestId}:force-start`), null, {
-    headers: authHeaders(session),
-    tags: { name: "force_start_contest" },
-  });
+  const response = http.patch(
+    url(`/v1/contests/${contestId}:force-start`),
+    null,
+    {
+      headers: authHeaders(session),
+      tags: { name: "force_start_contest" },
+    },
+  );
   requireStatus(response, 200, "force start contest");
 }
 
 export function forceEndContest(session, contestId) {
-  const response = http.patch(url(`/v1/contests/${contestId}:force-end`), null, {
-    headers: authHeaders(session),
-    tags: { name: "force_end_contest" },
-  });
+  const response = http.patch(
+    url(`/v1/contests/${contestId}:force-end`),
+    null,
+    {
+      headers: authHeaders(session),
+      tags: { name: "force_end_contest" },
+    },
+  );
   expectStatus(response, 200, "force end contest");
 }
 
@@ -120,11 +141,24 @@ export function deleteContest(session, contestId) {
   expectStatus(response, 204, "delete contest");
 }
 
-export function uploadAttachment(session, contestId, file, { strict = true } = {}) {
+export function uploadAttachment(
+  session,
+  contestId,
+  file,
+  { strict = true } = {},
+) {
   const signResponse = http.post(
     url(`/v1/contests/${contestId}/attachments`),
-    JSON.stringify({ filename: file.filename, context: file.context, contentType: file.contentType }),
-    { headers: authHeaders(session, JSON_HEADERS), tags: { name: "sign_upload_attachment" } },
+    JSON.stringify({
+      filename: file.filename,
+      context: file.context,
+      contentType: file.contentType,
+      size: file.content.byteLength,
+    }),
+    {
+      headers: authHeaders(session, JSON_HEADERS),
+      tags: { name: "sign_upload_attachment" },
+    },
   );
   const check200 = strict ? requireStatus : expectStatus;
   if (!check200(signResponse, 200, "sign upload attachment")) {
@@ -142,11 +176,20 @@ export function uploadAttachment(session, contestId, file, { strict = true } = {
   return signed.attachment.id;
 }
 
-export function createSubmission(session, contestId, problemId, language, codeAttachmentId) {
+export function createSubmission(
+  session,
+  contestId,
+  problemId,
+  language,
+  codeAttachmentId,
+) {
   const response = http.post(
     url(`/v1/contests/${contestId}/submissions`),
     JSON.stringify({ problemId, language, code: { id: codeAttachmentId } }),
-    { headers: authHeaders(session, JSON_HEADERS), tags: { name: "create_submission" } },
+    {
+      headers: authHeaders(session, JSON_HEADERS),
+      tags: { name: "create_submission" },
+    },
   );
   expectStatus(response, 200, "create submission");
   return response;
@@ -156,7 +199,10 @@ export function createClarification(session, contestId, problemId, text) {
   const response = http.post(
     url(`/v1/contests/${contestId}/clarifications`),
     JSON.stringify({ problemId, text }),
-    { headers: authHeaders(session, JSON_HEADERS), tags: { name: "create_clarification" } },
+    {
+      headers: authHeaders(session, JSON_HEADERS),
+      tags: { name: "create_clarification" },
+    },
   );
   expectStatus(response, 200, "create clarification");
   return response;
@@ -167,7 +213,10 @@ export function getDashboard(session, contestId, role) {
   if (session) {
     params.headers = authHeaders(session);
   }
-  const response = http.get(url(`/v1/contests/${contestId}/dashboard/${role}`), params);
+  const response = http.get(
+    url(`/v1/contests/${contestId}/dashboard/${role}`),
+    params,
+  );
   expectStatus(response, 200, `${role} dashboard`);
   return response;
 }

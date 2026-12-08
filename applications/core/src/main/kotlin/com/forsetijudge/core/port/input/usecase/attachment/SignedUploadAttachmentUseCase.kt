@@ -6,6 +6,8 @@ import com.forsetijudge.core.domain.entity.Attachment
 import com.forsetijudge.core.port.dto.response.attachment.SignedUploadAttachmentResponseDTO
 import jakarta.validation.Valid
 import jakarta.validation.constraints.AssertTrue
+import jakarta.validation.constraints.Max
+import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
@@ -29,6 +31,8 @@ interface SignedUploadAttachmentUseCase {
      * @param filename The original filename of the attachment (nullable).
      * @param contentType The MIME type of the attachment (nullable).
      * @param context The context of the attachment, indicating its purpose or usage.
+     * @param size The exact size in bytes of the file to be uploaded. It is signed into the upload URL, so storage
+     *             rejects any upload of a different size.
      */
     class Command(
         val contestId: UUID,
@@ -48,6 +52,9 @@ interface SignedUploadAttachmentUseCase {
         )
         val contentType: String,
         val context: Attachment.Context,
+        @field:Min(0, message = "'size' must not be negative")
+        @field:Max(Params.ATTACHMENT_MAX_SIZE_BYTES, message = "'size' must be at most {value} bytes")
+        val size: Long,
     ) {
         @get:JsonIgnore
         @get:AssertTrue(

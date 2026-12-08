@@ -15,6 +15,9 @@ Forseti is a monorepo for a competitive programming contest platform.
 
 `.github/workflows/` contains CI and deployment workflows.
 
+[BUSINESS_RULES.md](BUSINESS_RULES.md) lists the contest, judging, freeze and leaderboard rules and the code that owns
+each one; keep it in sync when changing those rules.
+
 ## Working across the repository
 
 - Keep changes focused on the affected application or infrastructure. Follow the

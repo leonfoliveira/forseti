@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -44,6 +45,7 @@ class SignedUploadAttachmentServiceTest {
                 filename = "statement.pdf",
                 contentType = "application/pdf",
                 context = Attachment.Context.PROBLEM_DESCRIPTION,
+                size = 1024,
             )
         whenever(contests.findById(command.contestId)).thenReturn(contest)
         whenever(members.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(null)
@@ -58,20 +60,21 @@ class SignedUploadAttachmentServiceTest {
         TestAuthentication.setMember(admin)
         whenever(contests.findById(contest.id)).thenReturn(contest)
         whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
-        whenever(bucket.getUploadUrl(any())).thenReturn("https://signed.test/upload")
+        whenever(bucket.getUploadUrl(any(), any())).thenReturn("https://signed.test/upload")
         val command =
             SignedUploadAttachmentUseCase.Command(
                 contest.id,
                 filename = "statement.pdf",
                 contentType = "application/pdf",
                 context = Attachment.Context.PROBLEM_DESCRIPTION,
+                size = 1024,
             )
 
         val response = service.execute(command)
 
         assertEquals("https://signed.test/upload", response.uploadUrl)
         verify(attachments).save(any())
-        verify(bucket).getUploadUrl(any())
+        verify(bucket).getUploadUrl(any(), eq(1024L))
     }
 
     @Test
@@ -87,6 +90,7 @@ class SignedUploadAttachmentServiceTest {
                 "statement.pdf",
                 "application/pdf",
                 Attachment.Context.PROBLEM_DESCRIPTION,
+                1024,
             )
         assertThrows(ForbiddenException::class.java) { service.execute(command) }
         verify(attachments, never()).save(any())

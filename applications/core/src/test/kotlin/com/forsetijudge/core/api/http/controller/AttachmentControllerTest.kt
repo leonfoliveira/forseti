@@ -43,7 +43,7 @@ class AttachmentControllerTest {
                 post("/v1/contests/$contestId/attachments")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(
-                        """{"filename":"statement.pdf","context":"PROBLEM_DESCRIPTION","contentType":"application/pdf"}""",
+                        """{"filename":"statement.pdf","context":"PROBLEM_DESCRIPTION","contentType":"application/pdf","size":2048}""",
                     ),
             ).andExpect(status().isOk)
             .andExpect(jsonPath("$.uploadUrl").value("https://storage.test/upload"))
@@ -56,6 +56,7 @@ class AttachmentControllerTest {
         assertEquals("statement.pdf", command.filename)
         assertEquals(Attachment.Context.PROBLEM_DESCRIPTION, command.context)
         assertEquals("application/pdf", command.contentType)
+        assertEquals(2048L, command.size)
     }
 
     @Test
