@@ -149,9 +149,6 @@ resource "aws_cloudwatch_log_group" "telemetry" {
   }
 }
 
-# The collector copies the OTLP logs it receives here, and writes metrics here in
-# Embedded Metric Format, which CloudWatch turns into metrics in the Forseti
-# namespace. Traces go to X-Ray.
 resource "aws_cloudwatch_log_group" "otel_logs" {
   name              = "/otel/${local.identifier}/logs"
   retention_in_days = 7
@@ -287,8 +284,6 @@ data "aws_cloudfront_cache_policy" "caching_disabled" {
   name = "Managed-CachingDisabled"
 }
 
-# Grafana checks that the Origin of a request matches its Host, so the viewer's
-# Host header (grafana.<domain>) is forwarded.
 data "aws_cloudfront_origin_request_policy" "all_viewer" {
   name = "Managed-AllViewer"
 }

@@ -95,8 +95,6 @@ resource "aws_s3_bucket_policy" "webapp" {
   })
 }
 
-# Every subdomain without a more specific record (api, grafana, faro, db,
-# cache) serves the webapp.
 resource "aws_route53_record" "webapp" {
   for_each = toset(["A", "AAAA"])
 
