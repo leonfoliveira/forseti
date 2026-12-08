@@ -1,4 +1,7 @@
+import type { FieldErrors } from "react-hook-form";
+
 import {
+  PROBLEM_TEST_CASES_MAX_COUNT,
   SettingsForm,
   SettingsFormType,
 } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
@@ -9,6 +12,7 @@ import { MockDate } from "@/test/mock/MockDate";
 import { MockContestWithMembersAndProblemsDTO } from "@/test/mock/response/MockDTOs";
 import { ArrayUtil } from "@/util/ArrayUtil";
 import { DateTimeUtil } from "@/util/DateTimeUtil";
+import { TestCaseValidator } from "@/util/TestCaseValidator";
 
 describe("SettingsForm", () => {
   const validData: SettingsFormType = {
@@ -504,7 +508,7 @@ describe("SettingsForm", () => {
         expect(
           validate({
             ...validData,
-            problems: [{ ...baseProblem, memoryLimitMb: "257" }],
+            problems: [{ ...baseProblem, memoryLimitMb: "1025" }],
           }),
         ).toBe(
           "[slug].(dashboard)._common.settings.SettingsForm.problemMemoryLimitMax",
@@ -712,6 +716,105 @@ describe("SettingsForm", () => {
           "[slug].(dashboard)._common.settings.SettingsForm.memberIpInvalid",
         );
       });
+    });
+  });
+
+  describe("resolver", () => {
+    const csv = (rows: number) =>
+      new File(
+        [
+          Array.from({ length: rows }, (_, i) => `in${i},out${i}`).join("\n"),
+        ],
+        "cases.csv",
+        { type: "text/csv" },
+      );
+
+    const resolve = (data: SettingsFormType) =>
+      SettingsForm.resolver(ContestStatus.NOT_STARTED)(data, undefined, {
+        fields: {},
+        shouldUseNativeValidation: false,
+      });
+
+    const withTestCases = (...files: File[]): SettingsFormType => ({
+      ...validData,
+      problems: files.map((file) => ({
+        ...validData.problems[0],
+        newTestCases: [file],
+      })),
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it("accepts test cases files up to the maximum count", async () => {
+      const result = await resolve(
+        withTestCases(csv(PROBLEM_TEST_CASES_MAX_COUNT)),
+      );
+
+      expect(result.errors).toEqual({});
+    });
+
+    it("rejects test cases files above the maximum count", async () => {
+      const result = await resolve(
+        withTestCases(csv(1), csv(PROBLEM_TEST_CASES_MAX_COUNT + 1)),
+      );
+
+      const problems = result.errors.problems as FieldErrors[];
+      expect(result.values).toEqual({});
+      expect(problems[0]).toBeUndefined();
+      expect(problems[1].newTestCases).toEqual({
+        type: "file.too-many-test-cases",
+        message:
+          "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesTooMany",
+      });
+    });
+
+    it("keeps schema errors of the same problem", async () => {
+      const data = withTestCases(csv(PROBLEM_TEST_CASES_MAX_COUNT + 1));
+      data.problems[0].title = "";
+
+      const result = await resolve(data);
+
+      const problems = result.errors.problems as FieldErrors[];
+      expect(problems[0].title).toBeDefined();
+      expect(problems[0].newTestCases?.type).toBe("file.too-many-test-cases");
+    });
+
+    it("keeps array-level problem errors", async () => {
+      const data = withTestCases(
+        ...Array.from({ length: 21 }, () =>
+          csv(PROBLEM_TEST_CASES_MAX_COUNT + 1),
+        ),
+      );
+
+      const result = await resolve(data);
+
+      expect((result.errors.problems as { type: string }).type).toBe(
+        "array.max",
+      );
+    });
+
+    it("ignores problems without new test cases and unparseable files", async () => {
+      jest.spyOn(TestCaseValidator, "count").mockResolvedValue(null);
+      const data = withTestCases(csv(PROBLEM_TEST_CASES_MAX_COUNT + 1));
+      data.problems.push({
+        ...validData.problems[0],
+        _id: "problem-2",
+        newTestCases: [],
+      });
+
+      const result = await resolve(data);
+
+      expect(result.errors).toEqual({});
+    });
+
+    it("counts each test cases file once", async () => {
+      const count = jest.spyOn(TestCaseValidator, "count");
+      const data = withTestCases(csv(2));
+
+      await resolve(data);
+      await resolve(data);
+
+      expect(count).toHaveBeenCalledTimes(1);
     });
   });
 

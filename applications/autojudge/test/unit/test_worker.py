@@ -1,6 +1,6 @@
 import json
 import time
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -111,3 +111,40 @@ def test_failed_message_records_failure_metric(worker, sqs):
         worker._receive_messages()
 
     failed.add.assert_called_once_with(1, {"error_type": "JSONDecodeError"})
+
+
+def test_receive_messages_receives_one_message_at_a_time(worker, sqs):
+    sqs.receive_message.return_value = {}
+
+    worker._receive_messages()
+
+    assert sqs.receive_message.call_args.kwargs["MaxNumberOfMessages"] == 1
+
+
+def test_receive_messages_protects_task_while_judging(worker, sqs):
+    events = []
+    protection = MagicMock()
+    protection.protect.return_value.__enter__.side_effect = lambda: events.append(
+        "protected"
+    )
+    protection.protect.return_value.__exit__.side_effect = lambda *args: events.append(
+        "unprotected"
+    )
+    worker.judge.judge.side_effect = lambda submission: events.append("judged")
+    sqs.receive_message.return_value = {
+        "Messages": [{"Body": json.dumps(BODY), "ReceiptHandle": "rh"}]
+    }
+
+    with patch("autojudge.worker.task_protection", protection):
+        worker._receive_messages()
+
+    assert events == ["protected", "judged", "unprotected"]
+
+
+def test_receive_messages_without_messages_does_not_protect_task(worker, sqs):
+    sqs.receive_message.return_value = {}
+
+    with patch("autojudge.worker.task_protection") as protection:
+        worker._receive_messages()
+
+    protection.protect.assert_not_called()

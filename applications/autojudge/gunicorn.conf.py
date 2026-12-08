@@ -1,4 +1,3 @@
-
 import logging
 import threading
 
@@ -10,6 +9,7 @@ from autojudge.api import start_flask_app
 bind = f"0.0.0.0:{env.port}"
 workers = env.workers
 worker_class = "sync"
+graceful_timeout = 110
 
 logging.basicConfig(
     level=logging.DEBUG if env.debug else logging.INFO,
@@ -34,18 +34,21 @@ def post_fork(server, worker):
         f"Gunicorn worker spawned (pid: {worker.pid}), starting judge worker..."
     )
     instance = Worker()
-    _worker_instances[worker.pid] = instance
-    threading.Thread(
+    thread = threading.Thread(
         target=instance.start,
         daemon=True,
         name=f"judge-worker-{worker.pid}",
-    ).start()
+    )
+    _worker_instances[worker.pid] = (instance, thread)
+    thread.start()
 
 
 def worker_exit(server, worker):
     logging.info(
         f"Gunicorn worker exiting (pid: {worker.pid}), stopping judge worker..."
     )
-    instance = _worker_instances.pop(worker.pid, None)
-    if instance:
+    entry = _worker_instances.pop(worker.pid, None)
+    if entry:
+        instance, thread = entry
         instance.stop()
+        thread.join(timeout=graceful_timeout - 5)

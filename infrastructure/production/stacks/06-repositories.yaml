@@ -2,6 +2,8 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   Forseti ECR repositories. They omit the environment (<app>-<image>) because they are
   shared by the stack. They are not force-deleted: empty them before deleting the stack.
+  Tags are immutable (a release tag always names the same image) and images get a basic
+  vulnerability scan on push.
 
 Parameters:
   AppName:
@@ -28,6 +30,9 @@ Resources:
     Properties:
       RepositoryName: !Sub ${AppName}-autojudge
       EmptyOnDelete: false
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration:
+        ScanOnPush: true
       LifecyclePolicy:
         LifecyclePolicyText: !FindInMap [Lifecycle, Policy, Text]
       Tags:
@@ -39,6 +44,9 @@ Resources:
     Properties:
       RepositoryName: !Sub ${AppName}-core
       EmptyOnDelete: false
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration:
+        ScanOnPush: true
       LifecyclePolicy:
         LifecyclePolicyText: !FindInMap [Lifecycle, Policy, Text]
       Tags:
@@ -50,6 +58,9 @@ Resources:
     Properties:
       RepositoryName: !Sub ${AppName}-core-migration
       EmptyOnDelete: false
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration:
+        ScanOnPush: true
       LifecyclePolicy:
         LifecyclePolicyText: !FindInMap [Lifecycle, Policy, Text]
       Tags:

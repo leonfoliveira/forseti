@@ -1,0 +1,173 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Forseti production security groups. Core and Autojudge only reach the internet over
+  HTTPS (AWS APIs and image registries); Core also reaches the database and the cache.
+
+Parameters:
+  AppName:
+    Type: String
+    Description: The name of the application
+    Default: forseti
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: production
+
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: The ID of the VPC
+
+  CloudFrontPrefixListId:
+    Type: String
+    Description: The ID of the com.amazonaws.global.cloudfront.origin-facing managed prefix list in the region
+
+Resources:
+  CoreDBSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub ${AppName}-${Environment}-core-db-sg
+      GroupDescription: Security group for the database
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref CoreSecurityGroup
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 127.0.0.1/32
+          Description: No egress
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-db-sg
+
+  CoreCacheSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub ${AppName}-${Environment}-core-cache-sg
+      GroupDescription: Security group for ElastiCache
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 6379
+          ToPort: 6379
+          SourceSecurityGroupId: !Ref CoreSecurityGroup
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 127.0.0.1/32
+          Description: No egress
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-cache-sg
+
+  CoreLoadBalancerSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub ${AppName}-${Environment}-core-alb-sg
+      GroupDescription: Security group for the core load balancer
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          SourcePrefixListId: !Ref CloudFrontPrefixListId
+          Description: HTTP from CloudFront
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 32768
+          ToPort: 65535
+          DestinationSecurityGroupId: !GetAtt CoreSecurityGroup.GroupId
+          Description: ECS dynamic host ports of the core tasks
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-alb-sg
+
+  CoreSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub ${AppName}-${Environment}-core-sg
+      GroupDescription: Security group for the core application
+      VpcId: !Ref VpcId
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: HTTPS to AWS APIs and image registries
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-sg
+
+  AutojudgeSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub ${AppName}-${Environment}-autojudge-sg
+      GroupDescription: Security group for the autojudge application
+      VpcId: !Ref VpcId
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+          Description: HTTPS to AWS APIs and image registries
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-autojudge-sg
+
+  CoreIngressFromLoadBalancer:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !GetAtt CoreSecurityGroup.GroupId
+      IpProtocol: tcp
+      FromPort: 32768
+      ToPort: 65535
+      SourceSecurityGroupId: !GetAtt CoreLoadBalancerSecurityGroup.GroupId
+      Description: ECS dynamic host ports from the core load balancer
+
+  CoreEgressToDB:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !GetAtt CoreSecurityGroup.GroupId
+      IpProtocol: tcp
+      FromPort: 5432
+      ToPort: 5432
+      DestinationSecurityGroupId: !GetAtt CoreDBSecurityGroup.GroupId
+      Description: PostgreSQL to the core database
+
+  CoreEgressToCache:
+    Type: AWS::EC2::SecurityGroupEgress
+    Properties:
+      GroupId: !GetAtt CoreSecurityGroup.GroupId
+      IpProtocol: tcp
+      FromPort: 6379
+      ToPort: 6379
+      DestinationSecurityGroupId: !GetAtt CoreCacheSecurityGroup.GroupId
+      Description: Redis to the core cache
+
+Outputs:
+  CoreLoadBalancerSecurityGroupId:
+    Description: ID of the core load balancer security group
+    Value: !GetAtt CoreLoadBalancerSecurityGroup.GroupId
+
+  CoreDBSecurityGroupId:
+    Description: ID of the core DB security group
+    Value: !GetAtt CoreDBSecurityGroup.GroupId
+
+  CoreCacheSecurityGroupId:
+    Description: ID of the core cache security group
+    Value: !GetAtt CoreCacheSecurityGroup.GroupId
+
+  CoreSecurityGroupId:
+    Description: ID of the core security group
+    Value: !GetAtt CoreSecurityGroup.GroupId
+
+  AutojudgeSecurityGroupId:
+    Description: ID of the autojudge security group
+    Value: !GetAtt AutojudgeSecurityGroup.GroupId
+
+  PermissionsBoundaryArn:
+    Description: >-
+      The ARN of the permissions boundary every stack role must have, created by hand from
+      permissions-boundary.json; the deploy user can only create roles with it
+    Value: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/${AppName}-permissions-boundary

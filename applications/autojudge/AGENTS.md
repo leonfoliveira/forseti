@@ -20,6 +20,7 @@ This file applies to `applications/autojudge/` and all of its source and test fi
 
 - `autojudge/api.py`: Flask application and `/health` endpoint.
 - `autojudge/worker.py`: SQS polling, trace-context extraction, message handling, and deletion.
+- `autojudge/task_protection.py`: ECS task scale-in protection while submissions are judged.
 - `autojudge/judge.py`: S3 downloads, test-case parsing, sandbox execution, result evaluation, detail storage, and judged-result publishing.
 - `autojudge/schema/`: Pydantic message schemas.
 - `autojudge/config/`: environment, AWS, and Docker configuration.
@@ -123,6 +124,13 @@ Do not weaken Docker sandbox isolation casually. Changes to `DockerSandboxContai
 ## Judge and worker conventions
 
 - SQS polling should receive, process, and delete messages without deleting failed jobs.
+- Receive one message at a time and judge it inside `task_protection.protect()`
+  (`autojudge/task_protection.py`), which turns on ECS task scale-in protection through
+  `ECS_AGENT_URI` while any worker of the task is judging, so scale-in and deployments
+  never stop a task mid-submission. Without `ECS_AGENT_URI` (local, regression) it does
+  nothing, and agent failures are only logged.
+- `gunicorn.conf.py` stops the worker on shutdown and waits up to `graceful_timeout`
+  for the current submission; keep it below the ECS `StopTimeout` of the container.
 - `Worker._handle_body()` must validate messages through `SubmissionSchema` before judging.
 - Trace context extraction and propagation must remain intact across SQS receive/process/send paths.
 - `Judge.judge()` downloads code and test cases from `attachments/<id>` in S3.

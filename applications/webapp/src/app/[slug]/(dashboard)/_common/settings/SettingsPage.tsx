@@ -1,4 +1,3 @@
-import { joiResolver } from "@hookform/resolvers/joi";
 import clsx from "clsx";
 import { AlertCircleIcon, SaveIcon } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -63,7 +62,7 @@ export function SettingsPage({ contest, leaderboard }: Props) {
   const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
 
   const form = useForm<SettingsFormType>({
-    resolver: joiResolver(SettingsForm.schema(contestStatus)),
+    resolver: SettingsForm.resolver(contestStatus),
     defaultValues: SettingsForm.fromResponseDTO(contest),
   });
 

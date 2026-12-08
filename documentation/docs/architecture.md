@@ -22,13 +22,14 @@ and Floci in place of AWS services.
 ### Network
 
 - **Route53**: AWS Route 53 is used for domain name system (DNS) management, routing user requests to the appropriate CloudFront distribution and ensuring high availability and reliability.
-- **CloudFront**: AWS CloudFront is used as a content delivery network (CDN) in front of both the frontend (assets served from a private S3 bucket) and the core API. For the API nothing is cached: CloudFront terminates TLS close to the users and reuses connections to the origin. The load balancer only accepts HTTPS requests that come through CloudFront.
-- **VPC**: Two availability zones with public and private subnets. The load balancer and the EC2 instances run in the public subnets (inbound access is restricted by security groups and there is no NAT gateway, to keep costs low), while the database and the cache run in private subnets without internet access.
+- **CloudFront**: AWS CloudFront is used as a content delivery network (CDN) in front of both the frontend (assets served from a private S3 bucket) and the core API. For the API nothing is cached: CloudFront terminates TLS close to the users and reuses connections to the origin. The load balancer only accepts requests that come through CloudFront.
+- **AWS WAF**: A web ACL on the core API's CloudFront distribution rate limits requests per IP address (sign-in and the whole API) and blocks known malicious IP addresses and request patterns before they reach the load balancer.
+- **VPC**: Two availability zones, each with a public and a private subnet. Only the load balancer and a NAT instance run in the public subnets. Core, autojudge, the database and the cache run in the private subnets; core and autojudge reach AWS services through the NAT instance (a small EC2 instance instead of a NAT gateway, to keep costs low) and S3 through a gateway endpoint.
 
 ### Computing
 
-- **core**: The core backend service that handles the main application logic, including contest management, user management, and integration with other microservices. It has a RESTful API for communication with the frontend and other services and Server-Sent Events (SSE) for real-time updates, fanned out between instances through Redis pub/sub. It runs on Amazon ECS with the EC2 launch type behind an ALB (Application Load Balancer) that distributes incoming traffic across availability zones.
-- **autojudge**: The autojudge service executes and evaluates submissions from the submission queue and publishes results to the judged queue. It runs on its own EC2 fleet, separate from core, because it needs access to the Docker daemon and executes untrusted code. In idle mode the fleet can scale to zero.
+- **core**: The core backend service that handles the main application logic, including contest management, user management, and integration with other microservices. It has a RESTful API for communication with the frontend and other services and Server-Sent Events (SSE) for real-time updates, fanned out between instances through Redis pub/sub. It runs on Amazon ECS with the EC2 launch type on an Auto Scaling group, behind an ALB (Application Load Balancer) that distributes incoming traffic across availability zones.
+- **autojudge**: The autojudge service executes and evaluates submissions from the submission queue and publishes results to the judged queue. It runs on its own EC2 fleet, separate from core, because it needs access to the Docker daemon and executes untrusted code. Its Auto Scaling group follows the size of the submission queue (one instance per `AutojudgeDesiredSubmissionsByInstance` submissions), always keeps at least one instance running, and never stops an instance in the middle of a submission.
 
 ### Storage
 

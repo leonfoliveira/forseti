@@ -1,0 +1,261 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Forseti production audit and alerts: a multi-region CloudTrail trail of management
+  events to an S3 bucket, GuardDuty, an IAM Access Analyzer for external access, a monthly
+  cost budget, and an SNS topic that emails budget alerts and high-severity GuardDuty
+  findings. The trail bucket is not force-deleted: stop the trail and empty it before
+  deleting the stack.
+
+Parameters:
+  AppName:
+    Type: String
+    Description: The name of the application
+    Default: forseti
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: production
+
+  AlertEmail:
+    Type: String
+    Description: The email address subscribed to the alerts topic (it must confirm the subscription); empty for no subscription
+    Default: ''
+
+  MonthlyBudgetUsd:
+    Type: Number
+    Description: The monthly cost budget in USD; the alerts topic is notified at 80% of actual cost and 100% of forecasted cost
+    Default: 100
+    MinValue: 1
+
+  TrailRetentionDays:
+    Type: Number
+    Description: The number of days the trail bucket keeps CloudTrail log files
+    Default: 90
+    MinValue: 1
+
+  GuardDutyEnabled:
+    Type: String
+    Description: Whether to create the GuardDuty detector; set false if the region already has one, because a region allows only one
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+
+  AccessAnalyzerEnabled:
+    Type: String
+    Description: Whether to create the account IAM Access Analyzer; set false if the region already has one
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, '']]
+  CreateGuardDuty: !Equals [!Ref GuardDutyEnabled, 'true']
+  CreateAccessAnalyzer: !Equals [!Ref AccessAnalyzerEnabled, 'true']
+
+Resources:
+  # ------
+  # Alerts
+  # ------
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub ${AppName}-${Environment}-audit-alerts
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-audit-alerts
+
+  AlertsTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref AlertsTopic]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowBudgets
+            Effect: Allow
+            Principal: { Service: budgets.amazonaws.com }
+            Action: sns:Publish
+            Resource: !Ref AlertsTopic
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+          - Sid: AllowEventBridge
+            Effect: Allow
+            Principal: { Service: events.amazonaws.com }
+            Action: sns:Publish
+            Resource: !Ref AlertsTopic
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+
+  AlertsEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref AlertsTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  # ----------
+  # CloudTrail
+  # ----------
+  TrailBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub ${AppName}-${Environment}-audit-trail-bucket
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-trail-logs
+            Status: Enabled
+            ExpirationInDays: !Ref TrailRetentionDays
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-audit-trail-bucket
+
+  TrailBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref TrailBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt TrailBucket.Arn, !Sub '${TrailBucket.Arn}/*']
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+          - Sid: AllowCloudTrailAclCheck
+            Effect: Allow
+            Principal: { Service: cloudtrail.amazonaws.com }
+            Action: s3:GetBucketAcl
+            Resource: !GetAtt TrailBucket.Arn
+            Condition:
+              StringEquals:
+                aws:SourceArn: !Sub arn:${AWS::Partition}:cloudtrail:${AWS::Region}:${AWS::AccountId}:trail/${AppName}-${Environment}-audit-trail
+          - Sid: AllowCloudTrailWrite
+            Effect: Allow
+            Principal: { Service: cloudtrail.amazonaws.com }
+            Action: s3:PutObject
+            Resource: !Sub ${TrailBucket.Arn}/AWSLogs/${AWS::AccountId}/*
+            Condition:
+              StringEquals:
+                aws:SourceArn: !Sub arn:${AWS::Partition}:cloudtrail:${AWS::Region}:${AWS::AccountId}:trail/${AppName}-${Environment}-audit-trail
+
+  Trail:
+    Type: AWS::CloudTrail::Trail
+    DependsOn: TrailBucketPolicy
+    Properties:
+      TrailName: !Sub ${AppName}-${Environment}-audit-trail
+      S3BucketName: !Ref TrailBucket
+      IsLogging: true
+      IsMultiRegionTrail: true
+      IncludeGlobalServiceEvents: true
+      EnableLogFileValidation: true
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-audit-trail
+
+  # ---------
+  # GuardDuty
+  # ---------
+  GuardDutyDetector:
+    Type: AWS::GuardDuty::Detector
+    Condition: CreateGuardDuty
+    Properties:
+      Enable: true
+      FindingPublishingFrequency: FIFTEEN_MINUTES
+      Features:
+        - { Name: S3_DATA_EVENTS, Status: ENABLED }
+        - { Name: RDS_LOGIN_EVENTS, Status: ENABLED }
+        - { Name: EBS_MALWARE_PROTECTION, Status: DISABLED }
+        - { Name: EKS_AUDIT_LOGS, Status: DISABLED }
+        - { Name: LAMBDA_NETWORK_LOGS, Status: DISABLED }
+        - { Name: RUNTIME_MONITORING, Status: DISABLED }
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-audit-guardduty
+
+  GuardDutyFindingsRule:
+    Type: AWS::Events::Rule
+    Condition: CreateGuardDuty
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-audit-guardduty-findings
+      Description: Sends GuardDuty findings of high or critical severity (7 or more) to the alerts topic
+      EventPattern:
+        source: [aws.guardduty]
+        detail-type: [GuardDuty Finding]
+        detail:
+          severity: [{ numeric: ['>=', 7] }]
+      Targets:
+        - Id: alerts-topic
+          Arn: !Ref AlertsTopic
+
+  # ---------------
+  # Access Analyzer
+  # ---------------
+  AccessAnalyzer:
+    Type: AWS::AccessAnalyzer::Analyzer
+    Condition: CreateAccessAnalyzer
+    Properties:
+      AnalyzerName: !Sub ${AppName}-${Environment}-audit-access-analyzer
+      Type: ACCOUNT
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-audit-access-analyzer
+
+  # ------
+  # Budget
+  # ------
+  MonthlyBudget:
+    Type: AWS::Budgets::Budget
+    DependsOn: AlertsTopicPolicy
+    Properties:
+      Budget:
+        BudgetName: !Sub ${AppName}-${Environment}-audit-monthly-budget
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: !Ref MonthlyBudgetUsd
+          Unit: USD
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - { SubscriptionType: SNS, Address: !Ref AlertsTopic }
+        - Notification:
+            NotificationType: FORECASTED
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - { SubscriptionType: SNS, Address: !Ref AlertsTopic }
+
+Outputs:
+  AlertsTopicArn:
+    Description: The ARN of the SNS topic of budget alerts and GuardDuty findings
+    Value: !Ref AlertsTopic
+
+  TrailName:
+    Description: The name of the CloudTrail trail
+    Value: !Ref Trail
+
+  TrailBucketName:
+    Description: The name of the CloudTrail bucket
+    Value: !Ref TrailBucket

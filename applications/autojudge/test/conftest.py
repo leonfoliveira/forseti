@@ -15,3 +15,4 @@ os.environ.update(
     }
 )
 os.environ.pop("AWS_ENDPOINT_URL", None)
+os.environ.pop("ECS_AGENT_URI", None)

@@ -7,6 +7,7 @@ Forseti is a monorepo for a competitive programming contest platform.
 - [Core API](applications/core/AGENTS.md): Kotlin/Spring Boot application.
 - [Autojudge](applications/autojudge/AGENTS.md): Python submission judge and sandbox.
 - [Webapp](applications/webapp/AGENTS.md): React/TypeScript frontend.
+- [Infrastructure](infrastructure/AGENTS.md): CloudFormation and other infrastructure code.
 - [Bruno API collection](test/api/AGENTS.md): core HTTP requests.
 - [Regression tests](test/regression/AGENTS.md): Playwright end-to-end tests.
 - [Documentation](documentation/AGENTS.md): MkDocs site and editing guidance.

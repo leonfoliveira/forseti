@@ -19,6 +19,10 @@ Parameters:
     Type: String
     Description: The domain of the Route 53 public hosted zone, whose subdomains serve the webapp
 
+  PermissionsBoundaryArn:
+    Type: String
+    Description: The ARN of the permissions boundary of every stack role
+
 Resources:
   # ------------------------------------------------------------
   # CloudWatch log groups written by the ADOT collector sidecars
@@ -146,6 +150,7 @@ Resources:
     Type: AWS::IAM::Role
     Properties:
       RoleName: !Sub ${AppName}-${Environment}-telemetry-rum-guest-role
+      PermissionsBoundary: !Ref PermissionsBoundaryArn
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
         Statement:

@@ -6,17 +6,25 @@ This file applies to `infrastructure/` and everything below it.
 
 - `production/`: CloudFormation definition of the AWS production environment.
   - `stacks/<NN>-<name>.yaml`: one template per stack, deployed as the stack
-    `forseti-production-<NN>-<name>`: `01-params` (Secrets Manager passwords),
-    `02-domain` (wildcard ACM certificate, in `us-east-1`), `02-network`,
-    `03-security`, `04-repositories`, `05-storage` (buckets, RDS, ElastiCache, DNS
-    records), `06-messaging`, `07-telemetry` (ADOT collector configuration and policy,
-    CloudWatch RUM), and `08-applications` (Core, Autojudge, webapp).
+    `forseti-production-<NN>-<name>`: `01-params` (Secrets Manager passwords, the cache
+    AUTH token, and the CloudFront origin secret), `02-domain` (wildcard ACM certificate,
+    in `us-east-1`), `03-firewall` (AWS WAF web ACL of the Core distribution, in
+    `us-east-1`), `04-network` (VPC, two public and two private subnets, NAT instance, S3
+    gateway endpoint), `05-security` (security groups and the permissions boundary ARN),
+    `06-repositories`, `07-storage` (buckets, RDS, ElastiCache, DNS
+    records), `08-messaging`, `09-telemetry` (ADOT collector configuration and policy,
+    CloudWatch RUM), `10-applications` (Core behind an ALB, Autojudge, their Auto
+    Scaling groups and ECS capacity providers, webapp), and `11-audit` (CloudTrail,
+    GuardDuty, IAM Access Analyzer, cost budget, alerts SNS topic).
   - `scripts/`: `common.sh` (stack list, names, regions, parameter resolution),
     `deploy-stack.sh`, `plan-stack.sh`, `destroy-all.sh`, and `cleanup-amis.sh`.
   - `packer/autojudge.pkr.hcl`: builds the Autojudge AMI with the sandbox images from
     `applications/autojudge/sandboxes/`.
   - `images/core_migration.Dockerfile`: the Flyway migration image.
   - `deploy-policy.json` and `plan-policy.json`: IAM policies of the GitHub Actions users.
+  - `permissions-boundary.json`: the `forseti-permissions-boundary` policy, created by
+    hand, that every stack role must carry; the deploy policy only lets the deploy user
+    create and change roles that have it.
 - `development/`: telemetry-free Docker Compose stack for local development (Floci
   emulates AWS).
 - `regression/`: telemetry-free Docker Compose stack used by `test/regression/`.
@@ -25,13 +33,16 @@ This file applies to `infrastructure/` and everything below it.
 ## How stacks are wired
 
 A stack consumes the outputs of the previous ones through parameters with the same
-names: an output `CoreImage` of `04-repositories` fills the `CoreImage` parameter of
-`08-applications`. `deploy-stack.sh` resolves each parameter a template declares from
+names: an output `CoreImage` of `06-repositories` fills the `CoreImage` parameter of
+`10-applications`. `deploy-stack.sh` resolves each parameter a template declares from
 the `CFN_<name>` environment variable, or else from the outputs of the deployed
 `forseti-production-*` stacks (in `us-east-2` and `us-east-1`); parameters with neither
 keep their template default. Values no stack outputs come from the workflow:
-`CFN_DomainName`, `CFN_HostedZoneId` (looked up in Route 53), `CFN_AppVersion` (the
-release tag), and `CFN_AutojudgeAmiId` (built by Packer). After a deploy the script
+`CFN_DomainName`, `CFN_HostedZoneId` (looked up in Route 53),
+`CFN_CloudFrontPrefixListId` (the `com.amazonaws.global.cloudfront.origin-facing`
+managed prefix list, looked up in EC2), `CFN_AppVersion` (the release tag),
+`CFN_AutojudgeAmiId` (built by Packer), and `CFN_AlertEmail` (the `ALERT_EMAIL`
+GitHub variable). After a deploy the script
 exports the stack outputs as `CFN_<output name>` for the later workflow steps.
 
 ## How production is deployed
@@ -40,13 +51,19 @@ exports the stack outputs as `CFN_<output name>` for the later workflow steps.
 or manually via `workflow_dispatch` for the latest release. The release tag becomes the
 `AppVersion` parameter and the tag of every image and sandbox image. It runs, in order:
 
-1. Deploy `01-params`, `02-domain`, `02-network`, `03-security`, and `04-repositories`.
-2. Build and push the Core, Autojudge, and migration images.
+1. Deploy `01-params`, `02-domain`, `03-firewall`, `04-network`, `05-security`, and
+   `06-repositories`.
+2. Build and push the Core, Autojudge, and migration images. ECR tags are immutable, so
+   an image whose release tag already exists is not built again.
 3. Build the Autojudge AMI with Packer and pass its ID as `AutojudgeAmiId`.
-4. Deploy `05-storage`, `06-messaging`, `07-telemetry`, and `08-applications`. The Core
-   task runs the Flyway migration container before Core starts.
-5. Deregister the Autojudge AMIs that are no longer used.
-6. Build the webapp with the stack outputs and upload it to S3 and CloudFront.
+4. Deploy `07-storage`, `08-messaging`, `09-telemetry`, `10-applications`, and
+   `11-audit`. The Core task runs the Flyway migration container before Core starts.
+5. Start an instance refresh of the Core Auto Scaling group, which replaces only hosts
+   whose launch template version (the ECS-optimized AMI) is outdated. Autojudge tasks
+   only run on hosts with the new `AutojudgeAmiId` (a `memberOf` placement constraint),
+   so the capacity provider launches new hosts and scales in the old, empty ones.
+6. Deregister the Autojudge AMIs that are no longer used.
+7. Build the webapp with the stack outputs and upload it to S3 and CloudFront.
 
 `.github/workflows/plan-production.yaml` runs `plan-stack.sh` for every stack on each
 push to `main`: it creates a change set, prints its changes, and deletes it.
@@ -80,7 +97,8 @@ Never add steps that need a human or a local file; the workflow is the only depl
 
 `.github/workflows/destroy-production.yaml` (manual, with a typed confirmation) runs
 `production/scripts/destroy-all.sh`, which deletes the stacks in reverse order,
-empties the buckets and ECR repositories first, and deregisters the Packer AMIs. When
+removes the scale-in protection of the Auto Scaling group hosts and empties the buckets
+and ECR repositories first, and deregisters the Packer AMIs. When
 adding a stack, add it to `stacks` in `common.sh` and to the deploy and plan workflows;
 when it is not deployed in `AWS_REGION`, update `stack_region`. When adding a bucket or
 repository that can hold data, empty it in `destroy-all.sh`.
@@ -97,14 +115,36 @@ repository that can hold data, empty it in `destroy-all.sh`.
 - Every parameter and output has a `Description`. Keep outputs in sync with what the
   workflows read (`CoreImage`, `CoreMigrationImage`, `AutojudgeImage`, `CoreEndpoint`,
   `WebappEndpoint`, `WebappBucketName`, `WebappCloudfrontDistributionId`,
-  `RumAppMonitorId`, `RumIdentityPoolId`, `CoreDBDomain`, `CoreCacheDomain`) and with the
+  `RumAppMonitorId`, `RumIdentityPoolId`, `CoreDBDomain`, `CoreCacheDomain`,
+  `CoreAutoScalingGroupName`, and, in `destroy-all.sh`, `AutojudgeAutoScalingGroupName`,
+  `CoreDBInstanceIdentifier`, `TrailName`, and `TrailBucketName`) and with the
   parameters of the later stacks.
 - Use Secrets Manager for secrets and inject them into tasks with ECS `Secrets`. Never
   put secret values in `Environment`, outputs, workflows, or docs.
 - Scope IAM actions and resources as narrowly as the service allows. Templates that
   name IAM resources need `CAPABILITY_NAMED_IAM`, which `deploy-stack.sh` grants.
-- Workloads run on ECS with the EC2 launch type in public subnets, with no NAT gateway
-  and no Fargate. Keep new resources small and cost-aware.
+- Every IAM role sets `PermissionsBoundary: !Ref PermissionsBoundaryArn` (an output of
+  `05-security`) and is named `forseti-production-*`; the deploy user cannot create it
+  otherwise. When a role needs an action that `permissions-boundary.json` does not
+  allow, add it there too and tell the user to update the policy in AWS by hand.
+- EC2 instances and launch templates require IMDSv2 with a hop limit of 1 and encrypted
+  EBS volumes. Data stores are encrypted at rest; buckets deny requests without TLS.
+- Only the core ALB and the NAT instance run in the public subnets. Core, Autojudge, the
+  database, and the cache run in the private subnets, whose outbound traffic goes
+  through the NAT instance (an EC2 instance, not a NAT gateway) and S3 traffic through the
+  gateway endpoint. Core and Autojudge run on ECS with the EC2 launch type through
+  capacity providers backed by Auto Scaling groups (one task per host), with no
+  Fargate. Keep new resources small and cost-aware.
+- The core ALB only accepts HTTP from CloudFront (the origin-facing prefix list) and
+  only forwards requests with the `X-Origin-Verify` header the Core distribution adds;
+  `/actuator` paths are not served through it. The Core hosts only accept the ECS
+  dynamic host ports (32768-65535) from the ALB. Core and Autojudge egress is limited to
+  HTTPS, plus PostgreSQL and Redis from Core to the database and cache security groups.
+- Rate limits are AWS WAF rules in `03-firewall`, not application code.
+- Resources with a fixed physical name cannot be replaced by CloudFormation: when a
+  change requires replacement (for example a new subnet group for RDS or ElastiCache,
+  or an ECS service switching from a launch type to a capacity provider), rename them in
+  the same change.
 - Container images are tagged with `AppVersion`, never `latest`.
 - Send container output to a CloudWatch log group of the component
   (`/ecs/<AppName>-<Environment>-<component>`, 7-day retention) with the `awslogs`

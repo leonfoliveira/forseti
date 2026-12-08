@@ -27,10 +27,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
         with:
           aws-access-key-id: ${{ secrets.AWS_PLAN_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_PLAN_SECRET_ACCESS_KEY }}
@@ -43,10 +43,17 @@ jobs:
             --output text)"
           echo "CFN_HostedZoneId=${ZONE_ID#/hostedzone/}" >> "$GITHUB_ENV"
 
+      - name: Resolve CloudFront origin-facing prefix list
+        run: |
+          PREFIX_LIST_ID="$(aws ec2 describe-managed-prefix-lists \
+            --filters Name=prefix-list-name,Values=com.amazonaws.global.cloudfront.origin-facing \
+            --query 'PrefixLists[0].PrefixListId' --output text)"
+          echo "CFN_CloudFrontPrefixListId=$PREFIX_LIST_ID" >> "$GITHUB_ENV"
+
       - name: Plan every stack
         run: |
           set -o pipefail
-          for stack in 01-params 02-domain 02-network 03-security 04-repositories 05-storage 06-messaging 07-telemetry 08-applications; do
+          for stack in 01-params 02-domain 03-firewall 04-network 05-security 06-repositories 07-storage 08-messaging 09-telemetry 10-applications 11-audit; do
             infrastructure/production/scripts/plan-stack.sh "$stack"
           done | tee plan.txt
           {

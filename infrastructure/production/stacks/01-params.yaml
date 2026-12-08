@@ -1,6 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  Forseti production secrets: the root and core database passwords.
+  Forseti production secrets: the root and core database passwords, the core cache AUTH
+  token, and the header value CloudFront sends to the core load balancer.
   CloudFormation cannot create SSM SecureString parameters, so they are Secrets Manager
   secrets. Core still reads the root password through SSM, with the
   /aws/reference/secretsmanager/<name> path.
@@ -45,6 +46,32 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-db-password
 
+  CoreCacheAuthToken:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-cache-auth-token
+      GenerateSecretString:
+        PasswordLength: 32
+        ExcludePunctuation: true
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-cache-auth-token
+
+  CoreOriginSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-core-origin-secret
+      GenerateSecretString:
+        PasswordLength: 32
+        ExcludePunctuation: true
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-origin-secret
+
 Outputs:
   RootPasswordArn:
     Description: The ARN of the root password secret
@@ -57,3 +84,11 @@ Outputs:
   CoreDBPasswordArn:
     Description: The ARN of the core database password secret
     Value: !Ref CoreDBPassword
+
+  CoreCacheAuthTokenArn:
+    Description: The ARN of the Secrets Manager secret holding the core cache AUTH token
+    Value: !Ref CoreCacheAuthToken
+
+  CoreOriginSecretArn:
+    Description: The ARN of the Secrets Manager secret holding the X-Origin-Verify header value that CloudFront sends to the core load balancer
+    Value: !Ref CoreOriginSecret
