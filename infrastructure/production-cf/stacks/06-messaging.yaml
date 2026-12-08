@@ -1,0 +1,152 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Forseti production SQS queues and their dead-letter queues
+
+Parameters:
+  AppName:
+    Type: String
+    Description: The name of the application
+    Default: forseti
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: production
+
+Resources:
+  # ----------------
+  # submission-queue
+  # ----------------
+  SubmissionQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub ${AppName}-${Environment}-submission-queue
+      DelaySeconds: 0
+      VisibilityTimeout: 300
+      ReceiveMessageWaitTimeSeconds: 10
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt SubmissionFailedQueue.Arn
+        maxReceiveCount: 3
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-submission-queue
+
+  SubmissionFailedQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub ${AppName}-${Environment}-submission-failed-queue
+      DelaySeconds: 0
+      VisibilityTimeout: 60
+      ReceiveMessageWaitTimeSeconds: 10
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt SubmissionDlq.Arn
+        maxReceiveCount: 3
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-submission-failed-queue
+
+  SubmissionDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub ${AppName}-${Environment}-submission-dlq
+      DelaySeconds: 0
+      VisibilityTimeout: 60
+      ReceiveMessageWaitTimeSeconds: 10
+      SqsManagedSseEnabled: true
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-submission-dlq
+
+  # -----------------------
+  # submission-judged-queue
+  # -----------------------
+  SubmissionJudgedQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub ${AppName}-${Environment}-submission-judged-queue
+      DelaySeconds: 0
+      VisibilityTimeout: 60
+      ReceiveMessageWaitTimeSeconds: 10
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt SubmissionJudgedDlq.Arn
+        maxReceiveCount: 3
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-submission-judged-queue
+
+  SubmissionJudgedDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub ${AppName}-${Environment}-submission-judged-dlq
+      DelaySeconds: 0
+      VisibilityTimeout: 60
+      ReceiveMessageWaitTimeSeconds: 10
+      SqsManagedSseEnabled: true
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-submission-judged-dlq
+
+  # -----------------
+  # auto-freeze-queue
+  # -----------------
+  AutoFreezeQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub ${AppName}-${Environment}-auto-freeze-queue
+      DelaySeconds: 0
+      VisibilityTimeout: 60
+      ReceiveMessageWaitTimeSeconds: 10
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt AutoFreezeDlq.Arn
+        maxReceiveCount: 3
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-auto-freeze-queue
+
+  AutoFreezeDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub ${AppName}-${Environment}-auto-freeze-dlq
+      DelaySeconds: 0
+      VisibilityTimeout: 60
+      ReceiveMessageWaitTimeSeconds: 10
+      SqsManagedSseEnabled: true
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-auto-freeze-dlq
+
+Outputs:
+  SubmissionQueueUrl:
+    Description: The URL of the submission queue
+    Value: !Ref SubmissionQueue
+
+  SubmissionQueueArn:
+    Description: The ARN of the submission queue
+    Value: !GetAtt SubmissionQueue.Arn
+
+  SubmissionFailedQueueUrl:
+    Description: The URL of the submission failed queue
+    Value: !Ref SubmissionFailedQueue
+
+  SubmissionFailedQueueArn:
+    Description: The ARN of the submission failed queue
+    Value: !GetAtt SubmissionFailedQueue.Arn
+
+  SubmissionJudgedQueueUrl:
+    Description: The URL of the submission judged queue
+    Value: !Ref SubmissionJudgedQueue
+
+  SubmissionJudgedQueueArn:
+    Description: The ARN of the submission judged queue
+    Value: !GetAtt SubmissionJudgedQueue.Arn
+
+  AutoFreezeQueueUrl:
+    Description: The URL of the auto freeze queue
+    Value: !Ref AutoFreezeQueue
+
+  AutoFreezeQueueArn:
+    Description: The ARN of the auto freeze queue
+    Value: !GetAtt AutoFreezeQueue.Arn

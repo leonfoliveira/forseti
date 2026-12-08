@@ -1,0 +1,426 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Forseti production telemetry: the OTEL-LGTM ECS service on one EC2 host, its CloudWatch
+  log groups, and CloudFront with DNS for grafana.<domain> and faro.<domain>.
+
+Parameters:
+  AppName:
+    Type: String
+    Description: The name of the application
+    Default: forseti
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: production
+
+  AppVersion:
+    Type: String
+    Description: The version of the application, used as the telemetry image tag
+
+  EcsAmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Description: The ECS-optimized Amazon Linux 2023 AMI
+    Default: /aws/service/ecs/optimized-ami/amazon-linux-2023/recommended/image_id
+
+  PublicSubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: The IDs of the public subnets
+
+  OtelLgtmImage:
+    Type: String
+    Description: The OTEL-LGTM container image repository, without tag
+
+  TelemetrySecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: The ID of the telemetry security group
+
+  RootPasswordArn:
+    Type: String
+    Description: The ARN of the Secrets Manager secret holding the root password
+
+  TelemetryBucketArn:
+    Type: String
+    Description: The ARN of the S3 bucket where Loki, Mimir and Tempo store their data
+
+  DomainName:
+    Type: String
+    Description: The domain of the Route 53 public hosted zone
+
+  HostedZoneId:
+    Type: AWS::Route53::HostedZone::Id
+    Description: The ID of the Route 53 public hosted zone
+
+  CertificateArn:
+    Type: String
+    Description: The ARN of the wildcard ACM certificate, in us-east-1
+
+Mappings:
+  CloudFront:
+    Policies:
+      CachingDisabled: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+      AllViewer: 216adef6-5c7f-47e4-b989-5492eafa07d3
+      AllViewerExceptHostHeader: b689b0a8-53d0-40ab-baf2-68738e2966ac
+    HostedZone:
+      Id: Z2FDTNDATAQYW2
+
+Conditions:
+  IsUsEast1: !Equals [!Ref 'AWS::Region', us-east-1]
+
+Resources:
+  # ----------------------------------------
+  # IAM roles and policies for EC2 instances
+  # ----------------------------------------
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${AppName}-${Environment}-telemetry-instance-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonEC2ContainerServiceforEC2Role
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-telemetry-instance-role
+
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      InstanceProfileName: !Sub ${AppName}-${Environment}-telemetry-instance-profile
+      Roles: [!Ref InstanceRole]
+
+  # ---------------------------------------------
+  # IAM roles and policies for ECS task execution
+  # ---------------------------------------------
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${AppName}-${Environment}-telemetry-execution-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: !Sub ${AppName}-${Environment}-telemetry-execution-policy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref RootPasswordArn
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-telemetry-execution-role
+
+  # ------------------------------------
+  # IAM roles and policies for ECS tasks
+  # ------------------------------------
+  TaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${AppName}-${Environment}-telemetry-task-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: !Sub ${AppName}-${Environment}-telemetry-task-policy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource: !Sub ${TelemetryBucketArn}/*
+              - Effect: Allow
+                Action: [s3:ListBucket, s3:GetBucketLocation]
+                Resource: !Ref TelemetryBucketArn
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents, logs:DescribeLogStreams]
+                Resource:
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${OtelLogsLogGroup}
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${OtelLogsLogGroup}:*
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${OtelMetricsLogGroup}
+                  - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${OtelMetricsLogGroup}:*
+              - Effect: Allow
+                Action: [xray:PutTraceSegments, xray:PutTelemetryRecords]
+                Resource: '*'
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-telemetry-task-role
+
+  # ---------------
+  # CloudWatch logs
+  # ---------------
+  TelemetryLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /ecs/${AppName}-${Environment}-telemetry
+      RetentionInDays: 7
+      Tags:
+        - Key: Name
+          Value: !Sub /ecs/${AppName}-${Environment}-telemetry
+
+  OtelLogsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /otel/${AppName}-${Environment}-telemetry/logs
+      RetentionInDays: 7
+      Tags:
+        - Key: Name
+          Value: !Sub /otel/${AppName}-${Environment}-telemetry/logs
+
+  OtelMetricsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /otel/${AppName}-${Environment}-telemetry/metrics
+      RetentionInDays: 7
+      Tags:
+        - Key: Name
+          Value: !Sub /otel/${AppName}-${Environment}-telemetry/metrics
+
+  # -----------------------
+  # Telemetry ECS resources
+  # -----------------------
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Sub ${AppName}-${Environment}-telemetry-cluster
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-telemetry-cluster
+
+  Instance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref EcsAmiId
+      InstanceType: t3.small
+      IamInstanceProfile: !Ref InstanceProfile
+      SecurityGroupIds: [!Ref TelemetrySecurityGroupId]
+      SubnetId: !Select [0, !Ref PublicSubnetIds]
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          echo "ECS_CLUSTER=${Cluster}" >> /etc/ecs/ecs.config
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-telemetry-instance
+
+  TaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub ${AppName}-${Environment}-telemetry-task
+      RequiresCompatibilities: [EC2]
+      NetworkMode: bridge
+      Memory: '1536'
+      TaskRoleArn: !GetAtt TaskRole.Arn
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      ContainerDefinitions:
+        - Name: otel-lgtm
+          Image: !Sub ${OtelLgtmImage}:${AppVersion}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref TelemetryLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: otel-lgtm
+          HealthCheck:
+            Command: [CMD, /otel-lgtm/docker/healthcheck.sh]
+            Interval: 15
+            Timeout: 5
+            Retries: 5
+            StartPeriod: 30
+          Environment:
+            - { Name: GF_SECURITY_ADMIN_USER, Value: root }
+            - { Name: GF_AUTH_ANONYMOUS_ENABLED, Value: 'false' }
+            - { Name: GF_SERVER_ROOT_URL, Value: !Sub 'https://grafana.${DomainName}' }
+            - { Name: GF_SECURITY_COOKIE_SECURE, Value: 'true' }
+            - { Name: FARO_ALLOWED_ORIGIN, Value: !Sub 'https://*.${DomainName}' }
+            - { Name: AWS_REGION, Value: !Ref AWS::Region }
+            - { Name: CLOUDWATCH_LOGS_LOG_GROUP, Value: !Ref OtelLogsLogGroup }
+            - { Name: CLOUDWATCH_METRICS_LOG_GROUP, Value: !Ref OtelMetricsLogGroup }
+          Secrets:
+            - { Name: GF_SECURITY_ADMIN_PASSWORD, ValueFrom: !Ref RootPasswordArn }
+          PortMappings:
+            - { ContainerPort: 3000, HostPort: 3000 }
+            - { ContainerPort: 4317, HostPort: 4317 }
+            - { ContainerPort: 4318, HostPort: 4318 }
+            - { ContainerPort: 12347, HostPort: 12347 }
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-telemetry-task
+
+  # The service is created after the host, and deleted before it.
+  Service:
+    Type: AWS::ECS::Service
+    DependsOn: Instance
+    Properties:
+      ServiceName: !Sub ${AppName}-${Environment}-telemetry-service
+      Cluster: !Ref Cluster
+      TaskDefinition: !Ref TaskDefinition
+      DesiredCount: 1
+      LaunchType: EC2
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 0
+        MaximumPercent: 100
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-telemetry-service
+
+  # ----------
+  # Elastic IP
+  # ----------
+  ElasticIp:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      InstanceId: !Ref Instance
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-telemetry-eip
+
+  # ----------------------------------------------------------------
+  # CloudFront and DNS for HTTPS on grafana.<domain> and faro.<domain>
+  # ----------------------------------------------------------------
+  GrafanaDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        IPV6Enabled: true
+        PriceClass: PriceClass_100
+        Aliases: [!Sub 'grafana.${DomainName}']
+        Origins:
+          - Id: TelemetryOrigin
+            DomainName: !Sub
+              - ec2-${Ip}.${Suffix}
+              - Ip: !Join ['-', !Split ['.', !GetAtt ElasticIp.PublicIp]]
+                Suffix: !If [IsUsEast1, compute-1.amazonaws.com, !Sub '${AWS::Region}.compute.amazonaws.com']
+            CustomOriginConfig:
+              HTTPPort: 3000
+              HTTPSPort: 443
+              OriginProtocolPolicy: http-only
+              OriginSSLProtocols: [TLSv1.2]
+        DefaultCacheBehavior:
+          TargetOriginId: TelemetryOrigin
+          AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+          CachedMethods: [GET, HEAD]
+          ViewerProtocolPolicy: redirect-to-https
+          CachePolicyId: !FindInMap [CloudFront, Policies, CachingDisabled]
+          OriginRequestPolicyId: !FindInMap [CloudFront, Policies, AllViewer]
+        Restrictions:
+          GeoRestriction:
+            RestrictionType: none
+        ViewerCertificate:
+          AcmCertificateArn: !Ref CertificateArn
+          SslSupportMethod: sni-only
+          MinimumProtocolVersion: TLSv1.2_2021
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-telemetry-grafana-cdn
+
+  FaroDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        IPV6Enabled: true
+        PriceClass: PriceClass_100
+        Aliases: [!Sub 'faro.${DomainName}']
+        Origins:
+          - Id: TelemetryOrigin
+            DomainName: !Sub
+              - ec2-${Ip}.${Suffix}
+              - Ip: !Join ['-', !Split ['.', !GetAtt ElasticIp.PublicIp]]
+                Suffix: !If [IsUsEast1, compute-1.amazonaws.com, !Sub '${AWS::Region}.compute.amazonaws.com']
+            CustomOriginConfig:
+              HTTPPort: 12347
+              HTTPSPort: 443
+              OriginProtocolPolicy: http-only
+              OriginSSLProtocols: [TLSv1.2]
+        DefaultCacheBehavior:
+          TargetOriginId: TelemetryOrigin
+          AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+          CachedMethods: [GET, HEAD]
+          ViewerProtocolPolicy: https-only
+          CachePolicyId: !FindInMap [CloudFront, Policies, CachingDisabled]
+          OriginRequestPolicyId: !FindInMap [CloudFront, Policies, AllViewerExceptHostHeader]
+        Restrictions:
+          GeoRestriction:
+            RestrictionType: none
+        ViewerCertificate:
+          AcmCertificateArn: !Ref CertificateArn
+          SslSupportMethod: sni-only
+          MinimumProtocolVersion: TLSv1.2_2021
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-telemetry-faro-cdn
+
+  GrafanaRecords:
+    Type: AWS::Route53::RecordSetGroup
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      RecordSets:
+        - Name: !Sub grafana.${DomainName}
+          Type: A
+          AliasTarget:
+            DNSName: !GetAtt GrafanaDistribution.DomainName
+            HostedZoneId: !FindInMap [CloudFront, HostedZone, Id]
+            EvaluateTargetHealth: false
+        - Name: !Sub grafana.${DomainName}
+          Type: AAAA
+          AliasTarget:
+            DNSName: !GetAtt GrafanaDistribution.DomainName
+            HostedZoneId: !FindInMap [CloudFront, HostedZone, Id]
+            EvaluateTargetHealth: false
+
+  FaroRecords:
+    Type: AWS::Route53::RecordSetGroup
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      RecordSets:
+        - Name: !Sub faro.${DomainName}
+          Type: A
+          AliasTarget:
+            DNSName: !GetAtt FaroDistribution.DomainName
+            HostedZoneId: !FindInMap [CloudFront, HostedZone, Id]
+            EvaluateTargetHealth: false
+        - Name: !Sub faro.${DomainName}
+          Type: AAAA
+          AliasTarget:
+            DNSName: !GetAtt FaroDistribution.DomainName
+            HostedZoneId: !FindInMap [CloudFront, HostedZone, Id]
+            EvaluateTargetHealth: false
+
+Outputs:
+  OtelEndpoint:
+    Description: The OTLP endpoint of OTEL collector
+    Value: !Sub
+      - http://ec2-${Ip}.${Suffix}:4318
+      - Ip: !Join ['-', !Split ['.', !GetAtt ElasticIp.PublicIp]]
+        Suffix: !If [IsUsEast1, compute-1.amazonaws.com, !Sub '${AWS::Region}.compute.amazonaws.com']
+
+  FaroEndpoint:
+    Description: The public Faro endpoint of OTEL collector
+    Value: !Sub https://faro.${DomainName}
+
+  GrafanaEndpoint:
+    Description: The public Grafana endpoint
+    Value: !Sub https://grafana.${DomainName}
+
+  OtelLogsLogGroup:
+    Description: The CloudWatch log group where the collector copies OTLP logs
+    Value: !Ref OtelLogsLogGroup
+
+  OtelMetricsLogGroup:
+    Description: The CloudWatch log group where the collector writes metrics in Embedded Metric Format
+    Value: !Ref OtelMetricsLogGroup

@@ -1,0 +1,85 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Forseti ECR repositories. They omit the environment (<app>-<image>) because they are
+  shared by the stack. They are not force-deleted: empty them before deleting the stack.
+
+Parameters:
+  AppName:
+    Type: String
+    Description: The name of the application
+    Default: forseti
+
+Mappings:
+  Lifecycle:
+    Policy:
+      Text: >-
+        {"rules":[
+        {"rulePriority":1,"description":"Expire untagged images",
+        "selection":{"tagStatus":"untagged","countType":"sinceImagePushed","countUnit":"days","countNumber":1},
+        "action":{"type":"expire"}},
+        {"rulePriority":2,"description":"Keep the two most recent releases",
+        "selection":{"tagStatus":"tagged","tagPatternList":["*"],"countType":"imageCountMoreThan","countNumber":2},
+        "action":{"type":"expire"}}
+        ]}
+
+Resources:
+  AutojudgeRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: !Sub ${AppName}-autojudge
+      EmptyOnDelete: false
+      LifecyclePolicy:
+        LifecyclePolicyText: !FindInMap [Lifecycle, Policy, Text]
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-autojudge
+
+  CoreRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: !Sub ${AppName}-core
+      EmptyOnDelete: false
+      LifecyclePolicy:
+        LifecyclePolicyText: !FindInMap [Lifecycle, Policy, Text]
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-core
+
+  CoreMigrationRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: !Sub ${AppName}-core-migration
+      EmptyOnDelete: false
+      LifecyclePolicy:
+        LifecyclePolicyText: !FindInMap [Lifecycle, Policy, Text]
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-core-migration
+
+  OtelLgtmRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: !Sub ${AppName}-otel-lgtm
+      EmptyOnDelete: false
+      LifecyclePolicy:
+        LifecyclePolicyText: !FindInMap [Lifecycle, Policy, Text]
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-otel-lgtm
+
+Outputs:
+  AutojudgeImage:
+    Description: URL of the Autojudge ECR repository
+    Value: !GetAtt AutojudgeRepository.RepositoryUri
+
+  CoreImage:
+    Description: URL of the Core ECR repository
+    Value: !GetAtt CoreRepository.RepositoryUri
+
+  CoreMigrationImage:
+    Description: URL of the Core migration ECR repository
+    Value: !GetAtt CoreMigrationRepository.RepositoryUri
+
+  OtelLgtmImage:
+    Description: URL of the Otel-LGTM ECR repository
+    Value: !GetAtt OtelLgtmRepository.RepositoryUri

@@ -1,0 +1,59 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Forseti production secrets: the root and core database passwords.
+  CloudFormation cannot create SSM SecureString parameters, so they are Secrets Manager
+  secrets. Core still reads the root password through SSM, with the
+  /aws/reference/secretsmanager/<name> path.
+
+Parameters:
+  AppName:
+    Type: String
+    Description: The name of the application
+    Default: forseti
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: production
+
+Resources:
+  RootPassword:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-root-password
+      Description: Root user password
+      GenerateSecretString:
+        PasswordLength: 32
+        ExcludeCharacters: "\"'`,./;@\\^|~"
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-root-password
+
+  CoreDBPassword:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-db-password
+      Description: Core database master password
+      GenerateSecretString:
+        PasswordLength: 32
+        ExcludeCharacters: "\"'`,./;@\\^|~"
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-db-password
+
+Outputs:
+  RootPasswordArn:
+    Description: The ARN of the root password secret
+    Value: !Ref RootPassword
+
+  RootPasswordName:
+    Description: The name of the root password secret
+    Value: !Sub ${AppName}-${Environment}-root-password
+
+  CoreDBPasswordArn:
+    Description: The ARN of the core database password secret
+    Value: !Ref CoreDBPassword
