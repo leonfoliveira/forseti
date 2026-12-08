@@ -14,8 +14,8 @@ interface JpaMemberRepository : JpaBaseRepository<Member> {
     ): Member?
 
     @Query(
-        "SELECT m FROM Member m LEFT JOIN m.contest c " +
-            "WHERE m.id = ?1 AND (c IS NULL OR c.id = ?2) AND m.deletedAt IS NULL",
+        "SELECT m FROM Member m " +
+            "WHERE m.id = ?1 AND (fk(m.contest) IS NULL OR fk(m.contest) = ?2) AND m.deletedAt IS NULL",
     )
     fun findByIdAndContestIdOrContestIsNull(
         id: UUID,
@@ -26,8 +26,8 @@ interface JpaMemberRepository : JpaBaseRepository<Member> {
     fun findByLoginAndContestIsNull(login: String): Member?
 
     @Query(
-        "SELECT m FROM Member m LEFT JOIN m.contest c " +
-            "WHERE m.login = ?1 AND (c IS NULL OR c.id = ?2) AND m.deletedAt IS NULL",
+        "SELECT m FROM Member m " +
+            "WHERE m.login = ?1 AND (fk(m.contest) IS NULL OR fk(m.contest) = ?2) AND m.deletedAt IS NULL",
     )
     fun findByLoginAndContestIdOrContestIsNull(
         login: String,

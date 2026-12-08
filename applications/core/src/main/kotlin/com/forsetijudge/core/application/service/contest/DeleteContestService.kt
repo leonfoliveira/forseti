@@ -44,6 +44,7 @@ class DeleteContestService(
             .requireContestNotStarted()
             .throwIfErrors()
 
+        memberRepository.deleteAll(contest.members)
         contestRepository.delete(contest)
         businessEventPublisher.publish(ContestEvent.Deleted(command.contestId))
 

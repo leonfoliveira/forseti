@@ -14,7 +14,7 @@ create table if not exists member
     constraint fk_contest_id foreign key (contest_id) references contest (id)
 );
 
-create unique index if not exists idx_member_login_contest on member (login, contest_id);
+create unique index if not exists idx_member_login_contest_active on member (login, contest_id) where deleted_at is null;
 create index if not exists idx_member_contest_id on member (contest_id);
 create index if not exists idx_member_login on member (login);
 

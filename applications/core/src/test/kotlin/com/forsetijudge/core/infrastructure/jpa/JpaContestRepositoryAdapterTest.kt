@@ -24,6 +24,15 @@ class JpaContestRepositoryAdapterTest(
     }
 
     @Test
+    fun `allows reusing the slug of a deleted contest`() {
+        val deleted = persistContest().also { adapter.delete(it) }
+
+        val contest = adapter.save(MockEntityFactory.contest(slug = deleted.slug))
+
+        assertEquals(contest.id, adapter.findBySlug(deleted.slug)?.id)
+    }
+
+    @Test
     fun `existsBySlug tells whether an active contest uses the slug`() {
         val contest = persistContest()
         val deleted = persistContest().also { adapter.delete(it) }

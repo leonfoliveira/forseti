@@ -9,7 +9,40 @@ import java.util.UUID
 
 class JpaMemberRepositoryAdapterTest(
     private val adapter: JpaMemberRepositoryAdapter,
+    private val contestAdapter: JpaContestRepositoryAdapter,
 ) : JpaAdapterTest() {
+    @Test
+    fun `findByIdAndContestIdOrContestIsNull does not treat members of deleted contests as global members`() {
+        val deletedContest = persistContest()
+        val orphan = persistMember(deletedContest)
+        contestAdapter.delete(deletedContest)
+        val contest = persistContest()
+
+        assertNull(adapter.findByIdAndContestIdOrContestIsNull(orphan.id, contest.id))
+    }
+
+    @Test
+    fun `findByLoginAndContestIdOrContestIsNull does not treat members of deleted contests as global members`() {
+        val deletedContest = persistContest()
+        val orphan = persistMember(deletedContest)
+        contestAdapter.delete(deletedContest)
+        val contest = persistContest()
+        val member = adapter.save(MockEntityFactory.member(contest = contest, login = orphan.login))
+
+        assertEquals(member.id, adapter.findByLoginAndContestIdOrContestIsNull(orphan.login, contest.id)?.id)
+        assertNull(adapter.findByLoginAndContestIdOrContestIsNull(orphan.login, persistContest().id))
+    }
+
+    @Test
+    fun `allows reusing the login of a deleted member in the same contest`() {
+        val contest = persistContest()
+        val deleted = persistMember(contest).also { adapter.delete(it) }
+
+        val member = adapter.save(MockEntityFactory.member(contest = contest, login = deleted.login))
+
+        assertEquals(member.id, adapter.findByLoginAndContestIdOrContestIsNull(deleted.login, contest.id)?.id)
+    }
+
     @Test
     fun `findByIdAndContestId returns the member only within its contest`() {
         val contest = persistContest()

@@ -161,6 +161,10 @@ class UpdateContestService(
 
         val committedAttachments = commitAttachments(contest, problemsToCreate, problemsToUpdate, problemsHash)
 
+        val membersToUpdateIds = membersToUpdate.map { it.id }.toSet()
+        val membersToDelete = contest.members.filter { it.id !in membersToUpdateIds }
+        deleteMembers(membersToDelete)
+
         val createdMembers = membersToCreate.map { createMember(contest, it) }
         val createdProblems = problemsToCreate.map { createProblem(contest, it, committedAttachments) }
         // Persisting the new entities up front avoids a SELECT per entity when the contest merge cascades to them
@@ -170,11 +174,8 @@ class UpdateContestService(
         val updatedMembers = membersToUpdate.map { updateMember(membersHash, it) }
         val updatedProblems = problemsToUpdate.map { updateProblem(problemsHash, it, committedAttachments) }
 
-        val membersToUpdateIds = membersToUpdate.map { it.id }.toSet()
         val problemsToUpdateIds = problemsToUpdate.map { it.id }.toSet()
-        val membersToDelete = contest.members.filter { it.id !in membersToUpdateIds }
         val problemsToDelete = contest.problems.filter { it.id !in problemsToUpdateIds }
-        deleteMembers(membersToDelete)
         deleteProblems(problemsToDelete)
 
         contest.members = createdMembers + updatedMembers

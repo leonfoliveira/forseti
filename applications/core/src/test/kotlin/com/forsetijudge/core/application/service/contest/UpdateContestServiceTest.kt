@@ -21,9 +21,12 @@ import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.ProblemRepository
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
+import org.mockito.kotlin.check
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -95,6 +98,56 @@ class UpdateContestServiceTest {
         assertEquals(listOf(Submission.Language.JAVA_21), contest.languages)
         verify(contests).save(contest)
         verify(events).publish(ContestEvent.Updated(contest.id))
+    }
+
+    @Test
+    fun `deletes removed members before creating new members so logins can be reused`() {
+        val startAt = OffsetDateTime.now().plusHours(1).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        val contest = MockEntityFactory.contest(startAt = startAt, endAt = startAt.plusHours(1))
+        val removed = MockEntityFactory.member(contest = contest, login = "alice")
+        contest.members = listOf(removed)
+        val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
+        TestAuthentication.setMember(admin)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
+        whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
+        whenever(contests.existsBySlugAndIdNot(contest.slug, contest.id)).thenReturn(false)
+        whenever(hasher.hash("password")).thenReturn("hashed")
+        val command =
+            UpdateContestUseCase.Command(
+                contestId = contest.id,
+                slug = contest.slug,
+                title = contest.title,
+                languages = contest.languages,
+                startAt = contest.startAt,
+                endAt = contest.endAt,
+                autoFreezeAt = null,
+                ipCIDRs = emptyList(),
+                settings =
+                    UpdateContestUseCase.Command.Settings(
+                        isAutoJudgeEnabled = true,
+                        isClarificationEnabled = true,
+                        isPrintRequestEnabled = true,
+                        isSpectatorEnabled = true,
+                    ),
+                members =
+                    listOf(
+                        UpdateContestUseCase.Command.Member(
+                            type = Member.Type.CONTESTANT,
+                            name = "Alice",
+                            login = "alice",
+                            password = "password",
+                        ),
+                    ),
+                problems = emptyList(),
+            )
+
+        service.execute(command)
+
+        val order = inOrder(members)
+        order.verify(members).deleteAll(listOf(removed))
+        order.verify(members).saveAll(check { assertEquals(listOf("alice"), it.map { member -> member.login }) })
+        assertEquals(listOf("alice"), contest.members.map { it.login })
+        assertTrue(contest.members.none { it.id == removed.id })
     }
 
     @Test

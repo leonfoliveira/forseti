@@ -77,9 +77,8 @@ runs. `test/load/results/` is uploaded with the regression artifacts.
 
 ## Conventions
 
-- Member logins include a per-run ID. Deleted contests keep their members, and
-  the core sign-in lookup can match them in other contests, so never reuse
-  fixed logins across runs.
+- Contest slugs and member logins include a per-run ID so concurrent or
+  repeated runs against the same environment never collide.
 - Signing in deletes the member's other sessions. Sessions are created in
   `setup()` and shared through its data; do not sign the same member in from
   several VUs during a scenario.
