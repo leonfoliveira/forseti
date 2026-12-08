@@ -1,5 +1,7 @@
+import { joiResolver } from "@hookform/resolvers/joi";
 import type { ParseKeys } from "i18next";
 import Joi from "joi";
+import type { FieldErrors, Resolver } from "react-hook-form";
 
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { MemberType } from "@/domain/enumerate/MemberType";
@@ -9,11 +11,13 @@ import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/co
 import { UpdateContestInputDTO } from "@/port/input/usecase/contest/ContestWriter";
 import { ArrayUtil } from "@/util/ArrayUtil";
 import { DateTimeUtil } from "@/util/DateTimeUtil";
+import { TestCaseValidator } from "@/util/TestCaseValidator";
 
 export const CONTEST_MEMBERS_MAX_COUNT = 500;
 export const CONTEST_PROBLEMS_MAX_COUNT = 20;
 export const PROBLEM_TIME_LIMIT_MAX_MS = 10_000;
 export const PROBLEM_MEMORY_LIMIT_MAX_MB = 256;
+export const PROBLEM_TEST_CASES_MAX_COUNT = 100;
 
 export type SettingsFormType = {
   contest: {
@@ -444,6 +448,65 @@ export class SettingsForm {
             "[slug].(dashboard)._common.settings.SettingsForm.membersTooMany",
         } as Record<string, ParseKeys>),
     }).unknown();
+
+  private static testCasesCounts = new WeakMap<File, Promise<number | null>>();
+
+  /**
+   * Validates the form with the Joi schema and then checks that every selected
+   * test cases file has at most PROBLEM_TEST_CASES_MAX_COUNT test cases, which
+   * needs to read the files and so cannot run in the synchronous schema.
+   */
+  static resolver(contestStatus: ContestStatus): Resolver<SettingsFormType> {
+    const schemaResolver = joiResolver(SettingsForm.schema(contestStatus));
+
+    return async (values, context, options) => {
+      const result = await schemaResolver(values, context, options);
+      const tooManyTestCases = await SettingsForm.findTooManyTestCases(
+        values.problems ?? [],
+      );
+      if (tooManyTestCases.length === 0) {
+        return result;
+      }
+
+      const errors: FieldErrors<SettingsFormType> = { ...result.errors };
+      if (errors.problems && !Array.isArray(errors.problems)) {
+        return result;
+      }
+      const problemErrors = [...((errors.problems as unknown[]) ?? [])];
+      for (const index of tooManyTestCases) {
+        problemErrors[index] = {
+          ...(problemErrors[index] as object),
+          newTestCases: {
+            type: "file.too-many-test-cases",
+            message:
+              "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesTooMany",
+          },
+        };
+      }
+      errors.problems = problemErrors as FieldErrors<SettingsFormType>["problems"];
+      return { values: {}, errors };
+    };
+  }
+
+  private static async findTooManyTestCases(
+    problems: SettingsFormType["problems"],
+  ): Promise<number[]> {
+    const counts = await Promise.all(
+      problems.map((problem) => {
+        const file = SettingsForm.parseFiles(problem.newTestCases);
+        if (!file) {
+          return null;
+        }
+        if (!SettingsForm.testCasesCounts.has(file)) {
+          SettingsForm.testCasesCounts.set(file, TestCaseValidator.count(file));
+        }
+        return SettingsForm.testCasesCounts.get(file)!;
+      }),
+    );
+    return counts.flatMap((count, index) =>
+      count !== null && count > PROBLEM_TEST_CASES_MAX_COUNT ? [index] : [],
+    );
+  }
 
   static parseFiles(files: File[] | undefined) {
     return !!files && files.length > 0 ? files[0] : undefined;

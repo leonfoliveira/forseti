@@ -1,5 +1,6 @@
 package com.forsetijudge.core.application.helper.problem
 
+import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.entity.Attachment
 import com.forsetijudge.core.domain.exception.BusinessException
 import com.forsetijudge.core.port.output.bucket.AttachmentBucket
@@ -17,7 +18,8 @@ class TestCasesValidator(
 
     /**
      * Validates the test cases attachment.
-     * The attachment must be a CSV file with exactly two columns: input and output.
+     * The attachment must be a CSV file with exactly two columns, input and output, and at most
+     * [Params.PROBLEM_TEST_CASES_MAX_COUNT] rows.
      *
      * @param testCases The attachment to validate.
      * @throws BusinessException if the attachment is not valid.
@@ -35,6 +37,10 @@ class TestCasesValidator(
 
         if (rows.isEmpty()) {
             throw BusinessException("Test cases file is empty")
+        }
+
+        if (rows.size > Params.PROBLEM_TEST_CASES_MAX_COUNT) {
+            throw BusinessException("Test cases file must have at most ${Params.PROBLEM_TEST_CASES_MAX_COUNT} test cases")
         }
 
         rows.forEachIndexed { index, row ->

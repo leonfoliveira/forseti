@@ -293,6 +293,7 @@
             "problemTestCasesRequired": "Problem test cases are required",
             "problemTestCasesTooLarge": "Problem test cases must be smaller than 10MB",
             "problemTestCasesCSV": "Problem test cases must be in CSV format",
+            "problemTestCasesTooMany": "Problem test cases must have at most 100 test cases",
             "memberTypeRequired": "Member type is required",
             "memberNameRequired": "Member name is required",
             "memberNameTooLong": "Member name must be at most 50 characters long",

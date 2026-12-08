@@ -32,5 +32,6 @@ class Params {
         const val PROBLEM_TITLE_MAX_LENGTH = 200
         const val PROBLEM_TIME_LIMIT_MAX_MS = 10_000L
         const val PROBLEM_MEMORY_LIMIT_MAX_MB = 256L
+        const val PROBLEM_TEST_CASES_MAX_COUNT = 100
     }
 }

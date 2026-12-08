@@ -293,6 +293,7 @@
             "problemTestCasesRequired": "Os casos de teste do problema são obrigatórios",
             "problemTestCasesTooLarge": "Os casos de teste do problema devem ser menores que 10MB",
             "problemTestCasesCSV": "Os casos de teste do problema devem estar no formato CSV",
+            "problemTestCasesTooMany": "Os casos de teste do problema devem ter no máximo 100 casos",
             "memberTypeRequired": "O tipo de membro é obrigatório",
             "memberNameRequired": "O nome do membro é obrigatório",
             "memberNameTooLong": "O nome do membro deve ter no máximo 50 caracteres",
