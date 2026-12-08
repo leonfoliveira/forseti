@@ -47,6 +47,14 @@ describe("env", () => {
     expect(env.postgres).toMatchObject({ port: 6543, ssl: false });
   });
 
+  it("reads the S3 configuration", () => {
+    stubEnv("AWS_S3_FORCE_PATH_STYLE", undefined);
+    expect(env.s3).toEqual({ forcePathStyle: false });
+
+    stubEnv("AWS_S3_FORCE_PATH_STYLE", "true");
+    expect(env.s3).toEqual({ forcePathStyle: true });
+  });
+
   it("reads the attachment bucket name when accessed", () => {
     stubEnv("ATTACHMENT_BUCKET_NAME", undefined);
     expect(() => env.attachmentBucketName).toThrow("ATTACHMENT_BUCKET_NAME");

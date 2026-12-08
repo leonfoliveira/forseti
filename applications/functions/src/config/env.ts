@@ -1,4 +1,5 @@
 import type { PostgresConfig } from "@/infrastructure/postgres/PostgresConfig";
+import type { S3Config } from "@/infrastructure/s3/S3Config";
 
 /**
  * Reads a required environment variable, failing the invocation early with a
@@ -38,6 +39,13 @@ export const env = {
       user: requireEnv("DB_USER"),
       passwordSecretArn: requireEnv("DB_PASSWORD_SECRET_ARN"),
       ssl: optionalEnv("DB_SSL", "true") === "true",
+    };
+  },
+
+  /** S3: AWS_S3_FORCE_PATH_STYLE (default false; true for Floci). */
+  get s3(): S3Config {
+    return {
+      forcePathStyle: optionalEnv("AWS_S3_FORCE_PATH_STYLE", "false") === "true",
     };
   },
 

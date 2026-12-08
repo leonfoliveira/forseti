@@ -1,11 +1,12 @@
 import { S3Client } from "@aws-sdk/client-s3";
+import type { S3Config } from "@/infrastructure/s3/S3Config";
 
-let client: S3Client | undefined;
-
-/** Returns an S3 client shared by the invocations of an execution environment. */
-export function getS3Client(): S3Client {
-  client ??= new S3Client({});
-  return client;
+/**
+ * Creates an S3 client. The endpoint, region and credentials come from the
+ * standard AWS variables (AWS_ENDPOINT_URL in development).
+ */
+export function createS3Client(config: S3Config): S3Client {
+  return new S3Client({ forcePathStyle: config.forcePathStyle });
 }
 
 /** Whether an S3 error means the object (or bucket) does not exist. */
