@@ -15,6 +15,7 @@ import com.forsetijudge.core.port.output.bucket.AttachmentBucket
 import com.forsetijudge.core.port.output.repository.AttachmentRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.IdGenerator
 import com.forsetijudge.core.util.SafeLogger
 import jakarta.validation.Valid
@@ -29,6 +30,7 @@ class SignedUploadAttachmentService(
     private val contestRepository: ContestRepository,
     private val memberRepository: MemberRepository,
     private val attachmentBucket: AttachmentBucket,
+    private val dateTimeUtil: DateTimeUtil,
 ) : SignedUploadAttachmentUseCase {
     private val logger = SafeLogger(this::class)
 
@@ -59,9 +61,9 @@ class SignedUploadAttachmentService(
 
         val config =
             when (command.context) {
-                Attachment.Context.PROBLEM_DESCRIPTION -> ProblemDescriptionAuthorizationConfig()
+                Attachment.Context.PROBLEM_DESCRIPTION -> ProblemDescriptionAuthorizationConfig(dateTimeUtil.now())
                 Attachment.Context.PROBLEM_TEST_CASES -> ProblemTestCasesAuthorizationConfig()
-                Attachment.Context.SUBMISSION_CODE -> SubmissionCodeAuthorizationConfig()
+                Attachment.Context.SUBMISSION_CODE -> SubmissionCodeAuthorizationConfig(dateTimeUtil.now())
                 Attachment.Context.EXECUTION_DETAILS -> ExecutionDetailsAuthorizationConfig()
             }
         config.authorizeUpload(contest, member)
@@ -75,6 +77,8 @@ class SignedUploadAttachmentService(
                 filename = command.filename ?: id.toString(),
                 contentType = command.contentType,
                 context = command.context,
+                createdAt = dateTimeUtil.now(),
+                updatedAt = dateTimeUtil.now(),
             )
         attachmentRepository.save(attachment)
         val uploadUrl = attachmentBucket.getUploadUrl(attachment)

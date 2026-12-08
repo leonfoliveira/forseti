@@ -5,8 +5,11 @@ import com.forsetijudge.core.domain.entity.Attachment
 import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.exception.ForbiddenException
+import java.time.OffsetDateTime
 
-class ProblemDescriptionAuthorizationConfig : AttachmentAuthorizationConfig() {
+class ProblemDescriptionAuthorizationConfig(
+    private val now: OffsetDateTime,
+) : AttachmentAuthorizationConfig() {
     // Upload authorizations
 
     override fun authorizeAdminUpload(
@@ -64,7 +67,7 @@ class ProblemDescriptionAuthorizationConfig : AttachmentAuthorizationConfig() {
     ) {
         ContestAuthorizer(contest, member)
             .requireMemberToBelong()
-            .requireContestStarted()
+            .requireContestStarted(now)
             .throwIfErrors()
     }
 
@@ -73,7 +76,7 @@ class ProblemDescriptionAuthorizationConfig : AttachmentAuthorizationConfig() {
         attachment: Attachment,
     ) {
         ContestAuthorizer(contest)
-            .requireContestStarted()
+            .requireContestStarted(now)
             .throwIfErrors()
 
         if (!contest.settings.isSpectatorEnabled) {

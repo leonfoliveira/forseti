@@ -10,6 +10,7 @@ import com.forsetijudge.core.port.dto.response.submission.toResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.toWithCodeAndExecutionResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.toWithCodeResponseDTO
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Propagation
@@ -21,6 +22,7 @@ import org.springframework.transaction.event.TransactionalEventListener
 class ApiSubmissionUpdatedEventListener(
     private val submissionRepository: SubmissionRepository,
     private val sseFanoutRedisMessageProducer: SSEFanoutRedisMessageProducer,
+    private val dateTimeUtil: DateTimeUtil,
 ) {
     private val logger = SafeLogger(this::class)
 
@@ -55,7 +57,7 @@ class ApiSubmissionUpdatedEventListener(
                 data = submission.toWithCodeResponseDTO(),
             ),
         )
-        if (!contest.isFrozen()) {
+        if (!contest.isFrozen(dateTimeUtil.now())) {
             sseFanoutRedisMessageProducer.produce(
                 SSEFanoutMessage(
                     room = SSERoomBuilder.buildContestantDashboardRoom(submission.contest.id),

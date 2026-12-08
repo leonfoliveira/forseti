@@ -2,18 +2,19 @@ package com.forsetijudge.core.infrastructure.redis
 
 import com.forsetijudge.core.domain.model.Session
 import com.forsetijudge.core.port.output.cache.SessionCache
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.stereotype.Component
 import tools.jackson.databind.ObjectMapper
 import java.time.Duration
-import java.time.OffsetDateTime
 import java.util.UUID
 
 @Component
 class SessionRedisCacheStore(
     private val redisTemplate: StringRedisTemplate,
     private val objectMapper: ObjectMapper,
+    private val dateTimeUtil: DateTimeUtil,
 ) : SessionCache {
     private val logger = SafeLogger(this::class)
 
@@ -29,7 +30,7 @@ class SessionRedisCacheStore(
     override fun cache(session: Session) {
         val key = "${STORE_KEY}:${session.id}"
         val memberKey = "${MEMBER_STORE_KEY}:${session.member.id}"
-        val ttl = Duration.between(OffsetDateTime.now(), session.expiresAt)
+        val ttl = Duration.between(dateTimeUtil.now(), session.expiresAt)
         logger.info("Caching session for member key $memberKey")
 
         val rawSession = objectMapper.writeValueAsString(session)
@@ -89,7 +90,7 @@ class SessionRedisCacheStore(
     private fun clean(session: Session) {
         val key = "${STORE_KEY}:${session.id}"
         val memberKey = "${MEMBER_STORE_KEY}:${session.member.id}"
-        val ttl = Duration.between(OffsetDateTime.now(), session.expiresAt)
+        val ttl = Duration.between(dateTimeUtil.now(), session.expiresAt)
         logger.info("Setting expiration for session of member key $memberKey to $ttl")
 
         redisTemplate.expire(key, ttl)

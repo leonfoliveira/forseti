@@ -2,6 +2,7 @@ package com.forsetijudge.core.domain.entity
 
 import com.forsetijudge.core.util.IdGenerator
 import jakarta.persistence.Column
+import jakarta.persistence.EntityListeners
 import jakarta.persistence.Id
 import jakarta.persistence.MappedSuperclass
 import jakarta.persistence.PostLoad
@@ -15,6 +16,7 @@ import java.time.OffsetDateTime
 import java.util.UUID
 
 @MappedSuperclass
+@EntityListeners(BaseEntityListener::class)
 @Audited(withModifiedFlag = true)
 open class BaseEntity(
     @Id

@@ -13,6 +13,7 @@ import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.PrintRequestRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertNotNull
 import org.junit.jupiter.api.assertThrows
@@ -35,6 +36,7 @@ class CreatePrintRequestServiceTest {
             submissionRepository,
             printRequestRepository,
             businessEventPublisher,
+            dateTimeUtil = TestDateTimeUtil.system(),
         )
 
     val contest =

@@ -22,7 +22,7 @@ class ContestAuthorizerTest {
                 )
 
             assertThrows(ForbiddenException::class.java) {
-                ContestAuthorizer(contest).requireContestNotStarted().throwIfErrors()
+                ContestAuthorizer(contest).requireContestNotStarted(now = OffsetDateTime.now()).throwIfErrors()
             }
         }
 
@@ -35,7 +35,7 @@ class ContestAuthorizerTest {
                 )
 
             assertDoesNotThrow {
-                ContestAuthorizer(contest).requireContestNotStarted().throwIfErrors()
+                ContestAuthorizer(contest).requireContestNotStarted(now = OffsetDateTime.now()).throwIfErrors()
             }
         }
     }
@@ -51,7 +51,7 @@ class ContestAuthorizerTest {
                 )
 
             assertThrows(ForbiddenException::class.java) {
-                ContestAuthorizer(contest).requireContestStarted().throwIfErrors()
+                ContestAuthorizer(contest).requireContestStarted(now = OffsetDateTime.now()).throwIfErrors()
             }
         }
 
@@ -64,7 +64,7 @@ class ContestAuthorizerTest {
                 )
 
             assertDoesNotThrow {
-                ContestAuthorizer(contest).requireContestStarted().throwIfErrors()
+                ContestAuthorizer(contest).requireContestStarted(now = OffsetDateTime.now()).throwIfErrors()
             }
         }
     }
@@ -80,7 +80,7 @@ class ContestAuthorizerTest {
                 )
 
             assertThrows(ForbiddenException::class.java) {
-                ContestAuthorizer(contest).requireContestNotEnded().throwIfErrors()
+                ContestAuthorizer(contest).requireContestNotEnded(now = OffsetDateTime.now()).throwIfErrors()
             }
         }
 
@@ -93,7 +93,7 @@ class ContestAuthorizerTest {
                 )
 
             assertDoesNotThrow {
-                ContestAuthorizer(contest).requireContestNotEnded().throwIfErrors()
+                ContestAuthorizer(contest).requireContestNotEnded(now = OffsetDateTime.now()).throwIfErrors()
             }
         }
     }
@@ -109,7 +109,7 @@ class ContestAuthorizerTest {
                 )
 
             assertThrows(ForbiddenException::class.java) {
-                ContestAuthorizer(contest).requireContestActive().throwIfErrors()
+                ContestAuthorizer(contest).requireContestActive(now = OffsetDateTime.now()).throwIfErrors()
             }
         }
 
@@ -122,7 +122,7 @@ class ContestAuthorizerTest {
                 )
 
             assertDoesNotThrow {
-                ContestAuthorizer(contest).requireContestActive().throwIfErrors()
+                ContestAuthorizer(contest).requireContestActive(now = OffsetDateTime.now()).throwIfErrors()
             }
         }
     }
@@ -266,7 +266,7 @@ class ContestAuthorizerTest {
 
         assertThrows(ForbiddenException::class.java) {
             ContestAuthorizer(contest, member)
-                .or({ it.requireMemberCanAccessNotStartedContest() }, { it.requireContestStarted() })
+                .or({ it.requireMemberCanAccessNotStartedContest() }, { it.requireContestStarted(now = OffsetDateTime.now()) })
                 .throwIfErrors()
         }
     }

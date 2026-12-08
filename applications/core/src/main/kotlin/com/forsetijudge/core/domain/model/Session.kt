@@ -18,5 +18,5 @@ data class Session(
         val name: String,
     )
 
-    fun isExpired(): Boolean = expiresAt.isBefore(OffsetDateTime.now())
+    fun isExpired(now: OffsetDateTime): Boolean = expiresAt.isBefore(now)
 }

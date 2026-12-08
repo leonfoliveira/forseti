@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/sqs/submission-judged.schema.json",
+  "title": "SubmissionJudged",
+  "description": "The result of judging a submission. Produced by autojudge to the submission judged queue; consumed by core.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "submissionId",
+    "answer",
+    "totalTestCases",
+    "approvedTestCases",
+    "maxCpuTimeMs",
+    "maxClockTimeMs",
+    "maxPeakMemoryKb",
+    "detailsId"
+  ],
+  "properties": {
+    "submissionId": { "type": "string", "format": "uuid" },
+    "answer": {
+      "enum": [
+        "ACCEPTED",
+        "WRONG_ANSWER",
+        "COMPILATION_ERROR",
+        "RUNTIME_ERROR",
+        "TIME_LIMIT_EXCEEDED",
+        "MEMORY_LIMIT_EXCEEDED"
+      ]
+    },
+    "totalTestCases": { "type": "integer", "minimum": 0 },
+    "approvedTestCases": { "type": "integer", "minimum": 0 },
+    "maxCpuTimeMs": { "type": ["integer", "null"], "minimum": 0 },
+    "maxClockTimeMs": { "type": ["integer", "null"], "minimum": 0 },
+    "maxPeakMemoryKb": { "type": ["integer", "null"], "minimum": 0 },
+    "detailsId": { "type": ["string", "null"], "format": "uuid" }
+  },
+  "examples": [
+    {
+      "submissionId": "019b0000-0000-7000-8000-000000000002",
+      "answer": "ACCEPTED",
+      "totalTestCases": 10,
+      "approvedTestCases": 10,
+      "maxCpuTimeMs": 120,
+      "maxClockTimeMs": 150,
+      "maxPeakMemoryKb": 4096,
+      "detailsId": "019b0000-0000-7000-8000-000000000005"
+    },
+    {
+      "submissionId": "019b0000-0000-7000-8000-000000000002",
+      "answer": "COMPILATION_ERROR",
+      "totalTestCases": 10,
+      "approvedTestCases": 0,
+      "maxCpuTimeMs": null,
+      "maxClockTimeMs": null,
+      "maxPeakMemoryKb": null,
+      "detailsId": null
+    }
+  ]
+}

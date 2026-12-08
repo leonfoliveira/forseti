@@ -15,6 +15,7 @@ import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
@@ -43,6 +44,7 @@ class UnfreezeContestServiceTest {
             leaderboardCellCacheStore,
             autoFreezeQueueProducer,
             businessEventPublisher,
+            dateTimeUtil = TestDateTimeUtil.system(),
         )
 
     val contest =
@@ -123,7 +125,7 @@ class UnfreezeContestServiceTest {
         val result = service.execute(UnfreezeContestUseCase.Command(contestId = contest.id))
 
         assertEquals(contest.id, result.id)
-        assertFalse(contest.isFrozen())
+        assertFalse(contest.isFrozen(now = OffsetDateTime.now()))
         verify(contestRepository).save(contest)
         verify(frozenSubmissionRepository).saveAll(any<List<FrozenSubmission>>())
         verify(autoFreezeQueueProducer).cancel(contestId = contest.id)

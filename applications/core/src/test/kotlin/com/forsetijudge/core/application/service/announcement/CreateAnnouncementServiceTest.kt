@@ -12,6 +12,7 @@ import com.forsetijudge.core.port.output.repository.AnnouncementRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.util.IdGenerator
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -32,6 +33,7 @@ class CreateAnnouncementServiceTest {
             memberRepository,
             announcementRepository,
             businessEventPublisher,
+            dateTimeUtil = TestDateTimeUtil.system(),
         )
 
     @AfterEach

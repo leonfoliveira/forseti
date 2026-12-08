@@ -11,10 +11,10 @@ import com.forsetijudge.core.port.input.usecase.contest.ForceEndContestUseCase
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.util.IdGenerator
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -27,7 +27,8 @@ class ForceEndContestServiceTest {
     private val contests = mock<ContestRepository>()
     private val members = mock<MemberRepository>()
     private val events = mock<BusinessEventPublisher>()
-    private val service = ForceEndContestService(contests, members, events)
+    private val now = OffsetDateTime.now()
+    private val service = ForceEndContestService(contests, members, events, dateTimeUtil = TestDateTimeUtil.fixed(now))
 
     @AfterEach
     fun clearAuthentication() = TestAuthentication.clear()
@@ -43,7 +44,7 @@ class ForceEndContestServiceTest {
         val response = service.execute(ForceEndContestUseCase.Command(contest.id))
 
         assertEquals(contest.id, response.id)
-        assertTrue(contest.hasEnded())
+        assertEquals(now, contest.endAt)
         verify(contests).save(contest)
         verify(events).publish(ContestEvent.Updated(contest.id))
     }

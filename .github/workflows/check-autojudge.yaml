@@ -24,6 +24,7 @@ jobs:
           filters: |
             autojudge:
               - 'applications/autojudge/**'
+              - 'contracts/**'
               - '.github/workflows/check-autojudge.yaml'
 
       - name: Set up Python
@@ -38,8 +39,28 @@ jobs:
         if: steps.changes.outputs.autojudge == 'true'
         run: pip install -r requirements.txt
 
+      # The judge and sandbox integration tests need the sandbox images.
+      - name: Set up Docker Buildx
+        if: steps.changes.outputs.autojudge == 'true'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build sandbox images
+        if: steps.changes.outputs.autojudge == 'true'
+        uses: docker/bake-action@v6
+        with:
+          source: .
+          workdir: applications/autojudge/sandboxes
+          files: docker-bake.hcl
+          load: true
+          set: |
+            *.cache-from=type=gha,scope=autojudge-sandboxes
+            *.cache-to=type=gha,scope=autojudge-sandboxes,mode=max
+
       - name: Run checks
         if: steps.changes.outputs.autojudge == 'true'
+        env:
+          # Fail, instead of skipping, the tests whose sandbox image is missing
+          REQUIRE_SANDBOX_IMAGES: "1"
         run: |
           make lint
           make test

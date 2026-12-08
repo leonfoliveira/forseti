@@ -21,6 +21,9 @@ Forseti is a monorepo for a competitive programming contest platform.
   more specific guide for every area changed.
 - When changing API, queue, attachment, or other cross-service contracts, check
   the producer and consumers and update related tests and documentation.
+- SQS messages between core and autojudge are specified as JSON Schemas in
+  `contracts/sqs/`, which both applications test against; change the schema
+  first (see `contracts/sqs/README.md`).
 - When changing telemetry (OpenTelemetry/ADOT/CloudWatch RUM configuration,
   or metrics), update `documentation/docs/telemetry.md`.
 - Run focused checks for the affected areas first. See

@@ -2,6 +2,7 @@ package com.forsetijudge.core.infrastructure.jpa
 
 import com.forsetijudge.core.domain.entity.PrintRequest
 import com.forsetijudge.core.port.output.repository.PrintRequestRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
@@ -44,7 +45,8 @@ interface JpaPrintRequestRepository : JpaBaseRepository<PrintRequest> {
 @Repository
 class JpaPrintRequestRepositoryAdapter(
     private val jpaPrintRequestRepository: JpaPrintRequestRepository,
-) : JpaBaseRepositoryAdapter<PrintRequest>(jpaPrintRequestRepository),
+    dateTimeUtil: DateTimeUtil,
+) : JpaBaseRepositoryAdapter<PrintRequest>(jpaPrintRequestRepository, dateTimeUtil),
     PrintRequestRepository {
     override fun findByIdAndContestId(
         id: UUID,

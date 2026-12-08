@@ -15,6 +15,7 @@ import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.IdGenerator
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -39,6 +40,7 @@ class UpdateSubmissionAnswerServiceTest {
             frozenSubmissionRepository,
             memberRepository,
             businessEventPublisher,
+            dateTimeUtil = TestDateTimeUtil.system(),
         )
 
     @AfterEach

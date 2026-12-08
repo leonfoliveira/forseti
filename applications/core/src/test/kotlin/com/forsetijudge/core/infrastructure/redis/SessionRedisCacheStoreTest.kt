@@ -2,6 +2,7 @@ package com.forsetijudge.core.infrastructure.redis
 
 import com.forsetijudge.core.factory.MockModelFactory
 import com.forsetijudge.core.testcontainer.TestContainerFloci
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -20,7 +21,7 @@ class SessionRedisCacheStoreTest(
     private val redisTemplate: StringRedisTemplate,
     objectMapper: ObjectMapper,
 ) : TestContainerFloci() {
-    private val store = SessionRedisCacheStore(redisTemplate, objectMapper)
+    private val store = SessionRedisCacheStore(redisTemplate, objectMapper, dateTimeUtil = TestDateTimeUtil.system())
 
     @Test
     fun `caches a session with ttl and reads it back`() {

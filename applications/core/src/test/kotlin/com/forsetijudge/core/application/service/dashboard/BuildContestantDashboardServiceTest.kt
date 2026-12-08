@@ -14,6 +14,7 @@ import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.PrintRequestRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -41,6 +42,7 @@ class BuildContestantDashboardServiceTest {
             clarificationRepository,
             printRequestRepository,
             leaderboardBuilder,
+            dateTimeUtil = TestDateTimeUtil.system(),
         )
 
     @AfterEach
@@ -53,7 +55,7 @@ class BuildContestantDashboardServiceTest {
         TestAuthentication.setMember(contestant)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
-        whenever(leaderboardBuilder.get(contest, contest.isFrozen())).thenReturn(
+        whenever(leaderboardBuilder.get(contest, contest.isFrozen(now = OffsetDateTime.now()))).thenReturn(
             MockModelFactory.leaderboard(
                 contestId = contest.id,
             ),
@@ -85,7 +87,7 @@ class BuildContestantDashboardServiceTest {
         TestAuthentication.setMember(contestant)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
         whenever(memberRepository.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
-        whenever(leaderboardBuilder.get(contest, contest.isFrozen())).thenReturn(
+        whenever(leaderboardBuilder.get(contest, contest.isFrozen(now = OffsetDateTime.now()))).thenReturn(
             MockModelFactory.leaderboard(
                 contestId = contest.id,
             ),

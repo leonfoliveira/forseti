@@ -2,6 +2,7 @@ package com.forsetijudge.core.infrastructure.jpa
 
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
@@ -66,7 +67,8 @@ interface JpaSubmissionRepository : JpaBaseRepository<Submission> {
 @Repository
 class JpaSubmissionRepositoryAdapter(
     private val jpaSubmissionRepository: JpaSubmissionRepository,
-) : JpaBaseRepositoryAdapter<Submission>(jpaSubmissionRepository),
+    dateTimeUtil: DateTimeUtil,
+) : JpaBaseRepositoryAdapter<Submission>(jpaSubmissionRepository, dateTimeUtil),
     SubmissionRepository {
     override fun findAllByContestId(contestId: UUID): List<Submission> = jpaSubmissionRepository.findAllByContestId(contestId)
 

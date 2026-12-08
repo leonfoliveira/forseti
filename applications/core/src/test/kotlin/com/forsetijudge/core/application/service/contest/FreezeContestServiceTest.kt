@@ -11,9 +11,9 @@ import com.forsetijudge.core.port.input.usecase.contest.FreezeContestUseCase
 import com.forsetijudge.core.port.output.queue.AutoFreezeQueueProducer
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertNotNull
 import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
@@ -25,12 +25,14 @@ class FreezeContestServiceTest {
     private val memberRepository = mock<MemberRepository>()
     private val autoFreezeQueueProducer = mock<AutoFreezeQueueProducer>()
     private val businessEventPublisher = mock<BusinessEventPublisher>()
+    private val now = OffsetDateTime.now()
     private val service =
         FreezeContestService(
             contestRepository,
             memberRepository,
             autoFreezeQueueProducer,
             businessEventPublisher,
+            dateTimeUtil = TestDateTimeUtil.fixed(now),
         )
 
     val contest =
@@ -124,7 +126,7 @@ class FreezeContestServiceTest {
         val result = service.execute(FreezeContestUseCase.Command(contestId = contest.id))
 
         assertEquals(contest.id, result.id)
-        assertNotNull(result.frozenAt)
+        assertEquals(now, result.frozenAt)
         verify(contestRepository).save(contest)
         verify(autoFreezeQueueProducer).cancel(contestId = contest.id)
         verify(businessEventPublisher).publish(ContestEvent.Frozen(contestId = contest.id))

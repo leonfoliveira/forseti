@@ -10,6 +10,7 @@ import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.input.usecase.submission.FailSubmissionUseCase
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -20,6 +21,7 @@ class FailSubmissionService(
     private val frozenSubmissionRepository: FrozenSubmissionRepository,
     private val businessEventPublisher: BusinessEventPublisher,
     private val metricsCollector: MetricsCollector,
+    private val dateTimeUtil: DateTimeUtil,
 ) : FailSubmissionUseCase {
     private val logger = SafeLogger(this::class)
 
@@ -43,7 +45,7 @@ class FailSubmissionService(
 
         submissionRepository.save(submission)
         businessEventPublisher.publish(SubmissionEvent.Created(submission.id))
-        if (!submission.contest.isFrozen()) {
+        if (!submission.contest.isFrozen(dateTimeUtil.now())) {
             frozenSubmissionRepository.save(submission.freeze())
             businessEventPublisher.publish(FrozenSubmissionEvent.Updated(submission.id))
         }

@@ -13,6 +13,7 @@ import com.forsetijudge.core.port.input.usecase.announcement.CreateAnnouncementU
 import com.forsetijudge.core.port.output.repository.AnnouncementRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import jakarta.validation.Valid
 import org.springframework.stereotype.Service
@@ -26,6 +27,7 @@ class CreateAnnouncementService(
     private val memberRepository: MemberRepository,
     private val announcementRepository: AnnouncementRepository,
     private val businessEventPublisher: BusinessEventPublisher,
+    private val dateTimeUtil: DateTimeUtil,
 ) : CreateAnnouncementUseCase {
     private val logger = SafeLogger(this::class)
 
@@ -60,6 +62,8 @@ class CreateAnnouncementService(
                 contest = contest,
                 member = member,
                 text = command.text,
+                createdAt = dateTimeUtil.now(),
+                updatedAt = dateTimeUtil.now(),
             )
         announcementRepository.save(announcement)
         businessEventPublisher.publish(AnnouncementEvent.Created(announcement.id))

@@ -24,6 +24,7 @@ jobs:
           filters: |
             core:
               - 'applications/core/**'
+              - 'contracts/**'
               - '.github/workflows/check-core.yaml'
 
       - name: Set up JDK

@@ -3,10 +3,10 @@ package com.forsetijudge.core.application.helper.session
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.model.Session
 import com.forsetijudge.core.port.output.cache.SessionCache
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
-import java.time.OffsetDateTime
 import java.util.UUID
 
 @Component
@@ -17,6 +17,7 @@ class SessionCreator(
     private val defaultExpirationSeconds: Long,
     @Value($$"${security.session.expiration.root_seconds}")
     private val rootExpirationSeconds: Long,
+    private val dateTimeUtil: DateTimeUtil,
 ) {
     private val logger = SafeLogger(this::class)
 
@@ -50,7 +51,7 @@ class SessionCreator(
                         type = member.type,
                         name = member.name,
                     ),
-                expiresAt = OffsetDateTime.now().plusSeconds(expiresAtOffset),
+                expiresAt = dateTimeUtil.now().plusSeconds(expiresAtOffset),
             )
         sessionCache.cache(session)
 

@@ -8,6 +8,7 @@ import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.util.IdGenerator
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -20,7 +21,7 @@ import java.time.OffsetDateTime
 class SSEAuthorizerTest {
     private val contestRepository = mock<ContestRepository>()
     private val memberResponseDTO = mock<MemberRepository>()
-    private val service = SSEAuthorizer(contestRepository, memberResponseDTO)
+    private val service = SSEAuthorizer(contestRepository, memberResponseDTO, dateTimeUtil = TestDateTimeUtil.system())
 
     @AfterEach
     fun tearDown() = TestAuthentication.clear()

@@ -10,6 +10,7 @@ import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.input.usecase.contest.DeleteContestUseCase
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
@@ -25,7 +26,7 @@ class DeleteContestServiceTest {
     private val members = mock<MemberRepository>()
     private val contests = mock<ContestRepository>()
     private val events = mock<BusinessEventPublisher>()
-    private val service = DeleteContestService(members, contests, events)
+    private val service = DeleteContestService(members, contests, events, dateTimeUtil = TestDateTimeUtil.system())
 
     @AfterEach
     fun clearAuthentication() = TestAuthentication.clear()

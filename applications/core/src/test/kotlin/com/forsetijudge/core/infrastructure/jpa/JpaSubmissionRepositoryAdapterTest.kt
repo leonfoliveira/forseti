@@ -58,6 +58,22 @@ class JpaSubmissionRepositoryAdapterTest(
     }
 
     @Test
+    fun `saving a change refreshes updatedAt, so a submission judged after the freeze is found on unfreeze`() {
+        val contest = persistContest()
+        val member = persistMember(contest)
+        val problem = persistProblem(contest)
+        val frozenAt = OffsetDateTime.now().minusHours(1)
+        val judging = persistSubmission(member, problem, Submission.Status.JUDGING, updatedAt = frozenAt.minusMinutes(10))
+
+        judging.status = Submission.Status.JUDGED
+        judging.answer = Submission.Answer.ACCEPTED
+        adapter.save(judging)
+
+        val ids = adapter.findAllByContestAndUpdatedAtAfter(contest.id, frozenAt).map { it.id }
+        assertEquals(listOf(judging.id), ids)
+    }
+
+    @Test
     fun `findByContestIdAndStatus returns the submissions with the status`() {
         val contest = persistContest()
         val member = persistMember(contest)

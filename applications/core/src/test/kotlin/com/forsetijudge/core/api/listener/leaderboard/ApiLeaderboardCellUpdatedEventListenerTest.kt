@@ -9,6 +9,7 @@ import com.forsetijudge.core.factory.MockModelFactory
 import com.forsetijudge.core.port.dto.response.leaderboard.LeaderboardResponseDTO
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.util.IdGenerator
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -23,7 +24,8 @@ import java.time.OffsetDateTime
 class ApiLeaderboardCellUpdatedEventListenerTest {
     private val contestRepository = mock<ContestRepository>()
     private val sseFanoutRedisMessageProducer = mock<SSEFanoutRedisMessageProducer>()
-    private val listener = ApiLeaderboardCellUpdatedEventListener(contestRepository, sseFanoutRedisMessageProducer)
+    private val listener =
+        ApiLeaderboardCellUpdatedEventListener(contestRepository, sseFanoutRedisMessageProducer, dateTimeUtil = TestDateTimeUtil.system())
 
     private val event =
         LeaderboardEvent.CellUpdated(

@@ -11,6 +11,7 @@ import com.forsetijudge.core.port.output.bucket.AttachmentBucket
 import com.forsetijudge.core.port.output.repository.AttachmentRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -27,7 +28,7 @@ class SignedUploadAttachmentServiceTest {
     private val contests = mock<ContestRepository>()
     private val members = mock<MemberRepository>()
     private val bucket = mock<AttachmentBucket>()
-    private val service = SignedUploadAttachmentService(attachments, contests, members, bucket)
+    private val service = SignedUploadAttachmentService(attachments, contests, members, bucket, dateTimeUtil = TestDateTimeUtil.system())
 
     @AfterEach
     fun clearAuthentication() = TestAuthentication.clear()

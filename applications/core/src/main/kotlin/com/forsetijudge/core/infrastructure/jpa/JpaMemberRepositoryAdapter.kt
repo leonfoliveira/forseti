@@ -2,6 +2,7 @@ package com.forsetijudge.core.infrastructure.jpa
 
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
 import java.util.UUID
@@ -44,7 +45,8 @@ interface JpaMemberRepository : JpaBaseRepository<Member> {
 @Repository
 class JpaMemberRepositoryAdapter(
     private val jpaMemberRepository: JpaMemberRepository,
-) : JpaBaseRepositoryAdapter<Member>(jpaMemberRepository),
+    dateTimeUtil: DateTimeUtil,
+) : JpaBaseRepositoryAdapter<Member>(jpaMemberRepository, dateTimeUtil),
     MemberRepository {
     override fun findByIdAndContestId(
         id: UUID,

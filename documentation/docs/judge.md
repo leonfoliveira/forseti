@@ -16,7 +16,8 @@ unfreeze the public standings; keep unrevealed results private.
 Standings are ordered by problems solved, then lower penalty, then the earlier
 time of the last accepted solution. A solved problem contributes the elapsed
 minutes to its first accepted submission plus 20 minutes for each earlier
-completed non-accepted submission.
+completed non-accepted submission. Compilation errors add no penalty and are
+not counted as attempts.
 
 ## Problems
 

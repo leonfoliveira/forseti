@@ -64,6 +64,7 @@ dependencies {
     testFixturesRuntimeOnly(libs.flywayDatabasePostgresql)
 
     testImplementation(libs.jacksonModuleKotlin)
+    testImplementation(libs.jsonSchemaValidator)
     testImplementation(libs.junitJupiterApi)
     testImplementation(libs.mockitoKotlin)
     testImplementation(libs.opentelemetrySdkTesting)
@@ -148,4 +149,9 @@ tasks.bootJar {
 tasks.test {
     useJUnitPlatform()
     systemProperty("spring.profiles.active", "test")
+
+    // Contract tests read the shared SQS message schemas
+    val contractsDir = rootProject.layout.projectDirectory.dir("../../contracts")
+    inputs.dir(contractsDir).withPropertyName("contracts")
+    systemProperty("contracts.dir", contractsDir.asFile.absolutePath)
 }

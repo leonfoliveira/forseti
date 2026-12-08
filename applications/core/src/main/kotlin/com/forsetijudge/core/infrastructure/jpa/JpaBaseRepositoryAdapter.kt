@@ -2,13 +2,13 @@ package com.forsetijudge.core.infrastructure.jpa
 
 import com.forsetijudge.core.domain.entity.BaseEntity
 import com.forsetijudge.core.port.output.repository.BaseRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import jakarta.persistence.EntityManager
 import jakarta.persistence.PersistenceContext
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.NoRepositoryBean
 import org.springframework.transaction.annotation.Transactional
-import java.time.OffsetDateTime
 import java.util.UUID
 
 @NoRepositoryBean
@@ -21,6 +21,7 @@ interface JpaBaseRepository<TBaseEntity : BaseEntity> : JpaRepository<TBaseEntit
 
 open class JpaBaseRepositoryAdapter<TBaseEntity : BaseEntity>(
     private val jpaBaseRepository: JpaBaseRepository<TBaseEntity>,
+    private val dateTimeUtil: DateTimeUtil,
 ) : BaseRepository<TBaseEntity> {
     @PersistenceContext
     private lateinit var entityManager: EntityManager
@@ -48,12 +49,12 @@ open class JpaBaseRepositoryAdapter<TBaseEntity : BaseEntity>(
     }
 
     override fun delete(entity: TBaseEntity) {
-        entity.deletedAt = OffsetDateTime.now()
+        entity.deletedAt = dateTimeUtil.now()
         jpaBaseRepository.saveAndFlush(entity)
     }
 
     override fun deleteAll(entities: List<TBaseEntity>) {
-        entities.forEach { it.deletedAt = OffsetDateTime.now() }
+        entities.forEach { it.deletedAt = dateTimeUtil.now() }
         jpaBaseRepository.saveAllAndFlush(entities)
     }
 

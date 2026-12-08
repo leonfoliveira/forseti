@@ -1,6 +1,7 @@
 package com.forsetijudge.core.api.util
 
 import com.forsetijudge.core.factory.MockModelFactory
+import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -23,7 +24,7 @@ class CsrfCookieBuilderTest {
         whenever(responseCookieBuilder.build())
             .thenReturn(ResponseCookie.from("csrf_token", session.csrfToken.toString()).httpOnly(false).build())
 
-        val result = CsrfCookieBuilder(cookieBuilder).buildCookie(session)
+        val result = CsrfCookieBuilder(cookieBuilder, dateTimeUtil = TestDateTimeUtil.system()).buildCookie(session)
 
         assertTrue(result.contains("csrf_token=${session.csrfToken}"))
         assertTrue(!result.contains("HttpOnly"))
@@ -45,7 +46,7 @@ class CsrfCookieBuilderTest {
                     .build(),
             )
 
-        val result = CsrfCookieBuilder(cookieBuilder).buildCleanCookie()
+        val result = CsrfCookieBuilder(cookieBuilder, dateTimeUtil = TestDateTimeUtil.system()).buildCleanCookie()
 
         assertTrue(result.contains("csrf_token="))
         assertTrue(result.contains("Max-Age=0"))

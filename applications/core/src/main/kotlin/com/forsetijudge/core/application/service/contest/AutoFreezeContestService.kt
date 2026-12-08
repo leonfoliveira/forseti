@@ -8,10 +8,10 @@ import com.forsetijudge.core.port.input.usecase.contest.AutoFreezeContestUseCase
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.time.OffsetDateTime
 
 @Service
 class AutoFreezeContestService(
@@ -19,6 +19,7 @@ class AutoFreezeContestService(
     private val submissionRepository: SubmissionRepository,
     private val frozenSubmissionRepository: FrozenSubmissionRepository,
     private val businessEventPublisher: BusinessEventPublisher,
+    private val dateTimeUtil: DateTimeUtil,
 ) : AutoFreezeContestUseCase {
     private val logger = SafeLogger(this::class)
 
@@ -35,7 +36,7 @@ class AutoFreezeContestService(
             contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id ${command.contestId}")
 
-        if (contest.isFrozen()) {
+        if (contest.isFrozen(dateTimeUtil.now())) {
             logger.info("Contest with id: ${command.contestId} is already frozen. Skipping auto freeze.")
             return
         }
@@ -46,7 +47,7 @@ class AutoFreezeContestService(
                 .map { submission -> submission.freeze() }
         frozenSubmissionRepository.saveAll(frozenSubmissions)
 
-        contest.frozenAt = OffsetDateTime.now()
+        contest.frozenAt = dateTimeUtil.now()
         contestRepository.save(contest)
         businessEventPublisher.publish(ContestEvent.Frozen(contestId = contest.id))
 

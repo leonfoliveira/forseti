@@ -79,7 +79,7 @@ make lint
 make format
 ```
 
-CI runs `make lint` and `make test` in parallel (see `.github/workflows/check-autojudge.yaml`). Docker is required for sandbox and integration tests.
+CI builds the sandbox images with `sandboxes/docker-bake.hcl` (cached through GitHub Actions), then runs `make lint` and `make test` with `REQUIRE_SANDBOX_IMAGES=1` (see `.github/workflows/check-autojudge.yaml`). Docker is required for sandbox and integration tests.
 
 ## Sandbox images
 
@@ -89,6 +89,8 @@ Build the language sandbox images from `sandboxes/`:
 cd sandboxes
 ./build.sh
 ```
+
+`docker-bake.hcl` builds the same images with BuildKit for CI (`docker buildx bake --load`); production and the AMI use `build.sh`.
 
 The script builds and tags the following images with `$VERSION` (default `latest`; Autojudge runs `<image>:<VERSION>`, and the AMI build in `infrastructure/production/packer/` sets it to the app version):
 
@@ -161,7 +163,11 @@ Unit test conventions:
 Integration test conventions:
 
 - `test/integration/conftest.py` starts Floci for S3/SQS and dynamically patches application AWS clients.
-- Docker-backed tests skip when their required sandbox image is absent.
+- Docker-backed tests skip when their required sandbox image is absent, unless
+  `REQUIRE_SANDBOX_IMAGES` is set, as in CI, which makes them fail instead.
+  Check sandbox images through `ensure_sandbox_image` in `test/integration/conftest.py`.
+- The judged queue is shared by the tests; read results with `receive_judged`,
+  which matches the message by `submissionId`.
 - Build sandbox images before running sandbox or language-result integration tests.
 - Integration fixtures use fixed test bucket/queue names and should avoid assumptions about local AWS emulators.
 - Keep integration fixtures isolated; use generated IDs for submissions, code attachments, test cases, and messages.
@@ -179,6 +185,7 @@ Integration test conventions:
 - Run focused tests first, then `make test`.
 - Run `make lint`.
 - If changing sandbox behavior, build or identify the required image and run the matching integration test.
-- If changing AWS or SQS contracts, verify unit mocks and Floci integration expectations.
+- If changing AWS or SQS contracts, update the JSON Schemas in `contracts/sqs/` and
+  `test/unit/test_contracts.py`, then verify unit mocks and Floci integration expectations.
 - Keep coverage at or above 90%.
 - Check Docker cleanup and exception paths after judge or sandbox changes.
