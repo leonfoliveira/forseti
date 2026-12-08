@@ -74,5 +74,5 @@ security:
 # API server configuration
 server:
   cors:
-    allowed-origins: ${ALLOWED_ORIGINS:forsetijudge.com}
+    allowed-origins: ${ALLOWED_ORIGINS:https://*.forsetijudge.com}
   port: ${API_PORT:8080}

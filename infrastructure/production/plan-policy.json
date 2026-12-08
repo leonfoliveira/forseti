@@ -51,7 +51,12 @@
         "scheduler:Get*",
         "scheduler:List*",
         "iam:Get*",
-        "iam:List*"
+        "iam:List*",
+        "acm:Describe*",
+        "acm:Get*",
+        "acm:List*",
+        "route53:Get*",
+        "route53:List*"
       ],
       "Resource": "*"
     },

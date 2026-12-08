@@ -21,6 +21,8 @@ module "database" {
   core_db_sg_id     = var.core_db_sg_id
   core_sg_id        = var.core_sg_id
   core_db_password  = var.core_db_password
+  domain_name       = var.domain_name
+  hosted_zone_id    = var.hosted_zone_id
 }
 
 module "cache" {
@@ -32,4 +34,6 @@ module "cache" {
   public_subnet_ids = var.public_subnet_ids
   core_cache_sg_id  = var.core_cache_sg_id
   core_sg_id        = var.core_sg_id
+  domain_name       = var.domain_name
+  hosted_zone_id    = var.hosted_zone_id
 }

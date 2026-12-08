@@ -17,3 +17,8 @@ output "core_db_username" {
   value       = aws_db_instance.core.username
   description = "The master username of the database instance"
 }
+
+output "core_db_domain" {
+  value       = aws_route53_record.core.fqdn
+  description = "The custom DNS name of the database instance"
+}

@@ -27,3 +27,14 @@ resource "aws_elasticache_cluster" "this" {
     Name = "${local.identifier}-cluster"
   }
 }
+
+# ---
+# DNS
+# ---
+resource "aws_route53_record" "this" {
+  zone_id = var.hosted_zone_id
+  name    = "cache.${var.domain_name}"
+  type    = "CNAME"
+  ttl     = 300
+  records = [aws_elasticache_cluster.this.cache_nodes[0].address]
+}

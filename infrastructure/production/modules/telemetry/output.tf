@@ -4,18 +4,13 @@ output "otel_endpoint" {
 }
 
 output "faro_endpoint" {
-  value       = "http://${aws_eip.telemetry.public_dns}:12347"
+  value       = "https://faro.${var.domain_name}"
   description = "The public Faro endpoint of OTEL collector"
 }
 
 output "grafana_endpoint" {
-  value       = "http://${aws_eip.telemetry.public_dns}:3000"
+  value       = "https://grafana.${var.domain_name}"
   description = "The public Grafana endpoint"
-}
-
-output "faro_domain" {
-  value       = aws_eip.telemetry.public_dns
-  description = "The public domain of the Faro of OTEL collector"
 }
 
 output "otel_logs_log_group" {

@@ -62,3 +62,13 @@ output "core_cache_port" {
   value       = module.cache.core_cache_port
   description = "The port of the cache cluster"
 }
+
+output "core_db_domain" {
+  value       = module.database.core_db_domain
+  description = "The custom DNS name of the database instance"
+}
+
+output "core_cache_domain" {
+  value       = module.cache.core_cache_domain
+  description = "The custom DNS name of the cache node"
+}

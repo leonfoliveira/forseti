@@ -163,7 +163,17 @@ variable "webapp_bucket_regional_domain_name" {
   type        = string
 }
 
-variable "faro_domain_name" {
-  description = "The public DNS name of the telemetry host, used as the Faro origin"
+variable "domain_name" {
+  description = "The domain of the Route 53 public hosted zone"
+  type        = string
+}
+
+variable "hosted_zone_id" {
+  description = "The ID of the Route 53 public hosted zone"
+  type        = string
+}
+
+variable "certificate_arn" {
+  description = "The ARN of the wildcard ACM certificate, in us-east-1"
   type        = string
 }

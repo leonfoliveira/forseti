@@ -33,3 +33,13 @@ variable "core_db_password" {
   type        = string
   sensitive   = true
 }
+
+variable "domain_name" {
+  description = "The domain of the Route 53 public hosted zone"
+  type        = string
+}
+
+variable "hosted_zone_id" {
+  description = "The ID of the Route 53 public hosted zone"
+  type        = string
+}

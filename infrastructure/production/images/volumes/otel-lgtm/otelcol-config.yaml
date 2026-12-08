@@ -12,7 +12,7 @@ receivers:
     endpoint: 0.0.0.0:12347
     cors:
       allowed_origins:
-        - http://localhost:5173
+        - ${env:FARO_ALLOWED_ORIGIN}
   prometheus/collector:
     config:
       scrape_configs:

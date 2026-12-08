@@ -35,6 +35,9 @@ module "core" {
   otel_endpoint               = var.otel_endpoint
   root_password_parameter     = var.root_password_parameter
   root_password_parameter_arn = var.root_password_parameter_arn
+  domain_name                 = var.domain_name
+  hosted_zone_id              = var.hosted_zone_id
+  certificate_arn             = var.certificate_arn
 }
 
 module "autojudge" {
@@ -66,6 +69,7 @@ module "webapp" {
   webapp_bucket_id                   = var.webapp_bucket_id
   webapp_bucket_arn                  = var.webapp_bucket_arn
   webapp_bucket_regional_domain_name = var.webapp_bucket_regional_domain_name
-  core_domain                        = module.core.core_domain
-  faro_domain                        = var.faro_domain_name
+  domain_name                        = var.domain_name
+  hosted_zone_id                     = var.hosted_zone_id
+  certificate_arn                    = var.certificate_arn
 }

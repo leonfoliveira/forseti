@@ -6,14 +6,6 @@ data "aws_cloudfront_cache_policy" "caching_optimized" {
   name = "Managed-CachingOptimized"
 }
 
-data "aws_cloudfront_cache_policy" "caching_disabled" {
-  name = "Managed-CachingDisabled"
-}
-
-data "aws_cloudfront_origin_request_policy" "all_viewer_except_host_header" {
-  name = "Managed-AllViewerExceptHostHeader"
-}
-
 resource "aws_cloudfront_origin_access_control" "webapp" {
   name                              = "${local.identifier}-oac"
   description                       = "Origin Access Control for webapp"
@@ -39,39 +31,15 @@ resource "aws_cloudfront_function" "spa_fallback" {
 
 resource "aws_cloudfront_distribution" "webapp" {
   enabled             = true
+  is_ipv6_enabled     = true
   default_root_object = "index.html"
   price_class         = "PriceClass_100"
+  aliases             = ["*.${var.domain_name}"]
 
   origin {
     domain_name              = var.webapp_bucket_regional_domain_name
     origin_id                = "S3Origin"
     origin_access_control_id = aws_cloudfront_origin_access_control.webapp.id
-  }
-
-  origin {
-    domain_name = var.core_domain
-    origin_id   = "CoreOrigin"
-
-    custom_origin_config {
-      http_port                = 80
-      https_port               = 443
-      origin_protocol_policy   = "http-only"
-      origin_ssl_protocols     = ["TLSv1.2"]
-      origin_read_timeout      = 60
-      origin_keepalive_timeout = 60
-    }
-  }
-
-  origin {
-    domain_name = var.faro_domain
-    origin_id   = "FaroOrigin"
-
-    custom_origin_config {
-      http_port              = 12347
-      https_port             = 443
-      origin_protocol_policy = "http-only"
-      origin_ssl_protocols   = ["TLSv1.2"]
-    }
   }
 
   default_cache_behavior {
@@ -89,28 +57,6 @@ resource "aws_cloudfront_distribution" "webapp" {
     }
   }
 
-  ordered_cache_behavior {
-    path_pattern           = "/v1/*"
-    allowed_methods        = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
-    cached_methods         = ["GET", "HEAD"]
-    target_origin_id       = "CoreOrigin"
-    viewer_protocol_policy = "redirect-to-https"
-
-    cache_policy_id          = data.aws_cloudfront_cache_policy.caching_disabled.id
-    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host_header.id
-  }
-
-  ordered_cache_behavior {
-    path_pattern           = "/collect"
-    allowed_methods        = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
-    cached_methods         = ["GET", "HEAD"]
-    target_origin_id       = "FaroOrigin"
-    viewer_protocol_policy = "redirect-to-https"
-
-    cache_policy_id          = data.aws_cloudfront_cache_policy.caching_disabled.id
-    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host_header.id
-  }
-
   restrictions {
     geo_restriction {
       restriction_type = "none"
@@ -118,7 +64,9 @@ resource "aws_cloudfront_distribution" "webapp" {
   }
 
   viewer_certificate {
-    cloudfront_default_certificate = true
+    acm_certificate_arn      = var.certificate_arn
+    ssl_support_method       = "sni-only"
+    minimum_protocol_version = "TLSv1.2_2021"
   }
 
   tags = {
@@ -145,4 +93,20 @@ resource "aws_s3_bucket_policy" "webapp" {
       }
     ]
   })
+}
+
+# Every subdomain without a more specific record (api, grafana, faro, db,
+# cache) serves the webapp.
+resource "aws_route53_record" "webapp" {
+  for_each = toset(["A", "AAAA"])
+
+  zone_id = var.hosted_zone_id
+  name    = "*.${var.domain_name}"
+  type    = each.value
+
+  alias {
+    name                   = aws_cloudfront_distribution.webapp.domain_name
+    zone_id                = aws_cloudfront_distribution.webapp.hosted_zone_id
+    evaluate_target_health = false
+  }
 }

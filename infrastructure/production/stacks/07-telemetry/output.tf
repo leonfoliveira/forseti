@@ -8,11 +8,6 @@ output "faro_endpoint" {
   description = "The public Faro endpoint of OTEL collector"
 }
 
-output "faro_domain_name" {
-  value       = module.telemetry.faro_domain
-  description = "The public DNS name of the telemetry host"
-}
-
 output "grafana_endpoint" {
   value       = module.telemetry.grafana_endpoint
   description = "The public Grafana endpoint"

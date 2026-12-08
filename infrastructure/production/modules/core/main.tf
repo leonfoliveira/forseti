@@ -293,9 +293,9 @@ resource "aws_ecs_task_definition" "core" {
         { name = "OTEL_TRACES_EXPORTER", value = "otlp" },
         { name = "OTEL_METRICS_EXPORTER", value = "otlp" },
         { name = "OTEL_LOGS_EXPORTER", value = "otlp" },
-        { name = "COOKIE_DOMAIN", value = "*" },
-        { name = "COOKIE_SECURE", value = "false" },
-        { name = "ALLOWED_ORIGINS", value = "*" },
+        { name = "COOKIE_DOMAIN", value = var.domain_name },
+        { name = "COOKIE_SECURE", value = "true" },
+        { name = "ALLOWED_ORIGINS", value = "https://*.${var.domain_name}" },
         { name = "SESSION_EXPIRATION_SECONDS", value = "43200" },
         { name = "SESSION_ROOT_EXPIRATION_SECONDS", value = "900" },
         { name = "API_PORT", value = "8080" },
@@ -349,5 +349,77 @@ resource "aws_eip" "core" {
 
   tags = {
     Name = "${local.identifier}-eip"
+  }
+}
+
+# ------------------------------------------
+# CloudFront and DNS for HTTPS on api.<domain>
+# ------------------------------------------
+data "aws_cloudfront_cache_policy" "caching_disabled" {
+  name = "Managed-CachingDisabled"
+}
+
+data "aws_cloudfront_origin_request_policy" "all_viewer_except_host_header" {
+  name = "Managed-AllViewerExceptHostHeader"
+}
+
+resource "aws_cloudfront_distribution" "core" {
+  enabled         = true
+  is_ipv6_enabled = true
+  price_class     = "PriceClass_100"
+  aliases         = ["api.${var.domain_name}"]
+
+  origin {
+    domain_name = aws_eip.core.public_dns
+    origin_id   = "CoreOrigin"
+
+    custom_origin_config {
+      http_port                = 80
+      https_port               = 443
+      origin_protocol_policy   = "http-only"
+      origin_ssl_protocols     = ["TLSv1.2"]
+      origin_read_timeout      = 60
+      origin_keepalive_timeout = 60
+    }
+  }
+
+  default_cache_behavior {
+    allowed_methods        = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+    cached_methods         = ["GET", "HEAD"]
+    target_origin_id       = "CoreOrigin"
+    viewer_protocol_policy = "https-only"
+
+    cache_policy_id          = data.aws_cloudfront_cache_policy.caching_disabled.id
+    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host_header.id
+  }
+
+  restrictions {
+    geo_restriction {
+      restriction_type = "none"
+    }
+  }
+
+  viewer_certificate {
+    acm_certificate_arn      = var.certificate_arn
+    ssl_support_method       = "sni-only"
+    minimum_protocol_version = "TLSv1.2_2021"
+  }
+
+  tags = {
+    Name = "${local.identifier}-cdn"
+  }
+}
+
+resource "aws_route53_record" "core" {
+  for_each = toset(["A", "AAAA"])
+
+  zone_id = var.hosted_zone_id
+  name    = "api.${var.domain_name}"
+  type    = each.value
+
+  alias {
+    name                   = aws_cloudfront_distribution.core.domain_name
+    zone_id                = aws_cloudfront_distribution.core.hosted_zone_id
+    evaluate_target_health = false
   }
 }

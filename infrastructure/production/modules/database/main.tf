@@ -34,3 +34,14 @@ resource "aws_db_instance" "core" {
     Name = local.identifier
   }
 }
+
+# ---
+# DNS
+# ---
+resource "aws_route53_record" "core" {
+  zone_id = var.hosted_zone_id
+  name    = "db.${var.domain_name}"
+  type    = "CNAME"
+  ttl     = 300
+  records = [aws_db_instance.core.address]
+}

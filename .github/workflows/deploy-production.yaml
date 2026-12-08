@@ -17,6 +17,7 @@ env:
   TF_INPUT: "false"
   TF_VAR_aws_region: us-east-2
   TF_VAR_environment: production
+  TF_VAR_domain_name: forsetijudge.com
 
 defaults:
   run:
@@ -164,8 +165,8 @@ jobs:
         env:
           VITE_ENV: ${{ env.TF_VAR_environment }}
           VITE_VERSION: ${{ env.TF_VAR_app_version }}
-          VITE_API_URL: ${{ env.TF_VAR_webapp_endpoint }}
-          VITE_FARO_URL: ${{ env.TF_VAR_webapp_endpoint }}/collect
+          VITE_API_URL: ${{ env.TF_VAR_core_endpoint }}
+          VITE_FARO_URL: ${{ env.TF_VAR_faro_endpoint }}/collect
 
       - name: Upload webapp to S3
         working-directory: applications/webapp

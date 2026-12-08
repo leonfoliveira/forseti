@@ -23,12 +23,17 @@ variable "webapp_bucket_regional_domain_name" {
   type        = string
 }
 
-variable "core_domain" {
-  description = "The public domain of the core application"
+variable "domain_name" {
+  description = "The domain of the Route 53 public hosted zone"
   type        = string
 }
 
-variable "faro_domain" {
-  description = "The public domain of the Faro of OTEL collector"
+variable "hosted_zone_id" {
+  description = "The ID of the Route 53 public hosted zone"
+  type        = string
+}
+
+variable "certificate_arn" {
+  description = "The ARN of the wildcard ACM certificate, in us-east-1"
   type        = string
 }

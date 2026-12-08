@@ -142,3 +142,18 @@ variable "root_password_parameter_arn" {
   description = "The ARN of the SSM parameter containing the root password"
   type        = string
 }
+
+variable "domain_name" {
+  description = "The domain of the Route 53 public hosted zone"
+  type        = string
+}
+
+variable "hosted_zone_id" {
+  description = "The ID of the Route 53 public hosted zone"
+  type        = string
+}
+
+variable "certificate_arn" {
+  description = "The ARN of the wildcard ACM certificate, in us-east-1"
+  type        = string
+}

@@ -17,4 +17,7 @@ module "telemetry" {
   root_password_parameter_arn = var.root_password_parameter_arn
   telemetry_bucket_name       = var.telemetry_bucket_name
   telemetry_bucket_arn        = var.telemetry_bucket_arn
+  domain_name                 = var.domain_name
+  hosted_zone_id              = var.hosted_zone_id
+  certificate_arn             = var.certificate_arn
 }

@@ -1,6 +1,6 @@
 output "webapp_endpoint" {
-  value       = "https://${aws_cloudfront_distribution.webapp.domain_name}"
-  description = "The endpoint of the webapp"
+  value       = "https://www.${var.domain_name}"
+  description = "The endpoint of the webapp (any subdomain without its own record serves it)"
 }
 
 output "webapp_domain_name" {
