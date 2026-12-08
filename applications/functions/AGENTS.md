@@ -78,7 +78,9 @@ RDS CA bundle, so TLS verifies the server certificate. Never put secret values i
 environment variables: pass the secret ARN and read it with `getSecretString`
 (`infrastructure/secretsmanager`).
 
-`cleanupUncommittedAttachments` also needs `ATTACHMENT_BUCKET_NAME`.
+`cleanupUncommittedAttachments` also needs `ATTACHMENT_BUCKET_NAME`. Set
+`AWS_S3_FORCE_PATH_STYLE=true` (default `false`) when S3 is an emulator whose bucket
+subdomains do not resolve, such as Floci in the development stack.
 
 ## Adding a function
 
@@ -103,6 +105,9 @@ environment variables: pass the secret ARN and read it with `getSecretString`
    in kebab-case, for example `forseti-production-cleanup-uncommitted-attachments`.
    Give the role only what the function needs, on top of `FunctionsBasePolicy`. Keep
    names within 64 characters: `forseti-production-<kebab-name>-role`.
+   Add the function to the development stack too: an `AWS::Lambda::Function` named
+   `dev-<kebab-name>` in Floci's CloudFormation template, like
+   `CleanupUncommittedAttachmentsFunction`.
 4. If the function reaches a new resource over the network, open it in the
    functions security group (`05-security`). If its role needs an action that
    `permissions-boundary.json` does not allow, add it there and tell the user to
@@ -123,18 +128,23 @@ CI runs `lint`, `test:coverage`, and `build` (`.github/workflows/check-functions
 The deploy workflow builds the image with `--platform linux/amd64 --provenance=false`,
 because Lambda does not accept multi-platform image indexes or attestations.
 
-To try a function locally, build the image and use the Lambda runtime interface
-emulator it includes. Set `AWS_ENDPOINT_URL` to point the AWS SDK at an emulator
-such as Floci:
+The development stack (`infrastructure/development/`) runs the functions in Floci's
+Lambda: the `functions` Compose service builds `forseti-functions:latest` and exits,
+and Floci's CloudFormation template
+(`infrastructure/development/volumes/floci/cloudformation/template.yaml`) defines one
+`AWS::Lambda::Function` per function from that image, with its handler in
+`ImageConfig.Command` and environment pointing at Floci (`AWS_ENDPOINT_URL`,
+`AWS_S3_FORCE_PATH_STYLE=true`, `DB_SSL=false`, and the `dev-db-password` secret).
+They are not scheduled there; invoke one with:
 
 ```bash
-docker build -t forseti-functions .
-docker run --rm -p 9000:8080 -e AWS_REGION=us-east-1 -e DB_SSL=false \
-  -e AWS_ENDPOINT_URL=... -e DB_HOST=... -e DB_NAME=... -e DB_USER=... \
-  -e DB_PASSWORD_SECRET_ARN=... -e ATTACHMENT_BUCKET_NAME=... \
-  forseti-functions cleanupUncommittedAttachments/index.handler
-curl -XPOST localhost:9000/2015-03-31/functions/function/invocations -d '{}'
+aws --endpoint-url http://localhost:4566 --region us-east-1 \
+  lambda invoke --function-name dev-cleanup-uncommitted-attachments out.json
+cat out.json
 ```
+
+After changing a function, rebuild the image with
+`docker compose up -d --build functions`.
 
 ## Conventions
 

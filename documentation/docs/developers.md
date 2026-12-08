@@ -53,6 +53,18 @@ The webapp is available at `http://localhost:5173`, and core at
 services and runs the Flyway migration service. Other languages need their
 corresponding sandbox images from `applications/autojudge/sandboxes/`.
 
+The scheduled functions (`applications/functions/`) run in Floci's Lambda, from
+the image that the `functions` service builds; they are not scheduled in
+development. Invoke one with the AWS CLI, for example:
+
+```bash
+aws --endpoint-url http://localhost:4566 --region us-east-1 \
+  lambda invoke --function-name dev-cleanup-uncommitted-attachments out.json
+```
+
+After changing a function, rebuild its image with
+`docker compose up -d --build functions`.
+
 To inspect a problem, use `docker compose logs <service>`. When finished, use
 `docker compose down` from the same configured shell only if the stack is not
 shared with others. This preserves volumes. Never remove volumes without

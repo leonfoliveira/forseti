@@ -29,7 +29,8 @@ This file applies to `infrastructure/` and everything below it.
     hand, that every stack role must carry; the deploy policy only lets the deploy user
     create and change roles that have it.
 - `development/`: telemetry-free Docker Compose stack for local development (Floci
-  emulates AWS).
+  emulates AWS; its CloudFormation template also defines the scheduled functions as
+  Lambda functions on the `forseti-functions` image, unscheduled).
 - `regression/`: telemetry-free Docker Compose stack used by `test/regression/`.
 - [README.md](README.md): required steps before the first production deploy.
 

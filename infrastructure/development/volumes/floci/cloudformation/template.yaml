@@ -10,6 +10,13 @@ Resources:
       Type: String
       Value: forsetijudge
 
+  # --- Secrets ---
+  DatabasePassword:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: dev-db-password
+      SecretString: forsetijudge
+
   # --- S3 ---
   CoreS3Bucket:
     Type: AWS::S3::Bucket
@@ -143,3 +150,41 @@ Resources:
             Condition:
               StringEquals:
                 iam:PassedToService: scheduler.amazonaws.com
+
+  # --- Lambda ---
+  FunctionsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: dev-functions-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+
+  CleanupUncommittedAttachmentsFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: dev-cleanup-uncommitted-attachments
+      Role: !GetAtt FunctionsRole.Arn
+      PackageType: Image
+      Code:
+        ImageUri: forseti-functions:latest
+      ImageConfig:
+        Command:
+          - cleanupUncommittedAttachments/index.handler
+      Timeout: 900
+      MemorySize: 256
+      Environment:
+        Variables:
+          AWS_ENDPOINT_URL: http://floci:4566
+          AWS_S3_FORCE_PATH_STYLE: "true"
+          ATTACHMENT_BUCKET_NAME: !Ref CoreS3Bucket
+          DB_HOST: floci
+          DB_PORT: "7001"
+          DB_NAME: forseti
+          DB_USER: forseti
+          DB_PASSWORD_SECRET_ARN: !Ref DatabasePassword
+          DB_SSL: "false"
