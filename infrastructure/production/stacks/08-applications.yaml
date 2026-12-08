@@ -67,15 +67,17 @@ Parameters:
 
   AutojudgeMinCount:
     Type: Number
-    Description: The minimum number of Autojudge tasks and hosts (one task per host), kept running even with an empty queue
+    Description: The minimum number of Autojudge tasks and hosts (one task per host), kept running even with an empty queue; at most AutojudgeMaxCount
     Default: 1
     MinValue: 1
+    MaxValue: 20
 
   AutojudgeMaxCount:
     Type: Number
-    Description: The maximum number of Autojudge tasks and hosts
+    Description: The maximum number of Autojudge tasks and hosts; at least 2 so a deployment can replace a task on a new host, and at most 20, the steps of the scale-out policy
     Default: 2
     MinValue: 2
+    MaxValue: 20
 
   AutojudgeDesiredSubmissionsByInstance:
     Type: Number
@@ -1007,7 +1009,7 @@ Resources:
         - Type: memberOf
           Expression: !Sub 'attribute:ecs.ami-id == ${AutojudgeAmiId}'
       DeploymentConfiguration:
-        MinimumHealthyPercent: 100
+        MinimumHealthyPercent: 50
         MaximumPercent: 200
       Tags:
         - Key: Name

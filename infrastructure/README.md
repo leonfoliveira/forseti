@@ -206,7 +206,7 @@ Revert incompatible database changes manually before rolling back.
   | `CoreInstanceType` | `08-applications` | `t3.small` |
   | `AutojudgeInstanceType` | `08-applications` | `t3.micro` |
   | `CoreMinCount`, `CoreMaxCount` | `08-applications` | `1`, `2` |
-  | `AutojudgeMinCount`, `AutojudgeMaxCount` | `08-applications` | `1`, `4` |
+  | `AutojudgeMinCount`, `AutojudgeMaxCount` | `08-applications` | `1`, `2` |
   | `AutojudgeDesiredSubmissionsByInstance` | `08-applications` | `5` |
   | `CoreCloudFrontPriceClass`, `WebappCloudFrontPriceClass` | `08-applications` | `PriceClass_100` |
 

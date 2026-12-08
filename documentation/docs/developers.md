@@ -162,7 +162,7 @@ Autojudge autoscales on the size of `submission-queue`. A CloudWatch alarm
 computes `ceil((visible + in-flight messages) / AutojudgeDesiredSubmissionsByInstance)`
 every minute and, while it is above zero, an Application Auto Scaling step policy sets
 the service to that many tasks, between `AutojudgeMinCount` (default and minimum `1`, so
-one instance always runs) and `AutojudgeMaxCount` (default `4`, at most `20`, one policy
+one instance always runs) and `AutojudgeMaxCount` (default `2`, at least `2`, at most `20`, one policy
 step per task). A second alarm returns the service to `AutojudgeMinCount` after five
 minutes without messages. Scaling in never stops a submission being judged: each worker
 receives one message at a time and, while it judges it, turns on ECS task scale-in
@@ -194,8 +194,10 @@ judging is not throttled to the burstable baseline, which would distort time
 measurements; sustained use above the baseline is billed.
 
 Docker socket access grants host-level control, so never place other workloads
-or secrets on these instances. Deployments wait for protected tasks to finish their
-submission; only a host failure interrupts one, and its message returns to SQS for
+or secrets on these instances. Deployments keep at least half of the tasks
+(`MinimumHealthyPercent: 50`), so they also work when the fleet is at
+`AutojudgeMaxCount`: ECS stops idle old tasks first and waits for protected tasks to
+finish their submission. Only a host failure interrupts a submission, and its message returns to SQS for
 retry after the visibility timeout. This configuration has not been runtime-certified
 on your custom AMI.
 
