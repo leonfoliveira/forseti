@@ -70,8 +70,16 @@ interface UpdateContestUseCase {
         @field:Valid
         val settings: Settings,
         @field:Valid
+        @field:Size(
+            max = Params.CONTEST_MEMBERS_MAX_COUNT,
+            message = "'members' must have at most {max} items",
+        )
         val members: List<Member>,
         @field:Valid
+        @field:Size(
+            max = Params.CONTEST_PROBLEMS_MAX_COUNT,
+            message = "'problems' must have at most {max} items",
+        )
         val problems: List<Problem>,
     ) {
         @get:JsonIgnore
@@ -142,6 +150,10 @@ interface UpdateContestUseCase {
             @field:Valid
             val description: AttachmentCommandDTO,
             @field:Min(1, message = "'problems.timeLimitMs' must be positive")
+            @field:Max(
+                Params.PROBLEM_TIME_LIMIT_MAX_MS,
+                message = "'problems.timeLimitMs' must be at most {value}",
+            )
             val timeLimitMs: Int,
             @field:Min(1, message = "'problems.memoryLimitMb' must be positive")
             @field:Max(

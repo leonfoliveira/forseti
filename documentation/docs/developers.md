@@ -151,10 +151,14 @@ between `autojudge_min_count` (at least `1`) and `autojudge_max_count` (at most
 `autojudge_min_count` after five minutes without messages. An ECS capacity
 provider with managed scaling adds and removes the EC2 hosts (one task per
 host) and protects hosts with running tasks from scale-in. The hosts are
-`m7i-flex.large` with a 30 GiB encrypted root disk; size the AMI and submission
-memory limits accordingly, leaving room for the worker and OS. Flex instances
-may run below full CPU performance for short periods, which can affect
-time-limit measurements.
+`t3.micro` instances with 1 GiB of memory. Sandbox containers are started
+through the Docker socket, outside the ECS task reservation, so the memory is
+split between the OS, ECS agent and Docker (about 200 MiB), the autojudge task
+(384 MiB: ADOT 128 MiB plus the worker), and one sandbox of at most 384 MiB.
+That sandbox gets the problem memory limit, capped at 256 MB, plus 128 MB of
+headroom for isolate and compilers. Burstable instances may run below full CPU
+performance once their CPU credits run out, which can affect time-limit
+measurements. Problem time limits are capped at 10000 ms.
 Docker socket access grants host-level control, so never place other workloads
 or secrets on these instances. Deployments may interrupt running submissions;
 unfinished messages remain in SQS for retry. This configuration has not been

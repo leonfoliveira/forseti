@@ -36,7 +36,7 @@ describe("SettingsPageProblemsTab", () => {
       target: { value: "1000" },
     });
     fireEvent.change(screen.getByTestId("problem-memory-limit"), {
-      target: { value: "1024" },
+      target: { value: "256" },
     });
     fireEvent.change(screen.getByTestId("problem-description"), {
       target: {
@@ -62,6 +62,24 @@ describe("SettingsPageProblemsTab", () => {
 
     fireEvent.click(screen.getByTestId("remove-problem-button"));
     expect(form.current.getValues("problems")).toEqual([]);
+  });
+
+  it("disables adding problems at the limit", async () => {
+    const contest = MockContestWithMembersAndProblemsDTO();
+    const { result: form } = await renderHookWithProviders(() =>
+      useForm<SettingsFormType>(),
+    );
+    await renderWithProviders(
+      <SettingsPageProblemsTab contest={contest} form={form.current} />,
+    );
+
+    const addButton = screen.getByTestId("add-problem-button");
+    for (let i = 0; i < 20; i++) {
+      fireEvent.click(addButton);
+    }
+
+    expect(form.current.getValues("problems")).toHaveLength(20);
+    expect(addButton).toBeDisabled();
   });
 
   it("moves problem up and down", async () => {
