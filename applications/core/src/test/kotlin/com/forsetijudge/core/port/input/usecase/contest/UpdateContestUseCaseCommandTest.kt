@@ -6,7 +6,6 @@ import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.dto.command.AttachmentCommandDTO
 import com.forsetijudge.core.port.input.usecase.CommandValidator.assertValid
 import com.forsetijudge.core.port.input.usecase.CommandValidator.assertViolations
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
@@ -139,14 +138,19 @@ class UpdateContestUseCaseCommandTest {
         assertValid(command.copy(ipCIDRs = listOf(ipCIDR)))
     }
 
-    @Disabled(
-        "Kotlin does not emit the type-use @Pattern on List<String> elements, so ipCIDRs entries are not validated",
-    )
     @ParameterizedTest
     @ValueSource(strings = ["192.168.1.0", "192.168.1.0/33", "256.0.0.0/8", "10.0.0/8", "invalid"])
     fun `should reject invalid ip CIDRs`(ipCIDR: String) {
         assertViolations(
             command.copy(ipCIDRs = listOf(ipCIDR)),
+            "Invalid IPv4 CIDR format (expected format: xxx.xxx.xxx.xxx/xx)",
+        )
+    }
+
+    @Test
+    fun `should reject ip CIDRs when any entry is invalid`() {
+        assertViolations(
+            command.copy(ipCIDRs = listOf("10.0.0.0/8", "invalid")),
             "Invalid IPv4 CIDR format (expected format: xxx.xxx.xxx.xxx/xx)",
         )
     }
