@@ -16,7 +16,7 @@ import { TestCaseValidator } from "@/util/TestCaseValidator";
 export const CONTEST_MEMBERS_MAX_COUNT = 500;
 export const CONTEST_PROBLEMS_MAX_COUNT = 20;
 export const PROBLEM_TIME_LIMIT_MAX_MS = 10_000;
-export const PROBLEM_MEMORY_LIMIT_MAX_MB = 256;
+export const PROBLEM_MEMORY_LIMIT_MAX_MB = 1024;
 export const PROBLEM_TEST_CASES_MAX_COUNT = 100;
 
 export type SettingsFormType = {

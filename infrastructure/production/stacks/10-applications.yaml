@@ -43,13 +43,13 @@ Parameters:
 
   CoreInstanceType:
     Type: String
-    Description: The x86_64 instance type of the Core hosts; it needs at least 2 vCPUs and 2 GiB of memory, because each Core task reserves 2048 CPU units and 1024 MiB
+    Description: The x86_64 instance type of the Core hosts; it needs at least 2 vCPUs and 2 GiB of memory, because each Core task reserves 2048 CPU units and 1792 MiB
     Default: t3.small
     AllowedPattern: ^[a-z0-9]+\.[a-z0-9]+$
 
   AutojudgeInstanceType:
     Type: String
-    Description: The x86_64 instance type of the Autojudge hosts (one task per host); it needs at least 1 GiB of memory for the task and one sandbox. Burstable types (t2, t3, t3a) run with unlimited CPU credits
+    Description: The x86_64 instance type of the Autojudge hosts (one task per host); it needs at least 2 GiB of memory for the 384 MiB task and one sandbox of up to 1152 MiB (the 1024 MB problem memory limit plus 128 MB), which runs outside the task reservation. Burstable types (t2, t3, t3a) run with unlimited CPU credits
     Default: t3.small
     AllowedPattern: ^[a-z0-9]+\.[a-z0-9]+$
 
@@ -506,7 +506,7 @@ Resources:
       RequiresCompatibilities: [EC2]
       NetworkMode: bridge
       Cpu: '2048'
-      Memory: '1024'
+      Memory: '1792'
       TaskRoleArn: !GetAtt CoreTaskRole.Arn
       ExecutionRoleArn: !GetAtt CoreExecutionRole.Arn
       ContainerDefinitions:
@@ -547,6 +547,7 @@ Resources:
         - Name: core
           Image: !Sub ${CoreImage}:${AppVersion}
           Essential: true
+          Memory: 1664
           Links: [adot]
           DependsOn:
             - { ContainerName: migration, Condition: SUCCESS }
@@ -591,6 +592,7 @@ Resources:
             - { Name: SESSION_EXPIRATION_SECONDS, Value: '43200' }
             - { Name: SESSION_ROOT_EXPIRATION_SECONDS, Value: '900' }
             - { Name: API_PORT, Value: '8080' }
+            - { Name: JAVA_TOOL_OPTIONS, Value: '-XX:MaxRAMPercentage=70' }
           Secrets:
             - { Name: DB_PASSWORD, ValueFrom: !Ref CoreDBPasswordArn }
             - { Name: REDIS_PASSWORD, ValueFrom: !Ref CoreCacheAuthTokenArn }

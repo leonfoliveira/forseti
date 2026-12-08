@@ -241,7 +241,7 @@ Revert incompatible database changes manually before rolling back.
   | `CoreDBInstanceClass` | `07-storage` | `db.t3.micro` |
   | `CoreCacheNodeType` | `07-storage` | `cache.t3.micro` |
   | `CoreInstanceType` | `10-applications` | `t3.small` |
-  | `AutojudgeInstanceType` | `10-applications` | `t3.micro` |
+  | `AutojudgeInstanceType` | `10-applications` | `t3.small` |
   | `CoreMinCount`, `CoreMaxCount` | `10-applications` | `1`, `2` |
   | `AutojudgeMinCount`, `AutojudgeMaxCount` | `10-applications` | `1`, `2` |
   | `AutojudgeDesiredSubmissionsByInstance` | `10-applications` | `5` |
@@ -253,8 +253,13 @@ Revert incompatible database changes manually before rolling back.
   | `TrailRetentionDays` | `11-audit` | `90` |
 
   Core and Autojudge hosts must be x86_64 (the ECS-optimized and Packer AMIs). Each
-  Core task reserves 2048 CPU units and 1024 MiB, so a Core host needs at least 2 vCPUs
-  and 2 GiB. Autojudge runs one task per host and needs at least 1 GiB; burstable
+  Core task reserves 2048 CPU units and 1792 MiB (ADOT 128 MiB, Core 1664 MiB, of which
+  the JVM may use 70%), so a Core host needs at least 2 vCPUs and 2 GiB. Autojudge runs
+  one task per host and needs at least 2 GiB: the task reserves 384 MiB, and one sandbox
+  of up to 1152 MiB (the 1024 MB problem memory limit plus 128 MB) runs beside it,
+  outside the task reservation, so ECS does not account for it. The problem memory limit
+  (`PROBLEM_MEMORY_LIMIT_MAX_MB` in Core and the webapp) assumes this host size: lower it
+  before choosing a smaller `AutojudgeInstanceType`; burstable
   Autojudge types (`t2`, `t3`, `t3a`) run with unlimited CPU credits. Changing
   `CoreDBInstanceClass` or `CoreCacheNodeType` modifies the database or the cache in
   place, with a short interruption. The CloudFront price classes (`PriceClass_100`,

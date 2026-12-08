@@ -508,7 +508,7 @@ describe("SettingsForm", () => {
         expect(
           validate({
             ...validData,
-            problems: [{ ...baseProblem, memoryLimitMb: "257" }],
+            problems: [{ ...baseProblem, memoryLimitMb: "1025" }],
           }),
         ).toBe(
           "[slug].(dashboard)._common.settings.SettingsForm.problemMemoryLimitMax",

@@ -72,7 +72,7 @@ changes after editing; reset discards unsaved changes.
   the browser's local time zone. Changing the slug changes the contest link.
 - **Problems:** add, remove, reorder, and configure up to 20 problems. Supply
   a title, color, time limit in milliseconds (at most 10000), memory limit in
-  megabytes (at most 256), PDF statement, and CSV test cases (one test case
+  megabytes (at most 1024), PDF statement, and CSV test cases (one test case
   per row with input and output columns, at most 100 test cases). Problem
   letters follow their order.
 - **Members:** add, edit, or remove up to 500 contest members and set their

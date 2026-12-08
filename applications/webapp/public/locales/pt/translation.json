@@ -289,7 +289,7 @@
             "problemTimeLimitMax": "O limite de tempo do problema deve ser de no máximo 10000 ms",
             "problemMemoryLimitRequired": "O limite de memória do problema é obrigatório",
             "problemMemoryLimitPositive": "O limite de memória do problema deve ser um número positivo",
-            "problemMemoryLimitMax": "O limite de memória do problema deve ser de no máximo 256 MB",
+            "problemMemoryLimitMax": "O limite de memória do problema deve ser de no máximo 1024 MB",
             "problemTestCasesRequired": "Os casos de teste do problema são obrigatórios",
             "problemTestCasesTooLarge": "Os casos de teste do problema devem ser menores que 10MB",
             "problemTestCasesCSV": "Os casos de teste do problema devem estar no formato CSV",
