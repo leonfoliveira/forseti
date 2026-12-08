@@ -16,7 +16,8 @@ Docker-based sandboxes.
 - **Developers and contributors:** [Set up the project and run checks](developers.md).
 - **Operators:** Review the
   [infrastructure deployment guide](https://github.com/leonfoliveira/forseti/blob/main/infrastructure/README.md)
-  before deploying or changing an environment.
+  and [production deployment](deployment.md) before deploying or changing an
+  environment, and use [telemetry](telemetry.md) to monitor it.
 
 ## How a contest works
 
@@ -27,5 +28,5 @@ problem's test cases, and the results appear in the web interface.
 Announcements, clarifications, print requests, and spectator access are
 available according to the contest settings and your role.
 
-For the system behind these workflows, see the [architecture](architecture.md)
-and [database](database.md) overviews.
+For the system behind these workflows, see the [architecture](architecture.md),
+[database](database.md), and [telemetry](telemetry.md) overviews.

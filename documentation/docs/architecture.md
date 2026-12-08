@@ -38,6 +38,10 @@ and Floci in place of AWS services.
 - **core-cache**: A caching layer for the core backend service deployed on AWS ElastiCache with Valkey (Redis-compatible), providing fast access to frequently used data and improving overall system performance. Sessions, leaderboard data and recent SSE messages are stored here to reduce database load and enhance response times.
 - **core-db**: The primary database for the core backend service, deployed on AWS RDS for PostgreSQL. It stores all persistent data, including user information, contest details, and submission records, ensuring data durability and consistency.
 
+### Observability
+
+- **Telemetry**: Core and autojudge send traces, metrics and logs through OpenTelemetry to an AWS Distro for OpenTelemetry (ADOT) collector sidecar in each task, which forwards them to AWS X-Ray and Amazon CloudWatch. The webapp reports page loads, errors and API calls to CloudWatch RUM, and its requests join the same X-Ray traces as Core. A submission can be followed in one trace from the browser through core and autojudge and back. See [Telemetry](telemetry.md).
+
 ### Messaging
 
 - **Submission queue** (`<env>-submission-queue`): carries jobs from core to autojudge. Its dead-letter queue is the submission-failed queue consumed by core.
@@ -55,4 +59,5 @@ The infrastructure has two operating modes, so the system is cheap while idle an
 The mode is a CloudFormation parameter switched before and after each contest.
 See the [infrastructure guide](https://github.com/leonfoliveira/forseti/blob/main/infrastructure/README.md)
 for stack dependencies, operating procedures, and known deployment limitations,
-including migrations and sandbox image distribution.
+including migrations and sandbox image distribution. How core and autojudge are
+configured on AWS is described in [Production deployment](deployment.md).

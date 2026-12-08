@@ -21,6 +21,7 @@ Start with the guide that fits your role:
 - [Root operator](documentation/docs/root.md)
 - [Developers and contributors](documentation/docs/developers.md)
 - [Architecture](documentation/docs/architecture.md)
+- [Production deployment](documentation/docs/deployment.md)
 - [Database](documentation/docs/database.md)
 - [Telemetry](documentation/docs/telemetry.md)
 

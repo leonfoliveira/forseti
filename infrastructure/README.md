@@ -232,7 +232,7 @@ Revert incompatible database changes manually before rolling back.
   working through the gateway endpoint). EC2 automatic recovery restarts it after a
   hardware failure.
 - Capacity is set by stack parameters. Override them with `CFN_<name>` in the deploy
-  workflow `env`; see [developers.md](../documentation/docs/developers.md) for how each
+  workflow `env`; see [deployment.md](../documentation/docs/deployment.md) for how each
   fleet scales:
 
   | Parameter | Stack | Default |

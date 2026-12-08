@@ -11,9 +11,12 @@ This directory contains the MkDocs site published with the production deployment
   and role workflows.
 - `docs/developers.md`: local setup and contribution checks.
 - `docs/architecture.md`: services, infrastructure, and operating modes.
+- `docs/deployment.md`: production AWS configuration of Core and Autojudge,
+  the release workflow, and the Autojudge AMI.
 - `docs/database.md`: database tables and relationships.
-- `docs/telemetry.md`: OpenTelemetry and CloudWatch RUM signals, the AWS
-  telemetry stack (ADOT, X-Ray, CloudWatch).
+- `docs/telemetry.md`: OpenTelemetry and CloudWatch RUM signals (custom spans
+  and metrics catalog), trace propagation, the AWS telemetry stack (ADOT,
+  X-Ray, CloudWatch), and local inspection.
 - `docs/img/` and `docs/css/`: diagrams, page screenshots (`docs/img/screens/`,
   JPEG, named `<role>-<page>.jpg`), and site styling.
 

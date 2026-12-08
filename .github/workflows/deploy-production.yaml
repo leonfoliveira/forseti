@@ -4,7 +4,7 @@ on:
   release:
     types: [published]
   workflow_dispatch:
-  
+
 permissions:
   contents: read
 
@@ -63,7 +63,7 @@ jobs:
 
       - name: Set up Packer
         uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789
-      
+
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -202,17 +202,6 @@ jobs:
             --distribution-id "$CFN_WebappCloudfrontDistributionId" \
             --paths "/*"
 
-      - name: Display endpoints
-        id: endpoints
-        run: |
-          echo "core_db_domain=$CFN_CoreDBDomain" >> "$GITHUB_OUTPUT"
-          echo "core_cache_domain=$CFN_CoreCacheDomain" >> "$GITHUB_OUTPUT"
-          echo "core_endpoint=$CFN_CoreEndpoint" >> "$GITHUB_OUTPUT"
-          echo "webapp_endpoint=$CFN_WebappEndpoint" >> "$GITHUB_OUTPUT"
-
-          echo "Outputs:"
-          cat "$GITHUB_OUTPUT"
-
   documentation:
     needs: deploy
     runs-on: ubuntu-latest
@@ -234,7 +223,7 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.x"
-          
+
       - name: Build documentation
         working-directory: documentation
         env:
