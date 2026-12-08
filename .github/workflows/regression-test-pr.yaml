@@ -115,6 +115,7 @@ jobs:
             -f python312.Dockerfile .
 
       - name: Start test composition
+        id: start
         run: |
           docker compose up -d --wait --wait-timeout 180
           docker compose ps -a
@@ -137,6 +138,20 @@ jobs:
       - name: Run regression tests
         working-directory: test/regression
         run: npm run test
+
+      - name: Run contest load test
+        if: ${{ !cancelled() && steps.start.outcome == 'success' }}
+        working-directory: test/load
+        env:
+          PROFILE: smoke
+        run: ./run.sh contest
+
+      - name: Run sign-in load test
+        if: ${{ !cancelled() && steps.start.outcome == 'success' }}
+        working-directory: test/load
+        env:
+          PROFILE: smoke
+        run: ./run.sh sign-in
 
       - name: Collect Docker diagnostics
         if: always()
@@ -183,6 +198,7 @@ jobs:
             artifacts/
             test/regression/test-results/
             test/regression/playwright-report/
+            test/load/results/
           if-no-files-found: ignore
           retention-days: 7
 

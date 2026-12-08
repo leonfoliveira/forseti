@@ -65,6 +65,16 @@ Do not commit `results/`.
 
 A contest supports at most 500 members, so `CONTESTANTS + JUDGES` must not exceed 500.
 
+## CI
+
+Both regression workflows (`.github/workflows/regression-test-pr.yaml` and
+`.github/workflows/regression-test-branch.yaml`) run `./run.sh contest` and
+`./run.sh sign-in` after the Playwright suite, in the same job and Compose
+environment. They run even when the Playwright suite fails, as long as the
+composition started. The PR workflow uses the `smoke` profile; the branch
+workflow uses `smoke` on schedule and accepts a `load_profile` input on manual
+runs. `test/load/results/` is uploaded with the regression artifacts.
+
 ## Conventions
 
 - Member logins include a per-run ID. Deleted contests keep their members, and

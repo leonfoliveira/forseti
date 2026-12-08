@@ -114,7 +114,8 @@ PROFILE=spike ./run.sh sign-in
 are `smoke` (default), `load`, `stress`, and `spike`; each scenario fails when
 its error rate or latency thresholds are exceeded. See the
 [load test guide](https://github.com/leonfoliveira/forseti/blob/main/test/load/AGENTS.md)
-for scenarios and variables.
+for scenarios and variables. The regression workflows also run the `smoke`
+profile of both scenarios after the Playwright suite.
 
 ## Contributing
 

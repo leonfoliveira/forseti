@@ -164,8 +164,9 @@ Both workflows:
 4. Start the Compose services (Floci, migration, core, autojudge, webapp).
 5. Install Node dependencies and Chromium.
 6. Run `npm run test`.
-7. Preserve Compose diagnostics and Playwright reports/videos.
-8. Tear down the Compose environment and volumes.
+7. Run the k6 load tests in `test/load/` (see [its guide](../load/AGENTS.md)).
+8. Preserve Compose diagnostics, Playwright reports/videos, and load test summaries.
+9. Tear down the Compose environment and volumes.
 
 CI sets `CI=true`, so Playwright forbids `test.only`, enables one retry, and uses a single worker.
 
