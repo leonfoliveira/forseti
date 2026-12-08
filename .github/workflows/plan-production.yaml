@@ -43,6 +43,13 @@ jobs:
             --output text)"
           echo "CFN_HostedZoneId=${ZONE_ID#/hostedzone/}" >> "$GITHUB_ENV"
 
+      - name: Resolve CloudFront origin-facing prefix list
+        run: |
+          PREFIX_LIST_ID="$(aws ec2 describe-managed-prefix-lists \
+            --filters Name=prefix-list-name,Values=com.amazonaws.global.cloudfront.origin-facing \
+            --query 'PrefixLists[0].PrefixListId' --output text)"
+          echo "CFN_CloudFrontPrefixListId=$PREFIX_LIST_ID" >> "$GITHUB_ENV"
+
       - name: Plan every stack
         run: |
           set -o pipefail

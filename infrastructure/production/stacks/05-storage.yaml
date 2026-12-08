@@ -1,7 +1,8 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   Forseti production storage: S3 buckets, the core PostgreSQL database and the core Redis
-  cache. Buckets are not force-deleted: empty them before deleting the stack.
+  cache in the private subnets. Buckets are not force-deleted: empty them before deleting
+  the stack.
 
 Parameters:
   AppName:
@@ -14,9 +15,9 @@ Parameters:
     Description: The deployment environment
     Default: production
 
-  PublicSubnetIds:
+  PrivateSubnetIds:
     Type: List<AWS::EC2::Subnet::Id>
-    Description: The IDs of the public subnets
+    Description: The IDs of the private subnets
 
   CoreDBSecurityGroupId:
     Type: AWS::EC2::SecurityGroup::Id
@@ -92,19 +93,19 @@ Resources:
   CoreDBSubnetGroup:
     Type: AWS::RDS::DBSubnetGroup
     Properties:
-      DBSubnetGroupName: !Sub ${AppName}-${Environment}-core-db-subnet-group
-      DBSubnetGroupDescription: Subnets of the core database
-      SubnetIds: !Ref PublicSubnetIds
+      DBSubnetGroupName: !Sub ${AppName}-${Environment}-core-db-private-subnet-group
+      DBSubnetGroupDescription: Private subnets of the core database
+      SubnetIds: !Ref PrivateSubnetIds
       Tags:
         - Key: Name
-          Value: !Sub ${AppName}-${Environment}-core-db-subnet-group
+          Value: !Sub ${AppName}-${Environment}-core-db-private-subnet-group
 
   CoreDB:
     Type: AWS::RDS::DBInstance
     DeletionPolicy: Snapshot
     UpdateReplacePolicy: Snapshot
     Properties:
-      DBInstanceIdentifier: !Sub ${AppName}-${Environment}-core-db
+      DBInstanceIdentifier: !Sub ${AppName}-${Environment}-core-database
       Engine: postgres
       EngineVersion: '18.6'
       DBInstanceClass: db.t3.micro
@@ -120,7 +121,7 @@ Resources:
       PubliclyAccessible: false
       Tags:
         - Key: Name
-          Value: !Sub ${AppName}-${Environment}-core-db
+          Value: !Sub ${AppName}-${Environment}-core-database
 
   CoreDBRecord:
     Type: AWS::Route53::RecordSet
@@ -137,17 +138,17 @@ Resources:
   CoreCacheSubnetGroup:
     Type: AWS::ElastiCache::SubnetGroup
     Properties:
-      CacheSubnetGroupName: !Sub ${AppName}-${Environment}-core-cache
-      Description: Subnets of the core cache
-      SubnetIds: !Ref PublicSubnetIds
+      CacheSubnetGroupName: !Sub ${AppName}-${Environment}-core-cache-private-subnet-group
+      Description: Private subnets of the core cache
+      SubnetIds: !Ref PrivateSubnetIds
       Tags:
         - Key: Name
-          Value: !Sub ${AppName}-${Environment}-core-cache-subnet-group
+          Value: !Sub ${AppName}-${Environment}-core-cache-private-subnet-group
 
   CoreCache:
     Type: AWS::ElastiCache::CacheCluster
     Properties:
-      ClusterName: !Sub ${AppName}-${Environment}-core-cache
+      ClusterName: !Sub ${AppName}-${Environment}-core-cache-node
       Engine: redis
       CacheNodeType: cache.t3.micro
       NumCacheNodes: 1
@@ -158,7 +159,7 @@ Resources:
       AZMode: single-az
       Tags:
         - Key: Name
-          Value: !Sub ${AppName}-${Environment}-core-cache-cluster
+          Value: !Sub ${AppName}-${Environment}-core-cache-node
 
   CoreCacheRecord:
     Type: AWS::Route53::RecordSet

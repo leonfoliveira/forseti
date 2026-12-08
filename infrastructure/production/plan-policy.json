@@ -86,7 +86,13 @@
         "rum:List*",
         "cognito-identity:Describe*",
         "cognito-identity:Get*",
-        "cognito-identity:List*"
+        "cognito-identity:List*",
+        "autoscaling:Describe*",
+        "application-autoscaling:Describe*",
+        "elasticloadbalancing:Describe*",
+        "cloudwatch:Describe*",
+        "cloudwatch:Get*",
+        "cloudwatch:List*"
       ],
       "Resource": "*"
     },
@@ -102,13 +108,16 @@
       "Resource": "arn:aws:ssm:*:*:parameter/forseti-production-*"
     },
     {
-      "Sid": "EcsOptimizedAmiParameter",
+      "Sid": "PublicAmiParameters",
       "Effect": "Allow",
       "Action": [
         "ssm:GetParameter",
         "ssm:GetParameters"
       ],
-      "Resource": "arn:aws:ssm:*:*:parameter/aws/service/ecs/optimized-ami/*"
+      "Resource": [
+        "arn:aws:ssm:*:*:parameter/aws/service/ecs/optimized-ami/*",
+        "arn:aws:ssm:*:*:parameter/aws/service/ami-amazon-linux-latest/*"
+      ]
     },
     {
       "Sid": "ParameterDiscovery",

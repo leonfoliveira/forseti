@@ -12,6 +12,7 @@ from autojudge.observability.metrics import (
     submissions_queue_duration,
 )
 from autojudge.schema.submission_schema import SubmissionSchema
+from autojudge.task_protection import task_protection
 
 logger = logging.getLogger(__name__)
 tracer = trace.get_tracer(__name__)
@@ -36,7 +37,7 @@ class Worker:
         logger.debug("Receiving messages from SQS")
         response = sqs_client.receive_message(
             QueueUrl=env.aws.sqs.submission_queue,
-            MaxNumberOfMessages=10,
+            MaxNumberOfMessages=1,
             WaitTimeSeconds=20,
             VisibilityTimeout=60,
             AttributeNames=["SentTimestamp", "ApproximateReceiveCount"],
@@ -47,36 +48,42 @@ class Worker:
             logger.info(f"Received {len(messages)} messages from SQS")
         else:
             logger.debug("Received 0 messages from SQS")
-        for message in messages:
-            self._record_queue_metrics(message)
-            message_context = propagate.extract(
-                {
-                    key: attribute["StringValue"]
-                    for key, attribute in message.get("MessageAttributes", {}).items()
-                }
-            )
-            token = context.attach(message_context)
-            with trace.get_tracer("forseti.autojudge").start_as_current_span(
-                "process_message"
-            ) as span:
-                span.set_attribute("messaging.system", "aws_sqs")
-                span.set_attribute("messaging.operation.type", "process")
-                if message.get("MessageId"):
-                    span.set_attribute("messaging.message.id", message["MessageId"])
-                try:
-                    body = json.loads(message["Body"])
-                    logger.info(f"Handling body: {body}")
-                    self._handle_body(body)
-                    self._delete_message(message["ReceiptHandle"])
-                except Exception as e:
-                    logger.exception(
-                        f"Failed to process message {message.get('MessageId')}: {e}"
-                    )
-                    messages_failed.add(1, {"error_type": type(e).__name__})
-                    span.record_exception(e)
-                    span.set_status(trace.Status(trace.StatusCode.ERROR, str(e)))
-                finally:
-                    context.detach(token)
+            return
+
+        with task_protection.protect():
+            for message in messages:
+                self._process_message(message)
+
+    def _process_message(self, message):
+        self._record_queue_metrics(message)
+        message_context = propagate.extract(
+            {
+                key: attribute["StringValue"]
+                for key, attribute in message.get("MessageAttributes", {}).items()
+            }
+        )
+        token = context.attach(message_context)
+        with trace.get_tracer("forseti.autojudge").start_as_current_span(
+            "process_message"
+        ) as span:
+            span.set_attribute("messaging.system", "aws_sqs")
+            span.set_attribute("messaging.operation.type", "process")
+            if message.get("MessageId"):
+                span.set_attribute("messaging.message.id", message["MessageId"])
+            try:
+                body = json.loads(message["Body"])
+                logger.info(f"Handling body: {body}")
+                self._handle_body(body)
+                self._delete_message(message["ReceiptHandle"])
+            except Exception as e:
+                logger.exception(
+                    f"Failed to process message {message.get('MessageId')}: {e}"
+                )
+                messages_failed.add(1, {"error_type": type(e).__name__})
+                span.record_exception(e)
+                span.set_status(trace.Status(trace.StatusCode.ERROR, str(e)))
+            finally:
+                context.detach(token)
 
     def _record_queue_metrics(self, message):
         """Record how long the message waited and warn about redeliveries."""

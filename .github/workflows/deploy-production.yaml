@@ -80,6 +80,17 @@ jobs:
           fi
           echo "CFN_HostedZoneId=${ZONE_ID#/hostedzone/}" >> "$GITHUB_ENV"
 
+      - name: Resolve CloudFront origin-facing prefix list
+        run: |
+          PREFIX_LIST_ID="$(aws ec2 describe-managed-prefix-lists \
+            --filters Name=prefix-list-name,Values=com.amazonaws.global.cloudfront.origin-facing \
+            --query 'PrefixLists[0].PrefixListId' --output text)"
+          if [ -z "$PREFIX_LIST_ID" ] || [ "$PREFIX_LIST_ID" = None ]; then
+            echo "::error::No CloudFront origin-facing prefix list found in $AWS_REGION"
+            exit 1
+          fi
+          echo "CFN_CloudFrontPrefixListId=$PREFIX_LIST_ID" >> "$GITHUB_ENV"
+
       - name: Deploy 01-params stack
         run: infrastructure/production/scripts/deploy-stack.sh 01-params
 
@@ -138,6 +149,13 @@ jobs:
 
       - name: Deploy 08-applications stack
         run: infrastructure/production/scripts/deploy-stack.sh 08-applications
+
+      - name: Refresh Core hosts
+        run: |
+          aws autoscaling start-instance-refresh \
+            --auto-scaling-group-name "$CFN_CoreAutoScalingGroupName" \
+            --preferences '{"SkipMatching":true,"MinHealthyPercentage":100,"MaxHealthyPercentage":200,"InstanceWarmup":300,"ScaleInProtectedInstances":"Refresh","StandbyInstances":"Terminate"}' \
+            || echo "::warning::Could not start an instance refresh of the Core hosts"
 
       - name: Delete old autojudge AMIs
         run: infrastructure/production/scripts/cleanup-amis.sh "$CFN_AutojudgeAmiId"

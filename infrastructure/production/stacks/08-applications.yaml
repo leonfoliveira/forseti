@@ -1,8 +1,9 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  Forseti production applications: Core (ECS on EC2, behind CloudFront on api.<domain>),
-  Autojudge (ECS on EC2 with the Packer AMI) and the webapp CloudFront distribution on
-  *.<domain>.
+  Forseti production applications: Core (ECS on an Auto Scaling group in the private
+  subnets, behind an ALB and CloudFront on api.<domain>), Autojudge (ECS on an Auto Scaling
+  group in the private subnets with the Packer AMI, scaled on the submission queue) and
+  the webapp CloudFront distribution on *.<domain>.
 
 Parameters:
   AppName:
@@ -28,9 +29,51 @@ Parameters:
     Type: AWS::EC2::Image::Id
     Description: The AMI built by Packer for the Autojudge host
 
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: The ID of the VPC
+
   PublicSubnetIds:
     Type: List<AWS::EC2::Subnet::Id>
-    Description: The IDs of the public subnets
+    Description: The IDs of the public subnets, where the core load balancer runs
+
+  PrivateSubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: The IDs of the private subnets, where the Core and Autojudge hosts run
+
+  CoreMinCount:
+    Type: Number
+    Description: The minimum number of Core tasks (one per host)
+    Default: 1
+    MinValue: 1
+
+  CoreMaxCount:
+    Type: Number
+    Description: The maximum number of Core tasks and hosts; at least 2 so a deployment can start the new task before stopping the old one
+    Default: 2
+    MinValue: 2
+
+  AutojudgeMinCount:
+    Type: Number
+    Description: The minimum number of Autojudge tasks and hosts (one task per host), kept running even with an empty queue
+    Default: 1
+    MinValue: 1
+
+  AutojudgeMaxCount:
+    Type: Number
+    Description: The maximum number of Autojudge tasks and hosts
+    Default: 2
+    MinValue: 2
+
+  AutojudgeDesiredSubmissionsByInstance:
+    Type: Number
+    Description: The submissions in submission-queue (waiting or being judged) per Autojudge instance; the fleet runs ceil(submissions / this value) instances
+    Default: 5
+    MinValue: 1
+
+  CoreLoadBalancerSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: The ID of the core load balancer security group
 
   CoreSecurityGroupId:
     Type: AWS::EC2::SecurityGroup::Id
@@ -174,9 +217,6 @@ Mappings:
       AllViewerExceptHostHeader: b689b0a8-53d0-40ab-baf2-68738e2966ac
     HostedZone:
       Id: Z2FDTNDATAQYW2
-
-Conditions:
-  IsUsEast1: !Equals [!Ref 'AWS::Region', us-east-1]
 
 Resources:
   # ================================================================
@@ -334,21 +374,72 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-core-cluster
 
-  CoreInstance:
-    Type: AWS::EC2::Instance
+  CoreLaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
     Properties:
-      ImageId: !Ref EcsAmiId
-      InstanceType: t3.small
-      IamInstanceProfile: !Ref CoreInstanceProfile
-      SecurityGroupIds: [!Ref CoreSecurityGroupId]
-      SubnetId: !Select [0, !Ref PublicSubnetIds]
-      UserData:
-        Fn::Base64: !Sub |
-          #!/bin/bash
-          echo "ECS_CLUSTER=${CoreCluster}" >> /etc/ecs/ecs.config
+      LaunchTemplateName: !Sub ${AppName}-${Environment}-core-launch-template
+      LaunchTemplateData:
+        ImageId: !Ref EcsAmiId
+        InstanceType: t3.small
+        IamInstanceProfile:
+          Arn: !GetAtt CoreInstanceProfile.Arn
+        SecurityGroupIds: [!Ref CoreSecurityGroupId]
+        UserData:
+          Fn::Base64: !Sub |
+            #!/bin/bash
+            echo "ECS_CLUSTER=${CoreCluster}" >> /etc/ecs/ecs.config
+        TagSpecifications:
+          - ResourceType: instance
+            Tags:
+              - Key: Name
+                Value: !Sub ${AppName}-${Environment}-core-instance
+      TagSpecifications:
+        - ResourceType: launch-template
+          Tags:
+            - Key: Name
+              Value: !Sub ${AppName}-${Environment}-core-launch-template
+
+  CoreAutoScalingGroup:
+    Type: AWS::AutoScaling::AutoScalingGroup
+    Properties:
+      AutoScalingGroupName: !Sub ${AppName}-${Environment}-core-asg
+      VPCZoneIdentifier: !Ref PrivateSubnetIds
+      LaunchTemplate:
+        LaunchTemplateId: !Ref CoreLaunchTemplate
+        Version: !GetAtt CoreLaunchTemplate.LatestVersionNumber
+      MinSize: !Ref CoreMinCount
+      MaxSize: !Ref CoreMaxCount
+      NewInstancesProtectedFromScaleIn: true
       Tags:
         - Key: Name
-          Value: !Sub ${AppName}-${Environment}-core-instance
+          Value: !Sub ${AppName}-${Environment}-core-asg
+          PropagateAtLaunch: false
+        - Key: AmazonECSManaged
+          Value: ''
+          PropagateAtLaunch: true
+
+  CoreCapacityProvider:
+    Type: AWS::ECS::CapacityProvider
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-core-capacity-provider
+      AutoScalingGroupProvider:
+        AutoScalingGroupArn: !Ref CoreAutoScalingGroup
+        ManagedScaling:
+          Status: ENABLED
+          TargetCapacity: 100
+        ManagedTerminationProtection: ENABLED
+        ManagedDraining: ENABLED
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-capacity-provider
+
+  CoreClusterCapacityProviders:
+    Type: AWS::ECS::ClusterCapacityProviderAssociations
+    Properties:
+      Cluster: !Ref CoreCluster
+      CapacityProviders: [!Ref CoreCapacityProvider]
+      DefaultCapacityProviderStrategy:
+        - { CapacityProvider: !Ref CoreCapacityProvider, Weight: 1 }
 
   CoreTaskDefinition:
     Type: AWS::ECS::TaskDefinition
@@ -356,6 +447,7 @@ Resources:
       Family: !Sub ${AppName}-${Environment}-core-task
       RequiresCompatibilities: [EC2]
       NetworkMode: bridge
+      Cpu: '2048'
       Memory: '1024'
       TaskRoleArn: !GetAtt CoreTaskRole.Arn
       ExecutionRoleArn: !GetAtt CoreExecutionRole.Arn
@@ -450,38 +542,103 @@ Resources:
             Retries: 3
             StartPeriod: 60
           PortMappings:
-            - { ContainerPort: 8080, HostPort: 80 }
+            - { ContainerPort: 8080, HostPort: 0 }
       Tags:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-core-task
 
   CoreService:
     Type: AWS::ECS::Service
-    DependsOn: CoreInstance
+    DependsOn: [CoreClusterCapacityProviders, CoreListener]
     Properties:
-      ServiceName: !Sub ${AppName}-${Environment}-core-service
+      ServiceName: !Sub ${AppName}-${Environment}-core-ecs-service
       Cluster: !Ref CoreCluster
       TaskDefinition: !Ref CoreTaskDefinition
-      DesiredCount: 1
-      LaunchType: EC2
+      DesiredCount: !Ref CoreMinCount
+      CapacityProviderStrategy:
+        - { CapacityProvider: !Ref CoreCapacityProvider, Weight: 1 }
+      HealthCheckGracePeriodSeconds: 300
+      LoadBalancers:
+        - { ContainerName: core, ContainerPort: 8080, TargetGroupArn: !Ref CoreTargetGroup }
+      PlacementStrategies:
+        - { Type: spread, Field: 'attribute:ecs.availability-zone' }
       DeploymentConfiguration:
-        MinimumHealthyPercent: 0
-        MaximumPercent: 100
+        MinimumHealthyPercent: 50
+        MaximumPercent: 200
       Tags:
         - Key: Name
-          Value: !Sub ${AppName}-${Environment}-core-service
+          Value: !Sub ${AppName}-${Environment}-core-ecs-service
 
-  # ----------
-  # Elastic IP
-  # ----------
-  CoreElasticIp:
-    Type: AWS::EC2::EIP
+  # -----------------
+  # Core task scaling
+  # -----------------
+  CoreScalableTarget:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
     Properties:
-      Domain: vpc
-      InstanceId: !Ref CoreInstance
+      ServiceNamespace: ecs
+      ScalableDimension: ecs:service:DesiredCount
+      ResourceId: !Sub service/${CoreCluster}/${CoreService.Name}
+      MinCapacity: !Ref CoreMinCount
+      MaxCapacity: !Ref CoreMaxCount
+
+  CoreCpuScalingPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Properties:
+      PolicyName: !Sub ${AppName}-${Environment}-core-cpu-scaling-policy
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref CoreScalableTarget
+      TargetTrackingScalingPolicyConfiguration:
+        PredefinedMetricSpecification:
+          PredefinedMetricType: ECSServiceAverageCPUUtilization
+        TargetValue: 70
+        ScaleOutCooldown: 60
+        ScaleInCooldown: 300
+
+  # -------------------------
+  # Application Load Balancer
+  # -------------------------
+  CoreLoadBalancer:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-core-alb
+      Type: application
+      Scheme: internet-facing
+      Subnets: !Ref PublicSubnetIds
+      SecurityGroups: [!Ref CoreLoadBalancerSecurityGroupId]
       Tags:
         - Key: Name
-          Value: !Sub ${AppName}-${Environment}-core-eip
+          Value: !Sub ${AppName}-${Environment}-core-alb
+
+  CoreTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-core-tg
+      VpcId: !Ref VpcId
+      TargetType: instance
+      Protocol: HTTP
+      Port: 80
+      HealthCheckPort: traffic-port
+      HealthCheckPath: /actuator/health
+      HealthCheckIntervalSeconds: 15
+      HealthCheckTimeoutSeconds: 5
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 3
+      Matcher:
+        HttpCode: '200'
+      TargetGroupAttributes:
+        - { Key: deregistration_delay.timeout_seconds, Value: '30' }
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-tg
+
+  CoreListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref CoreLoadBalancer
+      Protocol: HTTP
+      Port: 80
+      DefaultActions:
+        - { Type: forward, TargetGroupArn: !Ref CoreTargetGroup }
 
   # --------------------------------------------
   # CloudFront and DNS for HTTPS on api.<domain>
@@ -496,10 +653,7 @@ Resources:
         Aliases: [!Sub 'api.${DomainName}']
         Origins:
           - Id: CoreOrigin
-            DomainName: !Sub
-              - ec2-${Ip}.${Suffix}
-              - Ip: !Join ['-', !Split ['.', !GetAtt CoreElasticIp.PublicIp]]
-                Suffix: !If [IsUsEast1, compute-1.amazonaws.com, !Sub '${AWS::Region}.compute.amazonaws.com']
+            DomainName: !GetAtt CoreLoadBalancer.DNSName
             CustomOriginConfig:
               HTTPPort: 80
               HTTPSPort: 443
@@ -631,6 +785,9 @@ Resources:
               - Effect: Allow
                 Action: [sqs:ReceiveMessage, sqs:DeleteMessage, sqs:GetQueueAttributes, sqs:GetQueueUrl]
                 Resource: !Ref SubmissionQueueArn
+              - Effect: Allow
+                Action: [ecs:UpdateTaskProtection, ecs:GetTaskProtection]
+                Resource: !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task/${AppName}-${Environment}-autojudge-cluster/*
       Tags:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-autojudge-task-role
@@ -658,23 +815,74 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-autojudge-cluster
 
-  AutojudgeInstance:
-    Type: AWS::EC2::Instance
+  AutojudgeLaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
     Properties:
-      ImageId: !Ref AutojudgeAmiId
-      InstanceType: t3.micro
-      CreditSpecification:
-        CPUCredits: unlimited
-      IamInstanceProfile: !Ref AutojudgeInstanceProfile
-      SecurityGroupIds: [!Ref AutojudgeSecurityGroupId]
-      SubnetId: !Select [0, !Ref PublicSubnetIds]
-      UserData:
-        Fn::Base64: !Sub |
-          #!/bin/bash
-          echo "ECS_CLUSTER=${AutojudgeCluster}" >> /etc/ecs/ecs.config
+      LaunchTemplateName: !Sub ${AppName}-${Environment}-autojudge-launch-template
+      LaunchTemplateData:
+        ImageId: !Ref AutojudgeAmiId
+        InstanceType: t3.micro
+        CreditSpecification:
+          CpuCredits: unlimited
+        IamInstanceProfile:
+          Arn: !GetAtt AutojudgeInstanceProfile.Arn
+        SecurityGroupIds: [!Ref AutojudgeSecurityGroupId]
+        UserData:
+          Fn::Base64: !Sub |
+            #!/bin/bash
+            echo "ECS_CLUSTER=${AutojudgeCluster}" >> /etc/ecs/ecs.config
+        TagSpecifications:
+          - ResourceType: instance
+            Tags:
+              - Key: Name
+                Value: !Sub ${AppName}-${Environment}-autojudge-instance
+      TagSpecifications:
+        - ResourceType: launch-template
+          Tags:
+            - Key: Name
+              Value: !Sub ${AppName}-${Environment}-autojudge-launch-template
+
+  AutojudgeAutoScalingGroup:
+    Type: AWS::AutoScaling::AutoScalingGroup
+    Properties:
+      AutoScalingGroupName: !Sub ${AppName}-${Environment}-autojudge-asg
+      VPCZoneIdentifier: !Ref PrivateSubnetIds
+      LaunchTemplate:
+        LaunchTemplateId: !Ref AutojudgeLaunchTemplate
+        Version: !GetAtt AutojudgeLaunchTemplate.LatestVersionNumber
+      MinSize: !Ref AutojudgeMinCount
+      MaxSize: !Ref AutojudgeMaxCount
+      NewInstancesProtectedFromScaleIn: true
       Tags:
         - Key: Name
-          Value: !Sub ${AppName}-${Environment}-autojudge-instance
+          Value: !Sub ${AppName}-${Environment}-autojudge-asg
+          PropagateAtLaunch: false
+        - Key: AmazonECSManaged
+          Value: ''
+          PropagateAtLaunch: true
+
+  AutojudgeCapacityProvider:
+    Type: AWS::ECS::CapacityProvider
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-autojudge-capacity-provider
+      AutoScalingGroupProvider:
+        AutoScalingGroupArn: !Ref AutojudgeAutoScalingGroup
+        ManagedScaling:
+          Status: ENABLED
+          TargetCapacity: 100
+        ManagedTerminationProtection: ENABLED
+        ManagedDraining: ENABLED
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-autojudge-capacity-provider
+
+  AutojudgeClusterCapacityProviders:
+    Type: AWS::ECS::ClusterCapacityProviderAssociations
+    Properties:
+      Cluster: !Ref AutojudgeCluster
+      CapacityProviders: [!Ref AutojudgeCapacityProvider]
+      DefaultCapacityProviderStrategy:
+        - { CapacityProvider: !Ref AutojudgeCapacityProvider, Weight: 1 }
 
   AutojudgeTaskDefinition:
     Type: AWS::ECS::TaskDefinition
@@ -713,6 +921,7 @@ Resources:
             StartPeriod: 10
         - Name: autojudge
           Image: !Sub ${AutojudgeImage}:${AppVersion}
+          StopTimeout: 120
           Links: [adot]
           DependsOn:
             - { ContainerName: adot, Condition: HEALTHY }
@@ -754,19 +963,153 @@ Resources:
 
   AutojudgeService:
     Type: AWS::ECS::Service
-    DependsOn: AutojudgeInstance
+    DependsOn: AutojudgeClusterCapacityProviders
     Properties:
-      ServiceName: !Sub ${AppName}-${Environment}-autojudge-service
+      ServiceName: !Sub ${AppName}-${Environment}-autojudge-ecs-service
       Cluster: !Ref AutojudgeCluster
       TaskDefinition: !Ref AutojudgeTaskDefinition
-      DesiredCount: 1
-      LaunchType: EC2
+      DesiredCount: !Ref AutojudgeMinCount
+      CapacityProviderStrategy:
+        - { CapacityProvider: !Ref AutojudgeCapacityProvider, Weight: 1 }
+      PlacementConstraints:
+        - Type: distinctInstance
+        - Type: memberOf
+          Expression: !Sub 'attribute:ecs.ami-id == ${AutojudgeAmiId}'
       DeploymentConfiguration:
-        MinimumHealthyPercent: 0
-        MaximumPercent: 100
+        MinimumHealthyPercent: 100
+        MaximumPercent: 200
       Tags:
         - Key: Name
-          Value: !Sub ${AppName}-${Environment}-autojudge-service
+          Value: !Sub ${AppName}-${Environment}-autojudge-ecs-service
+
+  # ------------------------------------------
+  # Autojudge task scaling on submission-queue
+  # ------------------------------------------
+  AutojudgeScalableTarget:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
+    Properties:
+      ServiceNamespace: ecs
+      ScalableDimension: ecs:service:DesiredCount
+      ResourceId: !Sub service/${AutojudgeCluster}/${AutojudgeService.Name}
+      MinCapacity: !Ref AutojudgeMinCount
+      MaxCapacity: !Ref AutojudgeMaxCount
+
+  AutojudgeScaleOutPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Properties:
+      PolicyName: !Sub ${AppName}-${Environment}-autojudge-scale-out-policy
+      PolicyType: StepScaling
+      ScalingTargetId: !Ref AutojudgeScalableTarget
+      StepScalingPolicyConfiguration:
+        AdjustmentType: ExactCapacity
+        MetricAggregationType: Maximum
+        Cooldown: 60
+        StepAdjustments:
+          - { MetricIntervalLowerBound: 0, MetricIntervalUpperBound: 2, ScalingAdjustment: 1 }
+          - { MetricIntervalLowerBound: 2, MetricIntervalUpperBound: 3, ScalingAdjustment: 2 }
+          - { MetricIntervalLowerBound: 3, MetricIntervalUpperBound: 4, ScalingAdjustment: 3 }
+          - { MetricIntervalLowerBound: 4, MetricIntervalUpperBound: 5, ScalingAdjustment: 4 }
+          - { MetricIntervalLowerBound: 5, MetricIntervalUpperBound: 6, ScalingAdjustment: 5 }
+          - { MetricIntervalLowerBound: 6, MetricIntervalUpperBound: 7, ScalingAdjustment: 6 }
+          - { MetricIntervalLowerBound: 7, MetricIntervalUpperBound: 8, ScalingAdjustment: 7 }
+          - { MetricIntervalLowerBound: 8, MetricIntervalUpperBound: 9, ScalingAdjustment: 8 }
+          - { MetricIntervalLowerBound: 9, MetricIntervalUpperBound: 10, ScalingAdjustment: 9 }
+          - { MetricIntervalLowerBound: 10, MetricIntervalUpperBound: 11, ScalingAdjustment: 10 }
+          - { MetricIntervalLowerBound: 11, MetricIntervalUpperBound: 12, ScalingAdjustment: 11 }
+          - { MetricIntervalLowerBound: 12, MetricIntervalUpperBound: 13, ScalingAdjustment: 12 }
+          - { MetricIntervalLowerBound: 13, MetricIntervalUpperBound: 14, ScalingAdjustment: 13 }
+          - { MetricIntervalLowerBound: 14, MetricIntervalUpperBound: 15, ScalingAdjustment: 14 }
+          - { MetricIntervalLowerBound: 15, MetricIntervalUpperBound: 16, ScalingAdjustment: 15 }
+          - { MetricIntervalLowerBound: 16, MetricIntervalUpperBound: 17, ScalingAdjustment: 16 }
+          - { MetricIntervalLowerBound: 17, MetricIntervalUpperBound: 18, ScalingAdjustment: 17 }
+          - { MetricIntervalLowerBound: 18, MetricIntervalUpperBound: 19, ScalingAdjustment: 18 }
+          - { MetricIntervalLowerBound: 19, MetricIntervalUpperBound: 20, ScalingAdjustment: 19 }
+          - { MetricIntervalLowerBound: 20, ScalingAdjustment: 20 }
+
+  AutojudgeScaleInPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Properties:
+      PolicyName: !Sub ${AppName}-${Environment}-autojudge-scale-in-policy
+      PolicyType: StepScaling
+      ScalingTargetId: !Ref AutojudgeScalableTarget
+      StepScalingPolicyConfiguration:
+        AdjustmentType: ExactCapacity
+        MetricAggregationType: Maximum
+        Cooldown: 300
+        StepAdjustments:
+          - { MetricIntervalUpperBound: 0, ScalingAdjustment: !Ref AutojudgeMinCount }
+
+  AutojudgeBacklogAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-autojudge-backlog-alarm
+      AlarmDescription: Sets the Autojudge tasks to ceil(submission-queue messages / AutojudgeDesiredSubmissionsByInstance)
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AutojudgeScaleOutPolicy]
+      Metrics:
+        - Id: visible
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/SQS
+              MetricName: ApproximateNumberOfMessagesVisible
+              Dimensions:
+                - { Name: QueueName, Value: !Select [5, !Split [':', !Ref SubmissionQueueArn]] }
+            Period: 60
+            Stat: Maximum
+        - Id: inflight
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/SQS
+              MetricName: ApproximateNumberOfMessagesNotVisible
+              Dimensions:
+                - { Name: QueueName, Value: !Select [5, !Split [':', !Ref SubmissionQueueArn]] }
+            Period: 60
+            Stat: Maximum
+        - Id: instances
+          Label: Autojudge instances needed
+          Expression: !Sub CEIL((visible + inflight) / ${AutojudgeDesiredSubmissionsByInstance})
+          ReturnData: true
+
+  AutojudgeIdleAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-autojudge-idle-alarm
+      AlarmDescription: Returns the Autojudge tasks to AutojudgeMinCount after five minutes with an empty submission-queue
+      ComparisonOperator: LessThanOrEqualToThreshold
+      Threshold: 0
+      EvaluationPeriods: 5
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AutojudgeScaleInPolicy]
+      Metrics:
+        - Id: visible
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/SQS
+              MetricName: ApproximateNumberOfMessagesVisible
+              Dimensions:
+                - { Name: QueueName, Value: !Select [5, !Split [':', !Ref SubmissionQueueArn]] }
+            Period: 60
+            Stat: Maximum
+        - Id: inflight
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/SQS
+              MetricName: ApproximateNumberOfMessagesNotVisible
+              Dimensions:
+                - { Name: QueueName, Value: !Select [5, !Split [':', !Ref SubmissionQueueArn]] }
+            Period: 60
+            Stat: Maximum
+        - Id: backlog
+          Label: Submissions in submission-queue
+          Expression: visible + inflight
+          ReturnData: true
 
   # ================================================================
   # Webapp
@@ -868,6 +1211,18 @@ Resources:
             EvaluateTargetHealth: false
 
 Outputs:
+  CoreAutoScalingGroupName:
+    Description: The name of the Auto Scaling group of the Core hosts
+    Value: !Ref CoreAutoScalingGroup
+
+  AutojudgeAutoScalingGroupName:
+    Description: The name of the Auto Scaling group of the Autojudge hosts
+    Value: !Ref AutojudgeAutoScalingGroup
+
+  CoreLoadBalancerDomainName:
+    Description: The DNS name of the core Application Load Balancer, the origin of the api.<domain> distribution
+    Value: !GetAtt CoreLoadBalancer.DNSName
+
   CoreEndpoint:
     Description: The public endpoint of the core application
     Value: !Sub https://api.${DomainName}

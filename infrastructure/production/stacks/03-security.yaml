@@ -16,6 +16,10 @@ Parameters:
     Type: AWS::EC2::VPC::Id
     Description: The ID of the VPC
 
+  CloudFrontPrefixListId:
+    Type: String
+    Description: The ID of the com.amazonaws.global.cloudfront.origin-facing managed prefix list in the region
+
 Resources:
   CoreDBSecurityGroup:
     Type: AWS::EC2::SecurityGroup
@@ -55,17 +59,34 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-core-cache-sg
 
+  CoreLoadBalancerSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub ${AppName}-${Environment}-core-alb-sg
+      GroupDescription: Security group for the core load balancer
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          SourcePrefixListId: !Ref CloudFrontPrefixListId
+          Description: HTTP from CloudFront
+      SecurityGroupEgress:
+        - IpProtocol: tcp
+          FromPort: 32768
+          ToPort: 65535
+          DestinationSecurityGroupId: !GetAtt CoreSecurityGroup.GroupId
+          Description: ECS dynamic host ports of the core tasks
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-alb-sg
+
   CoreSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
       GroupName: !Sub ${AppName}-${Environment}-core-sg
       GroupDescription: Security group for the core application
       VpcId: !Ref VpcId
-      SecurityGroupIngress:
-        - IpProtocol: tcp
-          FromPort: 80
-          ToPort: 80
-          CidrIp: 0.0.0.0/0
       SecurityGroupEgress:
         - IpProtocol: '-1'
           CidrIp: 0.0.0.0/0
@@ -86,7 +107,21 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-autojudge-sg
 
+  CoreIngressFromLoadBalancer:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !GetAtt CoreSecurityGroup.GroupId
+      IpProtocol: tcp
+      FromPort: 32768
+      ToPort: 65535
+      SourceSecurityGroupId: !GetAtt CoreLoadBalancerSecurityGroup.GroupId
+      Description: ECS dynamic host ports from the core load balancer
+
 Outputs:
+  CoreLoadBalancerSecurityGroupId:
+    Description: ID of the core load balancer security group
+    Value: !GetAtt CoreLoadBalancerSecurityGroup.GroupId
+
   CoreDBSecurityGroupId:
     Description: ID of the core DB security group
     Value: !GetAtt CoreDBSecurityGroup.GroupId

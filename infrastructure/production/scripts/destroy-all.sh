@@ -30,6 +30,20 @@ for ((i = ${#stacks[@]} - 1; i >= 0; i--)); do
 
   outputs="$(stack_outputs "$stack")"
   case "$stack" in
+  08-applications)
+    # ECS managed termination protection keeps hosts protected from scale-in,
+    # which can block the deletion of their Auto Scaling groups.
+    for group in $(jq -r '.CoreAutoScalingGroupName, .AutojudgeAutoScalingGroupName | values' <<<"$outputs"); do
+      read -ra instances < <(aws autoscaling describe-auto-scaling-groups \
+        --auto-scaling-group-names "$group" \
+        --query 'AutoScalingGroups[0].Instances[].InstanceId' --output text) || true
+      if [ "${#instances[@]}" -gt 0 ] && [ "${instances[0]}" != None ]; then
+        echo "Removing scale-in protection from ${#instances[@]} hosts of $group"
+        aws autoscaling set-instance-protection --auto-scaling-group-name "$group" \
+          --instance-ids "${instances[@]}" --no-protected-from-scale-in
+      fi
+    done
+    ;;
   04-repositories)
     # Repositories are not emptied on delete: remove their images first.
     # Deleting an image index can leave its child manifests behind, so repeat.

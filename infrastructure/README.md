@@ -17,12 +17,15 @@ only accepts certificates from that region.
 ### 1. Check the AWS account
 
 - Use a dedicated AWS account, or one with no existing `forseti-production-*` resources.
-- The stack creates a VPC, an Elastic IP, two `t3` EC2 hosts (Core and
-  Autojudge), a `db.t3.micro` PostgreSQL instance, a `cache.t3.micro` Redis node, and
-  CloudFront distributions, plus a CloudWatch RUM app monitor and a Cognito identity
-  pool for the webapp's telemetry. Make sure the account has quota for them
-  (VPCs, Elastic IPs, running On-Demand Standard vCPUs) and that its plan allows these
-  instance types. They are not all free-tier eligible.
+- The stack creates a VPC with two public and two private subnets, a `t3.micro` NAT
+  instance, an Application Load Balancer, two Auto Scaling groups of `t3` EC2 hosts
+  (Core: `t3.small`, 1 to `CoreMaxCount`; Autojudge: `t3.micro`, `AutojudgeMinCount`
+  (at least 1) to `AutojudgeMaxCount`), a `db.t3.micro` PostgreSQL instance, a `cache.t3.micro` Redis
+  node, and CloudFront distributions, plus a CloudWatch RUM app monitor and a Cognito
+  identity pool for the webapp's telemetry. Make sure the account has quota for them
+  (VPCs, Application Load Balancers, running On-Demand Standard vCPUs) and that its
+  plan allows these instance types. They are not all free-tier eligible; the ALB and
+  the NAT instance are billed while the stack exists.
 - Packer builds the AMI in the region's **default VPC** with a temporary `t3.small`.
   If the default VPC was deleted, recreate it
   (`aws ec2 create-default-vpc --region us-east-2`).
@@ -184,10 +187,18 @@ Revert incompatible database changes manually before rolling back.
   `https://www.forsetijudge.com`), and Core on `https://api.forsetijudge.com`, both over HTTPS through CloudFront.
 - Sign in as `root` and create the first contest and admin member. Root sessions
   expire after 15 minutes.
-- Core is still reachable directly by its public IP over plain HTTP (port 80).
-  Restrict its security group to CloudFront
-  (the `com.amazonaws.global.cloudfront.origin-facing` prefix list) before exposing
-  sensitive data.
+- Core runs in the private subnets and is only reachable through
+  `https://api.<domain>`: the ALB accepts HTTP only from CloudFront (the
+  `com.amazonaws.global.cloudfront.origin-facing` prefix list). Any CloudFront
+  distribution can reach the ALB, not only the stack's own.
+- The NAT instance is a single host in one availability zone: if it stops, Core and
+  Autojudge lose access to SQS, ECR, CloudWatch, and the other AWS APIs (S3 keeps
+  working through the gateway endpoint). EC2 automatic recovery restarts it after a
+  hardware failure.
+- Capacity is set by `08-applications` parameters (`CoreMinCount`, `CoreMaxCount`,
+  `AutojudgeMinCount`, `AutojudgeMaxCount`, `AutojudgeDesiredSubmissionsByInstance`).
+  Override them with `CFN_<name>` in the deploy workflow; see
+  [developers.md](../documentation/docs/developers.md) for how each fleet scales.
 - Container output (Core, the Flyway migration, Autojudge, and their ADOT collector
   sidecars) goes to CloudWatch Logs, in the log groups `/ecs/forseti-production-core`
   and `/ecs/forseti-production-autojudge`, kept for 7 days:
@@ -199,6 +210,24 @@ Revert incompatible database changes manually before rolling back.
 - The database has no deletion protection and is not Multi-AZ. Review its backup
   retention and enable deletion protection before running a real contest.
 
+## Moving an existing stack to the private subnets
+
+The first deploy that moves the database and the cache to the private subnets replaces
+them, because RDS and ElastiCache cannot change the subnet group of a running instance
+inside the same VPC:
+
+- The database is created again as `forseti-production-core-database`, **empty**.
+  CloudFormation then deletes the old `forseti-production-core-db` with a final snapshot
+  (`UpdateReplacePolicy: Snapshot`). To keep the data, restore that snapshot into the new
+  instance (or `pg_dump` the old database before the release and `pg_restore` it after).
+- The cache is created again as `forseti-production-core-cache-node`: sessions and
+  cached leaderboards are lost, so every user signs in again.
+- The Core and Autojudge ECS services are created again with capacity providers
+  (`*-ecs-service`), and the Core Elastic IP is released.
+
+Between the `05-storage` and the `08-applications` deploys, the old Core task still
+points at the deleted database, so plan the release outside a contest.
+
 ## Destroying production
 
 Run **Destroy Production** from the Actions tab (**Run workflow**) and type
@@ -206,7 +235,9 @@ Run **Destroy Production** from the Actions tab (**Run workflow**) and type
 [destroy-all.sh](production/scripts/destroy-all.sh), which:
 
 1. Deletes the stacks in reverse order (`08-applications` to `01-params`), skipping
-   stacks that do not exist, so a failed run can simply be re-run.
+   stacks that do not exist, so a failed run can simply be re-run. Before deleting
+   `08-applications`, it removes the scale-in protection that ECS sets on the Auto
+   Scaling group hosts.
 2. Deletes the ECR images and empties the application buckets (submissions,
    attachments and the webapp) before deleting them.
 3. Deregisters the autojudge AMIs built by Packer and deletes their snapshots.
