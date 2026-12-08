@@ -67,13 +67,19 @@ A contest supports at most 500 members, so `CONTESTANTS + JUDGES` must not excee
 
 ## CI
 
-Both regression workflows (`.github/workflows/regression-test-pr.yaml` and
-`.github/workflows/regression-test-branch.yaml`) run `./run.sh contest` and
-`./run.sh sign-in` after the Playwright suite, in the same job and Compose
-environment. They run even when the Playwright suite fails, as long as the
-composition started. The PR workflow uses the `smoke` profile; the branch
-workflow uses `smoke` on schedule and accepts a `load_profile` input on manual
-runs. `test/load/results/` is uploaded with the regression artifacts.
+Load tests have their own workflows, independent of the regression suite:
+
+- `/load-test` comment on a PR from a repository collaborator:
+  `.github/workflows/load-test-pr.yaml`. An optional profile can follow the
+  command, for example `/load-test stress`; the default is `smoke`. The result
+  is reported back as a PR comment.
+- Manual branch run: `.github/workflows/load-test-branch.yaml`, with the profile
+  as a `workflow_dispatch` input.
+
+Both workflows build and start only the core service (with Floci and the
+migration) from the regression Compose file, run `./run.sh contest` and then
+`./run.sh sign-in` (which still runs if the contest scenario fails), and upload
+`test/load/results/` with Compose diagnostics.
 
 ## Conventions
 
