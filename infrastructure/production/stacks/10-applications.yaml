@@ -1,4 +1,4 @@
-AWSTemplateFormatVersion: '2010-09-09'
+AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   Forseti production applications: Core (ECS on an Auto Scaling group in the private
   subnets, behind an ALB and CloudFront on api.<domain>), Autojudge (ECS on an Auto Scaling
@@ -274,9 +274,9 @@ Mappings:
 
 Conditions:
   IsAutojudgeBurstable: !Or
-    - !Equals [!Select [0, !Split ['.', !Ref AutojudgeInstanceType]], t2]
-    - !Equals [!Select [0, !Split ['.', !Ref AutojudgeInstanceType]], t3]
-    - !Equals [!Select [0, !Split ['.', !Ref AutojudgeInstanceType]], t3a]
+    - !Equals [!Select [0, !Split [".", !Ref AutojudgeInstanceType]], t2]
+    - !Equals [!Select [0, !Split [".", !Ref AutojudgeInstanceType]], t3]
+    - !Equals [!Select [0, !Split [".", !Ref AutojudgeInstanceType]], t3a]
 
 Resources:
   # ================================================================
@@ -292,7 +292,7 @@ Resources:
       RoleName: !Sub ${AppName}-${Environment}-core-instance-role
       PermissionsBoundary: !Ref PermissionsBoundaryArn
       AssumeRolePolicyDocument:
-        Version: '2012-10-17'
+        Version: "2012-10-17"
         Statement:
           - Effect: Allow
             Principal: { Service: ec2.amazonaws.com }
@@ -318,7 +318,7 @@ Resources:
       RoleName: !Sub ${AppName}-${Environment}-core-execution-role
       PermissionsBoundary: !Ref PermissionsBoundaryArn
       AssumeRolePolicyDocument:
-        Version: '2012-10-17'
+        Version: "2012-10-17"
         Statement:
           - Effect: Allow
             Principal: { Service: ecs-tasks.amazonaws.com }
@@ -328,7 +328,7 @@ Resources:
       Policies:
         - PolicyName: !Sub ${AppName}-${Environment}-core-execution-policy
           PolicyDocument:
-            Version: '2012-10-17'
+            Version: "2012-10-17"
             Statement:
               - Effect: Allow
                 Action: secretsmanager:GetSecretValue
@@ -349,7 +349,7 @@ Resources:
       RoleName: !Sub ${AppName}-${Environment}-core-task-role
       PermissionsBoundary: !Ref PermissionsBoundaryArn
       AssumeRolePolicyDocument:
-        Version: '2012-10-17'
+        Version: "2012-10-17"
         Statement:
           - Effect: Allow
             Principal: { Service: ecs-tasks.amazonaws.com }
@@ -359,7 +359,7 @@ Resources:
       Policies:
         - PolicyName: !Sub ${AppName}-${Environment}-core-task-policy
           PolicyDocument:
-            Version: '2012-10-17'
+            Version: "2012-10-17"
             Statement:
               - Effect: Allow
                 Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
@@ -368,7 +368,12 @@ Resources:
                 Action: sqs:SendMessage
                 Resource: !Ref SubmissionQueueArn
               - Effect: Allow
-                Action: [sqs:ReceiveMessage, sqs:DeleteMessage, sqs:GetQueueAttributes]
+                Action:
+                  [
+                    sqs:ReceiveMessage,
+                    sqs:DeleteMessage,
+                    sqs:GetQueueAttributes,
+                  ]
                 Resource:
                   - !Ref SubmissionFailedQueueArn
                   - !Ref SubmissionJudgedQueueArn
@@ -377,8 +382,14 @@ Resources:
                 Action: iam:PassRole
                 Resource: !GetAtt CoreAutoFreezeRole.Arn
               - Effect: Allow
-                Action: [scheduler:CreateSchedule, scheduler:UpdateSchedule, scheduler:DeleteSchedule, scheduler:GetSchedule]
-                Resource: '*'
+                Action:
+                  [
+                    scheduler:CreateSchedule,
+                    scheduler:UpdateSchedule,
+                    scheduler:DeleteSchedule,
+                    scheduler:GetSchedule,
+                  ]
+                Resource: "*"
               - Effect: Allow
                 Action: ssm:GetParameter
                 Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/aws/reference/secretsmanager/${RootPasswordName}
@@ -398,7 +409,7 @@ Resources:
       RoleName: !Sub ${AppName}-${Environment}-core-auto-freeze-role
       PermissionsBoundary: !Ref PermissionsBoundaryArn
       AssumeRolePolicyDocument:
-        Version: '2012-10-17'
+        Version: "2012-10-17"
         Statement:
           - Effect: Allow
             Principal: { Service: scheduler.amazonaws.com }
@@ -406,7 +417,7 @@ Resources:
       Policies:
         - PolicyName: !Sub ${AppName}-${Environment}-core-auto-freeze-policy
           PolicyDocument:
-            Version: '2012-10-17'
+            Version: "2012-10-17"
             Statement:
               - Effect: Allow
                 Action: sqs:SendMessage
@@ -485,7 +496,7 @@ Resources:
           Value: !Sub ${AppName}-${Environment}-core-asg
           PropagateAtLaunch: false
         - Key: AmazonECSManaged
-          Value: ''
+          Value: ""
           PropagateAtLaunch: true
 
   CoreCapacityProvider:
@@ -517,7 +528,7 @@ Resources:
       Family: !Sub ${AppName}-${Environment}-core-task
       RequiresCompatibilities: [EC2]
       NetworkMode: bridge
-      Cpu: '2048'
+      Cpu: "2048"
       Memory: !Ref CoreTaskMemory
       TaskRoleArn: !GetAtt CoreTaskRole.Arn
       ExecutionRoleArn: !GetAtt CoreExecutionRole.Arn
@@ -533,7 +544,10 @@ Resources:
               awslogs-region: !Ref AWS::Region
               awslogs-stream-prefix: adot
           Secrets:
-            - { Name: AOT_CONFIG_CONTENT, ValueFrom: !Ref AdotConfigParameterArn }
+            - {
+                Name: AOT_CONFIG_CONTENT,
+                ValueFrom: !Ref AdotConfigParameterArn,
+              }
           HealthCheck:
             Command: [CMD, /healthcheck]
             Interval: 15
@@ -551,7 +565,10 @@ Resources:
               awslogs-region: !Ref AWS::Region
               awslogs-stream-prefix: migration
           Environment:
-            - { Name: FLYWAY_URL, Value: !Sub 'jdbc:postgresql://${CoreDBEndpoint}:${CoreDBPort}/${CoreDBName}' }
+            - {
+                Name: FLYWAY_URL,
+                Value: !Sub "jdbc:postgresql://${CoreDBEndpoint}:${CoreDBPort}/${CoreDBName}",
+              }
             - { Name: FLYWAY_USER, Value: !Ref CoreDBUsername }
             - { Name: JAVA_ARGS, Value: -Xmx256m }
           Secrets:
@@ -574,41 +591,78 @@ Resources:
             - { Name: ENV, Value: !Ref Environment }
             - { Name: VERSION, Value: !Ref AppVersion }
             - { Name: AWS_REGION, Value: !Ref AWS::Region }
-            - { Name: AWS_SSM_ROOT_PASSWORD_PARAMETER_NAME, Value: !Sub '/aws/reference/secretsmanager/${RootPasswordName}' }
+            - {
+                Name: AWS_SSM_ROOT_PASSWORD_PARAMETER_NAME,
+                Value: !Sub "/aws/reference/secretsmanager/${RootPasswordName}",
+              }
             - { Name: AWS_S3_BUCKET, Value: !Ref CoreBucketName }
-            - { Name: AWS_S3_SIGNED_DOWNLOAD_URL_EXPIRATION_SECONDS, Value: '3600' }
-            - { Name: AWS_S3_SIGNED_UPLOAD_URL_EXPIRATION_SECONDS, Value: '3600' }
-            - { Name: AWS_SQS_SUBMISSION_QUEUE_URL, Value: !Ref SubmissionQueueUrl }
-            - { Name: AWS_SQS_SUBMISSION_FAILED_QUEUE_URL, Value: !Ref SubmissionFailedQueueUrl }
-            - { Name: AWS_SQS_SUBMISSION_JUDGED_QUEUE_URL, Value: !Ref SubmissionJudgedQueueUrl }
-            - { Name: AWS_SQS_AUTO_FREEZE_QUEUE_URL, Value: !Ref AutoFreezeQueueUrl }
-            - { Name: AWS_SQS_AUTO_FREEZE_QUEUE_ARN, Value: !Ref AutoFreezeQueueArn }
-            - { Name: AWS_AUTO_FREEZE_SCHEDULER_ROLE_ARN, Value: !GetAtt CoreAutoFreezeRole.Arn }
-            - { Name: DB_URL, Value: !Sub 'jdbc:postgresql://${CoreDBEndpoint}:${CoreDBPort}/${CoreDBName}' }
+            - {
+                Name: AWS_S3_SIGNED_DOWNLOAD_URL_EXPIRATION_SECONDS,
+                Value: "3600",
+              }
+            - {
+                Name: AWS_S3_SIGNED_UPLOAD_URL_EXPIRATION_SECONDS,
+                Value: "3600",
+              }
+            - {
+                Name: AWS_SQS_SUBMISSION_QUEUE_URL,
+                Value: !Ref SubmissionQueueUrl,
+              }
+            - {
+                Name: AWS_SQS_SUBMISSION_FAILED_QUEUE_URL,
+                Value: !Ref SubmissionFailedQueueUrl,
+              }
+            - {
+                Name: AWS_SQS_SUBMISSION_JUDGED_QUEUE_URL,
+                Value: !Ref SubmissionJudgedQueueUrl,
+              }
+            - {
+                Name: AWS_SQS_AUTO_FREEZE_QUEUE_URL,
+                Value: !Ref AutoFreezeQueueUrl,
+              }
+            - {
+                Name: AWS_SQS_AUTO_FREEZE_QUEUE_ARN,
+                Value: !Ref AutoFreezeQueueArn,
+              }
+            - {
+                Name: AWS_AUTO_FREEZE_SCHEDULER_ROLE_ARN,
+                Value: !GetAtt CoreAutoFreezeRole.Arn,
+              }
+            - {
+                Name: DB_URL,
+                Value: !Sub "jdbc:postgresql://${CoreDBEndpoint}:${CoreDBPort}/${CoreDBName}",
+              }
             - { Name: DB_USER, Value: !Ref CoreDBUsername }
             - { Name: REDIS_HOST, Value: !Ref CoreCacheEndpoint }
             - { Name: REDIS_PORT, Value: !Ref CoreCachePort }
-            - { Name: REDIS_SSL_ENABLED, Value: 'true' }
-            - { Name: OTEL_SDK_DISABLED, Value: 'false' }
+            - { Name: REDIS_SSL_ENABLED, Value: "true" }
+            - { Name: OTEL_SDK_DISABLED, Value: "false" }
             - { Name: OTEL_SERVICE_NAME, Value: core }
-            - { Name: OTEL_EXPORTER_OTLP_ENDPOINT, Value: 'http://adot:4318' }
+            - { Name: OTEL_EXPORTER_OTLP_ENDPOINT, Value: "http://adot:4318" }
             - { Name: OTEL_EXPORTER_OTLP_PROTOCOL, Value: http/protobuf }
             - { Name: OTEL_TRACES_EXPORTER, Value: otlp }
             - { Name: OTEL_METRICS_EXPORTER, Value: otlp }
             - { Name: OTEL_LOGS_EXPORTER, Value: otlp }
-            - { Name: OTEL_PROPAGATORS, Value: 'tracecontext,baggage,xray' }
+            - { Name: OTEL_PROPAGATORS, Value: "tracecontext,baggage,xray" }
             - { Name: COOKIE_DOMAIN, Value: !Ref DomainName }
-            - { Name: COOKIE_SECURE, Value: 'true' }
-            - { Name: ALLOWED_ORIGINS, Value: !Sub 'https://*.${DomainName}' }
-            - { Name: SESSION_EXPIRATION_SECONDS, Value: '43200' }
-            - { Name: SESSION_ROOT_EXPIRATION_SECONDS, Value: '900' }
-            - { Name: API_PORT, Value: '8080' }
-            - { Name: JAVA_TOOL_OPTIONS, Value: !Sub '-XX:MaxRAM=${CoreTaskMemory}m -XX:MaxRAMPercentage=65' }
+            - { Name: COOKIE_SECURE, Value: "true" }
+            - { Name: ALLOWED_ORIGINS, Value: !Sub "https://*.${DomainName}" }
+            - { Name: SESSION_EXPIRATION_SECONDS, Value: "43200" }
+            - { Name: SESSION_ROOT_EXPIRATION_SECONDS, Value: "900" }
+            - { Name: API_PORT, Value: "8080" }
+            - {
+                Name: JAVA_TOOL_OPTIONS,
+                Value: !Sub "-XX:MaxRAM=${CoreTaskMemory}m -XX:MaxRAMPercentage=65",
+              }
           Secrets:
             - { Name: DB_PASSWORD, ValueFrom: !Ref CoreDBPasswordArn }
             - { Name: REDIS_PASSWORD, ValueFrom: !Ref CoreCacheAuthTokenArn }
           HealthCheck:
-            Command: [CMD-SHELL, curl -f http://localhost:8080/actuator/health || exit 1]
+            Command:
+              [
+                CMD-SHELL,
+                curl -f http://localhost:8080/actuator/health || exit 1,
+              ]
             Interval: 30
             Timeout: 5
             Retries: 3
@@ -631,9 +685,13 @@ Resources:
         - { CapacityProvider: !Ref CoreCapacityProvider, Weight: 1 }
       HealthCheckGracePeriodSeconds: 300
       LoadBalancers:
-        - { ContainerName: core, ContainerPort: 8080, TargetGroupArn: !Ref CoreTargetGroup }
+        - {
+            ContainerName: core,
+            ContainerPort: 8080,
+            TargetGroupArn: !Ref CoreTargetGroup,
+          }
       PlacementStrategies:
-        - { Type: spread, Field: 'attribute:ecs.availability-zone' }
+        - { Type: spread, Field: "attribute:ecs.availability-zone" }
       DeploymentConfiguration:
         MinimumHealthyPercent: 50
         MaximumPercent: 200
@@ -678,7 +736,10 @@ Resources:
       Subnets: !Ref PublicSubnetIds
       SecurityGroups: [!Ref CoreLoadBalancerSecurityGroupId]
       LoadBalancerAttributes:
-        - { Key: routing.http.drop_invalid_header_fields.enabled, Value: 'true' }
+        - {
+            Key: routing.http.drop_invalid_header_fields.enabled,
+            Value: "true",
+          }
       Tags:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-core-alb
@@ -698,9 +759,9 @@ Resources:
       HealthyThresholdCount: 2
       UnhealthyThresholdCount: 3
       Matcher:
-        HttpCode: '200'
+        HttpCode: "200"
       TargetGroupAttributes:
-        - { Key: deregistration_delay.timeout_seconds, Value: '30' }
+        - { Key: deregistration_delay.timeout_seconds, Value: "30" }
       Tags:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-core-tg
@@ -713,29 +774,65 @@ Resources:
       Port: 80
       DefaultActions:
         - Type: fixed-response
-          FixedResponseConfig: { StatusCode: '403', ContentType: text/plain, MessageBody: Forbidden }
+          FixedResponseConfig:
+            {
+              StatusCode: "403",
+              ContentType: text/plain,
+              MessageBody: Forbidden,
+            }
+
+  CoreHealthRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref CoreListener
+      Priority: 5
+      Conditions:
+        - {
+            Field: path-pattern,
+            PathPatternConfig: { Values: [/actuator/health] },
+          }
+        - Field: http-header
+          HttpHeaderConfig:
+            HttpHeaderName: X-Origin-Verify
+            Values:
+              [
+                !Sub "{{resolve:secretsmanager:${CoreOriginSecretArn}:SecretString}}",
+              ]
+      Actions:
+        - { Type: forward, TargetGroupArn: !Ref CoreTargetGroup }
 
   CoreActuatorRule:
     Type: AWS::ElasticLoadBalancingV2::ListenerRule
     Properties:
       ListenerArn: !Ref CoreListener
-      Priority: 1
+      Priority: 10
       Conditions:
-        - { Field: path-pattern, PathPatternConfig: { Values: [/actuator, /actuator/*] } }
+        - {
+            Field: path-pattern,
+            PathPatternConfig: { Values: [/actuator, /actuator/*] },
+          }
       Actions:
         - Type: fixed-response
-          FixedResponseConfig: { StatusCode: '404', ContentType: text/plain, MessageBody: Not Found }
+          FixedResponseConfig:
+            {
+              StatusCode: "404",
+              ContentType: text/plain,
+              MessageBody: Not Found,
+            }
 
   CoreForwardRule:
     Type: AWS::ElasticLoadBalancingV2::ListenerRule
     Properties:
       ListenerArn: !Ref CoreListener
-      Priority: 2
+      Priority: 20
       Conditions:
         - Field: http-header
           HttpHeaderConfig:
             HttpHeaderName: X-Origin-Verify
-            Values: [!Sub '{{resolve:secretsmanager:${CoreOriginSecretArn}:SecretString}}']
+            Values:
+              [
+                !Sub "{{resolve:secretsmanager:${CoreOriginSecretArn}:SecretString}}",
+              ]
       Actions:
         - { Type: forward, TargetGroupArn: !Ref CoreTargetGroup }
 
@@ -749,7 +846,7 @@ Resources:
         Enabled: true
         IPV6Enabled: true
         PriceClass: !Ref CoreCloudFrontPriceClass
-        Aliases: [!Sub 'api.${DomainName}']
+        Aliases: [!Sub "api.${DomainName}"]
         Origins:
           - Id: CoreOrigin
             DomainName: !GetAtt CoreLoadBalancer.DNSName
@@ -762,15 +859,17 @@ Resources:
               OriginKeepaliveTimeout: 60
             OriginCustomHeaders:
               - HeaderName: X-Origin-Verify
-                HeaderValue: !Sub '{{resolve:secretsmanager:${CoreOriginSecretArn}:SecretString}}'
+                HeaderValue: !Sub "{{resolve:secretsmanager:${CoreOriginSecretArn}:SecretString}}"
         DefaultCacheBehavior:
           TargetOriginId: CoreOrigin
           AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
           CachedMethods: [GET, HEAD]
           ViewerProtocolPolicy: https-only
           CachePolicyId: !FindInMap [CloudFront, Policies, CachingDisabled]
-          OriginRequestPolicyId: !FindInMap [CloudFront, Policies, AllViewerExceptHostHeader]
-          ResponseHeadersPolicyId: !FindInMap [CloudFront, Policies, SecurityHeaders]
+          OriginRequestPolicyId:
+            !FindInMap [CloudFront, Policies, AllViewerExceptHostHeader]
+          ResponseHeadersPolicyId:
+            !FindInMap [CloudFront, Policies, SecurityHeaders]
         WebACLId: !Ref CoreWebAclArn
         Restrictions:
           GeoRestriction:
@@ -814,7 +913,7 @@ Resources:
       RoleName: !Sub ${AppName}-${Environment}-autojudge-instance-role
       PermissionsBoundary: !Ref PermissionsBoundaryArn
       AssumeRolePolicyDocument:
-        Version: '2012-10-17'
+        Version: "2012-10-17"
         Statement:
           - Effect: Allow
             Principal: { Service: ec2.amazonaws.com }
@@ -840,7 +939,7 @@ Resources:
       RoleName: !Sub ${AppName}-${Environment}-autojudge-execution-role
       PermissionsBoundary: !Ref PermissionsBoundaryArn
       AssumeRolePolicyDocument:
-        Version: '2012-10-17'
+        Version: "2012-10-17"
         Statement:
           - Effect: Allow
             Principal: { Service: ecs-tasks.amazonaws.com }
@@ -850,7 +949,7 @@ Resources:
       Policies:
         - PolicyName: !Sub ${AppName}-${Environment}-autojudge-execution-policy
           PolicyDocument:
-            Version: '2012-10-17'
+            Version: "2012-10-17"
             Statement:
               - Effect: Allow
                 Action: ssm:GetParameters
@@ -868,7 +967,7 @@ Resources:
       RoleName: !Sub ${AppName}-${Environment}-autojudge-task-role
       PermissionsBoundary: !Ref PermissionsBoundaryArn
       AssumeRolePolicyDocument:
-        Version: '2012-10-17'
+        Version: "2012-10-17"
         Statement:
           - Effect: Allow
             Principal: { Service: ecs-tasks.amazonaws.com }
@@ -878,7 +977,7 @@ Resources:
       Policies:
         - PolicyName: !Sub ${AppName}-${Environment}-autojudge-task-policy
           PolicyDocument:
-            Version: '2012-10-17'
+            Version: "2012-10-17"
             Statement:
               - Effect: Allow
                 Action: [s3:GetObject, s3:PutObject]
@@ -890,7 +989,13 @@ Resources:
                 Action: sqs:SendMessage
                 Resource: !Ref SubmissionJudgedQueueArn
               - Effect: Allow
-                Action: [sqs:ReceiveMessage, sqs:DeleteMessage, sqs:GetQueueAttributes, sqs:GetQueueUrl]
+                Action:
+                  [
+                    sqs:ReceiveMessage,
+                    sqs:DeleteMessage,
+                    sqs:GetQueueAttributes,
+                    sqs:GetQueueUrl,
+                  ]
                 Resource: !Ref SubmissionQueueArn
               - Effect: Allow
                 Action: [ecs:UpdateTaskProtection, ecs:GetTaskProtection]
@@ -973,7 +1078,7 @@ Resources:
           Value: !Sub ${AppName}-${Environment}-autojudge-asg
           PropagateAtLaunch: false
         - Key: AmazonECSManaged
-          Value: ''
+          Value: ""
           PropagateAtLaunch: true
 
   AutojudgeCapacityProvider:
@@ -1027,7 +1132,10 @@ Resources:
               awslogs-region: !Ref AWS::Region
               awslogs-stream-prefix: adot
           Secrets:
-            - { Name: AOT_CONFIG_CONTENT, ValueFrom: !Ref AdotConfigParameterArn }
+            - {
+                Name: AOT_CONFIG_CONTENT,
+                ValueFrom: !Ref AdotConfigParameterArn,
+              }
           HealthCheck:
             Command: [CMD, /healthcheck]
             Interval: 15
@@ -1049,20 +1157,23 @@ Resources:
           Environment:
             - { Name: ENV, Value: !Ref Environment }
             - { Name: VERSION, Value: !Ref AppVersion }
-            - { Name: WORKERS, Value: '1' }
+            - { Name: WORKERS, Value: "1" }
             - { Name: AWS_REGION, Value: !Ref AWS::Region }
             - { Name: AWS_S3_BUCKET, Value: !Ref CoreBucketName }
             - { Name: AWS_SQS_SUBMISSION_QUEUE, Value: !Ref SubmissionQueueUrl }
-            - { Name: AWS_SQS_SUBMISSION_JUDGED_QUEUE, Value: !Ref SubmissionJudgedQueueUrl }
-            - { Name: OTEL_SDK_DISABLED, Value: 'false' }
+            - {
+                Name: AWS_SQS_SUBMISSION_JUDGED_QUEUE,
+                Value: !Ref SubmissionJudgedQueueUrl,
+              }
+            - { Name: OTEL_SDK_DISABLED, Value: "false" }
             - { Name: OTEL_SERVICE_NAME, Value: autojudge }
             - { Name: OTEL_SERVICE_NAMESPACE, Value: forseti }
-            - { Name: OTEL_EXPORTER_OTLP_ENDPOINT, Value: 'http://adot:4318' }
+            - { Name: OTEL_EXPORTER_OTLP_ENDPOINT, Value: "http://adot:4318" }
             - { Name: OTEL_EXPORTER_OTLP_PROTOCOL, Value: http/protobuf }
             - { Name: OTEL_TRACES_EXPORTER, Value: otlp }
             - { Name: OTEL_METRICS_EXPORTER, Value: otlp }
             - { Name: OTEL_LOGS_EXPORTER, Value: otlp }
-            - { Name: PORT, Value: '8081' }
+            - { Name: PORT, Value: "8081" }
           MountPoints:
             - { SourceVolume: docker-sock, ContainerPath: /var/run/docker.sock }
             - { SourceVolume: tmp, ContainerPath: /tmp }
@@ -1089,7 +1200,7 @@ Resources:
       PlacementConstraints:
         - Type: distinctInstance
         - Type: memberOf
-          Expression: !Sub 'attribute:ecs.ami-id == ${AutojudgeAmiId}'
+          Expression: !Sub "attribute:ecs.ami-id == ${AutojudgeAmiId}"
       DeploymentConfiguration:
         MinimumHealthyPercent: 50
         MaximumPercent: 200
@@ -1120,25 +1231,101 @@ Resources:
         MetricAggregationType: Maximum
         Cooldown: 60
         StepAdjustments:
-          - { MetricIntervalLowerBound: 0, MetricIntervalUpperBound: 2, ScalingAdjustment: 1 }
-          - { MetricIntervalLowerBound: 2, MetricIntervalUpperBound: 3, ScalingAdjustment: 2 }
-          - { MetricIntervalLowerBound: 3, MetricIntervalUpperBound: 4, ScalingAdjustment: 3 }
-          - { MetricIntervalLowerBound: 4, MetricIntervalUpperBound: 5, ScalingAdjustment: 4 }
-          - { MetricIntervalLowerBound: 5, MetricIntervalUpperBound: 6, ScalingAdjustment: 5 }
-          - { MetricIntervalLowerBound: 6, MetricIntervalUpperBound: 7, ScalingAdjustment: 6 }
-          - { MetricIntervalLowerBound: 7, MetricIntervalUpperBound: 8, ScalingAdjustment: 7 }
-          - { MetricIntervalLowerBound: 8, MetricIntervalUpperBound: 9, ScalingAdjustment: 8 }
-          - { MetricIntervalLowerBound: 9, MetricIntervalUpperBound: 10, ScalingAdjustment: 9 }
-          - { MetricIntervalLowerBound: 10, MetricIntervalUpperBound: 11, ScalingAdjustment: 10 }
-          - { MetricIntervalLowerBound: 11, MetricIntervalUpperBound: 12, ScalingAdjustment: 11 }
-          - { MetricIntervalLowerBound: 12, MetricIntervalUpperBound: 13, ScalingAdjustment: 12 }
-          - { MetricIntervalLowerBound: 13, MetricIntervalUpperBound: 14, ScalingAdjustment: 13 }
-          - { MetricIntervalLowerBound: 14, MetricIntervalUpperBound: 15, ScalingAdjustment: 14 }
-          - { MetricIntervalLowerBound: 15, MetricIntervalUpperBound: 16, ScalingAdjustment: 15 }
-          - { MetricIntervalLowerBound: 16, MetricIntervalUpperBound: 17, ScalingAdjustment: 16 }
-          - { MetricIntervalLowerBound: 17, MetricIntervalUpperBound: 18, ScalingAdjustment: 17 }
-          - { MetricIntervalLowerBound: 18, MetricIntervalUpperBound: 19, ScalingAdjustment: 18 }
-          - { MetricIntervalLowerBound: 19, MetricIntervalUpperBound: 20, ScalingAdjustment: 19 }
+          - {
+              MetricIntervalLowerBound: 0,
+              MetricIntervalUpperBound: 2,
+              ScalingAdjustment: 1,
+            }
+          - {
+              MetricIntervalLowerBound: 2,
+              MetricIntervalUpperBound: 3,
+              ScalingAdjustment: 2,
+            }
+          - {
+              MetricIntervalLowerBound: 3,
+              MetricIntervalUpperBound: 4,
+              ScalingAdjustment: 3,
+            }
+          - {
+              MetricIntervalLowerBound: 4,
+              MetricIntervalUpperBound: 5,
+              ScalingAdjustment: 4,
+            }
+          - {
+              MetricIntervalLowerBound: 5,
+              MetricIntervalUpperBound: 6,
+              ScalingAdjustment: 5,
+            }
+          - {
+              MetricIntervalLowerBound: 6,
+              MetricIntervalUpperBound: 7,
+              ScalingAdjustment: 6,
+            }
+          - {
+              MetricIntervalLowerBound: 7,
+              MetricIntervalUpperBound: 8,
+              ScalingAdjustment: 7,
+            }
+          - {
+              MetricIntervalLowerBound: 8,
+              MetricIntervalUpperBound: 9,
+              ScalingAdjustment: 8,
+            }
+          - {
+              MetricIntervalLowerBound: 9,
+              MetricIntervalUpperBound: 10,
+              ScalingAdjustment: 9,
+            }
+          - {
+              MetricIntervalLowerBound: 10,
+              MetricIntervalUpperBound: 11,
+              ScalingAdjustment: 10,
+            }
+          - {
+              MetricIntervalLowerBound: 11,
+              MetricIntervalUpperBound: 12,
+              ScalingAdjustment: 11,
+            }
+          - {
+              MetricIntervalLowerBound: 12,
+              MetricIntervalUpperBound: 13,
+              ScalingAdjustment: 12,
+            }
+          - {
+              MetricIntervalLowerBound: 13,
+              MetricIntervalUpperBound: 14,
+              ScalingAdjustment: 13,
+            }
+          - {
+              MetricIntervalLowerBound: 14,
+              MetricIntervalUpperBound: 15,
+              ScalingAdjustment: 14,
+            }
+          - {
+              MetricIntervalLowerBound: 15,
+              MetricIntervalUpperBound: 16,
+              ScalingAdjustment: 15,
+            }
+          - {
+              MetricIntervalLowerBound: 16,
+              MetricIntervalUpperBound: 17,
+              ScalingAdjustment: 16,
+            }
+          - {
+              MetricIntervalLowerBound: 17,
+              MetricIntervalUpperBound: 18,
+              ScalingAdjustment: 17,
+            }
+          - {
+              MetricIntervalLowerBound: 18,
+              MetricIntervalUpperBound: 19,
+              ScalingAdjustment: 18,
+            }
+          - {
+              MetricIntervalLowerBound: 19,
+              MetricIntervalUpperBound: 20,
+              ScalingAdjustment: 19,
+            }
           - { MetricIntervalLowerBound: 20, ScalingAdjustment: 20 }
 
   AutojudgeScaleInPolicy:
@@ -1152,7 +1339,10 @@ Resources:
         MetricAggregationType: Maximum
         Cooldown: 300
         StepAdjustments:
-          - { MetricIntervalUpperBound: 0, ScalingAdjustment: !Ref AutojudgeMinCount }
+          - {
+              MetricIntervalUpperBound: 0,
+              ScalingAdjustment: !Ref AutojudgeMinCount,
+            }
 
   AutojudgeBacklogAlarm:
     Type: AWS::CloudWatch::Alarm
@@ -1172,7 +1362,10 @@ Resources:
               Namespace: AWS/SQS
               MetricName: ApproximateNumberOfMessagesVisible
               Dimensions:
-                - { Name: QueueName, Value: !Select [5, !Split [':', !Ref SubmissionQueueArn]] }
+                - {
+                    Name: QueueName,
+                    Value: !Select [5, !Split [":", !Ref SubmissionQueueArn]],
+                  }
             Period: 60
             Stat: Maximum
         - Id: inflight
@@ -1182,7 +1375,10 @@ Resources:
               Namespace: AWS/SQS
               MetricName: ApproximateNumberOfMessagesNotVisible
               Dimensions:
-                - { Name: QueueName, Value: !Select [5, !Split [':', !Ref SubmissionQueueArn]] }
+                - {
+                    Name: QueueName,
+                    Value: !Select [5, !Split [":", !Ref SubmissionQueueArn]],
+                  }
             Period: 60
             Stat: Maximum
         - Id: instances
@@ -1208,7 +1404,10 @@ Resources:
               Namespace: AWS/SQS
               MetricName: ApproximateNumberOfMessagesVisible
               Dimensions:
-                - { Name: QueueName, Value: !Select [5, !Split [':', !Ref SubmissionQueueArn]] }
+                - {
+                    Name: QueueName,
+                    Value: !Select [5, !Split [":", !Ref SubmissionQueueArn]],
+                  }
             Period: 60
             Stat: Maximum
         - Id: inflight
@@ -1218,7 +1417,10 @@ Resources:
               Namespace: AWS/SQS
               MetricName: ApproximateNumberOfMessagesNotVisible
               Dimensions:
-                - { Name: QueueName, Value: !Select [5, !Split [':', !Ref SubmissionQueueArn]] }
+                - {
+                    Name: QueueName,
+                    Value: !Select [5, !Split [":", !Ref SubmissionQueueArn]],
+                  }
             Period: 60
             Stat: Maximum
         - Id: backlog
@@ -1264,13 +1466,13 @@ Resources:
         IPV6Enabled: true
         DefaultRootObject: index.html
         PriceClass: !Ref WebappCloudFrontPriceClass
-        Aliases: [!Sub '*.${DomainName}']
+        Aliases: [!Sub "*.${DomainName}"]
         Origins:
           - Id: S3Origin
             DomainName: !Ref WebappBucketRegionalDomainName
             OriginAccessControlId: !GetAtt WebappOriginAccessControl.Id
             S3OriginConfig:
-              OriginAccessIdentity: ''
+              OriginAccessIdentity: ""
         DefaultCacheBehavior:
           TargetOriginId: S3Origin
           AllowedMethods: [GET, HEAD]
@@ -1278,7 +1480,8 @@ Resources:
           ViewerProtocolPolicy: redirect-to-https
           Compress: true
           CachePolicyId: !FindInMap [CloudFront, Policies, CachingOptimized]
-          ResponseHeadersPolicyId: !FindInMap [CloudFront, Policies, SecurityHeaders]
+          ResponseHeadersPolicyId:
+            !FindInMap [CloudFront, Policies, SecurityHeaders]
           FunctionAssociations:
             - EventType: viewer-request
               FunctionARN: !GetAtt WebappSpaFallbackFunction.FunctionARN
@@ -1298,7 +1501,7 @@ Resources:
     Properties:
       Bucket: !Ref WebappBucketName
       PolicyDocument:
-        Version: '2012-10-17'
+        Version: "2012-10-17"
         Statement:
           - Effect: Allow
             Principal: { Service: cloudfront.amazonaws.com }
@@ -1309,25 +1512,25 @@ Resources:
                 AWS:SourceArn: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${WebappDistribution}
           - Sid: DenyInsecureTransport
             Effect: Deny
-            Principal: '*'
-            Action: 's3:*'
-            Resource: [!Ref WebappBucketArn, !Sub '${WebappBucketArn}/*']
+            Principal: "*"
+            Action: "s3:*"
+            Resource: [!Ref WebappBucketArn, !Sub "${WebappBucketArn}/*"]
             Condition:
               Bool:
-                aws:SecureTransport: 'false'
+                aws:SecureTransport: "false"
 
   WebappRecords:
     Type: AWS::Route53::RecordSetGroup
     Properties:
       HostedZoneId: !Ref HostedZoneId
       RecordSets:
-        - Name: !Sub '*.${DomainName}'
+        - Name: !Sub "*.${DomainName}"
           Type: A
           AliasTarget:
             DNSName: !GetAtt WebappDistribution.DomainName
             HostedZoneId: !FindInMap [CloudFront, HostedZone, Id]
             EvaluateTargetHealth: false
-        - Name: !Sub '*.${DomainName}'
+        - Name: !Sub "*.${DomainName}"
           Type: AAAA
           AliasTarget:
             DNSName: !GetAtt WebappDistribution.DomainName

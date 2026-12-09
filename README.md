@@ -5,6 +5,7 @@
 ![GitHub commits since latest release](https://img.shields.io/github/commits-since/leonfoliveira/forseti/latest/main?style=for-the-badge&label=commits%20since%20latest%20release&color=yellow)
 [![Regression test](https://img.shields.io/github/actions/workflow/status/leonfoliveira/forseti/regression-test-branch.yaml?branch=main&style=for-the-badge&label=regression)](https://github.com/leonfoliveira/forseti/actions/workflows/regression-test-branch.yaml)
 [![Plan](https://img.shields.io/github/actions/workflow/status/leonfoliveira/forseti/plan-production.yaml?branch=main&style=for-the-badge&label=plan)](https://github.com/leonfoliveira/forseti/actions/workflows/plan-production.yaml)
+[![Production](https://img.shields.io/website?url=https%3A%2F%2Fapi.forsetijudge.com%2Factuator%2Fhealth&style=for-the-badge&label=production&up_message=up&down_message=down&up_color=brightgreen&down_color=red)](https://api.forsetijudge.com/actuator/health)
 
 Forseti is a platform for running competitive programming contests, with a web
 interface, contest management API, and automatic judge.

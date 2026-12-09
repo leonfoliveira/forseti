@@ -73,7 +73,8 @@ Core has no public address: the ALB security group only allows the CloudFront
 origin-facing prefix list, and the ALB only forwards requests carrying the
 `X-Origin-Verify` header that the `api.<domain>` distribution adds (the
 `forseti-production-core-origin-secret` secret); anything else gets 403, and
-`/actuator` paths are not served publicly. Both distributions add the CloudFront
+`/actuator` paths are not served publicly, except `/actuator/health` (it shows no
+details), which the README status badge polls. Both distributions add the CloudFront
 managed security headers (HSTS, `X-Content-Type-Options`, `X-Frame-Options`,
 `Referrer-Policy`).
 

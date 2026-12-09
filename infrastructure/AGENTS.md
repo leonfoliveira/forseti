@@ -154,7 +154,8 @@ repository that can hold data, empty it in `destroy-all.sh`.
   Fargate. Keep new resources small and cost-aware.
 - The core ALB only accepts HTTP from CloudFront (the origin-facing prefix list) and
   only forwards requests with the `X-Origin-Verify` header the Core distribution adds;
-  `/actuator` paths are not served through it. The Core hosts only accept the ECS
+  `/actuator` paths are not served through it, except `/actuator/health` (used by the
+  README status badge). The Core hosts only accept the ECS
   dynamic host ports (32768-65535) from the ALB. Core and Autojudge egress is limited to
   HTTPS, plus PostgreSQL and Redis from Core to the database and cache security groups.
 - Rate limits are AWS WAF rules in `03-firewall`, not application code.

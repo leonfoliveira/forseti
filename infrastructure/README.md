@@ -219,7 +219,8 @@ Revert incompatible database changes manually before rolling back.
   `com.amazonaws.global.cloudfront.origin-facing` prefix list), and only forwards
   requests carrying the `X-Origin-Verify` header that the stack's own distribution adds
   (its value is the `forseti-production-core-origin-secret` secret). Other requests get
-  403, and `/actuator` paths get 404. The ALB health checks reach the hosts directly.
+  403, and `/actuator` paths get 404, except `/actuator/health`, which the README
+  status badge polls. The ALB health checks reach the hosts directly.
 - The AWS WAF web ACL of `api.<domain>` (`03-firewall`) answers 429 to an IP address
   that sends more than `CoreSignInRateLimit` sign-in requests (`POST` to a path ending
   in `:sign-in`) or more than `CoreRateLimit` API requests in 5 minutes, and blocks
