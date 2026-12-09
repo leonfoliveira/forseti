@@ -17,11 +17,16 @@ class PrintRequestTest {
         mockStatic(OffsetDateTime::class.java).use { mockedStatic ->
             mockedStatic.whenever(OffsetDateTime::now).thenReturn(now)
 
-            val submission = MockEntityFactory.submission()
+            val contest = MockEntityFactory.contest()
+            val member = MockEntityFactory.member(contest = contest)
+            val attachment =
+                MockEntityFactory.attachment(contest = contest, member = member, context = Attachment.Context.SUBMISSION_CODE)
 
             val printRequest =
                 PrintRequest(
-                    submission = submission,
+                    contest = contest,
+                    member = member,
+                    attachment = attachment,
                     status = PrintRequest.Status.COMPLETED,
                 )
 
@@ -30,7 +35,9 @@ class PrintRequestTest {
             assertEquals(now, printRequest.updatedAt)
             assertNull(printRequest.deletedAt)
             assertEquals(1L, printRequest.version)
-            assertEquals(submission, printRequest.submission)
+            assertEquals(contest, printRequest.contest)
+            assertEquals(member, printRequest.member)
+            assertEquals(attachment, printRequest.attachment)
             assertEquals(PrintRequest.Status.COMPLETED, printRequest.status)
         }
     }

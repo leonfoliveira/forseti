@@ -3,6 +3,7 @@ import { expect, Page } from "playwright/test";
 import { Actor } from "@/test/actor/Actor";
 import { Member } from "@/test/entity/Member";
 import { PrintRequest, PrintRequestStatus } from "@/test/entity/PrintRequest";
+import { FileUtil } from "@/test/util/FileUtil";
 
 export class ActorOnPrintRequestsPage extends Actor {
   constructor(page: Page, member: Member) {
@@ -27,14 +28,36 @@ export class ActorOnPrintRequestsPage extends Actor {
       const contestantCell = printRequestRow.getByTestId(
         "print-request-contestant",
       );
-      const problemCell = printRequestRow.getByTestId("print-request-problem");
+      const fileCell = printRequestRow.getByTestId("print-request-file");
       const statusCell = printRequestRow.getByTestId("print-request-status");
 
       await expect(timestampCell).not.toBeEmpty();
-      await expect(contestantCell).toHaveText(printRequest.submission.member.name);
-      await expect(problemCell).toHaveText(printRequest.submission.problem.letter);
+      await expect(contestantCell).toHaveText(printRequest.member.name);
+      await expect(fileCell).toHaveText(printRequest.filename);
       await expect(statusCell).toHaveText(printRequest.status);
     }
+  }
+
+  async createPrintRequest(filename: string) {
+    const printRequestsTable = this.page.getByTestId("print-requests-table");
+    const printRequestRows =
+      printRequestsTable.getByTestId("print-request-row");
+    const printRequestRowsCountBefore = await printRequestRows.count();
+
+    const openFormButton = this.page.getByTestId(
+      "open-create-print-request-form-button",
+    );
+    await openFormButton.scrollIntoViewIfNeeded();
+    await openFormButton.click();
+
+    const printRequestForm = this.page.getByTestId("print-request-form");
+    await printRequestForm
+      .getByTestId("print-request-form-file")
+      .setInputFiles(FileUtil.loadFile(filename));
+    await printRequestForm.getByTestId("print-request-form-submit").click();
+
+    await expect(printRequestRows).toHaveCount(printRequestRowsCountBefore + 1);
+    await this.closeToasts();
   }
 
   async printPrintRequest(index: number) {

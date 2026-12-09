@@ -46,9 +46,9 @@ class ApiPrintRequestCreatedEventListenerTest {
         verify(sseFanoutRedisMessageProducer, times(3)).produce(produceCaptor.capture())
         val expected =
             listOf(
-                SSERoomBuilder.buildAdminDashboardRoom(printRequest.submission.contest.id),
-                SSERoomBuilder.buildStaffDashboardRoom(printRequest.submission.contest.id),
-                SSERoomBuilder.buildMemberPrivateRoom(printRequest.submission.member.id),
+                SSERoomBuilder.buildAdminDashboardRoom(printRequest.contest.id),
+                SSERoomBuilder.buildStaffDashboardRoom(printRequest.contest.id),
+                SSERoomBuilder.buildMemberPrivateRoom(printRequest.member.id),
             )
         produceCaptor.allValues.forEachIndexed { index, message ->
             assertEquals(expected[index], message.room)

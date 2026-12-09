@@ -147,11 +147,21 @@ object MockEntityFactory {
 
     fun printRequest(
         id: UUID = UUID.randomUUID(),
-        submission: Submission = submission(),
+        contest: Contest = contest(),
+        member: Member = member(contest = contest),
+        attachment: Attachment =
+            attachment(
+                contest = contest,
+                member = member,
+                context = Attachment.Context.SUBMISSION_CODE,
+                isCommited = true,
+            ),
         status: PrintRequest.Status = PrintRequest.Status.PENDING,
     ) = PrintRequest(
         id = id,
-        submission = submission,
+        contest = contest,
+        member = member,
+        attachment = attachment,
         status = status,
     )
 }

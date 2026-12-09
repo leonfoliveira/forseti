@@ -59,7 +59,8 @@ question and answer should be visible to everyone.
 ![Administrator view of the Print requests page](img/screens/admin-print-requests.jpg)
 
 When printing is enabled, see contestants' print requests and their statuses.
-Print the submitted source and mark pending requests completed or refused.
+Print the requested file (a submission's code or a file uploaded for printing)
+and mark pending requests completed or refused.
 
 ## Settings
 

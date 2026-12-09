@@ -25,12 +25,26 @@ class PrintRequest(
     deletedAt: OffsetDateTime? = null,
     version: Long = 1L,
     /**
-     * The submission associated with this print request.
+     * The contest this print request belongs to.
      */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "submission_id")
+    @JoinColumn(name = "contest_id", nullable = false)
     @Audited(withModifiedFlag = false)
-    val submission: Submission,
+    val contest: Contest,
+    /**
+     * The contestant who requested the print.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "member_id", nullable = false)
+    @Audited(withModifiedFlag = false)
+    val member: Member,
+    /**
+     * The SUBMISSION_CODE attachment to print. It is either the code of a submission or a file uploaded only to be printed.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "attachment_id", nullable = false)
+    @Audited(withModifiedFlag = false)
+    val attachment: Attachment,
     /**
      * The status of the print request.
      */

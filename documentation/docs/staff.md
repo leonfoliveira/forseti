@@ -53,7 +53,9 @@ clarifications.
 ![Staff view of the Print requests page](img/screens/staff-print-requests.jpg)
 
 When printing is enabled, see contestants' print requests and their statuses.
-Use the print action for the submitted source, then mark a pending request
+Each request shows the contestant and the name of the file to print, which is
+either a submission's code or a file the contestant uploaded only to be printed.
+Use the print action for the file, then mark a pending request
 completed or refused as appropriate.
 
 ## About

@@ -1,3 +1,3 @@
 export type CreatePrintRequestRequestDTO = {
-  submissionId: string;
+  attachmentId: string;
 };

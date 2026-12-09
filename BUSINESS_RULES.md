@@ -96,8 +96,12 @@ Implemented in `application/helper/leaderboard/` and mirrored for live updates i
   problem. `JUDGE`/`ADMIN` answer once; an answered clarification can be published to everyone. Contestants see their
   own clarifications and the published ones.
 - **Announcements**: created by `ADMIN`, visible to everyone in the contest.
-- **Print requests** (only when `isPrintRequestEnabled`): a contestant requests a print of **their own** submission while
-  the contest is active. `STAFF`/`ADMIN` move it from `PENDING` to `COMPLETED` or `REFUSED`, once.
+- **Print requests** (only when `isPrintRequestEnabled`): while the contest is active, a contestant requests a print of
+  **their own** `SUBMISSION_CODE` attachment: either a submission's code or a file uploaded only to be printed. The two
+  are not distinguished in the database. An uncommitted attachment is committed when the request is created; an
+  already committed one (a submission's code) is reused, and the same attachment may be printed more than once
+  (`application/service/printrequest/CreatePrintRequestService.kt`). `STAFF`/`ADMIN` move it from `PENDING` to
+  `COMPLETED` or `REFUSED`, once.
 
 ## Attachments
 
@@ -110,7 +114,7 @@ Implemented in `application/helper/leaderboard/` and mirrored for live updates i
   - the upload URL is presigned with that `Content-Length` and the `Content-Type` (`infrastructure/s3/adapter/S3Bucket.kt`),
     so S3 answers 403 to an upload of any other size, without `Content-Length` (chunked), or with another content type;
     changing the headers breaks the signature;
-  - as defense in depth, committing an attachment (using it in a submission or problem) checks its stored size and
+  - as defense in depth, committing an attachment (using it in a submission, problem or print request) checks its stored size and
     rejects one whose data was never uploaded (`application/helper/attachment/AttachmentCommiter.kt`);
   - the webapp checks the same limit before uploading, for a quick error message.
 - An attachment must be committed within an hour of its last update (the default upload URL expiration,

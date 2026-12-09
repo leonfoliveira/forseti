@@ -1,7 +1,8 @@
-import { Submission } from "@/test/entity/Submission";
+import { Member } from "@/test/entity/Member";
 
 export type PrintRequest = {
-  submission: Submission;
+  member: Member;
+  filename: string;
   status: PrintRequestStatus;
 };
 

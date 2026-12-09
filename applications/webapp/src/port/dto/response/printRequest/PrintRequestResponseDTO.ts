@@ -1,11 +1,13 @@
 import { PrintRequestStatus } from "@/domain/enumerate/PrintRequestStatus";
-import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeResponseDTO";
+import { AttachmentResponseDTO } from "@/port/dto/response/attachment/AttachmentResponseDTO";
+import { MemberResponseDTO } from "@/port/dto/response/member/MemberResponseDTO";
 
 export type PrintRequestResponseDTO = {
   id: string;
   createdAt: string;
   updatedAt: string;
   version: number;
-  submission: SubmissionWithCodeResponseDTO;
+  member: MemberResponseDTO;
+  attachment: AttachmentResponseDTO;
   status: PrintRequestStatus;
 };

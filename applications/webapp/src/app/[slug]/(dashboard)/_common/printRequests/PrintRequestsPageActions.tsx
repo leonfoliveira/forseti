@@ -31,7 +31,7 @@ export function PrintRequestsPageActions({ printRequest, onUpdate }: Props) {
       printLoadableState.start();
       await Composition.attachmentReader.print(
         contestId,
-        printRequest.submission.code,
+        printRequest.attachment,
       );
       printLoadableState.finish();
     } catch (error) {

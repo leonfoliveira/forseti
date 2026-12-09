@@ -35,7 +35,7 @@ class PrintRequestController(
         logger.info("[POST] /v1/contests/$contestId/print-requests")
         val printRequest =
             createPrintRequestUseCase.execute(
-                CreatePrintRequestUseCase.Command(contestId = contestId, submissionId = body.submissionId),
+                CreatePrintRequestUseCase.Command(contestId = contestId, attachmentId = body.attachmentId),
             )
         return ResponseEntity.ok(printRequest)
     }

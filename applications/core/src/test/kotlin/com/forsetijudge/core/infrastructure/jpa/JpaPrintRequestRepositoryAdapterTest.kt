@@ -19,7 +19,7 @@ class JpaPrintRequestRepositoryAdapterTest(
     ): PrintRequest {
         val problem = persistProblem(contest)
         val submission = persistSubmission(member, problem)
-        return adapter.save(MockEntityFactory.printRequest(submission = submission))
+        return adapter.save(MockEntityFactory.printRequest(contest = contest, member = member, attachment = submission.code))
     }
 
     @Test
@@ -33,7 +33,8 @@ class JpaPrintRequestRepositoryAdapterTest(
 
         assertNotNull(found)
         assertEquals(printRequest.id, found!!.id)
-        assertEquals(member.id, found.submission.member.id)
+        assertEquals(member.id, found.member.id)
+        assertEquals(printRequest.attachment.id, found.attachment.id)
         assertNull(adapter.findByIdAndContestId(printRequest.id, UUID.randomUUID()))
         assertNull(adapter.findByIdAndContestId(deleted.id, contest.id))
     }

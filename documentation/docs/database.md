@@ -138,7 +138,9 @@ The same fields as `submission`, but representing a frozen snapshot of the submi
 - `updated_at`: The timestamp when the print request was last updated.
 - `deleted_at`: The timestamp when the print request was deleted, if applicable.
 - `version`: The version number of the print request record, used for optimistic locking.
-- `submission_id`: The UUIDv7 of the original submission that this print request represents.
+- `contest_id`: The UUIDv7 of the contest the print request belongs to.
+- `member_id`: The UUIDv7 of the contestant who requested the print.
+- `attachment_id`: The UUIDv7 of the `SUBMISSION_CODE` attachment to print: either a submission's code or a file uploaded only to be printed.
 - `status`: The current status of the print request.
 
 ## Audit Tables

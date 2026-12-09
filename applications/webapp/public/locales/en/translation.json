@@ -224,8 +224,9 @@
             "subtitle": "View and manage print requests.",
             "headerTimestamp": "Timestamp",
             "headerContestant": "Contestant",
-            "headerProblem": "Problem",
-            "headerStatus": "Status"
+            "headerFile": "File",
+            "headerStatus": "Status",
+            "buttonNewPrintRequest": "New Print Request"
           },
           "PrintRequestsPageActions": {
             "printFailed": "Failed to print",
@@ -233,6 +234,19 @@
             "print": "Print",
             "complete": "Complete",
             "reject": "Reject"
+          },
+          "PrintRequestForm": {
+            "fileRequired": "File is required",
+            "fileTooLarge": "File must be at most 10MB"
+          },
+          "PrintRequestsPageForm": {
+            "createSuccess": "Print request created successfully",
+            "createFailed": "Failed to create print request",
+            "title": "Request a Print",
+            "subtitle": "Upload a code file to have it printed by the staff.",
+            "fileLabel": "File",
+            "cancel": "Cancel",
+            "submit": "Request"
           }
         },
         "problems": {

@@ -370,7 +370,8 @@ export const MockPrintRequestResponseDTO = (
   id: randomUUID(),
   createdAt,
   updatedAt: createdAt,
-  submission: MockSubmissionWithCodeResponseDTO(),
+  member: MockMemberResponseDTO(),
+  attachment: MockAttachmentResponseDTO({ filename: "main.cpp" }),
   status: PrintRequestStatus.PENDING,
   version: 1,
   ...overrides,
@@ -445,7 +446,7 @@ export const MockUpdateContestRequestDTO = (
 export const MockCreatePrintRequestRequestDTO = (
   overrides: Partial<CreatePrintRequestRequestDTO> = {},
 ): CreatePrintRequestRequestDTO => ({
-  submissionId: "submission-1",
+  attachmentId: "attachment-1",
   ...overrides,
 });
 
