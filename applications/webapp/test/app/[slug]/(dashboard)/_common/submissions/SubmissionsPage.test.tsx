@@ -1,8 +1,9 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import React from "react";
 
 import { SubmissionsPage } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPage";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
+import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 import {
   MockMemberResponseDTO,
   MockSessionResponseDTO,
@@ -122,5 +123,100 @@ describe("SubmissionsPage", () => {
     );
 
     expect(screen.getByTestId("actions-menu")).toBeInTheDocument();
+  });
+
+  describe("stale judging warning", () => {
+    const now = new Date("2026-01-01T01:00:00Z");
+    const sixMinutesAgo = "2026-01-01T00:54:00Z";
+    const fourMinutesAgo = "2026-01-01T00:56:00Z";
+
+    beforeEach(() => {
+      jest.setSystemTime(now);
+    });
+
+    it("warns about submissions judging for longer than the threshold", async () => {
+      await renderWithProviders(
+        <SubmissionsPage
+          submissions={[
+            MockSubmissionWithCodeResponseDTO({
+              status: SubmissionStatus.JUDGING,
+              answer: undefined,
+              updatedAt: sixMinutesAgo,
+            }),
+          ]}
+          problems={[]}
+          warnStaleJudging
+        />,
+        { session: MockSessionResponseDTO() },
+      );
+
+      expect(
+        screen.getByTestId("submission-stale-judging-warning"),
+      ).toBeInTheDocument();
+    });
+
+    it("warns once a judging submission crosses the threshold", async () => {
+      await renderWithProviders(
+        <SubmissionsPage
+          submissions={[
+            MockSubmissionWithCodeResponseDTO({
+              status: SubmissionStatus.JUDGING,
+              answer: undefined,
+              updatedAt: fourMinutesAgo,
+            }),
+          ]}
+          problems={[]}
+          warnStaleJudging
+        />,
+        { session: MockSessionResponseDTO() },
+      );
+
+      expect(
+        screen.queryByTestId("submission-stale-judging-warning"),
+      ).not.toBeInTheDocument();
+
+      await act(async () => jest.advanceTimersByTime(90 * 1000));
+
+      expect(
+        screen.getByTestId("submission-stale-judging-warning"),
+      ).toBeInTheDocument();
+    });
+
+    it("does not warn about submissions that are not judging", async () => {
+      await renderWithProviders(
+        <SubmissionsPage
+          submissions={[
+            MockSubmissionWithCodeResponseDTO({ updatedAt: sixMinutesAgo }),
+          ]}
+          problems={[]}
+          warnStaleJudging
+        />,
+        { session: MockSessionResponseDTO() },
+      );
+
+      expect(
+        screen.queryByTestId("submission-stale-judging-warning"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("does not warn when the warning is disabled", async () => {
+      await renderWithProviders(
+        <SubmissionsPage
+          submissions={[
+            MockSubmissionWithCodeResponseDTO({
+              status: SubmissionStatus.JUDGING,
+              answer: undefined,
+              updatedAt: sixMinutesAgo,
+            }),
+          ]}
+          problems={[]}
+        />,
+        { session: MockSessionResponseDTO() },
+      );
+
+      expect(
+        screen.queryByTestId("submission-stale-judging-warning"),
+      ).not.toBeInTheDocument();
+    });
   });
 });

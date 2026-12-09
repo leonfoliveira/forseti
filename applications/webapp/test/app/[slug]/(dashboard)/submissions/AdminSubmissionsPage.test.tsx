@@ -25,6 +25,7 @@ describe("AdminSubmissionsPage", () => {
         problems: adminDashboard.problems,
         canDownloadAny: true,
         canViewExecutions: true,
+        warnStaleJudging: true,
       }),
       undefined,
     );
