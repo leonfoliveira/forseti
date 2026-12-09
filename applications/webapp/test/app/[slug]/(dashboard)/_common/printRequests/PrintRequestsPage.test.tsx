@@ -1,6 +1,7 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 
 import { PrintRequestsPage } from "@/app/[slug]/(dashboard)/_common/printRequests/PrintRequestsPage";
+import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { MockPrintRequestResponseDTO } from "@/test/mock/response/MockDTOs";
 import { renderWithProviders } from "@/test/render-with-providers";
 
@@ -17,7 +18,54 @@ jest.mock(
   }),
 );
 
+let mockContestStatus = ContestStatus.IN_PROGRESS;
+jest.mock("@/app/_lib/hook/useContestStatusWatcher", () => ({
+  useContestStatusWatcher: () => mockContestStatus,
+}));
+jest.mock(
+  "@/app/[slug]/(dashboard)/_common/printRequests/PrintRequestsPageForm",
+  () => ({
+    PrintRequestsPageForm: () => <div data-testid="create-form" />,
+  }),
+);
+
 describe("PrintRequestsPage", () => {
+  beforeEach(() => {
+    mockContestStatus = ContestStatus.IN_PROGRESS;
+  });
+
+  it("should not show the create button without onCreate", async () => {
+    await renderWithProviders(<PrintRequestsPage printRequests={[]} />);
+
+    expect(
+      screen.queryByTestId("open-create-print-request-form-button"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("should open the create form when onCreate is given and the contest is in progress", async () => {
+    await renderWithProviders(
+      <PrintRequestsPage printRequests={[]} onCreate={jest.fn()} />,
+    );
+
+    fireEvent.click(
+      screen.getByTestId("open-create-print-request-form-button"),
+    );
+
+    expect(screen.getByTestId("create-form")).toBeInTheDocument();
+  });
+
+  it("should not show the create button when the contest is not in progress", async () => {
+    mockContestStatus = ContestStatus.ENDED;
+
+    await renderWithProviders(
+      <PrintRequestsPage printRequests={[]} onCreate={jest.fn()} />,
+    );
+
+    expect(
+      screen.queryByTestId("open-create-print-request-form-button"),
+    ).not.toBeInTheDocument();
+  });
+
   it("should render correctly with canUpdate = false", async () => {
     const printRequests = [MockPrintRequestResponseDTO()];
 
@@ -33,10 +81,10 @@ describe("PrintRequestsPage", () => {
       rows[0].getByTestId("print-request-timestamp"),
     ).not.toBeEmptyDOMElement();
     expect(rows[0].getByTestId("print-request-contestant")).toHaveTextContent(
-      printRequests[0].submission.member.name,
+      printRequests[0].member.name,
     );
-    expect(rows[0].getByTestId("print-request-problem")).toHaveTextContent(
-      printRequests[0].submission.problem.letter,
+    expect(rows[0].getByTestId("print-request-file")).toHaveTextContent(
+      printRequests[0].attachment.filename,
     );
     expect(rows[0].getByTestId("print-request-status")).toHaveTextContent(
       "Pending",
@@ -65,10 +113,10 @@ describe("PrintRequestsPage", () => {
       rows[0].getByTestId("print-request-timestamp"),
     ).not.toBeEmptyDOMElement();
     expect(rows[0].getByTestId("print-request-contestant")).toHaveTextContent(
-      printRequests[0].submission.member.name,
+      printRequests[0].member.name,
     );
-    expect(rows[0].getByTestId("print-request-problem")).toHaveTextContent(
-      printRequests[0].submission.problem.letter,
+    expect(rows[0].getByTestId("print-request-file")).toHaveTextContent(
+      printRequests[0].attachment.filename,
     );
     expect(rows[0].getByTestId("print-request-status")).toHaveTextContent(
       "Pending",

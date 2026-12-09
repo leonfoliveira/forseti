@@ -87,6 +87,7 @@ class CreateSubmissionService(
 
         val submission =
             Submission(
+                contest = contest,
                 member = member,
                 problem = problem,
                 language = command.language,

@@ -1,4 +1,4 @@
-import { JsonLogger } from "@/infrastructure/logger/JsonLogger";
+import { JsonLogger } from "@/adapter/logger/JsonLogger";
 import type { Logger } from "@/port/output/logger/Logger";
 
 /** A logger that keeps its entries in memory. */

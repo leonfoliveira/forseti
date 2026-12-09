@@ -30,8 +30,8 @@ class ApiPrintRequestCreatedEventListener(
         val printRequest =
             printRequestRepository.findById(event.printRequestId)
                 ?: throw NotFoundException("Could not find print request with id: ${event.printRequestId}")
-        val member = printRequest.submission.member
-        val contestId = printRequest.submission.contest.id
+        val member = printRequest.member
+        val contestId = printRequest.contest.id
 
         sseFanoutRedisMessageProducer.produce(
             SSEFanoutMessage(

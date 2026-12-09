@@ -31,6 +31,7 @@ vars:pre-request {
 
 vars:post-response {
   submission_id: res.body.id
+  submission_code_id: res.body.code.id
 }
 
 script:pre-request {

@@ -5,7 +5,7 @@ import time
 from mypy_boto3_sqs import SQSClient
 from opentelemetry import context, trace
 
-from autojudge.infrastructure.sqs import sqs_trace_context
+from autojudge.adapter.sqs import sqs_trace_context
 from autojudge.port.input.usecase.judge_submission_use_case import (
     JudgeSubmissionUseCase,
 )

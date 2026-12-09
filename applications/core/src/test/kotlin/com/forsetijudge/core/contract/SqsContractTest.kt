@@ -1,7 +1,7 @@
 package com.forsetijudge.core.contract
 
+import com.forsetijudge.core.adapter.sqs.SubmissionQueueSQSProducer
 import com.forsetijudge.core.domain.entity.Submission
-import com.forsetijudge.core.infrastructure.sqs.SubmissionQueueSQSProducer
 import com.forsetijudge.core.port.input.usecase.submission.FailSubmissionUseCase
 import com.forsetijudge.core.port.input.usecase.submission.JudgeSubmissionUseCase
 import com.forsetijudge.core.port.output.queue.SubmissionQueueProducer

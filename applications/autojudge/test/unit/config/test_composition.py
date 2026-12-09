@@ -1,18 +1,18 @@
 from unittest.mock import patch
 
+from autojudge.adapter.docker.docker_sandbox_factory import (
+    DockerSandboxFactory,
+)
+from autojudge.adapter.ecs.ecs_task_protection import ECSTaskProtection
+from autojudge.adapter.s3.s3_attachment_bucket import S3AttachmentBucket
+from autojudge.adapter.sqs.sqs_submission_judged_queue_producer import (
+    SQSSubmissionJudgedQueueProducer,
+)
 from autojudge.application.service.check_health_service import CheckHealthService
 from autojudge.application.service.judge_submission_service import (
     JudgeSubmissionService,
 )
 from autojudge.config.composition import Composition
-from autojudge.infrastructure.docker.docker_sandbox_factory import (
-    DockerSandboxFactory,
-)
-from autojudge.infrastructure.ecs.ecs_task_protection import ECSTaskProtection
-from autojudge.infrastructure.s3.s3_attachment_bucket import S3AttachmentBucket
-from autojudge.infrastructure.sqs.sqs_submission_judged_queue_producer import (
-    SQSSubmissionJudgedQueueProducer,
-)
 from autojudge.worker.submission_worker import SubmissionWorker
 
 COMPOSITION_MODULE = "autojudge.config.composition"

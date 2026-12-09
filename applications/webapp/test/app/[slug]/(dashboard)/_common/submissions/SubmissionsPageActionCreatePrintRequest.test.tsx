@@ -38,7 +38,7 @@ describe("SubmissionsPageActionCreatePrintRequest", () => {
     expect(Composition.printRequestWriter.create).toHaveBeenCalledWith(
       contest.id,
       {
-        submissionId: submission.id,
+        attachmentId: submission.code.id,
       },
     );
     expect(onClose).toHaveBeenCalled();

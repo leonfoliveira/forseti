@@ -34,7 +34,7 @@ functions. Every interface lives in its own file, apart from its implementations
   downloads, sandbox execution, evaluation, detail storage and publishing;
   `CheckHealthService`). `application/helper/test_case_csv.py` reads test cases and writes
   run details as CSV.
-- `autojudge/infrastructure/`: output port adapters and their technical helpers:
+- `autojudge/adapter/`: output port adapters and their technical helpers:
   `aws/` (boto3 client factories), `s3/` (`S3AttachmentBucket`, `S3BucketHealthIndicator`),
   `sqs/` (`SQSSubmissionJudgedQueueProducer`, `SQSQueueHealthIndicator`, `sqs_trace_context`),
   `docker/` (`DockerSandbox`, `DockerSandboxFactory`, `LANGUAGE_CONFIGS`, `IsolateMeta`), and
@@ -56,9 +56,9 @@ functions. Every interface lives in its own file, apart from its implementations
   domain objects.
 - `test/integration/`: Docker, Floci/AWS, and sandbox integration tests.
 
-Dependencies point inwards: `api`/`worker` → `config` → `infrastructure` →
+Dependencies point inwards: `api`/`worker` → `config` → `adapter` →
 `port`/`application` → `domain`. `domain`, `port`, `application` and `util` never import
-from `infrastructure`, `config`, `worker` or `api`, nor AWS, Docker, Flask or Pydantic.
+from `adapter`, `config`, `worker` or `api`, nor AWS, Docker, Flask or Pydantic.
 Keep imports absolute under `autojudge.*`; packages are namespace packages (no
 `__init__.py`).
 
@@ -128,7 +128,7 @@ The script builds and tags the following images with `$VERSION` (default `latest
 - `forseti-sb-node22`
 - `forseti-sb-python312`
 
-Keep `LANGUAGE_CONFIGS` in `autojudge/infrastructure/docker/language_config.py` and the `Language` enum synchronized with the sandbox Dockerfiles and integration fixtures. Sandbox containers must remain networkless, non-privilege-enhancing, resource-limited, and process-limited.
+Keep `LANGUAGE_CONFIGS` in `autojudge/adapter/docker/language_config.py` and the `Language` enum synchronized with the sandbox Dockerfiles and integration fixtures. Sandbox containers must remain networkless, non-privilege-enhancing, resource-limited, and process-limited.
 
 Isolate runs in control group mode (`--cg`): `DockerSandbox.start()` delegates the container's cgroup v2 hierarchy to Isolate, memory limits use `--cg-mem`, and memory limit exceeded comes from `cg-oom-killed`. Do not switch back to `--mem`, which limits address space and prevents the Java and Node runtimes from starting at 256 MB.
 
@@ -146,7 +146,7 @@ Do not weaken Docker sandbox isolation casually. Changes to `DockerSandbox` must
 - Environment loading is implemented with Pydantic Settings in `autojudge/config/env.py`.
 - Required AWS/test settings are established by `test/conftest.py` before application imports.
 - boto3 and Docker clients are created by `autojudge/config/composition.py` through the
-  factories in `autojudge/infrastructure/aws/` and `autojudge/infrastructure/docker/`, after the
+  factories in `autojudge/adapter/aws/` and `autojudge/adapter/docker/`, after the
   fork, so each worker process has its own. Never instantiate adapters elsewhere.
 - `gunicorn.conf.py` reads `env.port`, `env.workers`, and `env.debug`.
 - Secret and AWS settings must come from environment variables or a local `.env`; never hardcode real credentials.
@@ -157,7 +157,7 @@ Do not weaken Docker sandbox isolation casually. Changes to `DockerSandbox` must
 
 - SQS polling should receive, process, and delete messages without deleting failed jobs.
 - Receive one message at a time and judge it inside `TaskProtection.protect()`
-  (`autojudge/infrastructure/ecs/ecs_task_protection.py`), which turns on ECS task scale-in
+  (`autojudge/adapter/ecs/ecs_task_protection.py`), which turns on ECS task scale-in
   protection through `ECS_AGENT_URI` while any worker of the task is judging, so scale-in and
   deployments never stop a task mid-submission. Its in-progress count is shared memory, so
   `gunicorn.conf.py` creates it in the master, before forking. Without `ECS_AGENT_URI`

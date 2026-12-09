@@ -35,7 +35,7 @@ class Clarification(
      * The problem to which this clarification belongs, if any.
      */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(nullable = false)
+    @JoinColumn
     @Audited(withModifiedFlag = false)
     val problem: Problem?,
     /**

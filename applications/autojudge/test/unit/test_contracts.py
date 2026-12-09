@@ -8,13 +8,13 @@ from unittest.mock import MagicMock
 import pytest
 from jsonschema import Draft202012Validator
 
+from autojudge.adapter.docker.language_config import LANGUAGE_CONFIGS
+from autojudge.adapter.sqs.sqs_submission_judged_queue_producer import (
+    SQSSubmissionJudgedQueueProducer,
+)
 from autojudge.domain.answer import Answer
 from autojudge.domain.judge_result import JudgeResult
 from autojudge.domain.language import Language
-from autojudge.infrastructure.docker.language_config import LANGUAGE_CONFIGS
-from autojudge.infrastructure.sqs.sqs_submission_judged_queue_producer import (
-    SQSSubmissionJudgedQueueProducer,
-)
 from autojudge.worker.submission_message import SubmissionMessage
 
 # Searched upwards so the tests also run from copies of the tree (e.g. mutmut's mutants/)

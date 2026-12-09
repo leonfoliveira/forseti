@@ -1,10 +1,10 @@
 import { CleanupUncommittedAttachmentsService } from "@/application/service/CleanupUncommittedAttachmentsService";
 import { env } from "@/config/env";
-import { JsonLogger } from "@/infrastructure/logger/JsonLogger";
-import { PostgresAttachmentRepository } from "@/infrastructure/postgres/PostgresAttachmentRepository";
-import { createPostgresPool } from "@/infrastructure/postgres/PostgresPool";
-import { S3AttachmentBucket } from "@/infrastructure/s3/S3AttachmentBucket";
-import { createS3Client } from "@/infrastructure/s3/S3Client";
+import { JsonLogger } from "@/adapter/logger/JsonLogger";
+import { PostgresAttachmentRepository } from "@/adapter/postgres/PostgresAttachmentRepository";
+import { createPostgresPool } from "@/adapter/postgres/PostgresPool";
+import { S3AttachmentBucket } from "@/adapter/s3/S3AttachmentBucket";
+import { createS3Client } from "@/adapter/s3/S3Client";
 import type { CleanupUncommittedAttachmentsUseCase } from "@/port/input/usecase/CleanupUncommittedAttachmentsUseCase";
 import type { Logger } from "@/port/output/logger/Logger";
 import { lazy } from "@/util/LazyUtil";

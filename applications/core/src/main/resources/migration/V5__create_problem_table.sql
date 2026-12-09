@@ -14,8 +14,9 @@ create table if not exists problem
     memory_limit_mb int       not null,
     test_cases_id   uuid      not null,
     constraint fk_contest_id foreign key (contest_id) references contest (id),
-    constraint fk_description_id foreign key (description_id) references attachment (id),
-    constraint fk_test_cases_id foreign key (test_cases_id) references attachment (id)
+    constraint fk_description_id foreign key (description_id, contest_id) references attachment (id, contest_id),
+    constraint fk_test_cases_id foreign key (test_cases_id, contest_id) references attachment (id, contest_id),
+    constraint uq_problem_id_contest_id unique (id, contest_id)
 );
 
 create index if not exists idx_problem_contest_id on problem (contest_id);

@@ -1,5 +1,5 @@
-import type { PostgresConfig } from "@/infrastructure/postgres/PostgresConfig";
-import type { S3Config } from "@/infrastructure/s3/S3Config";
+import type { PostgresConfig } from "@/adapter/postgres/PostgresConfig";
+import type { S3Config } from "@/adapter/s3/S3Config";
 
 /**
  * Reads a required environment variable, failing the invocation early with a

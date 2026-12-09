@@ -1,6 +1,6 @@
 import { restoreEnv, stubEnv } from "@/test/helpers";
 
-jest.mock("@/infrastructure/postgres/PostgresPool", () => ({
+jest.mock("@/adapter/postgres/PostgresPool", () => ({
   createPostgresPool: jest.fn(() => ({ query: jest.fn() })),
 }));
 
@@ -8,7 +8,7 @@ type Modules = {
   Composition: (typeof import("@/config/composition"))["Composition"];
   createPostgresPool: jest.Mock;
   CleanupUncommittedAttachmentsService: (typeof import("@/application/service/CleanupUncommittedAttachmentsService"))["CleanupUncommittedAttachmentsService"];
-  JsonLogger: (typeof import("@/infrastructure/logger/JsonLogger"))["JsonLogger"];
+  JsonLogger: (typeof import("@/adapter/logger/JsonLogger"))["JsonLogger"];
 };
 
 /**
@@ -23,15 +23,15 @@ function load(): Modules {
         "@/config/composition",
       ).Composition,
       createPostgresPool: jest.requireMock<{ createPostgresPool: jest.Mock }>(
-        "@/infrastructure/postgres/PostgresPool",
+        "@/adapter/postgres/PostgresPool",
       ).createPostgresPool,
       CleanupUncommittedAttachmentsService: jest.requireActual<
         typeof import("@/application/service/CleanupUncommittedAttachmentsService")
       >("@/application/service/CleanupUncommittedAttachmentsService")
         .CleanupUncommittedAttachmentsService,
       JsonLogger: jest.requireActual<
-        typeof import("@/infrastructure/logger/JsonLogger")
-      >("@/infrastructure/logger/JsonLogger").JsonLogger,
+        typeof import("@/adapter/logger/JsonLogger")
+      >("@/adapter/logger/JsonLogger").JsonLogger,
     };
   });
   return modules as Modules;

@@ -228,15 +228,21 @@ internal object MockMvcTestSupport {
 
     fun printRequestResponse(
         id: UUID = UUID.randomUUID(),
-        submission: SubmissionWithCodeResponseDTO = submissionWithCodeResponse(),
-    ) = PrintRequestResponseDTO(
-        id = id,
-        createdAt = timestamp,
-        updatedAt = timestamp,
-        submission = submission,
-        status = PrintRequest.Status.COMPLETED,
-        version = 1,
-    )
+        contestId: UUID = UUID.randomUUID(),
+        memberId: UUID = UUID.randomUUID(),
+        attachmentId: UUID = UUID.randomUUID(),
+    ): PrintRequestResponseDTO {
+        val common = submissionFields(contestId, memberId, UUID.randomUUID(), attachmentId)
+        return PrintRequestResponseDTO(
+            id = id,
+            createdAt = timestamp,
+            updatedAt = timestamp,
+            member = common.first,
+            attachment = common.third,
+            status = PrintRequest.Status.COMPLETED,
+            version = 1,
+        )
+    }
 
     private fun submissionFields(
         contestId: UUID,

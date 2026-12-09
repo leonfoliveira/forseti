@@ -12,27 +12,27 @@ from docker import DockerClient
 from mypy_boto3_s3 import S3Client
 from mypy_boto3_sqs import SQSClient
 
+from autojudge.adapter.aws.aws_client import create_s3_client, create_sqs_client
+from autojudge.adapter.docker.docker_client import create_docker_client
+from autojudge.adapter.docker.docker_sandbox_factory import (
+    DockerSandboxFactory,
+)
+from autojudge.adapter.ecs.ecs_task_protection import ECSTaskProtection
+from autojudge.adapter.s3.s3_attachment_bucket import S3AttachmentBucket
+from autojudge.adapter.s3.s3_bucket_health_indicator import (
+    S3BucketHealthIndicator,
+)
+from autojudge.adapter.sqs.sqs_queue_health_indicator import (
+    SQSQueueHealthIndicator,
+)
+from autojudge.adapter.sqs.sqs_submission_judged_queue_producer import (
+    SQSSubmissionJudgedQueueProducer,
+)
 from autojudge.application.service.check_health_service import CheckHealthService
 from autojudge.application.service.judge_submission_service import (
     JudgeSubmissionService,
 )
 from autojudge.config.env import env
-from autojudge.infrastructure.aws.aws_client import create_s3_client, create_sqs_client
-from autojudge.infrastructure.docker.docker_client import create_docker_client
-from autojudge.infrastructure.docker.docker_sandbox_factory import (
-    DockerSandboxFactory,
-)
-from autojudge.infrastructure.ecs.ecs_task_protection import ECSTaskProtection
-from autojudge.infrastructure.s3.s3_attachment_bucket import S3AttachmentBucket
-from autojudge.infrastructure.s3.s3_bucket_health_indicator import (
-    S3BucketHealthIndicator,
-)
-from autojudge.infrastructure.sqs.sqs_queue_health_indicator import (
-    SQSQueueHealthIndicator,
-)
-from autojudge.infrastructure.sqs.sqs_submission_judged_queue_producer import (
-    SQSSubmissionJudgedQueueProducer,
-)
 from autojudge.port.input.usecase.check_health_use_case import CheckHealthUseCase
 from autojudge.port.input.usecase.judge_submission_use_case import (
     JudgeSubmissionUseCase,

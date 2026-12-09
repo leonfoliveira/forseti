@@ -37,7 +37,7 @@ export function SubmissionsPageActionCreatePrintRequest({
       const printRequest = await Composition.printRequestWriter.create(
         contestId,
         {
-          submissionId: submission.id,
+          attachmentId: submission.code.id,
         },
       );
 

@@ -148,8 +148,15 @@ test("Default contest behaviour", async ({ page }) => {
     text: "New clarification",
   };
 
-  const printRequest: PrintRequest = {
-    submission: acSubmission,
+  const submissionPrintRequest: PrintRequest = {
+    member: contestantMember,
+    filename: acSubmission.code,
+    status: PrintRequestStatus.PENDING,
+  };
+
+  const uploadedPrintRequest: PrintRequest = {
+    member: contestantMember,
+    filename: waSubmission.code,
     status: PrintRequestStatus.PENDING,
   };
 
@@ -197,7 +204,7 @@ test("Default contest behaviour", async ({ page }) => {
     await adminActor.signOut(contest);
   });
 
-  await test.step("Contestant submits, requests a print, asks a clarification and checks the dashboard", async () => {
+  await test.step("Contestant submits, requests prints, asks a clarification and checks the dashboard", async () => {
     await contestantActor.signIn(contest);
     await contestantActor.checkHeader(contest);
     const contestantActonOnProblems =
@@ -222,7 +229,13 @@ test("Default contest behaviour", async ({ page }) => {
     await contestantActonOnAnnouncements.checkAnnouncements([announcement]);
     const contestantActonOnPrintRequestsPage =
       await contestantActonOnAnnouncements.navigateToPrintRequestsPage(contest);
-    await contestantActonOnPrintRequestsPage.checkPrintRequests([printRequest]);
+    await contestantActonOnPrintRequestsPage.createPrintRequest(
+      uploadedPrintRequest.filename,
+    );
+    await contestantActonOnPrintRequestsPage.checkPrintRequests([
+      uploadedPrintRequest,
+      submissionPrintRequest,
+    ]);
     await contestantActonOnPrintRequestsPage.signOut(contest);
   });
 
@@ -254,14 +267,20 @@ test("Default contest behaviour", async ({ page }) => {
     await judgeActorOnClarificationsPage.signOut(contest);
   });
 
-  await test.step("Staff prints and completes the print request", async () => {
+  await test.step("Staff prints and completes the print requests", async () => {
     await staffActor.signIn(contest);
     const staffActorOnPrintRequestsPage =
       await staffActor.navigateToPrintRequestsPage(contest);
-    await staffActorOnPrintRequestsPage.checkPrintRequests([printRequest]);
+    await staffActorOnPrintRequestsPage.checkPrintRequests([
+      uploadedPrintRequest,
+      submissionPrintRequest,
+    ]);
     await staffActorOnPrintRequestsPage.printPrintRequest(0);
     await staffActorOnPrintRequestsPage.completePrintRequest(0);
-    printRequest.status = PrintRequestStatus.COMPLETED;
+    uploadedPrintRequest.status = PrintRequestStatus.COMPLETED;
+    await staffActorOnPrintRequestsPage.printPrintRequest(1);
+    await staffActorOnPrintRequestsPage.completePrintRequest(1);
+    submissionPrintRequest.status = PrintRequestStatus.COMPLETED;
     await staffActorOnPrintRequestsPage.signOut(contest);
   });
 

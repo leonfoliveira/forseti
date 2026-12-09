@@ -70,7 +70,7 @@ tests that pin the rule, and the user guides in `documentation/docs/`. Paths are
   - maps the sandbox status: OK → compare output, TLE → `TIME_LIMIT_EXCEEDED`, MLE → `MEMORY_LIMIT_EXCEEDED`, anything
     else → `RUNTIME_ERROR`;
   - enforces CPU time = problem time limit, wall time = time limit + 1 s, at most 64 processes, no network, read-only
-    system (see `infrastructure/docker/docker_sandbox.py` and the hostile sandbox tests).
+    system (see `adapter/docker/docker_sandbox.py` and the hostile sandbox tests).
 - Test case files are CSV with exactly two columns (input, expected output) per row (`application/helper/problem/TestCasesValidator.kt`).
 
 ## Leaderboard
@@ -96,8 +96,12 @@ Implemented in `application/helper/leaderboard/` and mirrored for live updates i
   problem. `JUDGE`/`ADMIN` answer once; an answered clarification can be published to everyone. Contestants see their
   own clarifications and the published ones.
 - **Announcements**: created by `ADMIN`, visible to everyone in the contest.
-- **Print requests** (only when `isPrintRequestEnabled`): a contestant requests a print of **their own** submission while
-  the contest is active. `STAFF`/`ADMIN` move it from `PENDING` to `COMPLETED` or `REFUSED`, once.
+- **Print requests** (only when `isPrintRequestEnabled`): while the contest is active, a contestant requests a print of
+  **their own** `SUBMISSION_CODE` attachment: either a submission's code or a file uploaded only to be printed. The two
+  are not distinguished in the database. An uncommitted attachment is committed when the request is created; an
+  already committed one (a submission's code) is reused, and the same attachment may be printed more than once
+  (`application/service/printrequest/CreatePrintRequestService.kt`). `STAFF`/`ADMIN` move it from `PENDING` to
+  `COMPLETED` or `REFUSED`, once.
 
 ## Attachments
 
@@ -107,10 +111,10 @@ Implemented in `application/helper/leaderboard/` and mirrored for live updates i
 - Submission code: a contestant downloads only their own; spectators never.
 - Attachments are limited to 10 MiB, enforced by S3 itself:
   - the upload request declares the exact `size`, which the core validates (0 to 10 MiB) in `SignedUploadAttachmentUseCase`;
-  - the upload URL is presigned with that `Content-Length` and the `Content-Type` (`infrastructure/s3/adapter/S3Bucket.kt`),
+  - the upload URL is presigned with that `Content-Length` and the `Content-Type` (`adapter/s3/adapter/S3Bucket.kt`),
     so S3 answers 403 to an upload of any other size, without `Content-Length` (chunked), or with another content type;
     changing the headers breaks the signature;
-  - as defense in depth, committing an attachment (using it in a submission or problem) checks its stored size and
+  - as defense in depth, committing an attachment (using it in a submission, problem or print request) checks its stored size and
     rejects one whose data was never uploaded (`application/helper/attachment/AttachmentCommiter.kt`);
   - the webapp checks the same limit before uploading, for a quick error message.
 - An attachment must be committed within an hour of its last update (the default upload URL expiration,

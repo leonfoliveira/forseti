@@ -26,7 +26,7 @@ Keep changes in the existing hexagonal-style packages:
 - `src/main/kotlin/com/forsetijudge/core/port/input/usecase/`: input use-case interfaces and command types.
 - `src/main/kotlin/com/forsetijudge/core/port/output/`: repository, cache, bucket, queue, vault, cryptography, and concurrency interfaces.
 - `src/main/kotlin/com/forsetijudge/core/port/dto/`: response DTOs shared across ports.
-- `src/main/kotlin/com/forsetijudge/core/infrastructure/`: JPA, Redis, S3, SQS, SSM Parameter Store, and AWS adapters.
+- `src/main/kotlin/com/forsetijudge/core/adapter/`: JPA, Redis, S3, SQS, SSM Parameter Store, and AWS adapters.
 - `src/main/kotlin/com/forsetijudge/core/worker/`: SQS consumers.
 - `src/main/kotlin/com/forsetijudge/core/config/`: Spring/application configuration classes.
 - `src/main/kotlin/com/forsetijudge/core/util/`: small shared utilities.
@@ -37,7 +37,7 @@ For a typical feature, follow this flow:
 2. Define or update the input use-case interface and command in `port/input/usecase`.
 3. Add or update the output port in `port/output`.
 4. Implement application behavior in `application/service` or a helper/listener.
-5. Implement infrastructure adapters only in `infrastructure`.
+5. Implement output adapters only in `adapter`.
 6. Expose HTTP behavior through a controller and request DTO in `api/http`.
 7. Add matching unit and, where appropriate, integration tests.
 
@@ -90,9 +90,9 @@ CI runs `ktlintCheck`, `koverVerify`, and `build -x check` (see `.github/workflo
 - Follow the official Kotlin style configured in `gradle.properties`.
 - Use constructor injection for Spring components.
 - Prefer interfaces plus named implementations/adapters over coupling application code to SDK or JPA classes.
-- Use `@Service` for application use-case implementations and `@Repository` for infrastructure adapter classes.
+- Use `@Service` for application use-case implementations and `@Repository` for adapter classes.
 - Use `@Transactional` for operations that must be atomic.
-- Preserve the package layering; avoid importing infrastructure packages from `domain`, `application`, or `port`.
+- Preserve the package layering; avoid importing `adapter` packages from `domain`, `application`, or `port`.
 - Use `SafeLogger` for application/API logging rather than adding ad hoc logging implementations.
 - Use existing domain exceptions for expected failures. Let `GlobalExceptionHandler` translate them for HTTP responses.
 - Use Jakarta validation on use-case commands and request DTOs.
@@ -165,7 +165,7 @@ When implementing a feature:
 
 1. Search for the nearest existing feature in the same package family and copy its conventions.
 2. Update every required layer: port command/interface, service, repository port/adapter, controller/request DTO, and entity/migration when needed.
-3. Add or update domain/HTTP/application/infrastructure tests in mirrored paths.
+3. Add or update domain/HTTP/application/adapter tests in mirrored paths.
 4. Add corresponding validation annotations and domain exceptions.
 5. Update response DTO mapping if API shapes change.
 6. Update AWS queue, S3, Redis, or Parameter Store infrastructure and test fixture resources if integration contracts change.

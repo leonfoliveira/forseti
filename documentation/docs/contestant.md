@@ -71,7 +71,9 @@ the judging team; they may publish an answered clarification to everyone.
 ![Contestant view of the Print requests page](img/screens/contestant-print-requests.jpg)
 
 When printing is enabled, see your own print requests and their statuses.
-Create a request from a submission's action menu during the contest.
+During the contest, create a request from a submission's action menu, or
+use **New Print Request** on this page to upload a code file (at most 10 MB)
+and have it printed.
 
 ## About
 

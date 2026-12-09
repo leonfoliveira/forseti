@@ -1,25 +1,31 @@
 import clsx from "clsx";
-import { ArrowUp10Icon } from "lucide-react";
+import { ArrowUp10Icon, PlusIcon } from "lucide-react";
+import { useState } from "react";
 
 import { PrintRequestStatusBadge } from "@/app/_lib/component/display/badge/PrintRequestStatusBadge";
-import { ProblemLetterBadge } from "@/app/_lib/component/display/badge/ProblemLetterBadge";
 import { FormattedDateTime } from "@/app/_lib/component/i18n/FormattedDateTime";
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { Page } from "@/app/_lib/component/page/Page";
+import { Button } from "@/app/_lib/component/shadcn/button";
 import { Card, CardContent } from "@/app/_lib/component/shadcn/card";
+import { Separator } from "@/app/_lib/component/shadcn/separator";
 import { Table, TableBody, TableCell } from "@/app/_lib/component/shadcn/table";
 import {
   TableHead,
   TableHeader,
   TableRow,
 } from "@/app/_lib/component/shadcn/table";
+import { useContestStatusWatcher } from "@/app/_lib/hook/useContestStatusWatcher";
 import { PrintRequestsPageActions } from "@/app/[slug]/(dashboard)/_common/printRequests/PrintRequestsPageActions";
+import { PrintRequestsPageForm } from "@/app/[slug]/(dashboard)/_common/printRequests/PrintRequestsPageForm";
 import { Composition } from "@/config/composition";
+import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { PrintRequestStatus } from "@/domain/enumerate/PrintRequestStatus";
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
 
 type Props = {
   printRequests: PrintRequestResponseDTO[];
+  onCreate?: (printRequest: PrintRequestResponseDTO) => void;
 } & (
   | {
       canUpdate: true;
@@ -33,16 +39,41 @@ type Props = {
 
 export function PrintRequestsPage({
   printRequests,
+  onCreate,
   canUpdate,
   onUpdate,
 }: Props) {
+  const [isCreateFormOpen, setIsCreateFormOpen] = useState(false);
+  const contestStatus = useContestStatusWatcher();
   Composition.logger.debug(`Current print requests: ${printRequests.length}`);
+
+  const canCreate = !!onCreate && contestStatus === ContestStatus.IN_PROGRESS;
 
   return (
     <Page
       title="[slug].(dashboard)._common.printRequests.PrintRequestsPage.title"
       description="[slug].(dashboard)._common.printRequests.PrintRequestsPage.subtitle"
     >
+      {canCreate && (
+        <div className="flex flex-col items-center">
+          {isCreateFormOpen ? (
+            <PrintRequestsPageForm
+              onClose={() => setIsCreateFormOpen(false)}
+              onCreate={onCreate}
+            />
+          ) : (
+            <Button
+              onClick={() => setIsCreateFormOpen(true)}
+              data-testid="open-create-print-request-form-button"
+            >
+              <PlusIcon size={16} />
+              <FormattedMessage id="[slug].(dashboard)._common.printRequests.PrintRequestsPage.buttonNewPrintRequest" />
+            </Button>
+          )}
+          <Separator className="my-4 w-full max-w-4xl" />
+        </div>
+      )}
+
       <Card className="w-full gap-4 py-4">
         <CardContent>
           <Table data-testid="print-requests-table">
@@ -56,7 +87,7 @@ export function PrintRequestsPage({
                   <FormattedMessage id="[slug].(dashboard)._common.printRequests.PrintRequestsPage.headerContestant" />
                 </TableHead>
                 <TableHead>
-                  <FormattedMessage id="[slug].(dashboard)._common.printRequests.PrintRequestsPage.headerProblem" />
+                  <FormattedMessage id="[slug].(dashboard)._common.printRequests.PrintRequestsPage.headerFile" />
                 </TableHead>
                 <TableHead className="text-right">
                   <FormattedMessage id="[slug].(dashboard)._common.printRequests.PrintRequestsPage.headerStatus" />
@@ -80,12 +111,10 @@ export function PrintRequestsPage({
                       <FormattedDateTime timestamp={printRequest.createdAt} />
                     </TableCell>
                     <TableCell data-testid="print-request-contestant">
-                      {printRequest.submission.member.name}
+                      {printRequest.member.name}
                     </TableCell>
-                    <TableCell data-testid="print-request-problem">
-                      <ProblemLetterBadge
-                        problem={printRequest.submission.problem}
-                      />
+                    <TableCell data-testid="print-request-file">
+                      {printRequest.attachment.filename}
                     </TableCell>
                     <TableCell
                       className="text-right"

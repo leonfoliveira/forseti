@@ -1,13 +1,12 @@
 import time
 
+import docker
 import pytest
 
-import docker
-
+from autojudge.adapter.docker.docker_sandbox import DockerSandbox
 from autojudge.domain.language import Language
 from autojudge.domain.run_result import RunStatus
 from autojudge.domain.submission import Submission
-from autojudge.infrastructure.docker.docker_sandbox import DockerSandbox
 
 pytestmark = pytest.mark.usefixtures("python_sandbox_image")
 

@@ -23,6 +23,7 @@ class SubmissionTest {
 
             val submission =
                 Submission(
+                    contest = problem.contest,
                     member = member,
                     problem = problem,
                     language = Submission.Language.JAVA_21,
@@ -36,6 +37,7 @@ class SubmissionTest {
             assertEquals(now, submission.updatedAt)
             assertNull(submission.deletedAt)
             assertEquals(1L, submission.version)
+            assertEquals(problem.contest, submission.contest)
             assertEquals(member, submission.member)
             assertEquals(problem, submission.problem)
             assertEquals(Submission.Language.JAVA_21, submission.language)

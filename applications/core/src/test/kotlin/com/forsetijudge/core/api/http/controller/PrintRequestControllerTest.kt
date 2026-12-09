@@ -33,19 +33,19 @@ class PrintRequestControllerTest {
             printRequest.toResponseDTO(),
         )
 
-        val submissionId = IdGenerator.getUUID()
+        val attachmentId = IdGenerator.getUUID()
         mvc
             .perform(
                 post("/v1/contests/$contestId/print-requests")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("""{"submissionId":"$submissionId"}"""),
+                    .content("""{"attachmentId":"$attachmentId"}"""),
             ).andExpect(status().isOk)
             .andExpect(jsonPath("$.id").value(printRequest.id.toString()))
 
         verify(createPrintRequestUseCase).execute(
             CreatePrintRequestUseCase.Command(
                 contestId = contestId,
-                submissionId = submissionId,
+                attachmentId = attachmentId,
             ),
         )
     }

@@ -31,7 +31,7 @@ interface lives in its own file, apart from its implementations:
   `repository/AttachmentRepository`, `bucket/AttachmentBucket`, `logger/Logger`.
 - `src/application/service/`: use case implementations. They depend only on
   `domain`, `port`, and `util`, never on AWS, pg, or Lambda types.
-- `src/infrastructure/`: output port adapters and their technical helpers:
+- `src/adapter/`: output port adapters and their technical helpers:
   `postgres/` (`PostgresAttachmentRepository`, `createPostgresPool`, `Queryable`,
   `PostgresConfig`), `s3/` (`S3AttachmentBucket`, shared client, `isS3NotFound`),
   `secretsmanager/` (cached `getSecretString`), and `logger/JsonLogger` (one JSON
@@ -59,9 +59,9 @@ interface lives in its own file, apart from its implementations:
   use relative imports.
 - `build.mjs`: bundles every `src/function/<name>.ts` to `dist/<name>/index.js`.
 
-Dependencies point inwards: `function` → `config` → `infrastructure` →
+Dependencies point inwards: `function` → `config` → `adapter` →
 `port`/`application` → `domain`. `application` and `port` never import from
-`infrastructure`, `config`, or `function`, and `util` imports only ports.
+`adapter`, `config`, or `function`, and `util` imports only ports.
 
 ## Functions
 
@@ -76,7 +76,7 @@ Functions that use the database read `DB_HOST`, `DB_PORT` (default `5432`),
 and `DB_SSL` (default `true`). The image sets `NODE_EXTRA_CA_CERTS` to the Amazon
 RDS CA bundle, so TLS verifies the server certificate. Never put secret values in
 environment variables: pass the secret ARN and read it with `getSecretString`
-(`infrastructure/secretsmanager`).
+(`adapter/secretsmanager`).
 
 `cleanupUncommittedAttachments` also needs `ATTACHMENT_BUCKET_NAME`. Set
 `AWS_S3_FORCE_PATH_STYLE=true` (default `false`) when S3 is an emulator whose bucket
@@ -86,7 +86,7 @@ subdomains do not resolve, such as Floci in the development stack.
 
 1. Define the use case interface in `src/port/input/usecase/`, any new output port
    in `src/port/output/`, and implement the use case in `src/application/service/`.
-   Implement new adapters in `src/infrastructure/`.
+   Implement new adapters in `src/adapter/`.
 2. Add the environment variables to `env` in `src/config/env.ts`, wire the adapters
    and the service with `lazy` in `src/config/composition.ts`, and expose the use
    case through a getter of `Composition`. Then create `src/function/<name>.ts`, with

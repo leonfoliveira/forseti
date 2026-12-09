@@ -224,8 +224,9 @@
             "subtitle": "Visualize e gerencie os pedidos de impressão.",
             "headerTimestamp": "Horário",
             "headerContestant": "Competidor",
-            "headerProblem": "Problema",
-            "headerStatus": "Status"
+            "headerFile": "Arquivo",
+            "headerStatus": "Status",
+            "buttonNewPrintRequest": "Novo Pedido de Impressão"
           },
           "PrintRequestsPageActions": {
             "printFailed": "Falha ao imprimir",
@@ -233,6 +234,19 @@
             "print": "Imprimir",
             "complete": "Concluir",
             "reject": "Rejeitar"
+          },
+          "PrintRequestForm": {
+            "fileRequired": "O arquivo é obrigatório",
+            "fileTooLarge": "O arquivo deve ter no máximo 10MB"
+          },
+          "PrintRequestsPageForm": {
+            "createSuccess": "Pedido de impressão criado com sucesso",
+            "createFailed": "Falha ao criar pedido de impressão",
+            "title": "Solicitar Impressão",
+            "subtitle": "Envie um arquivo de código para que ele seja impresso pela equipe.",
+            "fileLabel": "Arquivo",
+            "cancel": "Cancelar",
+            "submit": "Solicitar"
           }
         },
         "problems": {
