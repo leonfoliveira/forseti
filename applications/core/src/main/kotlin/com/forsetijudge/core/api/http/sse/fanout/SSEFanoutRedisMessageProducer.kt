@@ -1,6 +1,6 @@
 package com.forsetijudge.core.api.http.sse.fanout
 
-import com.forsetijudge.core.infrastructure.redis.SSERedisCacheStore
+import com.forsetijudge.core.adapter.redis.SSERedisCacheStore
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Component
 

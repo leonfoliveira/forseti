@@ -5,7 +5,7 @@ import java.time.Clock
 import java.time.OffsetDateTime
 
 /**
- * The single source of the current time for application, API and infrastructure code.
+ * The single source of the current time for application, API and adapter code.
  *
  * It is the only component that receives the [Clock] bean: inject it instead of calling
  * `OffsetDateTime.now()`, so tests can control time with a fixed or offset clock. Domain

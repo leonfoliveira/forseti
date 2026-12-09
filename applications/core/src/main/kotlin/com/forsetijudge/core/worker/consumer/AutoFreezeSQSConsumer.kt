@@ -1,7 +1,7 @@
 package com.forsetijudge.core.worker.consumer
 
+import com.forsetijudge.core.adapter.sqs.adapter.SQSConsumer
 import com.forsetijudge.core.domain.exception.ForbiddenException
-import com.forsetijudge.core.infrastructure.sqs.adapter.SQSConsumer
 import com.forsetijudge.core.port.input.usecase.contest.AutoFreezeContestUseCase
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.beans.factory.annotation.Value

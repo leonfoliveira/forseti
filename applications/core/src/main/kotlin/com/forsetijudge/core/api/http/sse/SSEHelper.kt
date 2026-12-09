@@ -1,7 +1,7 @@
 package com.forsetijudge.core.api.http.sse
 
+import com.forsetijudge.core.adapter.redis.SSERedisCacheStore
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutMessage
-import com.forsetijudge.core.infrastructure.redis.SSERedisCacheStore
 import com.forsetijudge.core.util.Metrics
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.scheduling.annotation.Scheduled

@@ -6,9 +6,9 @@ import pytest
 from docker.errors import DockerException, ImageNotFound
 from floci.aws import FlociContainer
 
+from autojudge.adapter.docker.language_config import LANGUAGE_CONFIGS
 from autojudge.config.composition import Composition
 from autojudge.domain.language import Language
-from autojudge.infrastructure.docker.language_config import LANGUAGE_CONFIGS
 
 BUCKET = "test-bucket"
 SUBMISSION_QUEUE = "test-submission-queue"

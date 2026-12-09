@@ -28,7 +28,7 @@ This file applies to `applications/webapp/` and all of its source and test files
 - `src/port/input/usecase/`: input use-case interfaces.
 - `src/port/output/`: repository, SSE, and logger output interfaces.
 - `src/port/dto/`: request and response DTOs.
-- `src/infrastructure/`: Axios, S3, local-storage, SSE, and console logger implementations.
+- `src/adapter/`: Axios, S3, local-storage, SSE, and console logger implementations.
 - `src/domain/`: enums and domain exception types.
 - `src/util/`: shared pure utilities.
 - `src/config/composition.ts`: dependency composition for services, repositories, and listeners.
@@ -125,11 +125,11 @@ CI runs `npm ci`, `npm run lint`, `npm run i18n:lint`, `npm run test:coverage`, 
 
 ## HTTP, SSE, and state conventions
 
-- `src/infrastructure/axios/AxiosClient.ts` is the common HTTP client.
+- `src/adapter/axios/AxiosClient.ts` is the common HTTP client.
 - Axios repositories should only translate typed DTOs and API paths; application logic belongs in services.
-- Signed upload/download behavior belongs in attachment infrastructure and service helpers. Upload URLs are signed for the exact `size` and `contentType` sent when requesting them, so upload the same `File` unchanged; `S3BucketRepository.upload` throws when the bucket refuses it.
+- Signed upload/download behavior belongs in attachment adapters and service helpers. Upload URLs are signed for the exact `size` and `contentType` sent when requesting them, so upload the same `File` unchanged; `S3BucketRepository.upload` throws when the bucket refuses it.
 - Preserve API base paths beginning with `/v1` and the core application's route contracts.
-- SSE listener interfaces live in `src/port/output/sse/`; implementations live in `src/infrastructure/sse/`.
+- SSE listener interfaces live in `src/port/output/sse/`; implementations live in `src/adapter/sse/`.
 - Update the composition root when adding or replacing a repository, service, or listener.
 - Environment variables must use Vite's `VITE_*` names in `src/config/env.ts`.
 - Do not commit secrets or telemetry collector credentials.
@@ -164,7 +164,7 @@ Coverage excludes the generated Shadcn components, `src/config`, `src/domain`, a
 ## Adding or changing a feature
 
 1. Search for a similar page/service/repository pair and preserve its package placement.
-2. Update DTOs and input/output interfaces before changing services or infrastructure.
+2. Update DTOs and input/output interfaces before changing services or adapters.
 3. Implement or update the service and Axios/local-storage/SSE adapter.
 4. Wire dependencies in `src/config/composition.ts`.
 5. Add or update routes, role-specific pages, Redux slices/providers, and shared components.

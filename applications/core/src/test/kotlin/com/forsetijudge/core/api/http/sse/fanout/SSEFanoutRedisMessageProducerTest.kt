@@ -1,6 +1,6 @@
 package com.forsetijudge.core.api.http.sse.fanout
 
-import com.forsetijudge.core.infrastructure.redis.SSERedisCacheStore
+import com.forsetijudge.core.adapter.redis.SSERedisCacheStore
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
