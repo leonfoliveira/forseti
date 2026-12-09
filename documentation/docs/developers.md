@@ -70,6 +70,17 @@ To inspect a problem, use `docker compose logs <service>`. When finished, use
 shared with others. This preserves volumes. Never remove volumes without
 checking whether their data is needed.
 
+## Design system
+
+The webapp's colors, type, spacing, radius, shadow tokens and component
+guidelines are published as the
+[Forseti Design System](https://claude.ai/artifact/7PAUkisgfNxPsE8Uz8Ai8p).
+Its token names match the CSS custom properties in
+`applications/webapp/src/app/globals.css` (for example `--primary` and
+`--muted-foreground`), so they map directly to Tailwind classes such as
+`bg-primary`. When you change the theme variables or a shared component's look,
+update the design system too.
+
 ## Production deployment
 
 The AWS stacks, release workflow, and Autojudge AMI are described in

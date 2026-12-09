@@ -40,15 +40,18 @@ export function CountdownClock({ to, ...props }: Props) {
         data-testid="clock"
         {...props}
         className={clsx(
-          "text-foreground flex items-center gap-1.5",
-          isAboutToEnd && "text-destructive",
+          "flex items-center gap-1.5",
+          isAboutToEnd ? "text-destructive" : "text-foreground",
           props.className,
         )}
       >
         <HourglassIcon
           size={14}
           data-icon="inline-start"
-          className={clsx("text-muted-foreground inline", isAboutToEnd && "text-destructive")}
+          className={clsx(
+            "inline",
+            isAboutToEnd ? "text-destructive" : "text-muted-foreground",
+          )}
         />
         <FormattedDuration ms={ms} />
       </div>

@@ -25,6 +25,7 @@ Start with the guide that fits your role:
 - [Production deployment](documentation/docs/deployment.md)
 - [Database](documentation/docs/database.md)
 - [Telemetry](documentation/docs/telemetry.md)
+- [Design system](https://claude.ai/artifact/7PAUkisgfNxPsE8Uz8Ai8p): UI tokens and component guidelines
 
 The full site is available at [leonfoliveira.github.io/forseti](https://leonfoliveira.github.io/forseti/).
 

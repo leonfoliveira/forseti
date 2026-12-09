@@ -91,7 +91,7 @@ export function Navbar() {
 
   return (
     <Tabs
-      className="bg-card/95 border-divider supports-[backdrop-filter]:bg-card/80 sticky top-0 z-30 gap-0 border-b backdrop-blur"
+      className="bg-card/95 border-divider supports-backdrop-filter:bg-card/80 sticky top-0 z-30 gap-0 border-b backdrop-blur"
       value={pathname}
       data-testid="dashboard-tabs"
     >
