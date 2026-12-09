@@ -53,7 +53,7 @@ jobs:
       - name: Plan every stack
         run: |
           set -o pipefail
-          for stack in 01-params 02-domain 03-firewall 04-network 05-security 06-repositories 07-storage 08-messaging 09-telemetry 10-applications 11-functions 12-audit; do
+          for stack in 01-params 02-domain 03-firewall 04-network 05-security 06-repositories 07-storage 08-messaging 09-telemetry 10-core 11-autojudge 12-webapp 13-functions 14-alarms 15-audit; do
             infrastructure/production/scripts/plan-stack.sh "$stack"
           done | tee plan.txt
           {

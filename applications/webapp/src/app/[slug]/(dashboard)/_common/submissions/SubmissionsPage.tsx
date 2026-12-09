@@ -22,16 +22,24 @@ import {
 } from "@/app/_lib/component/shadcn/table";
 import { Toggle } from "@/app/_lib/component/shadcn/toggle";
 import { useContestStatusWatcher } from "@/app/_lib/hook/useContestStatusWatcher";
+import { useNow } from "@/app/_lib/hook/useNow";
 import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import { useAppSelector } from "@/app/_lib/store/Store";
 import { SubmissionsPageActionsMenu } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageActionsMenu";
 import { SubmissionsPageForm } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageForm";
+import {
+  STALE_JUDGING_THRESHOLD_MS,
+  SubmissionsPageJudgingWarning,
+} from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageJudgingWarning";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
+import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
 import { ProblemResponseDTO } from "@/port/dto/response/problem/ProblemResponseDTO";
 import { SubmissionResponseDTO } from "@/port/dto/response/submission/SubmissionResponseDTO";
 import { SubmissionWithCodeAndExecutionsResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeAndExecutionsResponseDTO";
 import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeResponseDTO";
+
+const JUDGING_WARNING_CHECK_INTERVAL_MS = 30 * 1000;
 
 type Props = {
   submissions:
@@ -42,6 +50,7 @@ type Props = {
   problems: ProblemResponseDTO[];
   canDownloadAny?: boolean;
   canViewExecutions?: boolean;
+  warnPendingJudging?: boolean;
   onCreate?: (submission: SubmissionWithCodeResponseDTO) => void;
   onEdit?: (submission: SubmissionWithCodeAndExecutionsResponseDTO) => void;
   onCreatePrintRequest?: (printRequest: PrintRequestResponseDTO) => void;
@@ -56,14 +65,19 @@ export function SubmissionsPage({
   problems,
   canDownloadAny,
   canViewExecutions,
+  warnPendingJudging,
   onCreate,
   onEdit,
   onCreatePrintRequest,
 }: Props) {
   const session = useAppSelector((state) => state.session);
+  const contest = useAppSelector((state) => state.contest);
   const contestStatus = useContestStatusWatcher();
   const [isOnlyMine, setIsOnlyMine] = useState(false);
   const [isCreateFormOpen, setIsCreateFormOpen] = React.useState(false);
+  const now = useNow(
+    warnPendingJudging ? JUDGING_WARNING_CHECK_INTERVAL_MS : undefined,
+  );
 
   const canCreate = !!onCreate;
   const canEdit = !!onEdit;
@@ -74,6 +88,19 @@ export function SubmissionsPage({
   const mergedSubmissions = submissions.map(
     (s) => memberSubmissionsMap.get(s.id) ?? s,
   );
+
+  const getJudgingWarning = (
+    submission: SubmissionResponseDTO,
+  ): "stale" | "manual" | undefined => {
+    if (!warnPendingJudging || submission.status !== SubmissionStatus.JUDGING) {
+      return undefined;
+    }
+    if (!contest.settings.isAutoJudgeEnabled) {
+      return "manual";
+    }
+    const pendingMs = now - new Date(submission.updatedAt).getTime();
+    return pendingMs > STALE_JUDGING_THRESHOLD_MS ? "stale" : undefined;
+  };
 
   const hasCode = mergedSubmissions.some((s) => "code" in s && !!s.code);
   const hasAnyAction =
@@ -159,7 +186,9 @@ export function SubmissionsPage({
                   : mergedSubmissions.toSorted((a, b) =>
                       b.createdAt.localeCompare(a.createdAt),
                     )
-                ).map((submission) => (
+                ).map((submission) => {
+                  const judgingWarning = getJudgingWarning(submission);
+                  return (
                   <TableRow
                     key={submission.id}
                     className={clsx(
@@ -189,7 +218,14 @@ export function SubmissionsPage({
                       className="text-right"
                       data-testid="submission-status"
                     >
-                      <SubmissionStatusBadge status={submission.status} />
+                      <div className="inline-flex items-center gap-1">
+                        {judgingWarning && (
+                          <SubmissionsPageJudgingWarning
+                            reason={judgingWarning}
+                          />
+                        )}
+                        <SubmissionStatusBadge status={submission.status} />
+                      </div>
                     </TableCell>
                     <TableCell
                       className="text-right"
@@ -219,7 +255,8 @@ export function SubmissionsPage({
                       </TableCell>
                     )}
                   </TableRow>
-                ))}
+                  );
+                })}
               </TableBody>
             </Table>
 

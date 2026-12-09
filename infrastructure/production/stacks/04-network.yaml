@@ -233,3 +233,7 @@ Outputs:
   PrivateSubnetIds:
     Description: The IDs of the private subnets, comma-separated
     Value: !Join [',', [!Ref PrivateSubnet1, !Ref PrivateSubnet2]]
+
+  NatInstanceId:
+    Description: The ID of the NAT instance
+    Value: !Ref NatInstance

@@ -456,6 +456,10 @@
           "SubmissionsPageActionsMenu": {
             "labelActions": "Actions"
           },
+          "SubmissionsPageJudgingWarning": {
+            "stale": "No result for over {{minutes}} minutes. The submission may not have reached the autojudge; consider resubmitting it.",
+            "manual": "The autojudge is disabled. This submission must be judged manually."
+          },
           "SubmissionsPageForm": {
             "createSuccess": "Submission created successfully",
             "createFailed": "Failed to create submission",

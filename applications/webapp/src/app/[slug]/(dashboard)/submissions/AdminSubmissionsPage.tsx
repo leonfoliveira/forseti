@@ -18,6 +18,7 @@ export function AdminSubmissionsPage() {
       problems={problems}
       canViewExecutions
       canDownloadAny
+      warnPendingJudging
       onEdit={(submission: SubmissionWithCodeAndExecutionsResponseDTO) => {
         dispatch(AdminDashboardSlice.actions.mergeSubmission(submission));
       }}

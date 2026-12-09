@@ -13,11 +13,13 @@ This file applies to `infrastructure/` and everything below it.
     gateway endpoint), `05-security` (security groups and the permissions boundary ARN),
     `06-repositories`, `07-storage` (buckets, RDS, ElastiCache, DNS
     records), `08-messaging`, `09-telemetry` (ADOT collector configuration and policy,
-    CloudWatch RUM), `10-applications` (Core behind an ALB, Autojudge, their Auto
-    Scaling groups and ECS capacity providers, webapp), `11-functions` (the scheduled
+    CloudWatch RUM), `10-core` (Core behind an ALB and CloudFront, its Auto Scaling group
+    and ECS capacity provider), `11-autojudge` (Autojudge, its Auto Scaling group, ECS
+    capacity provider, and queue-based scaling), `12-webapp` (the webapp CloudFront
+    distribution), `13-functions` (the scheduled
     Lambda functions of `applications/functions/` and their EventBridge Scheduler
-    schedules), and `12-audit` (CloudTrail, GuardDuty, IAM Access Analyzer, cost budget,
-    alerts SNS topic).
+    schedules), `14-alarms` (alerts SNS topic and CloudWatch alarms), and `15-audit`
+    (CloudTrail, GuardDuty, IAM Access Analyzer, cost budget).
   - `scripts/`: `common.sh` (stack list, names, regions, parameter resolution),
     `deploy-stack.sh`, `plan-stack.sh`, `destroy-all.sh`, `cleanup-amis.sh`, `pause.sh`,
   and `resume.sh`.
@@ -38,7 +40,7 @@ This file applies to `infrastructure/` and everything below it.
 
 A stack consumes the outputs of the previous ones through parameters with the same
 names: an output `CoreImage` of `06-repositories` fills the `CoreImage` parameter of
-`10-applications`. `deploy-stack.sh` resolves each parameter a template declares from
+`10-core`. `deploy-stack.sh` resolves each parameter a template declares from
 the `CFN_<name>` environment variable, or else from the outputs of the deployed
 `forseti-production-*` stacks (in `us-east-2` and `us-east-1`); parameters with neither
 keep their template default. Values no stack outputs come from the workflow:
@@ -60,8 +62,8 @@ or manually via `workflow_dispatch` for the latest release. The release tag beco
 2. Build and push the Core, Autojudge, migration, and functions images. ECR tags are immutable, so
    an image whose release tag already exists is not built again.
 3. Build the Autojudge AMI with Packer and pass its ID as `AutojudgeAmiId`.
-4. Deploy `07-storage`, `08-messaging`, `09-telemetry`, `10-applications`,
-   `11-functions`, and `12-audit`. The Core task runs the Flyway migration container before Core starts.
+4. Deploy `07-storage`, `08-messaging`, `09-telemetry`, `10-core`, `11-autojudge`,
+   `12-webapp`, `13-functions`, `14-alarms`, and `15-audit`. The Core task runs the Flyway migration container before Core starts.
 5. Start an instance refresh of the Core Auto Scaling group, which replaces only hosts
    whose launch template version (the ECS-optimized AMI) is outdated. Autojudge tasks
    only run on hosts with the new `AutojudgeAmiId` (a `memberOf` placement constraint),
@@ -106,13 +108,17 @@ and ECR repositories first, and deregisters the Packer AMIs.
 
 `.github/workflows/pause-production.yaml` (manual, with a typed confirmation, plus a
 daily run that only acts while paused) runs `production/scripts/pause.sh`: it sets
-`CoreMinCount` and `AutojudgeMinCount` of `10-applications` to `0` with
-`update-stack --use-previous-template`, then disables the schedules of `11-functions` (`FunctionsScheduleGroupName`) and stops
+`CoreMinCount` of `10-core` and `AutojudgeMinCount` of `11-autojudge` to `0` with
+`update-stack --use-previous-template` (after disabling the actions of the `14-alarms`
+alarms), then disables the schedules of `13-functions` (`FunctionsScheduleGroupName`) and stops
 the database and the NAT instance.
 Production is paused while `CoreMinCount` is `0`; the deploy workflow refuses to run
 then. `.github/workflows/resume-production.yaml` runs `production/scripts/resume.sh`,
-which starts them again, enables the schedules, and restores the counts. When adding a resource that can be
-stopped, stop it in `pause.sh` and start it in `resume.sh`. When
+which starts them again, enables the schedules, restores the counts, and enables the
+alarm actions. When adding a resource that can be
+stopped, stop it in `pause.sh` and start it in `resume.sh`. When adding a component or
+a resource whose failure needs attention (a queue, a data store, a function), add its
+alarms to `14-alarms`, notifying `AlertsTopic` on ALARM and OK. When
 adding a stack, add it to `stacks` in `common.sh` and to the deploy and plan workflows;
 when it is not deployed in `AWS_REGION`, update `stack_region`. When adding a bucket or
 repository that can hold data, empty it in `destroy-all.sh`.
@@ -171,7 +177,9 @@ repository that can hold data, empty it in `destroy-all.sh`.
   EventBridge Scheduler (not EventBridge rules). See [applications/functions/AGENTS.md](../applications/functions/AGENTS.md)
   to add one.
 - Keep templates under 51,200 bytes: `deploy-stack.sh` passes them inline, without an
-  S3 bucket.
+  S3 bucket, and the check workflow fails above it. Keep the compact flow style
+  (`- { Name: X, Value: Y }`); formatters that expand it can add kilobytes. When a
+  template nears the limit, split it into stacks by component.
 - Do not commit `manifest.json` (Packer output) or credentials.
 
 ## Cross-service contracts
@@ -193,6 +201,7 @@ Run from `infrastructure/production`. These are the same checks as
 ```bash
 cfn-lint stacks/*.yaml
 shellcheck -x scripts/*.sh
+wc -c stacks/*.yaml  # each at most 51,200 bytes
 ```
 
 Do not run `deploy-stack.sh` or `destroy-all.sh`, or create, update, or delete stacks,

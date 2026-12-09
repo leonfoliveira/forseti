@@ -9,8 +9,8 @@ This file applies to `applications/functions/` and all of its source and test fi
   (`Dockerfile`, based on `public.ecr.aws/lambda/nodejs:24`). Each Lambda
   function picks its handler with its image command, `<name>/index.handler`.
 - The functions run in the private subnets of the production VPC and reach the
-  core PostgreSQL database and AWS APIs. They are deployed by the `11-functions`
-  stack (`infrastructure/production/stacks/11-functions.yaml`) and invoked
+  core PostgreSQL database and AWS APIs. They are deployed by the `13-functions`
+  stack (`infrastructure/production/stacks/13-functions.yaml`) and invoked
   asynchronously by EventBridge Scheduler.
 - Run commands from this directory:
 
@@ -97,7 +97,7 @@ subdomains do not resolve, such as Floci in the development stack.
    and result.
    The build picks up the file automatically. Add tests mirroring each file and keep
    coverage at 90% or more.
-3. In `infrastructure/production/stacks/11-functions.yaml`, copy the section of an
+3. In `infrastructure/production/stacks/13-functions.yaml`, copy the section of an
    existing function (log group, role, function, invoke config, and schedule) and
    rename its resources. Set `ImageConfig.Command` to
    `<name>/index.handler` (the camelCase file name) and put the schedule in

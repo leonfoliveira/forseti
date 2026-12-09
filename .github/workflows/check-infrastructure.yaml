@@ -38,6 +38,20 @@ jobs:
           python -m pip install cfn-lint
           cfn-lint stacks/*.yaml
 
+      - name: Check template sizes
+        if: steps.changes.outputs.infrastructure == 'true'
+        run: |
+          # deploy-stack.sh passes templates inline, which CloudFormation caps at 51,200 bytes.
+          status=0
+          for template in stacks/*.yaml; do
+            size="$(wc -c <"$template")"
+            if [ "$size" -gt 51200 ]; then
+              echo "::error file=infrastructure/production/$template::$template has $size bytes, over the 51,200-byte limit"
+              status=1
+            fi
+          done
+          exit "$status"
+
       - name: Lint scripts
         if: steps.changes.outputs.infrastructure == 'true'
         run: shellcheck -x scripts/*.sh

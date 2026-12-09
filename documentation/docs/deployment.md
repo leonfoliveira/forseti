@@ -26,8 +26,8 @@ follows a target tracking policy on the service's average CPU (70%), between
 `CoreMinCount` (default 1; `0` only while production is paused) and `CoreMaxCount` (default 2, at least 2), and the capacity
 provider adds and removes hosts to fit them. Deployments start the new task before
 stopping the old one, so they need a second host. Because SSE messages fan out through
-Redis pub/sub, any task can serve any client. A second CloudFront distribution serves
-the webapp from its private S3 bucket. The `10-applications` stack takes the `CoreImage` and
+Redis pub/sub, any task can serve any client. A second CloudFront distribution, in the `12-webapp`
+stack, serves the webapp from its private S3 bucket. The `10-core` stack takes the `CoreImage` and
 `CoreMigrationImage` repositories from `06-repositories`, and the deployment pipeline
 supplies the release tag (`AppVersion`).
 
@@ -85,13 +85,19 @@ address above `CoreSignInRateLimit` sign-in requests (default 100) or
 IP reputation and known bad inputs rule groups. Addresses in `CoreAllowedIpCidrs`,
 such as a contest venue's public IP, skip every rule.
 
-The `12-audit` stack keeps a CloudTrail trail of management events, runs GuardDuty
-and IAM Access Analyzer, and emails budget alerts and high-severity GuardDuty findings
-through an SNS topic to the `ALERT_EMAIL` GitHub variable.
+The `14-alarms` stack owns the alerts SNS topic, which emails the `ALERT_EMAIL` GitHub
+variable, and CloudWatch alarms on Core (no healthy target, 5XX responses, latency,
+CPU, and memory), Autojudge (a stalled `submission-queue` and submissions that failed
+to be judged), the dead-letter queues, the database, the cache, the NAT instance, and
+the scheduled functions. Pausing production disables their actions.
+
+The `15-audit` stack keeps a CloudTrail trail of management events, runs GuardDuty
+and IAM Access Analyzer, and sends budget alerts and high-severity GuardDuty findings
+to the alerts topic.
 
 ## Autojudge
 
-The `10-applications` stack deploys Autojudge to a separate ECS cluster backed by an
+The `11-autojudge` stack deploys Autojudge to a separate ECS cluster backed by an
 Auto Scaling group of `AutojudgeInstanceType` hosts (default `t3.small`) in the private
 subnets, which reach AWS through
 the NAT instance; their security group allows no inbound traffic. ECS on EC2
@@ -174,7 +180,7 @@ on your custom AMI.
 
 ## Scheduled functions
 
-The `11-functions` stack deploys the scheduled AWS Lambda functions of
+The `13-functions` stack deploys the scheduled AWS Lambda functions of
 `applications/functions/`. They all run from one container image
 (`forseti-functions`, tagged with the release tag), which the deploy workflow builds for
 `linux/amd64`; each function selects its handler through its image command. The

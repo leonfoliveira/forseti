@@ -99,8 +99,8 @@ release, and rotate the keys periodically and whenever they may have leaked. The
 production workflows pin every action to a commit SHA; update the SHAs deliberately.
 
 Set the repository or `production` environment variable `ALERT_EMAIL` (**Settings >
-Secrets and variables > Actions > Variables**) to the address that receives the budget
-alerts and the high-severity GuardDuty findings; after the first deploy, confirm the
+Secrets and variables > Actions > Variables**) to the address that receives the CloudWatch
+alarms, the budget alerts, and the high-severity GuardDuty findings; after the first deploy, confirm the
 subscription from the email AWS sends. Without it the alerts topic has no subscriber.
 
 **Plan Production Infrastructure** creates a CloudFormation change set for every deployed
@@ -138,7 +138,7 @@ stacks (the plan workflow does the same):
 
 ```bash
 CFN_DomainName=forsetijudge.com CFN_HostedZoneId=<zone id> \
-  scripts/plan-stack.sh 10-applications
+  scripts/plan-stack.sh 10-core
 ```
 
 Do not deploy from a workstation; the deploy workflow does it so that the images and the
@@ -243,18 +243,24 @@ Revert incompatible database changes manually before rolling back.
   | `NatInstanceType` | `04-network` | `t3.micro` |
   | `CoreDBInstanceClass` | `07-storage` | `db.t3.micro` |
   | `CoreCacheNodeType` | `07-storage` | `cache.t3.micro` |
-  | `CoreInstanceType` | `10-applications` | `t3.small` |
-  | `AutojudgeInstanceType` | `10-applications` | `t3.small` |
-  | `CoreTaskMemory`, `AutojudgeTaskMemory` | `10-applications` | `1792`, `384` (MiB) |
-  | `CoreMinCount`, `CoreMaxCount` | `10-applications` | `1`, `2` |
-  | `AutojudgeMinCount`, `AutojudgeMaxCount` | `10-applications` | `1`, `2` |
-  | `AutojudgeDesiredSubmissionsByInstance` | `10-applications` | `5` |
-  | `CoreCloudFrontPriceClass`, `WebappCloudFrontPriceClass` | `10-applications` | `PriceClass_100` |
+  | `CoreInstanceType` | `10-core` | `t3.small` |
+  | `AutojudgeInstanceType` | `11-autojudge` | `t3.small` |
+  | `CoreTaskMemory` | `10-core` | `1792` (MiB) |
+  | `AutojudgeTaskMemory` | `11-autojudge` | `384` (MiB) |
+  | `CoreMinCount`, `CoreMaxCount` | `10-core` | `1`, `2` |
+  | `AutojudgeMinCount`, `AutojudgeMaxCount` | `11-autojudge` | `1`, `2` |
+  | `AutojudgeDesiredSubmissionsByInstance` | `11-autojudge` | `5` |
+  | `CoreCloudFrontPriceClass` | `10-core` | `PriceClass_100` |
+  | `WebappCloudFrontPriceClass` | `12-webapp` | `PriceClass_100` |
   | `CoreSignInRateLimit`, `CoreRateLimit` | `03-firewall` | `100`, `5000` |
   | `CoreAllowedIpCidrs` | `03-firewall` | empty |
   | `CoreDBBackupRetentionDays` | `07-storage` | `7` |
-  | `MonthlyBudgetUsd` | `12-audit` | `100` |
-  | `TrailRetentionDays` | `12-audit` | `90` |
+  | `Core5xxThreshold` | `14-alarms` | `10` (in 5 minutes) |
+  | `CoreLatencyThresholdSeconds` | `14-alarms` | `2` (p95) |
+  | `SubmissionAgeThresholdSeconds` | `14-alarms` | `600` |
+  | `CoreDBFreeStorageThresholdBytes` | `14-alarms` | `2147483648` (2 GiB) |
+  | `MonthlyBudgetUsd` | `15-audit` | `100` |
+  | `TrailRetentionDays` | `15-audit` | `90` |
 
   Core and Autojudge hosts must be x86_64 (the ECS-optimized and Packer AMIs). Change
   an instance type and its task memory together; the host memory comes from the
@@ -292,12 +298,32 @@ Revert incompatible database changes manually before rolling back.
   hop limit of 1, so containers in bridge mode cannot read the instance role
   credentials. The ECR repositories have immutable tags and scan images on push; see
   the findings in the ECR console.
-- The `12-audit` stack records every management API call in the
+- The `14-alarms` stack owns the `forseti-production-alarms-topic` SNS topic, which
+  emails `ALERT_EMAIL`, and CloudWatch alarms that notify it when they go into ALARM and
+  back to OK:
+
+  | Alarm (`forseti-production-...`) | Raised when |
+  | --- | --- |
+  | `core-unhealthy-alarm` | No healthy Core target behind the ALB for 3 minutes |
+  | `core-5xx-alarm` | More than `Core5xxThreshold` 5XX responses (Core or ALB) in 5 minutes |
+  | `core-latency-alarm` | p95 response time above `CoreLatencyThresholdSeconds` in 2 of 3 periods of 5 minutes |
+  | `core-cpu-alarm`, `core-memory-alarm` | Core service CPU above 85% or memory above 90% for 15 minutes |
+  | `autojudge-stalled-alarm` | The oldest `submission-queue` message is older than `SubmissionAgeThresholdSeconds` |
+  | `autojudge-failed-submissions-alarm` | A submission failed to be judged 3 times and reached `submission-failed-queue` |
+  | `submission-dlq-alarm`, `submission-judged-dlq-alarm`, `auto-freeze-dlq-alarm` | A dead-letter queue has messages |
+  | `core-db-cpu-alarm`, `core-db-memory-alarm` | Database CPU above 80% or freeable memory under 100 MiB for 15 minutes |
+  | `core-db-storage-alarm` | Database free storage under `CoreDBFreeStorageThresholdBytes` |
+  | `core-cache-cpu-alarm`, `core-cache-memory-alarm` | Cache engine CPU above 80% or memory above 90% for 15 minutes |
+  | `nat-status-check-alarm` | The NAT instance fails its status checks for 3 minutes |
+  | `cleanup-uncommitted-attachments-errors-alarm` | A run of the function fails or times out |
+
+  The CloudFront and WAF metrics are only in `us-east-1`, so they have no alarms.
+  `pause.sh` disables the alarm actions and `resume.sh` enables them again.
+- The `15-audit` stack records every management API call in the
   `forseti-production-audit-trail` CloudTrail trail (bucket
   `forseti-production-audit-trail-bucket`), runs GuardDuty and IAM Access Analyzer, and
   sends budget alerts (80% of actual or 100% of forecasted `MonthlyBudgetUsd`) and
-  GuardDuty findings of severity 7 or more to the `forseti-production-audit-alerts` SNS
-  topic.
+  GuardDuty findings of severity 7 or more to the alerts topic of `14-alarms`.
 
 ## Moving an existing stack to the private subnets
 
@@ -314,7 +340,7 @@ inside the same VPC:
 - The Core and Autojudge ECS services are created again with capacity providers
   (`*-ecs-service`), and the Core Elastic IP is released.
 
-Between the `07-storage` and the `10-applications` deploys, the old Core task still
+Between the `07-storage` and the `10-core` deploys, the old Core task still
 points at the deleted database, so plan the release outside a contest.
 
 ## Pausing production
@@ -323,10 +349,12 @@ To save costs while production is not used, run **Pause Production** from the Ac
 tab and type `pause forseti-production` as confirmation. It runs
 [pause.sh](production/scripts/pause.sh), which keeps every resource and its data and:
 
-1. Updates `10-applications` with its deployed template and parameters, but
-   `CoreMinCount` and `AutojudgeMinCount` set to `0`: every Core and Autojudge task
+1. Disables the actions of the `14-alarms` alarms, which would report the stopped
+   services.
+2. Updates `10-core` and `11-autojudge` with their deployed templates and parameters,
+   but `CoreMinCount` and `AutojudgeMinCount` set to `0`: every Core and Autojudge task
    stops and the capacity providers terminate the hosts.
-2. Disables the schedules of the scheduled Lambda functions (`11-functions`), which need
+3. Disables the schedules of the scheduled Lambda functions (`13-functions`), which need
    the database, and stops the database and then the NAT instance.
 
 The API is offline while paused (the webapp still loads, but its requests fail). The
@@ -338,9 +366,9 @@ production is paused (`CoreMinCount` is `0`); it does nothing otherwise.
 Run **Resume Production** to start the NAT instance and the database, enable the
 function schedules, and set
 `CoreMinCount` and `AutojudgeMinCount` back (inputs, default `1`); it waits until the
-services are stable. **Deploy Production** refuses to run while production is paused.
+services are stable and enables the alarm actions again. **Deploy Production** refuses to run while production is paused.
 
-Pausing needs a deployed `10-applications` template that accepts `0` for both counts:
+Pausing needs deployed `10-core` and `11-autojudge` templates that accept `0` for both counts:
 deploy a release that includes it before the first pause.
 
 ## Destroying production
@@ -349,9 +377,9 @@ Run **Destroy Production** from the Actions tab (**Run workflow**) and type
 `destroy forseti-production` as confirmation. It runs
 [destroy-all.sh](production/scripts/destroy-all.sh), which:
 
-1. Deletes the stacks in reverse order (`12-audit` to `01-params`), skipping
+1. Deletes the stacks in reverse order (`15-audit` to `01-params`), skipping
    stacks that do not exist, so a failed run can simply be re-run. Before deleting
-   `10-applications`, it removes the scale-in protection that ECS sets on the Auto
+   `11-autojudge` and `10-core`, it removes the scale-in protection that ECS sets on the Auto
    Scaling group hosts.
 2. Deletes the ECR images and empties the application buckets (submissions,
    attachments and the webapp) before deleting them. It stops the CloudTrail trail and

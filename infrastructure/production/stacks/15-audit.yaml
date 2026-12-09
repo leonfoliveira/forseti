@@ -2,8 +2,8 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   Forseti production audit and alerts: a multi-region CloudTrail trail of management
   events to an S3 bucket, GuardDuty, an IAM Access Analyzer for external access, a monthly
-  cost budget, and an SNS topic that emails budget alerts and high-severity GuardDuty
-  findings. The trail bucket is not force-deleted: stop the trail and empty it before
+  cost budget. Budget alerts and high-severity GuardDuty findings go to the alerts topic of
+  14-alarms. The trail bucket is not force-deleted: stop the trail and empty it before
   deleting the stack.
 
 Parameters:
@@ -17,10 +17,9 @@ Parameters:
     Description: The deployment environment
     Default: production
 
-  AlertEmail:
+  AlertsTopicArn:
     Type: String
-    Description: The email address subscribed to the alerts topic (it must confirm the subscription); empty for no subscription
-    Default: ''
+    Description: The ARN of the alerts SNS topic of 14-alarms, notified of budget alerts and GuardDuty findings
 
   MonthlyBudgetUsd:
     Type: Number
@@ -47,54 +46,10 @@ Parameters:
     AllowedValues: ['true', 'false']
 
 Conditions:
-  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, '']]
   CreateGuardDuty: !Equals [!Ref GuardDutyEnabled, 'true']
   CreateAccessAnalyzer: !Equals [!Ref AccessAnalyzerEnabled, 'true']
 
 Resources:
-  # ------
-  # Alerts
-  # ------
-  AlertsTopic:
-    Type: AWS::SNS::Topic
-    Properties:
-      TopicName: !Sub ${AppName}-${Environment}-audit-alerts
-      Tags:
-        - Key: Name
-          Value: !Sub ${AppName}-${Environment}-audit-alerts
-
-  AlertsTopicPolicy:
-    Type: AWS::SNS::TopicPolicy
-    Properties:
-      Topics: [!Ref AlertsTopic]
-      PolicyDocument:
-        Version: '2012-10-17'
-        Statement:
-          - Sid: AllowBudgets
-            Effect: Allow
-            Principal: { Service: budgets.amazonaws.com }
-            Action: sns:Publish
-            Resource: !Ref AlertsTopic
-            Condition:
-              StringEquals:
-                aws:SourceAccount: !Ref AWS::AccountId
-          - Sid: AllowEventBridge
-            Effect: Allow
-            Principal: { Service: events.amazonaws.com }
-            Action: sns:Publish
-            Resource: !Ref AlertsTopic
-            Condition:
-              StringEquals:
-                aws:SourceAccount: !Ref AWS::AccountId
-
-  AlertsEmailSubscription:
-    Type: AWS::SNS::Subscription
-    Condition: HasAlertEmail
-    Properties:
-      TopicArn: !Ref AlertsTopic
-      Protocol: email
-      Endpoint: !Ref AlertEmail
-
   # ----------
   # CloudTrail
   # ----------
@@ -202,7 +157,7 @@ Resources:
           severity: [{ numeric: ['>=', 7] }]
       Targets:
         - Id: alerts-topic
-          Arn: !Ref AlertsTopic
+          Arn: !Ref AlertsTopicArn
 
   # ---------------
   # Access Analyzer
@@ -222,7 +177,6 @@ Resources:
   # ------
   MonthlyBudget:
     Type: AWS::Budgets::Budget
-    DependsOn: AlertsTopicPolicy
     Properties:
       Budget:
         BudgetName: !Sub ${AppName}-${Environment}-audit-monthly-budget
@@ -238,20 +192,16 @@ Resources:
             Threshold: 80
             ThresholdType: PERCENTAGE
           Subscribers:
-            - { SubscriptionType: SNS, Address: !Ref AlertsTopic }
+            - { SubscriptionType: SNS, Address: !Ref AlertsTopicArn }
         - Notification:
             NotificationType: FORECASTED
             ComparisonOperator: GREATER_THAN
             Threshold: 100
             ThresholdType: PERCENTAGE
           Subscribers:
-            - { SubscriptionType: SNS, Address: !Ref AlertsTopic }
+            - { SubscriptionType: SNS, Address: !Ref AlertsTopicArn }
 
 Outputs:
-  AlertsTopicArn:
-    Description: The ARN of the SNS topic of budget alerts and GuardDuty findings
-    Value: !Ref AlertsTopic
-
   TrailName:
     Description: The name of the CloudTrail trail
     Value: !Ref Trail

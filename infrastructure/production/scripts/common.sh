@@ -14,7 +14,7 @@ export AWS_PAGER=""
 
 # In deploy order.
 # shellcheck disable=SC2034 # used by the scripts that source this file
-stacks=(01-params 02-domain 03-firewall 04-network 05-security 06-repositories 07-storage 08-messaging 09-telemetry 10-applications 11-functions 12-audit)
+stacks=(01-params 02-domain 03-firewall 04-network 05-security 06-repositories 07-storage 08-messaging 09-telemetry 10-core 11-autojudge 12-webapp 13-functions 14-alarms 15-audit)
 stack_prefix="forseti-production-"
 
 stack_name() {
@@ -87,30 +87,29 @@ stack_parameter() {
     jq -r --arg name "$2" '.Stacks[0].Parameters // [] | .[] | select(.ParameterKey == $name) | .ParameterValue'
 }
 
-# Production is paused while 10-applications runs no Core task (CoreMinCount 0).
+# Production is paused while 10-core runs no Core task (CoreMinCount 0).
 is_paused() {
-  [ "$(stack_parameter 10-applications CoreMinCount)" = 0 ]
+  [ "$(stack_parameter 10-core CoreMinCount)" = 0 ]
 }
 
-# Updates 10-applications with its deployed template and parameters, except
-# CoreMinCount and AutojudgeMinCount, and waits for the update to finish.
-set_min_counts() {
-  local core="$1" autojudge="$2" name region parameters output
-  name="$(stack_name 10-applications)"
-  region="$(stack_region 10-applications)"
+# Updates a stack with its deployed template and parameters, except one
+# parameter set to a new value, and waits for the update to finish.
+set_stack_parameter() {
+  local stack="$1" key="$2" value="$3" name region parameters output
+  name="$(stack_name "$stack")"
+  region="$(stack_region "$stack")"
   parameters="$(aws cloudformation describe-stacks --region "$region" --stack-name "$name" \
     --query 'Stacks[0].Parameters[].ParameterKey' --output json |
-    jq -c --arg core "$core" --arg autojudge "$autojudge" 'map(
-      if . == "CoreMinCount" then {ParameterKey: ., ParameterValue: $core}
-      elif . == "AutojudgeMinCount" then {ParameterKey: ., ParameterValue: $autojudge}
+    jq -c --arg key "$key" --arg value "$value" 'map(
+      if . == $key then {ParameterKey: ., ParameterValue: $value}
       else {ParameterKey: ., UsePreviousValue: true} end)')"
 
-  echo "Setting CoreMinCount=$core and AutojudgeMinCount=$autojudge in $name"
+  echo "Setting $key=$value in $name"
   if ! output="$(aws cloudformation update-stack --region "$region" --stack-name "$name" \
     --use-previous-template --capabilities CAPABILITY_NAMED_IAM \
     --parameters "$parameters" 2>&1)"; then
     if grep -q 'No updates are to be performed' <<<"$output"; then
-      echo "$name already has these counts"
+      echo "$name already has $key=$value"
       return
     fi
     echo "$output" >&2
@@ -119,13 +118,19 @@ set_min_counts() {
   aws cloudformation wait stack-update-complete --region "$region" --stack-name "$name"
 }
 
+# Sets CoreMinCount in 10-core and AutojudgeMinCount in 11-autojudge.
+set_min_counts() {
+  set_stack_parameter 10-core CoreMinCount "$1"
+  set_stack_parameter 11-autojudge AutojudgeMinCount "$2"
+}
+
 # Sets the state (ENABLED or DISABLED) of every schedule of the scheduled
-# functions (11-functions), which need the database and the NAT instance.
+# functions (13-functions), which need the database and the NAT instance.
 # update-schedule replaces the whole schedule, so each one is read first.
 set_function_schedules() {
   local state="$1" group schedule
-  [ "$(stack_status 11-functions)" != NONE ] || return 0
-  group="$(stack_outputs 11-functions | jq -r '.FunctionsScheduleGroupName // empty')"
+  [ "$(stack_status 13-functions)" != NONE ] || return 0
+  group="$(stack_outputs 13-functions | jq -r '.FunctionsScheduleGroupName // empty')"
   [ -n "$group" ] || return 0
   for schedule in $(aws scheduler list-schedules --group-name "$group" \
     --query 'Schedules[].Name' --output text); do
@@ -138,6 +143,35 @@ set_function_schedules() {
         ActionAfterCompletion, FlexibleTimeWindow, Target, State: $state}
         | with_entries(select(.value != null))')" >/dev/null
   done
+}
+
+# Enables or disables (enable or disable) the actions of every alarm of
+# 14-alarms, which would otherwise notify while production is paused.
+set_alarm_actions() {
+  local action="$1" alarms
+  [ "$(stack_status 14-alarms)" != NONE ] || return 0
+  alarms="$(aws cloudformation describe-stack-resources \
+    --region "$(stack_region 14-alarms)" \
+    --stack-name "$(stack_name 14-alarms)" \
+    --query "StackResources[?ResourceType=='AWS::CloudWatch::Alarm'].PhysicalResourceId" \
+    --output text)"
+  [ -n "$alarms" ] && [ "$alarms" != None ] || return 0
+  echo "Setting the actions of the alarms of 14-alarms to $action"
+  # shellcheck disable=SC2086 # one argument per alarm name
+  aws cloudwatch "$action-alarm-actions" --alarm-names $alarms
+}
+
+# Stops the CloudTrail trail of an audit stack and empties its bucket, which
+# CloudFormation cannot delete otherwise. Takes the stack outputs as JSON.
+empty_audit_trail() {
+  local trail bucket
+  trail="$(jq -r '.TrailName // empty' <<<"$1")"
+  [ -z "$trail" ] || aws cloudtrail stop-logging --name "$trail"
+  bucket="$(jq -r '.TrailBucketName // empty' <<<"$1")"
+  if [ -n "$bucket" ]; then
+    echo "Emptying s3://$bucket"
+    aws s3 rm "s3://$bucket" --recursive --only-show-errors
+  fi
 }
 
 # Prints the ID of the NAT instance of 04-network.
