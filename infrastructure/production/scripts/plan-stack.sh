@@ -7,7 +7,7 @@
 # value the stack was deployed with (for example the release version and the
 # autojudge AMI). Stacks that do not exist yet are only reported.
 #
-# Usage: plan-stack.sh <stack>, e.g. plan-stack.sh 10-applications
+# Usage: plan-stack.sh <stack>, e.g. plan-stack.sh 10-core
 set -euo pipefail
 
 # shellcheck source=SCRIPTDIR/common.sh

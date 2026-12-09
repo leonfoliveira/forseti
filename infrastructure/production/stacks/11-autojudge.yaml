@@ -1,0 +1,541 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Forseti production Autojudge: ECS on an Auto Scaling group in the private subnets with
+  the Packer AMI, scaled on the submission queue.
+
+Parameters:
+  AppName:
+    Type: String
+    Description: The name of the application
+    Default: forseti
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: production
+
+  AppVersion:
+    Type: String
+    Description: The version of the application, used as the image tag
+
+  AutojudgeAmiId:
+    Type: AWS::EC2::Image::Id
+    Description: The AMI built by Packer for the Autojudge host
+
+  PrivateSubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: The IDs of the private subnets, where the Core and Autojudge hosts run
+
+  AutojudgeInstanceType:
+    Type: String
+    Description: The x86_64 instance type of the Autojudge hosts; it must fit ~200 MiB for the OS, AutojudgeTaskMemory, and a sandbox of up to 1152 MiB. t2, t3, and t3a run with unlimited CPU credits
+    Default: t3.small
+    AllowedPattern: ^[a-z0-9]+\.[a-z0-9]+$
+
+  AutojudgeTaskMemory:
+    Type: Number
+    Description: The MiB of each Autojudge task (ADOT and the worker); sandboxes use the rest of the host
+    Default: 384
+    MinValue: 256
+
+  AutojudgeMinCount:
+    Type: Number
+    Description: The minimum number of Autojudge tasks and hosts, kept running with an empty queue; at most AutojudgeMaxCount. With 0, the first submission waits for a host to start
+    Default: 1
+    MinValue: 0
+    MaxValue: 20
+
+  AutojudgeMaxCount:
+    Type: Number
+    Description: The maximum number of Autojudge tasks and hosts; from 2 (a deployment needs a new host) to 20 (the scale-out steps)
+    Default: 2
+    MinValue: 2
+    MaxValue: 20
+
+  AutojudgeDesiredSubmissionsByInstance:
+    Type: Number
+    Description: Submissions in submission-queue (waiting or being judged) per Autojudge instance; instances = ceil(submissions / this)
+    Default: 5
+    MinValue: 1
+
+  AutojudgeSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: The ID of the autojudge security group
+
+  AutojudgeImage:
+    Type: String
+    Description: The autojudge container image repository, without tag
+
+  CoreBucketName:
+    Type: String
+    Description: The name of the core S3 bucket
+
+  CoreBucketArn:
+    Type: String
+    Description: The ARN of the core S3 bucket
+
+  SubmissionQueueUrl:
+    Type: String
+    Description: The URL of the submission SQS queue
+
+  SubmissionQueueArn:
+    Type: String
+    Description: The ARN of the submission SQS queue
+
+  SubmissionJudgedQueueUrl:
+    Type: String
+    Description: The URL of the submission judged SQS queue
+
+  SubmissionJudgedQueueArn:
+    Type: String
+    Description: The ARN of the submission judged SQS queue
+
+  AdotConfigParameterArn:
+    Type: String
+    Description: The ARN of the SSM parameter holding the ADOT collector configuration
+
+  AdotPolicyArn:
+    Type: String
+    Description: The ARN of the IAM policy the ADOT collector sidecars need
+
+  AdotImage:
+    Type: String
+    Description: The AWS Distro for OpenTelemetry collector image, run as a sidecar of Core and Autojudge
+    Default: public.ecr.aws/aws-observability/aws-otel-collector:v0.51.0
+
+  PermissionsBoundaryArn:
+    Type: String
+    Description: The ARN of the permissions boundary of every stack role
+
+Conditions:
+  IsAutojudgeBurstable: !Or
+    - !Equals [!Select [0, !Split ['.', !Ref AutojudgeInstanceType]], t2]
+    - !Equals [!Select [0, !Split ['.', !Ref AutojudgeInstanceType]], t3]
+    - !Equals [!Select [0, !Split ['.', !Ref AutojudgeInstanceType]], t3a]
+
+Resources:
+  # ----------------------------------------
+  # IAM roles and policies for EC2 instances
+  # ----------------------------------------
+  AutojudgeInstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${AppName}-${Environment}-autojudge-instance-role
+      PermissionsBoundary: !Ref PermissionsBoundaryArn
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonEC2ContainerServiceforEC2Role
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-autojudge-instance-role
+
+  AutojudgeInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      InstanceProfileName: !Sub ${AppName}-${Environment}-autojudge-instance-profile
+      Roles: [!Ref AutojudgeInstanceRole]
+
+  # ---------------------------------------------
+  # IAM roles and policies for ECS task execution
+  # ---------------------------------------------
+  AutojudgeExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${AppName}-${Environment}-autojudge-execution-role
+      PermissionsBoundary: !Ref PermissionsBoundaryArn
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: !Sub ${AppName}-${Environment}-autojudge-execution-policy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParameters
+                Resource: !Ref AdotConfigParameterArn
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-autojudge-execution-role
+
+  # ------------------------------------
+  # IAM roles and policies for ECS tasks
+  # ------------------------------------
+  AutojudgeTaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${AppName}-${Environment}-autojudge-task-role
+      PermissionsBoundary: !Ref PermissionsBoundaryArn
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Ref AdotPolicyArn
+      Policies:
+        - PolicyName: !Sub ${AppName}-${Environment}-autojudge-task-policy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource: !Sub ${CoreBucketArn}/*
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Ref CoreBucketArn
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !Ref SubmissionJudgedQueueArn
+              - Effect: Allow
+                Action: [sqs:ReceiveMessage, sqs:DeleteMessage, sqs:GetQueueAttributes, sqs:GetQueueUrl]
+                Resource: !Ref SubmissionQueueArn
+              - Effect: Allow
+                Action: [ecs:UpdateTaskProtection, ecs:GetTaskProtection]
+                Resource: !Sub arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task/${AppName}-${Environment}-autojudge-cluster/*
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-autojudge-task-role
+
+  # ---------------
+  # CloudWatch logs
+  # ---------------
+  AutojudgeLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /ecs/${AppName}-${Environment}-autojudge
+      RetentionInDays: 7
+      Tags:
+        - Key: Name
+          Value: !Sub /ecs/${AppName}-${Environment}-autojudge
+
+  # -----------------------
+  # Autojudge ECS resources
+  # -----------------------
+  AutojudgeCluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Sub ${AppName}-${Environment}-autojudge-cluster
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-autojudge-cluster
+
+  AutojudgeLaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateName: !Sub ${AppName}-${Environment}-autojudge-launch-template
+      LaunchTemplateData:
+        ImageId: !Ref AutojudgeAmiId
+        InstanceType: !Ref AutojudgeInstanceType
+        CreditSpecification: !If
+          - IsAutojudgeBurstable
+          - CpuCredits: unlimited
+          - !Ref AWS::NoValue
+        IamInstanceProfile:
+          Arn: !GetAtt AutojudgeInstanceProfile.Arn
+        SecurityGroupIds: [!Ref AutojudgeSecurityGroupId]
+        MetadataOptions:
+          HttpTokens: required
+          HttpPutResponseHopLimit: 1
+        BlockDeviceMappings:
+          - DeviceName: /dev/xvda
+            Ebs: { Encrypted: true, VolumeType: gp3, DeleteOnTermination: true }
+        UserData:
+          Fn::Base64: !Sub |
+            #!/bin/bash
+            echo "ECS_CLUSTER=${AutojudgeCluster}" >> /etc/ecs/ecs.config
+        TagSpecifications:
+          - ResourceType: instance
+            Tags:
+              - Key: Name
+                Value: !Sub ${AppName}-${Environment}-autojudge-instance
+      TagSpecifications:
+        - ResourceType: launch-template
+          Tags:
+            - Key: Name
+              Value: !Sub ${AppName}-${Environment}-autojudge-launch-template
+
+  AutojudgeAutoScalingGroup:
+    Type: AWS::AutoScaling::AutoScalingGroup
+    Properties:
+      AutoScalingGroupName: !Sub ${AppName}-${Environment}-autojudge-asg
+      VPCZoneIdentifier: !Ref PrivateSubnetIds
+      LaunchTemplate:
+        LaunchTemplateId: !Ref AutojudgeLaunchTemplate
+        Version: !GetAtt AutojudgeLaunchTemplate.LatestVersionNumber
+      MinSize: !Ref AutojudgeMinCount
+      MaxSize: !Ref AutojudgeMaxCount
+      NewInstancesProtectedFromScaleIn: true
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-autojudge-asg
+          PropagateAtLaunch: false
+        - Key: AmazonECSManaged
+          Value: ''
+          PropagateAtLaunch: true
+
+  AutojudgeCapacityProvider:
+    Type: AWS::ECS::CapacityProvider
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-autojudge-capacity-provider
+      AutoScalingGroupProvider:
+        AutoScalingGroupArn: !Ref AutojudgeAutoScalingGroup
+        ManagedScaling:
+          Status: ENABLED
+          TargetCapacity: 100
+        ManagedTerminationProtection: ENABLED
+        ManagedDraining: ENABLED
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-autojudge-capacity-provider
+
+  AutojudgeClusterCapacityProviders:
+    Type: AWS::ECS::ClusterCapacityProviderAssociations
+    Properties:
+      Cluster: !Ref AutojudgeCluster
+      CapacityProviders: [!Ref AutojudgeCapacityProvider]
+      DefaultCapacityProviderStrategy:
+        - { CapacityProvider: !Ref AutojudgeCapacityProvider, Weight: 1 }
+
+  AutojudgeTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub ${AppName}-${Environment}-autojudge-task
+      RequiresCompatibilities: [EC2]
+      NetworkMode: bridge
+      Memory: !Ref AutojudgeTaskMemory
+      TaskRoleArn: !GetAtt AutojudgeTaskRole.Arn
+      ExecutionRoleArn: !GetAtt AutojudgeExecutionRole.Arn
+      Volumes:
+        - Name: docker-sock
+          Host:
+            SourcePath: /var/run/docker.sock
+        - Name: tmp
+          Host:
+            SourcePath: /tmp
+      ContainerDefinitions:
+        - Name: adot
+          Image: !Ref AdotImage
+          Essential: true
+          Memory: 128
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref AutojudgeLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: adot
+          Secrets:
+            - { Name: AOT_CONFIG_CONTENT, ValueFrom: !Ref AdotConfigParameterArn }
+          HealthCheck:
+            Command: [CMD, /healthcheck]
+            Interval: 15
+            Timeout: 5
+            Retries: 5
+            StartPeriod: 10
+        - Name: autojudge
+          Image: !Sub ${AutojudgeImage}:${AppVersion}
+          StopTimeout: 120
+          Links: [adot]
+          DependsOn:
+            - { ContainerName: adot, Condition: HEALTHY }
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref AutojudgeLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: autojudge
+          Environment:
+            - { Name: ENV, Value: !Ref Environment }
+            - { Name: VERSION, Value: !Ref AppVersion }
+            - { Name: WORKERS, Value: '1' }
+            - { Name: AWS_REGION, Value: !Ref AWS::Region }
+            - { Name: AWS_S3_BUCKET, Value: !Ref CoreBucketName }
+            - { Name: AWS_SQS_SUBMISSION_QUEUE, Value: !Ref SubmissionQueueUrl }
+            - { Name: AWS_SQS_SUBMISSION_JUDGED_QUEUE, Value: !Ref SubmissionJudgedQueueUrl }
+            - { Name: OTEL_SDK_DISABLED, Value: 'false' }
+            - { Name: OTEL_SERVICE_NAME, Value: autojudge }
+            - { Name: OTEL_SERVICE_NAMESPACE, Value: forseti }
+            - { Name: OTEL_EXPORTER_OTLP_ENDPOINT, Value: 'http://adot:4318' }
+            - { Name: OTEL_EXPORTER_OTLP_PROTOCOL, Value: http/protobuf }
+            - { Name: OTEL_TRACES_EXPORTER, Value: otlp }
+            - { Name: OTEL_METRICS_EXPORTER, Value: otlp }
+            - { Name: OTEL_LOGS_EXPORTER, Value: otlp }
+            - { Name: PORT, Value: '8081' }
+          MountPoints:
+            - { SourceVolume: docker-sock, ContainerPath: /var/run/docker.sock }
+            - { SourceVolume: tmp, ContainerPath: /tmp }
+          HealthCheck:
+            Command: [CMD-SHELL, curl -f http://localhost:8081/health || exit 1]
+            Interval: 30
+            Timeout: 5
+            Retries: 3
+            StartPeriod: 10
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-autojudge-task
+
+  AutojudgeService:
+    Type: AWS::ECS::Service
+    DependsOn: AutojudgeClusterCapacityProviders
+    Properties:
+      ServiceName: !Sub ${AppName}-${Environment}-autojudge-ecs-service
+      Cluster: !Ref AutojudgeCluster
+      TaskDefinition: !Ref AutojudgeTaskDefinition
+      DesiredCount: !Ref AutojudgeMinCount
+      CapacityProviderStrategy:
+        - { CapacityProvider: !Ref AutojudgeCapacityProvider, Weight: 1 }
+      PlacementConstraints:
+        - Type: distinctInstance
+        - Type: memberOf
+          Expression: !Sub 'attribute:ecs.ami-id == ${AutojudgeAmiId}'
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 50
+        MaximumPercent: 200
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-autojudge-ecs-service
+
+  # ------------------------------------------
+  # Autojudge task scaling on submission-queue
+  # ------------------------------------------
+  AutojudgeScalableTarget:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
+    Properties:
+      ServiceNamespace: ecs
+      ScalableDimension: ecs:service:DesiredCount
+      ResourceId: !Sub service/${AutojudgeCluster}/${AutojudgeService.Name}
+      MinCapacity: !Ref AutojudgeMinCount
+      MaxCapacity: !Ref AutojudgeMaxCount
+
+  AutojudgeScaleOutPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Properties:
+      PolicyName: !Sub ${AppName}-${Environment}-autojudge-scale-out-policy
+      PolicyType: StepScaling
+      ScalingTargetId: !Ref AutojudgeScalableTarget
+      StepScalingPolicyConfiguration:
+        AdjustmentType: ExactCapacity
+        MetricAggregationType: Maximum
+        Cooldown: 60
+        StepAdjustments:
+          - { MetricIntervalLowerBound: 0, MetricIntervalUpperBound: 2, ScalingAdjustment: 1 }
+          - { MetricIntervalLowerBound: 2, MetricIntervalUpperBound: 3, ScalingAdjustment: 2 }
+          - { MetricIntervalLowerBound: 3, MetricIntervalUpperBound: 4, ScalingAdjustment: 3 }
+          - { MetricIntervalLowerBound: 4, MetricIntervalUpperBound: 5, ScalingAdjustment: 4 }
+          - { MetricIntervalLowerBound: 5, MetricIntervalUpperBound: 6, ScalingAdjustment: 5 }
+          - { MetricIntervalLowerBound: 6, MetricIntervalUpperBound: 7, ScalingAdjustment: 6 }
+          - { MetricIntervalLowerBound: 7, MetricIntervalUpperBound: 8, ScalingAdjustment: 7 }
+          - { MetricIntervalLowerBound: 8, MetricIntervalUpperBound: 9, ScalingAdjustment: 8 }
+          - { MetricIntervalLowerBound: 9, MetricIntervalUpperBound: 10, ScalingAdjustment: 9 }
+          - { MetricIntervalLowerBound: 10, MetricIntervalUpperBound: 11, ScalingAdjustment: 10 }
+          - { MetricIntervalLowerBound: 11, MetricIntervalUpperBound: 12, ScalingAdjustment: 11 }
+          - { MetricIntervalLowerBound: 12, MetricIntervalUpperBound: 13, ScalingAdjustment: 12 }
+          - { MetricIntervalLowerBound: 13, MetricIntervalUpperBound: 14, ScalingAdjustment: 13 }
+          - { MetricIntervalLowerBound: 14, MetricIntervalUpperBound: 15, ScalingAdjustment: 14 }
+          - { MetricIntervalLowerBound: 15, MetricIntervalUpperBound: 16, ScalingAdjustment: 15 }
+          - { MetricIntervalLowerBound: 16, MetricIntervalUpperBound: 17, ScalingAdjustment: 16 }
+          - { MetricIntervalLowerBound: 17, MetricIntervalUpperBound: 18, ScalingAdjustment: 17 }
+          - { MetricIntervalLowerBound: 18, MetricIntervalUpperBound: 19, ScalingAdjustment: 18 }
+          - { MetricIntervalLowerBound: 19, MetricIntervalUpperBound: 20, ScalingAdjustment: 19 }
+          - { MetricIntervalLowerBound: 20, ScalingAdjustment: 20 }
+
+  AutojudgeScaleInPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Properties:
+      PolicyName: !Sub ${AppName}-${Environment}-autojudge-scale-in-policy
+      PolicyType: StepScaling
+      ScalingTargetId: !Ref AutojudgeScalableTarget
+      StepScalingPolicyConfiguration:
+        AdjustmentType: ExactCapacity
+        MetricAggregationType: Maximum
+        Cooldown: 300
+        StepAdjustments:
+          - { MetricIntervalUpperBound: 0, ScalingAdjustment: !Ref AutojudgeMinCount }
+
+  AutojudgeBacklogAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-autojudge-backlog-alarm
+      AlarmDescription: Sets the Autojudge tasks to ceil(submission-queue messages / AutojudgeDesiredSubmissionsByInstance)
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AutojudgeScaleOutPolicy]
+      Metrics:
+        - Id: visible
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/SQS
+              MetricName: ApproximateNumberOfMessagesVisible
+              Dimensions:
+                - { Name: QueueName, Value: !Select [5, !Split [':', !Ref SubmissionQueueArn]] }
+            Period: 60
+            Stat: Maximum
+        - Id: inflight
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/SQS
+              MetricName: ApproximateNumberOfMessagesNotVisible
+              Dimensions:
+                - { Name: QueueName, Value: !Select [5, !Split [':', !Ref SubmissionQueueArn]] }
+            Period: 60
+            Stat: Maximum
+        - Id: instances
+          Label: Autojudge instances needed
+          Expression: !Sub CEIL((visible + inflight) / ${AutojudgeDesiredSubmissionsByInstance})
+          ReturnData: true
+
+  AutojudgeIdleAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-autojudge-idle-alarm
+      AlarmDescription: Returns the Autojudge tasks to AutojudgeMinCount after five minutes with an empty submission-queue
+      ComparisonOperator: LessThanOrEqualToThreshold
+      Threshold: 0
+      EvaluationPeriods: 5
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AutojudgeScaleInPolicy]
+      Metrics:
+        - Id: visible
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/SQS
+              MetricName: ApproximateNumberOfMessagesVisible
+              Dimensions:
+                - { Name: QueueName, Value: !Select [5, !Split [':', !Ref SubmissionQueueArn]] }
+            Period: 60
+            Stat: Maximum
+        - Id: inflight
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/SQS
+              MetricName: ApproximateNumberOfMessagesNotVisible
+              Dimensions:
+                - { Name: QueueName, Value: !Select [5, !Split [':', !Ref SubmissionQueueArn]] }
+            Period: 60
+            Stat: Maximum
+        - Id: backlog
+          Label: Submissions in submission-queue
+          Expression: visible + inflight
+          ReturnData: true
+
+Outputs:
+  AutojudgeAutoScalingGroupName:
+    Description: The name of the Auto Scaling group of the Autojudge hosts
+    Value: !Ref AutojudgeAutoScalingGroup

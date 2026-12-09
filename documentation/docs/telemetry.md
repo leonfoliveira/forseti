@@ -126,8 +126,10 @@ Meter `forseti.autojudge` (`autojudge/util/metrics.py`):
 | `sandbox.run.cpu_time` | Histogram | s | `language`, `status` | CPU time reported by Isolate. |
 | `sandbox.run.peak_memory` | Histogram | By | `language`, `status` | Peak memory reported by Isolate. |
 
-Autoscaling does not use these metrics: the Autojudge alarms read the SQS
-queue metrics directly (see [Architecture](architecture.md#computing)).
+Autoscaling and alerting do not use these metrics: the Autojudge scaling alarms
+read the SQS queue metrics directly (see [Architecture](architecture.md#computing)),
+and the `14-alarms` stack watches the AWS metrics of the ALB, ECS, SQS, RDS,
+ElastiCache, EC2, and Lambda (see [Deployment](deployment.md)).
 
 ## Logs
 
@@ -143,7 +145,7 @@ the collector over OTLP:
 
 Log levels are `INFO` by default (`DEBUG` in Autojudge when `DEBUG` is set).
 
-The scheduled Lambda functions (`11-functions`) do not use OpenTelemetry. They
+The scheduled Lambda functions (`13-functions`) do not use OpenTelemetry. They
 write one JSON object per line (`timestamp`, `level`, `message`, `function`,
 `requestId`, and event fields) to `/aws/lambda/forseti-production-<function>`,
 kept for 7 days; the Lambda platform lines in the same log group are JSON too.
@@ -153,7 +155,9 @@ platform lines (`START`, `END`, `REPORT`).
 the `cutoff`, a `warn` line with the `attachmentId` for each attachment it could
 not delete, and `Cleaned up uncommitted attachments` with the counts of
 attachments `found`, `deleted`, `missing`, `failed`, and `softDeleted`. Failed invocations
-appear in the `AWS/Lambda` `Errors` metric of the function; no alarm is set.
+appear in the `AWS/Lambda` `Errors` metric of the function, which the
+`forseti-production-cleanup-uncommitted-attachments-errors-alarm` of `14-alarms`
+watches.
 
 ## AWS telemetry stack
 
@@ -174,7 +178,7 @@ creates no hosts. It provides:
 
 ### ADOT collector sidecars
 
-The Core and Autojudge task definitions (`10-applications`) run the
+The Core and Autojudge task definitions (`10-core` and `11-autojudge`) run the
 `public.ecr.aws/aws-observability/aws-otel-collector` image as an essential
 `adot` container. ECS injects the configuration from SSM as
 `AOT_CONFIG_CONTENT`, so the execution roles can read that parameter. The

@@ -2,14 +2,16 @@
 #
 # Pauses production to save costs, keeping every resource and its data:
 #
-# 1. Sets CoreMinCount and AutojudgeMinCount to 0 in 10-applications, which
+# 1. Disables the actions of the alarms of 14-alarms, which would report the
+#    stopped services.
+# 2. Sets CoreMinCount (10-core) and AutojudgeMinCount (11-autojudge) to 0, which
 #    stops every Core and Autojudge task; the capacity providers then terminate
 #    the hosts.
-# 2. Disables the schedules of the scheduled functions, which need the
+# 3. Disables the schedules of the scheduled functions, which need the
 #    database and the NAT instance.
-# 3. Stops the database. RDS starts a stopped instance again after 7 days, so
+# 4. Stops the database. RDS starts a stopped instance again after 7 days, so
 #    the Pause Production workflow runs this script daily with --if-paused.
-# 4. Stops the NAT instance, last, because the hosts need it to reach ECS.
+# 5. Stops the NAT instance, last, because the hosts need it to reach ECS.
 #
 # The cache, the load balancer, CloudFront, WAF, and the other managed services
 # cannot be stopped and keep being billed. resume.sh undoes this.
@@ -28,11 +30,14 @@ if [ "${1:-}" = --if-paused ] && ! is_paused; then
   exit 0
 fi
 
+set_alarm_actions disable
+
 set_min_counts 0 0
 
 # The capacity providers remove hosts with no tasks within about 15 minutes.
-apps="$(stack_outputs 10-applications)"
-for group in $(jq -r '.CoreAutoScalingGroupName, .AutojudgeAutoScalingGroupName | values' <<<"$apps"); do
+groups="$(stack_outputs 10-core | jq -r '.CoreAutoScalingGroupName // empty')
+$(stack_outputs 11-autojudge | jq -r '.AutojudgeAutoScalingGroupName // empty')"
+for group in $groups; do
   for ((attempt = 1; ; attempt++)); do
     count="$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$group" \
       --query 'length(AutoScalingGroups[0].Instances)' --output text)"

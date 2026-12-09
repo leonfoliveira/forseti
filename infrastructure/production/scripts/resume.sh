@@ -2,8 +2,9 @@
 #
 # Resumes production after pause.sh: starts the NAT instance and the database,
 # enables the schedules of the scheduled functions, then sets CoreMinCount and
-# AutojudgeMinCount in 10-applications, which starts the hosts and tasks and
-# waits until the services are stable.
+# AutojudgeMinCount in 10-core and 11-autojudge, which starts the hosts and tasks and
+# waits until the services are stable, and enables the actions of the alarms
+# of 14-alarms again.
 #
 # Every step is skipped when it is already done, so the script can be re-run.
 #
@@ -49,5 +50,7 @@ aws ec2 wait instance-running --instance-ids "$nat"
 set_function_schedules ENABLED
 
 set_min_counts "$core" "$autojudge"
+
+set_alarm_actions enable
 
 echo "Production is running"

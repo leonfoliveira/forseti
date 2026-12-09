@@ -63,7 +63,7 @@ jobs:
 
       - name: Check production is not paused
         run: |
-          CORE_MIN_COUNT="$(aws cloudformation describe-stacks --stack-name forseti-production-10-applications \
+          CORE_MIN_COUNT="$(aws cloudformation describe-stacks --stack-name forseti-production-10-core \
             --query "Stacks[0].Parameters[?ParameterKey=='CoreMinCount'].ParameterValue | [0]" \
             --output text 2>/dev/null || true)"
           if [ "$CORE_MIN_COUNT" = 0 ]; then
@@ -172,14 +172,23 @@ jobs:
       - name: Deploy 09-telemetry stack
         run: infrastructure/production/scripts/deploy-stack.sh 09-telemetry
 
-      - name: Deploy 10-applications stack
-        run: infrastructure/production/scripts/deploy-stack.sh 10-applications
+      - name: Deploy 10-core stack
+        run: infrastructure/production/scripts/deploy-stack.sh 10-core
 
-      - name: Deploy 11-functions stack
-        run: infrastructure/production/scripts/deploy-stack.sh 11-functions
+      - name: Deploy 11-autojudge stack
+        run: infrastructure/production/scripts/deploy-stack.sh 11-autojudge
 
-      - name: Deploy 12-audit stack
-        run: infrastructure/production/scripts/deploy-stack.sh 12-audit
+      - name: Deploy 12-webapp stack
+        run: infrastructure/production/scripts/deploy-stack.sh 12-webapp
+
+      - name: Deploy 13-functions stack
+        run: infrastructure/production/scripts/deploy-stack.sh 13-functions
+
+      - name: Deploy 14-alarms stack
+        run: infrastructure/production/scripts/deploy-stack.sh 14-alarms
+
+      - name: Deploy 15-audit stack
+        run: infrastructure/production/scripts/deploy-stack.sh 15-audit
 
       - name: Refresh Core hosts
         run: |

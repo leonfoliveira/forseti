@@ -1,0 +1,172 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Forseti production webapp: the CloudFront distribution of the webapp bucket on
+  *.<domain>.
+
+Parameters:
+  AppName:
+    Type: String
+    Description: The name of the application
+    Default: forseti
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: production
+
+  WebappBucketName:
+    Type: String
+    Description: The name of the webapp S3 bucket
+
+  WebappBucketArn:
+    Type: String
+    Description: The ARN of the webapp S3 bucket
+
+  WebappBucketRegionalDomainName:
+    Type: String
+    Description: The regional domain name of the webapp S3 bucket
+
+  DomainName:
+    Type: String
+    Description: The domain of the Route 53 public hosted zone
+
+  HostedZoneId:
+    Type: AWS::Route53::HostedZone::Id
+    Description: The ID of the Route 53 public hosted zone
+
+  WebappCloudFrontPriceClass:
+    Type: String
+    Description: The price class of the *.<domain> CloudFront distribution, which sets the edge locations that serve the webapp
+    Default: PriceClass_100
+    AllowedValues: [PriceClass_100, PriceClass_200, PriceClass_All]
+
+  CertificateArn:
+    Type: String
+    Description: The ARN of the wildcard ACM certificate, in us-east-1
+
+Mappings:
+  CloudFront:
+    Policies:
+      CachingOptimized: 658327ea-f89d-4fab-a63d-7e88639e58f6
+      SecurityHeaders: 67f7725c-6f97-4210-82d7-5512b31e9d03
+    HostedZone:
+      Id: Z2FDTNDATAQYW2
+
+Resources:
+  WebappOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub ${AppName}-${Environment}-webapp-oac
+        Description: Origin Access Control for webapp
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  WebappSpaFallbackFunction:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-webapp-spa-fallback
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Serves index.html for paths without a file extension
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          if (request.uri.indexOf(".") === -1) {
+            request.uri = "/index.html";
+          }
+          return request;
+        }
+
+  WebappDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        IPV6Enabled: true
+        DefaultRootObject: index.html
+        PriceClass: !Ref WebappCloudFrontPriceClass
+        Aliases: [!Sub '*.${DomainName}']
+        Origins:
+          - Id: S3Origin
+            DomainName: !Ref WebappBucketRegionalDomainName
+            OriginAccessControlId: !GetAtt WebappOriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: S3Origin
+          AllowedMethods: [GET, HEAD]
+          CachedMethods: [GET, HEAD]
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: !FindInMap [CloudFront, Policies, CachingOptimized]
+          ResponseHeadersPolicyId: !FindInMap [CloudFront, Policies, SecurityHeaders]
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt WebappSpaFallbackFunction.FunctionARN
+        Restrictions:
+          GeoRestriction:
+            RestrictionType: none
+        ViewerCertificate:
+          AcmCertificateArn: !Ref CertificateArn
+          SslSupportMethod: sni-only
+          MinimumProtocolVersion: TLSv1.2_2021
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-webapp-cdn
+
+  WebappBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref WebappBucketName
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub ${WebappBucketArn}/*
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${WebappDistribution}
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!Ref WebappBucketArn, !Sub '${WebappBucketArn}/*']
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  WebappRecords:
+    Type: AWS::Route53::RecordSetGroup
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      RecordSets:
+        - Name: !Sub '*.${DomainName}'
+          Type: A
+          AliasTarget:
+            DNSName: !GetAtt WebappDistribution.DomainName
+            HostedZoneId: !FindInMap [CloudFront, HostedZone, Id]
+            EvaluateTargetHealth: false
+        - Name: !Sub '*.${DomainName}'
+          Type: AAAA
+          AliasTarget:
+            DNSName: !GetAtt WebappDistribution.DomainName
+            HostedZoneId: !FindInMap [CloudFront, HostedZone, Id]
+            EvaluateTargetHealth: false
+
+Outputs:
+  WebappEndpoint:
+    Description: The endpoint of the webapp (any subdomain without its own record serves it)
+    Value: !Sub https://www.${DomainName}
+
+  WebappDomainName:
+    Description: The domain name of the webapp CloudFront distribution
+    Value: !GetAtt WebappDistribution.DomainName
+
+  WebappCloudfrontDistributionId:
+    Description: The ID of the webapp CloudFront distribution
+    Value: !Ref WebappDistribution

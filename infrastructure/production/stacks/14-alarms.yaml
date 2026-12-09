@@ -1,0 +1,507 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Forseti production alarms: the alerts SNS topic (also used by 15-audit for budget alerts
+  and GuardDuty findings) and the CloudWatch alarms of Core (ALB and ECS), Autojudge
+  (submission-queue), the SQS dead-letter queues, the database, the cache, the NAT
+  instance, and the scheduled functions. Every alarm notifies the topic when it goes into
+  ALARM and back to OK. pause.sh disables their actions while production is paused.
+
+Parameters:
+  AppName:
+    Type: String
+    Description: The name of the application
+    Default: forseti
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: production
+
+  AlertEmail:
+    Type: String
+    Description: The email address subscribed to the alerts topic (it must confirm the subscription); empty for no subscription
+    Default: ""
+
+  CoreLoadBalancerFullName:
+    Type: String
+    Description: The full name (app/<name>/<id>) of the core Application Load Balancer, its CloudWatch dimension
+
+  CoreTargetGroupFullName:
+    Type: String
+    Description: The full name (targetgroup/<name>/<id>) of the core target group, its CloudWatch dimension
+
+  CoreDBInstanceIdentifier:
+    Type: String
+    Description: The identifier of the core RDS instance
+
+  NatInstanceId:
+    Type: String
+    Description: The ID of the NAT instance
+
+  CleanupUncommittedAttachmentsFunctionName:
+    Type: String
+    Description: The name of the cleanupUncommittedAttachments function
+
+  Core5xxThreshold:
+    Type: Number
+    Description: The 5XX responses (from Core or the ALB) in 5 minutes that raise the Core 5XX alarm
+    Default: 10
+    MinValue: 1
+
+  CoreLatencyThresholdSeconds:
+    Type: Number
+    Description: The p95 Core response time, in seconds, that raises the Core latency alarm when exceeded in 2 of 3 periods of 5 minutes
+    Default: 2
+    MinValue: 0
+
+  SubmissionAgeThresholdSeconds:
+    Type: Number
+    Description: The age, in seconds, of the oldest message of submission-queue that raises the Autojudge stalled alarm
+    Default: 600
+    MinValue: 60
+
+  CoreDBFreeStorageThresholdBytes:
+    Type: Number
+    Description: The free storage of the database, in bytes, under which its storage alarm is raised
+    Default: 2147483648
+    MinValue: 0
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+
+Resources:
+  # ------
+  # Alerts
+  # ------
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub ${AppName}-${Environment}-alarms-topic
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-alarms-topic
+
+  AlertsTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref AlertsTopic]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowBudgets
+            Effect: Allow
+            Principal: { Service: budgets.amazonaws.com }
+            Action: sns:Publish
+            Resource: !Ref AlertsTopic
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+          - Sid: AllowEventBridge
+            Effect: Allow
+            Principal: { Service: events.amazonaws.com }
+            Action: sns:Publish
+            Resource: !Ref AlertsTopic
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+
+  AlertsEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref AlertsTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  # ----
+  # Core
+  # ----
+  CoreUnhealthyAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-core-unhealthy-alarm
+      AlarmDescription: No healthy Core target behind the ALB for 3 minutes; the API is down
+      Namespace: AWS/ApplicationELB
+      MetricName: HealthyHostCount
+      Dimensions:
+        - { Name: LoadBalancer, Value: !Ref CoreLoadBalancerFullName }
+        - { Name: TargetGroup, Value: !Ref CoreTargetGroupFullName }
+      Statistic: Minimum
+      Period: 60
+      EvaluationPeriods: 3
+      ComparisonOperator: LessThanThreshold
+      Threshold: 1
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  Core5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-core-5xx-alarm
+      AlarmDescription: !Sub More than ${Core5xxThreshold} 5XX responses from Core or the ALB in 5 minutes
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: !Ref Core5xxThreshold
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+      Metrics:
+        - Id: target
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/ApplicationELB
+              MetricName: HTTPCode_Target_5XX_Count
+              Dimensions:
+                - { Name: LoadBalancer, Value: !Ref CoreLoadBalancerFullName }
+                - { Name: TargetGroup, Value: !Ref CoreTargetGroupFullName }
+            Period: 300
+            Stat: Sum
+        - Id: elb
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/ApplicationELB
+              MetricName: HTTPCode_ELB_5XX_Count
+              Dimensions:
+                - { Name: LoadBalancer, Value: !Ref CoreLoadBalancerFullName }
+            Period: 300
+            Stat: Sum
+        - Id: errors
+          Label: 5XX responses
+          Expression: FILL(target, 0) + FILL(elb, 0)
+          ReturnData: true
+
+  CoreLatencyAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-core-latency-alarm
+      AlarmDescription: !Sub The p95 Core response time exceeded ${CoreLatencyThresholdSeconds}s in 2 of the last 3 periods of 5 minutes
+      Namespace: AWS/ApplicationELB
+      MetricName: TargetResponseTime
+      Dimensions:
+        - { Name: LoadBalancer, Value: !Ref CoreLoadBalancerFullName }
+        - { Name: TargetGroup, Value: !Ref CoreTargetGroupFullName }
+      ExtendedStatistic: p95
+      Period: 300
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 2
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: !Ref CoreLatencyThresholdSeconds
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  CoreCpuAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-core-cpu-alarm
+      AlarmDescription: The average CPU of the Core service stayed above 85% for 15 minutes, beyond what auto scaling absorbs
+      Namespace: AWS/ECS
+      MetricName: CPUUtilization
+      Dimensions:
+        - {
+            Name: ClusterName,
+            Value: !Sub "${AppName}-${Environment}-core-cluster",
+          }
+        - {
+            Name: ServiceName,
+            Value: !Sub "${AppName}-${Environment}-core-ecs-service",
+          }
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 3
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 85
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  CoreMemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-core-memory-alarm
+      AlarmDescription: The maximum memory of the Core service stayed above 90% of the task memory for 15 minutes
+      Namespace: AWS/ECS
+      MetricName: MemoryUtilization
+      Dimensions:
+        - {
+            Name: ClusterName,
+            Value: !Sub "${AppName}-${Environment}-core-cluster",
+          }
+        - {
+            Name: ServiceName,
+            Value: !Sub "${AppName}-${Environment}-core-ecs-service",
+          }
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 3
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 90
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  # ---------
+  # Autojudge
+  # ---------
+  AutojudgeStalledAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-autojudge-stalled-alarm
+      AlarmDescription: !Sub A submission waited more than ${SubmissionAgeThresholdSeconds}s in submission-queue; Autojudge is down or cannot keep up
+      Namespace: AWS/SQS
+      MetricName: ApproximateAgeOfOldestMessage
+      Dimensions:
+        - {
+            Name: QueueName,
+            Value: !Sub "${AppName}-${Environment}-submission-queue",
+          }
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 3
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: !Ref SubmissionAgeThresholdSeconds
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  AutojudgeFailedSubmissionsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-autojudge-failed-submissions-alarm
+      AlarmDescription: Autojudge failed to judge a submission three times and it reached submission-failed-queue
+      Namespace: AWS/SQS
+      MetricName: NumberOfMessagesReceived
+      Dimensions:
+        - {
+            Name: QueueName,
+            Value: !Sub "${AppName}-${Environment}-submission-failed-queue",
+          }
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  # -----------------
+  # Dead-letter queues
+  # -----------------
+  SubmissionDlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-submission-dlq-alarm
+      AlarmDescription: submission-dlq has messages; Core could not mark failed submissions, which stay pending
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - {
+            Name: QueueName,
+            Value: !Sub "${AppName}-${Environment}-submission-dlq",
+          }
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  SubmissionJudgedDlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-submission-judged-dlq-alarm
+      AlarmDescription: submission-judged-dlq has messages; Core could not record judged submissions, which stay pending
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - {
+            Name: QueueName,
+            Value: !Sub "${AppName}-${Environment}-submission-judged-dlq",
+          }
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  AutoFreezeDlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-auto-freeze-dlq-alarm
+      AlarmDescription: auto-freeze-dlq has messages; Core could not freeze a contest leaderboard at its scheduled time
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - {
+            Name: QueueName,
+            Value: !Sub "${AppName}-${Environment}-auto-freeze-dlq",
+          }
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  # --------
+  # Database
+  # --------
+  CoreDBCpuAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-core-db-cpu-alarm
+      AlarmDescription: The CPU of the core database stayed above 80% for 15 minutes
+      Namespace: AWS/RDS
+      MetricName: CPUUtilization
+      Dimensions:
+        - { Name: DBInstanceIdentifier, Value: !Ref CoreDBInstanceIdentifier }
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 3
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 80
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  CoreDBStorageAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-core-db-storage-alarm
+      AlarmDescription: The free storage of the core database is under CoreDBFreeStorageThresholdBytes; increase its AllocatedStorage
+      Namespace: AWS/RDS
+      MetricName: FreeStorageSpace
+      Dimensions:
+        - { Name: DBInstanceIdentifier, Value: !Ref CoreDBInstanceIdentifier }
+      Statistic: Minimum
+      Period: 300
+      EvaluationPeriods: 1
+      ComparisonOperator: LessThanThreshold
+      Threshold: !Ref CoreDBFreeStorageThresholdBytes
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  CoreDBMemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-core-db-memory-alarm
+      AlarmDescription: The freeable memory of the core database stayed under 100 MiB for 15 minutes; it is about to swap
+      Namespace: AWS/RDS
+      MetricName: FreeableMemory
+      Dimensions:
+        - { Name: DBInstanceIdentifier, Value: !Ref CoreDBInstanceIdentifier }
+      Statistic: Minimum
+      Period: 300
+      EvaluationPeriods: 3
+      ComparisonOperator: LessThanThreshold
+      Threshold: 104857600
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  # -----
+  # Cache
+  # -----
+  CoreCacheCpuAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-core-cache-cpu-alarm
+      AlarmDescription: The Redis engine CPU of the core cache stayed above 80% for 15 minutes
+      Namespace: AWS/ElastiCache
+      MetricName: EngineCPUUtilization
+      Dimensions:
+        - {
+            Name: CacheClusterId,
+            Value: !Sub "${AppName}-${Environment}-core-cache-001",
+          }
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 3
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 80
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  CoreCacheMemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-core-cache-memory-alarm
+      AlarmDescription: The core cache used more than 90% of its memory for 15 minutes; it is evicting keys
+      Namespace: AWS/ElastiCache
+      MetricName: DatabaseMemoryUsagePercentage
+      Dimensions:
+        - {
+            Name: CacheClusterId,
+            Value: !Sub "${AppName}-${Environment}-core-cache-001",
+          }
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 3
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 90
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  # -------
+  # Network
+  # -------
+  NatStatusCheckAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-nat-status-check-alarm
+      AlarmDescription: The NAT instance failed its EC2 status checks for 3 minutes; the private subnets have no internet access
+      Namespace: AWS/EC2
+      MetricName: StatusCheckFailed
+      Dimensions:
+        - { Name: InstanceId, Value: !Ref NatInstanceId }
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 3
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 1
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  # ---------
+  # Functions
+  # ---------
+  CleanupUncommittedAttachmentsErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-cleanup-uncommitted-attachments-errors-alarm
+      AlarmDescription: A run of cleanupUncommittedAttachments failed or timed out; see its log group
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - {
+            Name: FunctionName,
+            Value: !Ref CleanupUncommittedAttachmentsFunctionName,
+          }
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+Outputs:
+  AlertsTopicArn:
+    Description: The ARN of the SNS topic of the CloudWatch alarms, budget alerts, and GuardDuty findings
+    Value: !Ref AlertsTopic
