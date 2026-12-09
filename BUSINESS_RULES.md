@@ -62,14 +62,15 @@ tests that pin the rule, and the user guides in `documentation/docs/`. Paths are
   - New and re-judged submissions are sent to the autojudge only when `isAutoJudgeEnabled`; otherwise judges set verdicts.
 - Answers: `ACCEPTED`, `WRONG_ANSWER`, `COMPILATION_ERROR`, `RUNTIME_ERROR`, `TIME_LIMIT_EXCEEDED`,
   `MEMORY_LIMIT_EXCEEDED`. The SQS messages are specified in `contracts/sqs/`.
-- The autojudge (`applications/autojudge/autojudge/judge.py`):
+- The autojudge (`applications/autojudge/autojudge/application/service/judge_submission_service.py` and
+  `domain/judging.py`):
   - compiles once; a compilation failure is `COMPILATION_ERROR` with no test cases run;
   - runs test cases in file order and **stops at the first non-accepted one**;
   - compares output after trimming leading and trailing whitespace only;
   - maps the sandbox status: OK → compare output, TLE → `TIME_LIMIT_EXCEEDED`, MLE → `MEMORY_LIMIT_EXCEEDED`, anything
     else → `RUNTIME_ERROR`;
   - enforces CPU time = problem time limit, wall time = time limit + 1 s, at most 64 processes, no network, read-only
-    system (see `sandbox/docker_sandbox_container.py` and the hostile sandbox tests).
+    system (see `infrastructure/docker/docker_sandbox.py` and the hostile sandbox tests).
 - Test case files are CSV with exactly two columns (input, expected output) per row (`application/helper/problem/TestCasesValidator.kt`).
 
 ## Leaderboard

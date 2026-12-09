@@ -18,21 +18,49 @@ This file applies to `applications/autojudge/` and all of its source and test fi
 
 ## Source layout
 
-- `autojudge/api.py`: Flask application and `/health` endpoint.
-- `autojudge/worker.py`: SQS polling, trace-context extraction, message handling, and deletion.
-- `autojudge/task_protection.py`: ECS task scale-in protection while submissions are judged.
-- `autojudge/judge.py`: S3 downloads, test-case parsing, sandbox execution, result evaluation, detail storage, and judged-result publishing.
-- `autojudge/schema/`: Pydantic message schemas.
-- `autojudge/config/`: environment, AWS, and Docker configuration.
-- `autojudge/sandbox/`: Docker/Isolate execution, language commands, and run metadata/result models.
-- `autojudge/util/`: small shared parsing helpers.
-- `autojudge/observability/`: metrics and OpenTelemetry setup.
-- `gunicorn.conf.py`: Gunicorn lifecycle hooks that run one `Worker` in each post-fork process/thread.
+The package follows the hexagonal architecture used by core, the webapp and the
+functions. Every interface lives in its own file, apart from its implementations:
+
+- `autojudge/domain/`: dataclasses and enums with no dependencies (`Submission`,
+  `Language`, `Answer`, `TestCase`, `RunResult`/`RunStatus`, `JudgeResult`/`TestCaseDetail`)
+  and the judging rule `judging.evaluate`.
+- `autojudge/port/input/usecase/`: use case interfaces (`JudgeSubmissionUseCase`,
+  `CheckHealthUseCase`).
+- `autojudge/port/output/`: interfaces the application needs from the outside world:
+  `bucket/AttachmentBucket`, `queue/SubmissionJudgedQueueProducer`,
+  `sandbox/Sandbox` and `sandbox/SandboxFactory`, `protection/TaskProtection`, and
+  `health/HealthIndicator`. They are `abc.ABC` classes.
+- `autojudge/application/service/`: use case implementations (`JudgeSubmissionService`:
+  downloads, sandbox execution, evaluation, detail storage and publishing;
+  `CheckHealthService`). `application/helper/test_case_csv.py` reads test cases and writes
+  run details as CSV.
+- `autojudge/infrastructure/`: output port adapters and their technical helpers:
+  `aws/` (boto3 client factories), `s3/` (`S3AttachmentBucket`, `S3BucketHealthIndicator`),
+  `sqs/` (`SQSSubmissionJudgedQueueProducer`, `SQSQueueHealthIndicator`, `sqs_trace_context`),
+  `docker/` (`DockerSandbox`, `DockerSandboxFactory`, `LANGUAGE_CONFIGS`, `IsolateMeta`), and
+  `ecs/` (`ECSTaskProtection`).
+- `autojudge/worker/`: the SQS consumer (driving adapter) `SubmissionWorker`, which polls,
+  extracts the trace context, validates the body through `SubmissionMessage` (the camelCase
+  message DTO), runs the use case and deletes the message.
+- `autojudge/api/http/health_controller.py`: Flask application (driving adapter) and the
+  `/health` endpoint.
+- `autojudge/config/`: `env.py` (Pydantic Settings), `telemetry.py` (OpenTelemetry SDK setup),
+  and `composition.py`, the composition root and the only module that instantiates
+  adapters. Its `composition` object creates clients, adapters and services on first access
+  (`functools.cached_property`), typed with port interfaces.
+- `autojudge/util/`: helpers with no dependency on the app wiring: `metrics.py` (OpenTelemetry
+  instruments), `id_generator.py` (UUIDv7), and `parse_util.py`.
+- `gunicorn.conf.py`: Gunicorn lifecycle hooks that run one `SubmissionWorker` in each post-fork process/thread.
 - `sandboxes/`: Dockerfiles and build script for C++17, Java 21, Python 3.12, and Node 22.
-- `test/unit/`: mocked, fast unit tests.
+- `test/unit/`: mocked, fast unit tests, mirroring `autojudge/`; `test/unit/builders.py` builds
+  domain objects.
 - `test/integration/`: Docker, Floci/AWS, and sandbox integration tests.
 
-The package is also used as an importable namespace; preserve imports under `autojudge.*` unless the file is intentionally using its current configuration conventions.
+Dependencies point inwards: `api`/`worker` → `config` → `infrastructure` →
+`port`/`application` → `domain`. `domain`, `port`, `application` and `util` never import
+from `infrastructure`, `config`, `worker` or `api`, nor AWS, Docker, Flask or Pydantic.
+Keep imports absolute under `autojudge.*`; packages are namespace packages (no
+`__init__.py`).
 
 ## Setup and dependencies
 
@@ -67,10 +95,10 @@ python3 -m pytest test/unit
 python3 -m pytest test/integration
 
 # Run one test module
-python3 -m pytest test/unit/test_judge.py
+python3 -m pytest test/unit/application/service/test_judge_submission_service.py
 
 # Run a single test
-python3 -m pytest test/unit/test_judge.py::test_evaluate
+python3 -m pytest test/unit/domain/test_judging.py::test_evaluate
 
 # Check lint/format without modifying files
 make lint
@@ -100,11 +128,11 @@ The script builds and tags the following images with `$VERSION` (default `latest
 - `forseti-sb-node22`
 - `forseti-sb-python312`
 
-Keep `LANGUAGE_CONFIGS` in `autojudge/sandbox/language_config.py` synchronized with the sandbox Dockerfiles and integration fixtures. Sandbox containers must remain networkless, non-privilege-enhancing, resource-limited, and process-limited.
+Keep `LANGUAGE_CONFIGS` in `autojudge/infrastructure/docker/language_config.py` and the `Language` enum synchronized with the sandbox Dockerfiles and integration fixtures. Sandbox containers must remain networkless, non-privilege-enhancing, resource-limited, and process-limited.
 
-Isolate runs in control group mode (`--cg`): `DockerSandboxContainer.start()` delegates the container's cgroup v2 hierarchy to Isolate, memory limits use `--cg-mem`, and memory limit exceeded comes from `cg-oom-killed`. Do not switch back to `--mem`, which limits address space and prevents the Java and Node runtimes from starting at 256 MB.
+Isolate runs in control group mode (`--cg`): `DockerSandbox.start()` delegates the container's cgroup v2 hierarchy to Isolate, memory limits use `--cg-mem`, and memory limit exceeded comes from `cg-oom-killed`. Do not switch back to `--mem`, which limits address space and prevents the Java and Node runtimes from starting at 256 MB.
 
-Do not weaken Docker sandbox isolation casually. Changes to `DockerSandboxContainer` must preserve container cleanup and result-status mapping for:
+Do not weaken Docker sandbox isolation casually. Changes to `DockerSandbox` must preserve container cleanup and result-status mapping for:
 
 - accepted output
 - wrong answer
@@ -117,7 +145,9 @@ Do not weaken Docker sandbox isolation casually. Changes to `DockerSandboxContai
 
 - Environment loading is implemented with Pydantic Settings in `autojudge/config/env.py`.
 - Required AWS/test settings are established by `test/conftest.py` before application imports.
-- AWS clients are module-level boto3 clients in `autojudge/config/aws_config.py`.
+- boto3 and Docker clients are created by `autojudge/config/composition.py` through the
+  factories in `autojudge/infrastructure/aws/` and `autojudge/infrastructure/docker/`, after the
+  fork, so each worker process has its own. Never instantiate adapters elsewhere.
 - `gunicorn.conf.py` reads `env.port`, `env.workers`, and `env.debug`.
 - Secret and AWS settings must come from environment variables or a local `.env`; never hardcode real credentials.
 - Preserve the existing camelCase submission message keys (`submissionId`, `codeId`, `testCasesId`, and similar) at the SQS/HTTP boundary.
@@ -126,16 +156,19 @@ Do not weaken Docker sandbox isolation casually. Changes to `DockerSandboxContai
 ## Judge and worker conventions
 
 - SQS polling should receive, process, and delete messages without deleting failed jobs.
-- Receive one message at a time and judge it inside `task_protection.protect()`
-  (`autojudge/task_protection.py`), which turns on ECS task scale-in protection through
-  `ECS_AGENT_URI` while any worker of the task is judging, so scale-in and deployments
-  never stop a task mid-submission. Without `ECS_AGENT_URI` (local, regression) it does
-  nothing, and agent failures are only logged.
+- Receive one message at a time and judge it inside `TaskProtection.protect()`
+  (`autojudge/infrastructure/ecs/ecs_task_protection.py`), which turns on ECS task scale-in
+  protection through `ECS_AGENT_URI` while any worker of the task is judging, so scale-in and
+  deployments never stop a task mid-submission. Its in-progress count is shared memory, so
+  `gunicorn.conf.py` creates it in the master, before forking. Without `ECS_AGENT_URI`
+  (local, regression) it does nothing, and agent failures are only logged.
 - `gunicorn.conf.py` stops the worker on shutdown and waits up to `graceful_timeout`
   for the current submission; keep it below the ECS `StopTimeout` of the container.
-- `Worker._handle_body()` must validate messages through `SubmissionSchema` before judging.
+- `SubmissionWorker._handle_body()` must validate messages through `SubmissionMessage` before judging;
+  an invalid message (for example an unknown language) is not deleted, so it reaches the dead-letter queue.
 - Trace context extraction and propagation must remain intact across SQS receive/process/send paths.
-- `Judge.judge()` downloads code and test cases from `attachments/<id>` in S3.
+- `JudgeSubmissionService.execute()` downloads code and test cases through `AttachmentBucket`
+  (`attachments/<id>` in S3) and passes the code to the sandbox as bytes.
 - Test cases are CSV rows containing input and expected output.
 - Judge only approved test cases until the first failure; preserve this short-circuit behavior.
 - Store run details in S3 as CSV attachments and publish the resulting `detailsId`.
@@ -152,8 +185,9 @@ The pytest configuration:
 - generates terminal and `htmlcov/` reports
 - defines the `integration` marker
 
-Mutation testing: `[tool.mutmut]` in `pyproject.toml` mutates `judge.py`, `parse_util.py` and
-`submission_schema.py` against the unit tests. mutmut is not in `requirements.txt`; install it
+Mutation testing: `[tool.mutmut]` in `pyproject.toml` mutates `domain/judging.py`,
+`judge_submission_service.py`, `test_case_csv.py`, `parse_util.py` and `submission_message.py`
+against the unit tests. mutmut is not in `requirements.txt`; install it
 (`pip install mutmut==3.10.0`) and run `mutmut run`, then `mutmut results` / `mutmut show <name>`.
 Its working copy `mutants/` is ignored. It runs weekly in `.github/workflows/mutation-test.yaml` and
 fails below a 70% score; most survivors are log, span and metric names. Tests must not depend on
@@ -161,15 +195,16 @@ their location in the tree (they also run from `mutants/`).
 
 Unit test conventions:
 
-- Mock AWS, Docker, Flask, and SQS dependencies with `unittest.mock.patch` or pytest fixtures.
-- Put unit tests in mirrored areas under `test/unit/`.
-- Use `SubmissionSchema` for realistic submission payloads.
-- Patch `s3_client`, `sqs_client`, or `DockerSandboxContainer` at the module that imports them.
+- Test services with `MagicMock(spec=<Port>)` collaborators passed to their constructors, and
+  adapters with mocked clients; patch modules only for metrics and ID generation.
+- Put unit tests in mirrored areas under `test/unit/` (each folder has an `__init__.py`).
+- Use `test/unit/builders.py` for domain objects and `SubmissionMessage` for realistic payloads.
 - Test success, malformed/failed processing, message deletion, and status mapping branches.
 
 Integration test conventions:
 
-- `test/integration/conftest.py` starts Floci for S3/SQS and dynamically patches application AWS clients.
+- `test/integration/conftest.py` starts Floci for S3/SQS; its `composition` fixture is a fresh
+  `Composition` whose AWS clients point to Floci.
 - Docker-backed tests skip when their required sandbox image is absent, unless
   `REQUIRE_SANDBOX_IMAGES` is set, as in CI, which makes them fail instead.
   Check sandbox images through `ensure_sandbox_image` in `test/integration/conftest.py`.

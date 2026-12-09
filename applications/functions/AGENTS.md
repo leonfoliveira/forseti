@@ -21,7 +21,7 @@ This file applies to `applications/functions/` and all of its source and test fi
 
 ## Source layout
 
-The package follows the hexagonal architecture used by core and the webapp. Every
+The package follows the hexagonal architecture used by core, the webapp and the autojudge. Every
 interface lives in its own file, apart from its implementations:
 
 - `src/domain/`: business constants (`params.ts`), with no dependencies.

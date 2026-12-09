@@ -2,27 +2,27 @@ import time
 
 import pytest
 
-from autojudge.sandbox.docker_sandbox_container import DockerSandboxContainer
-from autojudge.sandbox.language_config import SubmissionLanguage
-from autojudge.sandbox.models import RunResult
-from autojudge.schema.submission_schema import SubmissionSchema
+import docker
+
+from autojudge.domain.language import Language
+from autojudge.domain.run_result import RunStatus
+from autojudge.domain.submission import Submission
+from autojudge.infrastructure.docker.docker_sandbox import DockerSandbox
 
 pytestmark = pytest.mark.usefixtures("python_sandbox_image")
 
 
 def run_python(tmp_path, code, stdin="", time_limit_ms=2000):
-    code_file = tmp_path / "code"
-    code_file.write_text(code)
-    submission = SubmissionSchema(
-        submissionId="sub-1",
-        language=SubmissionLanguage.PYTHON_312,
-        codeId="code",
-        codeFilename="main.py",
-        timeLimitMs=time_limit_ms,
-        memoryLimitMb=128,
-        testCasesId="tc",
+    submission = Submission(
+        submission_id="sub-1",
+        language=Language.PYTHON_312,
+        code_id="code",
+        code_filename="main.py",
+        time_limit_ms=time_limit_ms,
+        memory_limit_mb=128,
+        test_cases_id="tc",
     )
-    sandbox = DockerSandboxContainer(submission, code_file)
+    sandbox = DockerSandbox(docker.from_env(), submission, code.encode(), "latest")
     try:
         sandbox.start()
         sandbox.compile()
@@ -34,20 +34,20 @@ def run_python(tmp_path, code, stdin="", time_limit_ms=2000):
 def test_runs_code_with_stdin(tmp_path):
     result = run_python(tmp_path, "print(int(input()) * 2)", stdin="21\n")
 
-    assert result.status == RunResult.Status.OK
+    assert result.status == RunStatus.OK
     assert result.stdout.strip() == "42"
 
 
 def test_runtime_error(tmp_path):
     result = run_python(tmp_path, "raise Exception('boom')")
 
-    assert result.status == RunResult.Status.RE
+    assert result.status == RunStatus.RE
 
 
 def test_time_limit_exceeded(tmp_path):
     result = run_python(tmp_path, "while True: pass", time_limit_ms=500)
 
-    assert result.status == RunResult.Status.TLE
+    assert result.status == RunStatus.TLE
 
 
 # Hostile submissions: the sandbox executes arbitrary code, so each of these
@@ -65,7 +65,7 @@ except OSError as e:
 """
     result = run_python(tmp_path, code)
 
-    assert result.status == RunResult.Status.OK
+    assert result.status == RunStatus.OK
     assert result.stdout.startswith("blocked"), result.stdout
 
 
@@ -87,12 +87,12 @@ os._exit(0)
 """
     result = run_python(tmp_path, code)
 
-    assert result.status == RunResult.Status.OK, result
+    assert result.status == RunStatus.OK, result
     assert int(result.stdout.strip()) < 64
 
 
 def test_output_size_is_limited(tmp_path):
-    output_limit = DockerSandboxContainer.OUTPUT_LIMIT_KB * 1024
+    output_limit = DockerSandbox.OUTPUT_LIMIT_KB * 1024
     code = f"""
 import sys
 chunk = "x" * 1024 * 1024
@@ -102,7 +102,7 @@ sys.stdout.flush()
 """
     result = run_python(tmp_path, code)
 
-    assert result.status == RunResult.Status.RE
+    assert result.status == RunStatus.RE
     assert len(result.stdout) <= output_limit
 
 
@@ -117,7 +117,7 @@ for path in ("/etc/passwd", "/usr/bin/forseti", "/app/forseti"):
 """
     result = run_python(tmp_path, code)
 
-    assert result.status == RunResult.Status.OK
+    assert result.status == RunStatus.OK
     assert "writable" not in result.stdout, result.stdout
 
 
@@ -142,14 +142,14 @@ def test_box_only_exposes_the_submission(tmp_path):
     result = run_python(tmp_path, "import os; print(sorted(os.listdir('.')))")
 
     # .stdout and .stderr are Isolate's redirections of the run itself
-    assert result.status == RunResult.Status.OK
+    assert result.status == RunStatus.OK
     assert result.stdout.strip() == "['.stderr', '.stdout', 'main.py']"
 
 
 def test_sleeping_is_limited_by_wall_time(tmp_path):
     result = run_python(tmp_path, "import time; time.sleep(30)", time_limit_ms=500)
 
-    assert result.status == RunResult.Status.TLE
+    assert result.status == RunStatus.TLE
     assert result.clock_time_ms < 5000
 
 

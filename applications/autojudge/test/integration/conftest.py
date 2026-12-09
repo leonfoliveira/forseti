@@ -6,7 +6,9 @@ import pytest
 from docker.errors import DockerException, ImageNotFound
 from floci.aws import FlociContainer
 
-from autojudge.sandbox.language_config import LANGUAGE_CONFIGS, SubmissionLanguage
+from autojudge.config.composition import Composition
+from autojudge.domain.language import Language
+from autojudge.infrastructure.docker.language_config import LANGUAGE_CONFIGS
 
 BUCKET = "test-bucket"
 SUBMISSION_QUEUE = "test-submission-queue"
@@ -46,11 +48,12 @@ def sqs(aws_clients):
 
 
 @pytest.fixture
-def patch_aws(monkeypatch, s3, sqs):
-    """Point the application's module-level AWS clients to Floci."""
-    for module in ("autojudge.judge", "autojudge.worker", "autojudge.api"):
-        monkeypatch.setattr(f"{module}.sqs_client", sqs, raising=False)
-        monkeypatch.setattr(f"{module}.s3_client", s3, raising=False)
+def composition(s3, sqs):
+    """The application's composition, with its AWS clients pointing to Floci."""
+    composition = Composition()
+    composition.s3_client = s3
+    composition.sqs_client = sqs
+    return composition
 
 
 def ensure_sandbox_image(language):
@@ -71,7 +74,7 @@ def ensure_sandbox_image(language):
 
 @pytest.fixture(scope="session")
 def python_sandbox_image():
-    ensure_sandbox_image(SubmissionLanguage.PYTHON_312)
+    ensure_sandbox_image(Language.PYTHON_312)
 
 
 @pytest.fixture

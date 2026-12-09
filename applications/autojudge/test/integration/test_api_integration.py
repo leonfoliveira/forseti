@@ -2,17 +2,13 @@ from unittest.mock import patch
 
 import pytest
 
-from autojudge import api
-
-pytestmark = pytest.mark.usefixtures("patch_aws")
+from autojudge.api.http import health_controller
 
 
 @pytest.fixture
-def client():
-    if not any(r.rule == "/health" for r in api.app.url_map.iter_rules()):
-        with patch.object(api.app, "run"):
-            api.start_flask_app()
-    return api.app.test_client()
+def client(composition):
+    with patch.object(health_controller, "composition", composition):
+        yield health_controller.app.test_client()
 
 
 def test_health_check_against_aws(client):

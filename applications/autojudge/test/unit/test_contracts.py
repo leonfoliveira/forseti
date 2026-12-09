@@ -3,14 +3,19 @@
 import json
 import uuid
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock
 
 import pytest
 from jsonschema import Draft202012Validator
 
-from autojudge.judge import Judge, JudgeResult
-from autojudge.sandbox.language_config import LANGUAGE_CONFIGS
-from autojudge.schema.submission_schema import SubmissionSchema
+from autojudge.domain.answer import Answer
+from autojudge.domain.judge_result import JudgeResult
+from autojudge.domain.language import Language
+from autojudge.infrastructure.docker.language_config import LANGUAGE_CONFIGS
+from autojudge.infrastructure.sqs.sqs_submission_judged_queue_producer import (
+    SQSSubmissionJudgedQueueProducer,
+)
+from autojudge.worker.submission_message import SubmissionMessage
 
 # Searched upwards so the tests also run from copies of the tree (e.g. mutmut's mutants/)
 CONTRACTS_DIR = next(
@@ -35,11 +40,7 @@ def validator(schema):
 SUBMISSION = load_schema("submission.schema.json")
 SUBMISSION_JUDGED = load_schema("submission-judged.schema.json")
 
-ANSWERS = [
-    value
-    for name, value in vars(JudgeResult.Answer).items()
-    if not name.startswith("_")
-]
+ANSWERS = list(Answer)
 
 
 @pytest.mark.parametrize("schema", [SUBMISSION, SUBMISSION_JUDGED])
@@ -50,14 +51,16 @@ def test_schema_examples_are_valid(schema):
 
 @pytest.mark.parametrize("example", SUBMISSION["examples"])
 def test_consumes_submission_examples(example):
-    submission = SubmissionSchema(**example)
+    submission = SubmissionMessage(**example).to_domain()
 
     assert submission.submission_id == example["submissionId"]
     assert submission.language in LANGUAGE_CONFIGS
 
 
 def test_supports_every_submission_language():
-    assert set(LANGUAGE_CONFIGS) == set(SUBMISSION["properties"]["language"]["enum"])
+    languages = set(SUBMISSION["properties"]["language"]["enum"])
+    assert set(Language) == languages
+    assert set(LANGUAGE_CONFIGS) == languages
 
 
 def test_answers_match_judged_contract():
@@ -67,8 +70,8 @@ def test_answers_match_judged_contract():
 @pytest.mark.parametrize("answer", ANSWERS)
 @pytest.mark.parametrize("with_details", [True, False])
 def test_publishes_messages_valid_against_judged_contract(answer, with_details):
-    submission = SubmissionSchema(**SUBMISSION["examples"][0])
-    result = JudgeResult.Final(
+    submission = SubmissionMessage(**SUBMISSION["examples"][0]).to_domain()
+    result = JudgeResult(
         answer=answer,
         total_test_cases=3,
         approved_test_cases=1,
@@ -78,8 +81,10 @@ def test_publishes_messages_valid_against_judged_contract(answer, with_details):
         details_id=str(uuid.uuid4()) if with_details else None,
     )
 
-    with patch("autojudge.judge.sqs_client") as sqs:
-        Judge()._publish(submission, result)
+    sqs = MagicMock()
+    SQSSubmissionJudgedQueueProducer(sqs, "judged-queue").publish(
+        submission.submission_id, result
+    )
 
     body = json.loads(sqs.send_message.call_args.kwargs["MessageBody"])
     validator(SUBMISSION_JUDGED).validate(body)

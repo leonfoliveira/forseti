@@ -64,29 +64,26 @@ import autojudge.config.env as env_config
 
 env_config.env = env_config.Env(_env_file=None)
 
-import autojudge.worker as worker_module
-from autojudge.observability.metrics import submissions_received
+from autojudge.config.composition import composition
+from autojudge.util.metrics import submissions_received
 
 config = runpy.run_path("gunicorn.conf.py")
-config["post_fork"].__globals__["Worker"] = lambda: SimpleNamespace(
-    start=lambda: None, stop=lambda: None
-)
 config["post_fork"].__globals__["threading"] = SimpleNamespace(
     Thread=lambda **kwargs: SimpleNamespace(start=lambda: None)
 )
+composition.sqs_client = Mock()
+composition.judge_submission_use_case = Mock()
 config["post_fork"](None, SimpleNamespace(pid=123))
 
 submissions_received.add(1)
-worker_module.sqs_client = Mock()
-worker_module.sqs_client.receive_message.return_value = {"Messages": [{
+composition.sqs_client.receive_message.return_value = {"Messages": [{
     "Body": "{}",
     "ReceiptHandle": "receipt",
     "MessageAttributes": {"traceparent": {
         "StringValue": "00-11111111111111111111111111111111-2222222222222222-01"
     }},
 }]}
-worker = worker_module.Worker()
-worker._handle_body = Mock()
+worker, _ = config["_worker_instances"][123]
 worker._receive_messages()
 
 if not config["env"].otel_sdk_disabled:

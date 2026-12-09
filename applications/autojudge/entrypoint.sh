@@ -11,4 +11,4 @@ else
 fi
 
 echo "Starting autojudge workers..."
-exec gunicorn -c gunicorn.conf.py autojudge.api:app
+exec gunicorn -c gunicorn.conf.py autojudge.api.http.health_controller:app

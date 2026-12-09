@@ -1,10 +1,10 @@
 import logging
 import threading
 
+from autojudge.api.http.health_controller import start_flask_app
+from autojudge.config.composition import composition
 from autojudge.config.env import env
-from autojudge.observability.setup import configure_otel
-from autojudge.worker import Worker
-from autojudge.api import start_flask_app
+from autojudge.config.telemetry import configure_otel
 
 bind = f"0.0.0.0:{env.port}"
 workers = env.workers
@@ -15,6 +15,9 @@ logging.basicConfig(
     level=logging.DEBUG if env.debug else logging.INFO,
     format="ts=%(asctime)s level=%(levelname)s logger=%(name)s msg=%(message)s",
 )
+
+# Created before forking, so every worker process shares its in-progress count
+composition.task_protection
 
 _worker_instances = {}
 
@@ -33,7 +36,7 @@ def post_fork(server, worker):
     logging.info(
         f"Gunicorn worker spawned (pid: {worker.pid}), starting judge worker..."
     )
-    instance = Worker()
+    instance = composition.create_submission_worker()
     thread = threading.Thread(
         target=instance.start,
         daemon=True,

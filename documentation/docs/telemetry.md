@@ -23,7 +23,7 @@ services, and where to find the signals.
 | Service | Instrumentation | Signals |
 | --- | --- | --- |
 | Core | OpenTelemetry Java agent (`applications/core/opentelemetry-javaagent.jar`), started by `entrypoint.sh`, plus manual metrics and spans through the OpenTelemetry API | Traces, metrics, and logs over OTLP/HTTP |
-| Autojudge | OpenTelemetry Python SDK (`autojudge/observability/`), Flask instrumentation for the health-check API, plus manual metrics and spans | Traces, metrics, and logs over OTLP/HTTP |
+| Autojudge | OpenTelemetry Python SDK (`autojudge/config/telemetry.py`), Flask instrumentation for the health-check API, plus manual metrics and spans | Traces, metrics, and logs over OTLP/HTTP |
 | Webapp | CloudWatch RUM web client (`aws-rum-web`, `src/app/_lib/initializeRum.ts`) | Page loads, web vitals, JavaScript errors, and HTTP requests |
 
 ## Configuration
@@ -110,7 +110,7 @@ The Java agent also emits its standard metrics, such as
 
 ### Autojudge
 
-Meter `forseti.autojudge` (`autojudge/observability/metrics.py`):
+Meter `forseti.autojudge` (`autojudge/util/metrics.py`):
 
 | Metric | Type | Unit | Dimensions | Description |
 | --- | --- | --- | --- | --- |
@@ -258,7 +258,7 @@ To inspect signals locally:
 ## Changing telemetry
 
 - Add Core metrics to `Metrics.kt` (recorded through `MetricsCollector` from the
-  application layer) and Autojudge metrics to `observability/metrics.py`.
+  application layer) and Autojudge metrics to `autojudge/util/metrics.py`.
 - Keep attribute values low-cardinality: each distinct combination becomes a
   CloudWatch metric, which is billed.
 - Update this page when adding or renaming signals, attributes, or collector
