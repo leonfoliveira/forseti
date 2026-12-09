@@ -103,6 +103,7 @@ object MockEntityFactory {
     ) = Submission(
         id = id,
         createdAt = createdAt,
+        contest = problem.contest,
         member = member,
         problem = problem,
         language = Submission.Language.CPP_17,

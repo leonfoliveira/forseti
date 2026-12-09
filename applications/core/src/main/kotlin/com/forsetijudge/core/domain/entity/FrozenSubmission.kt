@@ -33,6 +33,9 @@ class FrozenSubmission(
     var version: Long,
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(nullable = false)
+    val contest: Contest,
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(nullable = false)
     val member: Member,
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(nullable = false)
@@ -50,8 +53,6 @@ class FrozenSubmission(
     @JoinColumn(name = "code_id", nullable = false)
     val code: Attachment,
 ) {
-    val contest get() = problem.contest
-
     fun unfreeze(): Submission =
         Submission(
             id = this.id,
@@ -59,6 +60,7 @@ class FrozenSubmission(
             updatedAt = this.updatedAt,
             deletedAt = this.deletedAt,
             version = this.version,
+            contest = this.contest,
             member = this.member,
             problem = this.problem,
             language = this.language,
@@ -75,6 +77,7 @@ fun Submission.freeze(): FrozenSubmission =
         updatedAt = this.updatedAt,
         deletedAt = this.deletedAt,
         version = this.version,
+        contest = this.contest,
         member = this.member,
         problem = this.problem,
         language = this.language,

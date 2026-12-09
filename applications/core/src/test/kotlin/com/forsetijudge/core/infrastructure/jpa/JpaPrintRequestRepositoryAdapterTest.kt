@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.springframework.dao.DataIntegrityViolationException
 import java.util.UUID
 
 class JpaPrintRequestRepositoryAdapterTest(
@@ -20,6 +22,18 @@ class JpaPrintRequestRepositoryAdapterTest(
         val problem = persistProblem(contest)
         val submission = persistSubmission(member, problem)
         return adapter.save(MockEntityFactory.printRequest(contest = contest, member = member, attachment = submission.code))
+    }
+
+    @Test
+    fun `save rejects an attachment from another contest`() {
+        val contest = persistContest()
+        val member = persistMember(contest)
+        val otherContest = persistContest()
+        val otherSubmission = persistSubmission(persistMember(otherContest), persistProblem(otherContest))
+
+        assertThrows<DataIntegrityViolationException> {
+            adapter.save(MockEntityFactory.printRequest(contest = contest, member = member, attachment = otherSubmission.code))
+        }
     }
 
     @Test

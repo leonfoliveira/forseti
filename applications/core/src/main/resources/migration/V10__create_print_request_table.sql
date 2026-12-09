@@ -10,8 +10,8 @@ create table if not exists print_request
     attachment_id uuid      not null,
     status        text      not null,
     constraint fk_print_request_contest_id foreign key (contest_id) references contest (id),
-    constraint fk_print_request_member_id foreign key (member_id) references member (id),
-    constraint fk_print_request_attachment_id foreign key (attachment_id) references attachment (id)
+    constraint fk_print_request_member_id foreign key (member_id, contest_id) references member (id, contest_id),
+    constraint fk_print_request_attachment_id foreign key (attachment_id, contest_id) references attachment (id, contest_id)
 );
 
 create index if not exists idx_print_request_contest_id on print_request (contest_id);

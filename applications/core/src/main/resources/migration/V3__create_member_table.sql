@@ -11,7 +11,8 @@ create table if not exists member
     login      text      not null,
     password   text      not null,
     ip         text,
-    constraint fk_contest_id foreign key (contest_id) references contest (id)
+    constraint fk_contest_id foreign key (contest_id) references contest (id),
+    constraint uq_member_id_contest_id unique (id, contest_id)
 );
 
 create unique index if not exists idx_member_login_contest_active on member (login, contest_id) where deleted_at is null;

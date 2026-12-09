@@ -23,6 +23,7 @@ class FrozenSubmissionTest {
 
             val frozenSubmission =
                 Submission(
+                    contest = problem.contest,
                     member = member,
                     problem = problem,
                     language = Submission.Language.JAVA_21,
@@ -36,6 +37,7 @@ class FrozenSubmissionTest {
             assertEquals(now, frozenSubmission.updatedAt)
             assertNull(frozenSubmission.deletedAt)
             assertEquals(1L, frozenSubmission.version)
+            assertEquals(problem.contest, frozenSubmission.contest)
             assertEquals(member, frozenSubmission.member)
             assertEquals(problem, frozenSubmission.problem)
             assertEquals(Submission.Language.JAVA_21, frozenSubmission.language)
@@ -53,6 +55,7 @@ class FrozenSubmissionTest {
 
         val frozenSubmission =
             Submission(
+                contest = problem.contest,
                 member = member,
                 problem = problem,
                 language = Submission.Language.JAVA_21,
@@ -68,6 +71,7 @@ class FrozenSubmissionTest {
         assertEquals(frozenSubmission.updatedAt, submission.updatedAt)
         assertEquals(frozenSubmission.deletedAt, submission.deletedAt)
         assertEquals(frozenSubmission.version, submission.version)
+        assertEquals(frozenSubmission.contest, submission.contest)
         assertEquals(frozenSubmission.member, submission.member)
         assertEquals(frozenSubmission.problem, submission.problem)
         assertEquals(frozenSubmission.language, submission.language)
@@ -84,6 +88,7 @@ class FrozenSubmissionTest {
 
         val submission =
             Submission(
+                contest = problem.contest,
                 member = member,
                 problem = problem,
                 language = Submission.Language.JAVA_21,
@@ -99,6 +104,7 @@ class FrozenSubmissionTest {
         assertEquals(submission.updatedAt, frozenSubmission.updatedAt)
         assertEquals(submission.deletedAt, frozenSubmission.deletedAt)
         assertEquals(submission.version, frozenSubmission.version)
+        assertEquals(submission.contest, frozenSubmission.contest)
         assertEquals(submission.member, frozenSubmission.member)
         assertEquals(submission.problem, frozenSubmission.problem)
         assertEquals(submission.language, frozenSubmission.language)

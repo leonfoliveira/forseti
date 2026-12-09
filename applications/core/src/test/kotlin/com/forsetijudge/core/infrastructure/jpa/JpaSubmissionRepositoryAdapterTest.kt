@@ -1,17 +1,32 @@
 package com.forsetijudge.core.infrastructure.jpa
 
 import com.forsetijudge.core.domain.entity.Submission
+import com.forsetijudge.core.factory.MockEntityFactory
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.springframework.dao.DataIntegrityViolationException
 import java.time.OffsetDateTime
 import java.util.UUID
 
 class JpaSubmissionRepositoryAdapterTest(
     private val adapter: JpaSubmissionRepositoryAdapter,
 ) : JpaAdapterTest() {
+    @Test
+    fun `save stores the contest and rejects a member from another contest`() {
+        val contest = persistContest()
+        val problem = persistProblem(contest)
+        val saved = persistSubmission(persistMember(contest), problem)
+
+        assertEquals(contest.id, adapter.findByIdAndContestId(saved.id, contest.id)!!.contest.id)
+        assertThrows<DataIntegrityViolationException> {
+            adapter.save(MockEntityFactory.submission(member = persistMember(persistContest()), problem = problem))
+        }
+    }
+
     @Test
     fun `findAllByContestId returns the active submissions of the contest`() {
         val contest = persistContest()

@@ -17,7 +17,7 @@ interface JpaFrozenSubmissionRepository : JpaRepository<FrozenSubmission, UUID> 
     fun findByIdNullable(id: UUID): FrozenSubmission?
 
     @Query(
-        """SELECT f FROM FrozenSubmission f WHERE f.problem.contest.id = ?1 AND f.deletedAt IS NULL""",
+        """SELECT f FROM FrozenSubmission f WHERE f.contest.id = ?1 AND f.deletedAt IS NULL""",
     )
     @EntityGraph(attributePaths = ["member", "problem", "problem.description", "code"])
     fun findAllByContestId(contestId: UUID): List<FrozenSubmission>

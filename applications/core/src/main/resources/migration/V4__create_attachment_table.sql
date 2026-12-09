@@ -12,7 +12,8 @@ create table if not exists attachment
     context      text      not null,
     is_commited  boolean   not null default false,
     constraint fk_contest_id foreign key (contest_id) references contest (id),
-    constraint fk_member_id foreign key (member_id) references member (id)
+    constraint fk_member_id foreign key (member_id) references member (id),
+    constraint uq_attachment_id_contest_id unique (id, contest_id)
 );
 
 create index if not exists idx_attachment_contest_id on attachment (contest_id);

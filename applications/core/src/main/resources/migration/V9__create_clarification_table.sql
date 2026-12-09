@@ -14,11 +14,13 @@ create table if not exists clarification
     answer_created_at  timestamp,
     is_public          boolean   not null default false,
     constraint fk_clarification_contest_id foreign key (contest_id) references contest (id),
-    constraint fk_clarification_question_member_id foreign key (question_member_id) references member (id),
+    constraint fk_clarification_problem_id foreign key (problem_id, contest_id) references problem (id, contest_id),
+    constraint fk_clarification_question_member_id foreign key (question_member_id, contest_id) references member (id, contest_id),
     constraint fk_clarification_answer_member_id foreign key (answer_member_id) references member (id)
 );
 
 create index if not exists idx_clarification_contest_id on clarification (contest_id);
+create index if not exists idx_clarification_contest_id_public on clarification (contest_id) where is_public;
 create index if not exists idx_clarification_question_member_id on clarification (question_member_id);
 create index if not exists idx_clarification_answer_member_id on clarification (answer_member_id);
 
@@ -46,6 +48,7 @@ create table if not exists clarification_aud
     is_public_mod         boolean   not null default false,
     primary key (rev, id),
     constraint fk_clarification_contest_id foreign key (contest_id) references contest (id),
+    constraint fk_clarification_problem_id foreign key (problem_id) references problem (id),
     constraint fk_clarification_question_member_id foreign key (question_member_id) references member (id),
     constraint fk_clarification_answer_member_id foreign key (answer_member_id) references member (id),
     constraint fk_rev foreign key (rev) references revinfo (rev)

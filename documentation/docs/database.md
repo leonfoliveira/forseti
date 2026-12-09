@@ -77,6 +77,7 @@ historical and does not include all current fields or tables.
 - `updated_at`: The timestamp when the submission was last updated.
 - `deleted_at`: The timestamp when the submission was deleted, if applicable.
 - `version`: The version number of the submission record, used for optimistic locking.
+- `contest_id`: The UUIDv7 of the contest the submission belongs to (the problem's contest, stored so contest queries do not join `problem`).
 - `member_id`: The UUIDv7 of the member who made the submission.
 - `problem_id`: The UUIDv7 of the problem the submission is for.
 - `language`: The programming language of the submission (e.g., PYTHON_312, CPP_17, JAVA_21, NODE_22).
@@ -142,6 +143,24 @@ The same fields as `submission`, but representing a frozen snapshot of the submi
 - `member_id`: The UUIDv7 of the contestant who requested the print.
 - `attachment_id`: The UUIDv7 of the `SUBMISSION_CODE` attachment to print: either a submission's code or a file uploaded only to be printed.
 - `status`: The current status of the print request.
+
+## Contest consistency
+
+Several tables store `contest_id` next to a reference that already implies it,
+so contest-scoped queries filter one table instead of joining. Composite
+foreign keys keep the copy correct: `member`, `attachment` and `problem` each
+have a unique `(id, contest_id)` constraint, and children reference that pair.
+
+| Table | References checked against the row's `contest_id` |
+| --- | --- |
+| `problem` | `description_id`, `test_cases_id` (attachment) |
+| `submission`, `frozen_submission` | `member_id`, `problem_id`, `code_id` (attachment) |
+| `clarification` | `problem_id`, `question_member_id` |
+| `print_request` | `member_id`, `attachment_id` |
+
+References that may point to the contest-less `ROOT` member
+(`announcement.member_id`, `clarification.answer_member_id`) and
+`attachment.member_id` keep a plain foreign key.
 
 ## Audit Tables
 

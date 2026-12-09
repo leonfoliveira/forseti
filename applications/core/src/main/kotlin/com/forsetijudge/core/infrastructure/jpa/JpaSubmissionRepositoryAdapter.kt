@@ -11,15 +11,15 @@ import java.util.UUID
 
 interface JpaSubmissionRepository : JpaBaseRepository<Submission> {
     @Query("SELECT s FROM Submission s WHERE s.id = ?1 AND s.deletedAt IS NULL")
-    @EntityGraph(attributePaths = ["member", "problem", "problem.description", "problem.contest", "code"])
+    @EntityGraph(attributePaths = ["contest", "member", "problem", "problem.description", "code"])
     override fun findByIdNullable(id: UUID): Submission?
 
-    @Query("SELECT s FROM Submission s WHERE s.problem.contest.id = ?1 AND deletedAt IS NULL")
+    @Query("SELECT s FROM Submission s WHERE s.contest.id = ?1 AND deletedAt IS NULL")
     @EntityGraph(attributePaths = ["member", "problem", "problem.description", "code"])
     fun findAllByContestId(contestId: UUID): List<Submission>
 
     @Query(
-        """SELECT s FROM Submission s WHERE s.problem.contest.id = ?1 AND s.member.id = ?2 AND deletedAt IS NULL""",
+        """SELECT s FROM Submission s WHERE s.contest.id = ?1 AND s.member.id = ?2 AND deletedAt IS NULL""",
     )
     @EntityGraph(attributePaths = ["member", "problem", "problem.description", "code"])
     fun findAllByContestIdAndMemberId(
@@ -28,7 +28,7 @@ interface JpaSubmissionRepository : JpaBaseRepository<Submission> {
     ): List<Submission>
 
     @Query(
-        """SELECT s FROM Submission s WHERE s.problem.contest.id = :contestId AND s.updatedAt > :updatedAt AND deletedAt IS NULL""",
+        """SELECT s FROM Submission s WHERE s.contest.id = :contestId AND s.updatedAt > :updatedAt AND deletedAt IS NULL""",
     )
     @EntityGraph(attributePaths = ["member", "problem", "problem.description", "code"])
     fun findAllByContestAndUpdatedAtAfter(
@@ -37,15 +37,15 @@ interface JpaSubmissionRepository : JpaBaseRepository<Submission> {
     ): List<Submission>
 
     @Query(
-        """SELECT s FROM Submission s WHERE s.problem.contest.id = :contestId AND s.status = :status AND deletedAt IS NULL""",
+        """SELECT s FROM Submission s WHERE s.contest.id = :contestId AND s.status = :status AND deletedAt IS NULL""",
     )
     fun findByContestIdAndStatus(
         contestId: UUID,
         status: Submission.Status,
     ): List<Submission>
 
-    @Query("SELECT s FROM Submission s WHERE s.id = ?1 AND s.problem.contest.id = ?2 AND deletedAt IS NULL")
-    @EntityGraph(attributePaths = ["member", "problem", "problem.description", "problem.contest", "code"])
+    @Query("SELECT s FROM Submission s WHERE s.id = ?1 AND s.contest.id = ?2 AND deletedAt IS NULL")
+    @EntityGraph(attributePaths = ["contest", "member", "problem", "problem.description", "code"])
     fun findByIdAndContestId(
         id: UUID,
         contestId: UUID,

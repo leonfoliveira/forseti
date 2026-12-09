@@ -29,6 +29,13 @@ class Submission(
     deletedAt: OffsetDateTime? = null,
     version: Long = 1L,
     /**
+     * The contest this submission belongs to. It is the problem's contest, stored to filter without joining problem.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(nullable = false)
+    @Audited(withModifiedFlag = false)
+    val contest: Contest,
+    /**
      * The member who made this submission.
      */
     @ManyToOne(fetch = FetchType.LAZY)
@@ -76,8 +83,6 @@ class Submission(
     @OrderBy("createdAt ASC")
     val executions: List<Execution> = mutableListOf(),
 ) : BaseEntity(id, createdAt, updatedAt, deletedAt, version) {
-    val contest get() = problem.contest
-
     enum class Language {
         /** C++ 17 */
         CPP_17,
