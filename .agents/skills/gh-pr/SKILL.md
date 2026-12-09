@@ -25,4 +25,5 @@ Open a pull request from the current branch to `main`, following [CONTRIBUTING.m
      regression tests to pass locally before opening a PR).
 7. Use a Conventional Commits title that sums up the whole branch, such as `feat: Add ...` or `fix: ...`.
 8. Create the PR: `gh pr create --base main --head <branch> --title "<title>" --body-file <file>`.
-9. Give the user the PR URL and list any requirement not met, such as a missing linked issue.
+9. Assign the user as the assignee: `gh pr edit <pr> --add-assignee <user>`.
+10. Give the user the PR URL and list any requirement not met, such as a missing linked issue.
