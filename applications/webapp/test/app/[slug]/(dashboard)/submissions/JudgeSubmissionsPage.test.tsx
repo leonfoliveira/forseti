@@ -25,7 +25,7 @@ describe("JudgeSubmissionsPage", () => {
         problems: judgeDashboard.problems,
         canDownloadAny: true,
         canViewExecutions: true,
-        warnStaleJudging: true,
+        warnPendingJudging: true,
       }),
       undefined,
     );

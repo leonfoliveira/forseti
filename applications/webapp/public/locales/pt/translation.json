@@ -413,8 +413,7 @@
             "headerLanguage": "Linguagem",
             "headerStatus": "Status",
             "headerAnswer": "Resposta",
-            "help": "Visualize todas as submissões da competição aqui. As submissões são julgadas automaticamente e os resultados aparecem em tempo real. Você pode ver o status (julgando/julgado/falha) e a resposta (aceito/resposta incorreta/erro de compilação/erro em tempo de execução/tempo limite excedido/limite de memória excedido) para cada submissão.",
-            "staleJudgingWarning": "Sem resultado há mais de {{minutes}} minutos. A submissão pode não ter chegado ao autojudge; considere reenviá-la."
+            "help": "Visualize todas as submissões da competição aqui. As submissões são julgadas automaticamente e os resultados aparecem em tempo real. Você pode ver o status (julgando/julgado/falha) e a resposta (aceito/resposta incorreta/erro de compilação/erro em tempo de execução/tempo limite excedido/limite de memória excedido) para cada submissão."
           },
           "SubmissionsPageActionCreatePrintRequest": {
             "createSuccess": "Pedido de impressão criado com sucesso",
@@ -456,6 +455,10 @@
           },
           "SubmissionsPageActionsMenu": {
             "labelActions": "Ações"
+          },
+          "SubmissionsPageJudgingWarning": {
+            "stale": "Sem resultado há mais de {{minutes}} minutos. A submissão pode não ter chegado ao autojudge; considere reenviá-la.",
+            "manual": "O autojudge está desativado. Esta submissão precisa ser julgada manualmente."
           },
           "SubmissionsPageForm": {
             "createSuccess": "Submissão criada com sucesso",

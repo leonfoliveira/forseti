@@ -413,8 +413,7 @@
             "headerLanguage": "Language",
             "headerStatus": "Status",
             "headerAnswer": "Answer",
-            "help": "View all contest submissions here. Submissions are judged automatically and results appear in real-time. You can see the status (judging/judged/failed) and answer (accepted/wrong answer/compilation error/runtime error/time limit exceeded/memory limit exceeded) for each submission.",
-            "staleJudgingWarning": "No result for over {{minutes}} minutes. The submission may not have reached the autojudge; consider resubmitting it."
+            "help": "View all contest submissions here. Submissions are judged automatically and results appear in real-time. You can see the status (judging/judged/failed) and answer (accepted/wrong answer/compilation error/runtime error/time limit exceeded/memory limit exceeded) for each submission."
           },
           "SubmissionsPageActionCreatePrintRequest": {
             "createSuccess": "Print request created successfully",
@@ -456,6 +455,10 @@
           },
           "SubmissionsPageActionsMenu": {
             "labelActions": "Actions"
+          },
+          "SubmissionsPageJudgingWarning": {
+            "stale": "No result for over {{minutes}} minutes. The submission may not have reached the autojudge; consider resubmitting it.",
+            "manual": "The autojudge is disabled. This submission must be judged manually."
           },
           "SubmissionsPageForm": {
             "createSuccess": "Submission created successfully",

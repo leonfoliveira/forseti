@@ -1,10 +1,5 @@
 import clsx from "clsx";
-import {
-  ArrowUp10Icon,
-  FunnelIcon,
-  PlusIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+import { ArrowUp10Icon, FunnelIcon, PlusIcon } from "lucide-react";
 import React, { useState } from "react";
 
 import { ProblemLetterBadge } from "@/app/_lib/component/display/badge/ProblemLetterBadge";
@@ -26,17 +21,16 @@ import {
   TableRow,
 } from "@/app/_lib/component/shadcn/table";
 import { Toggle } from "@/app/_lib/component/shadcn/toggle";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/app/_lib/component/shadcn/tooltip";
 import { useContestStatusWatcher } from "@/app/_lib/hook/useContestStatusWatcher";
 import { useNow } from "@/app/_lib/hook/useNow";
 import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import { useAppSelector } from "@/app/_lib/store/Store";
 import { SubmissionsPageActionsMenu } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageActionsMenu";
 import { SubmissionsPageForm } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageForm";
+import {
+  STALE_JUDGING_THRESHOLD_MS,
+  SubmissionsPageJudgingWarning,
+} from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageJudgingWarning";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
@@ -45,14 +39,7 @@ import { SubmissionResponseDTO } from "@/port/dto/response/submission/Submission
 import { SubmissionWithCodeAndExecutionsResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeAndExecutionsResponseDTO";
 import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeResponseDTO";
 
-/**
- * How long a submission may stay in JUDGING before it is flagged as possibly stuck.
- * Enqueueing for the autojudge happens after commit on a best-effort basis, so a
- * submission whose message was lost would otherwise stay JUDGING with no signal.
- */
-export const STALE_JUDGING_THRESHOLD_MINUTES = 5;
-const STALE_JUDGING_THRESHOLD_MS = STALE_JUDGING_THRESHOLD_MINUTES * 60 * 1000;
-const STALE_JUDGING_CHECK_INTERVAL_MS = 30 * 1000;
+const JUDGING_WARNING_CHECK_INTERVAL_MS = 30 * 1000;
 
 type Props = {
   submissions:
@@ -63,7 +50,7 @@ type Props = {
   problems: ProblemResponseDTO[];
   canDownloadAny?: boolean;
   canViewExecutions?: boolean;
-  warnStaleJudging?: boolean;
+  warnPendingJudging?: boolean;
   onCreate?: (submission: SubmissionWithCodeResponseDTO) => void;
   onEdit?: (submission: SubmissionWithCodeAndExecutionsResponseDTO) => void;
   onCreatePrintRequest?: (printRequest: PrintRequestResponseDTO) => void;
@@ -78,17 +65,18 @@ export function SubmissionsPage({
   problems,
   canDownloadAny,
   canViewExecutions,
-  warnStaleJudging,
+  warnPendingJudging,
   onCreate,
   onEdit,
   onCreatePrintRequest,
 }: Props) {
   const session = useAppSelector((state) => state.session);
+  const contest = useAppSelector((state) => state.contest);
   const contestStatus = useContestStatusWatcher();
   const [isOnlyMine, setIsOnlyMine] = useState(false);
   const [isCreateFormOpen, setIsCreateFormOpen] = React.useState(false);
   const now = useNow(
-    warnStaleJudging ? STALE_JUDGING_CHECK_INTERVAL_MS : undefined,
+    warnPendingJudging ? JUDGING_WARNING_CHECK_INTERVAL_MS : undefined,
   );
 
   const canCreate = !!onCreate;
@@ -100,6 +88,19 @@ export function SubmissionsPage({
   const mergedSubmissions = submissions.map(
     (s) => memberSubmissionsMap.get(s.id) ?? s,
   );
+
+  const getJudgingWarning = (
+    submission: SubmissionResponseDTO,
+  ): "stale" | "manual" | undefined => {
+    if (!warnPendingJudging || submission.status !== SubmissionStatus.JUDGING) {
+      return undefined;
+    }
+    if (!contest.settings.isAutoJudgeEnabled) {
+      return "manual";
+    }
+    const pendingMs = now - new Date(submission.updatedAt).getTime();
+    return pendingMs > STALE_JUDGING_THRESHOLD_MS ? "stale" : undefined;
+  };
 
   const hasCode = mergedSubmissions.some((s) => "code" in s && !!s.code);
   const hasAnyAction =
@@ -185,7 +186,9 @@ export function SubmissionsPage({
                   : mergedSubmissions.toSorted((a, b) =>
                       b.createdAt.localeCompare(a.createdAt),
                     )
-                ).map((submission) => (
+                ).map((submission) => {
+                  const judgingWarning = getJudgingWarning(submission);
+                  return (
                   <TableRow
                     key={submission.id}
                     className={clsx(
@@ -216,28 +219,11 @@ export function SubmissionsPage({
                       data-testid="submission-status"
                     >
                       <div className="inline-flex items-center gap-1">
-                        {warnStaleJudging &&
-                          submission.status === SubmissionStatus.JUDGING &&
-                          now - new Date(submission.updatedAt).getTime() >
-                            STALE_JUDGING_THRESHOLD_MS && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <TriangleAlertIcon
-                                  size={16}
-                                  className="text-warning"
-                                  data-testid="submission-stale-judging-warning"
-                                />
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <FormattedMessage
-                                  id="[slug].(dashboard)._common.submissions.SubmissionsPage.staleJudgingWarning"
-                                  values={{
-                                    minutes: STALE_JUDGING_THRESHOLD_MINUTES,
-                                  }}
-                                />
-                              </TooltipContent>
-                            </Tooltip>
-                          )}
+                        {judgingWarning && (
+                          <SubmissionsPageJudgingWarning
+                            reason={judgingWarning}
+                          />
+                        )}
                         <SubmissionStatusBadge status={submission.status} />
                       </div>
                     </TableCell>
@@ -269,7 +255,8 @@ export function SubmissionsPage({
                       </TableCell>
                     )}
                   </TableRow>
-                ))}
+                  );
+                })}
               </TableBody>
             </Table>
 

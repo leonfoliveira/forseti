@@ -83,7 +83,7 @@ describe("SubmissionsPageActionsMenu", () => {
     expect(screen.getByTestId("executions-action")).toBeInTheDocument();
   });
 
-  it("shows resubmit when can edit, autojudge is enabled and submission is not judging", async () => {
+  it("shows resubmit when can edit and autojudge is enabled", async () => {
     const contest = MockContestWithMembersAndProblemsDTO({
       settings: {
         ...MockContestWithMembersAndProblemsDTO().settings,
@@ -99,6 +99,33 @@ describe("SubmissionsPageActionsMenu", () => {
     );
 
     expect(screen.getByTestId("resubmit-action")).toBeInTheDocument();
+  });
+
+  it("shows resubmit for a judging submission when autojudge is enabled", async () => {
+    const submission = MockSubmissionWithCodeAndExecutionsResponseDTO({
+      status: SubmissionStatus.JUDGING,
+    });
+    await renderWithProviders(
+      <SubmissionsPageActionsMenu submission={submission} onEdit={jest.fn()} />,
+    );
+
+    expect(screen.getByTestId("resubmit-action")).toBeInTheDocument();
+  });
+
+  it("hides resubmit when autojudge is disabled", async () => {
+    const contest = MockContestWithMembersAndProblemsDTO({
+      settings: {
+        ...MockContestWithMembersAndProblemsDTO().settings,
+        isAutoJudgeEnabled: false,
+      },
+    });
+    const submission = MockSubmissionWithCodeAndExecutionsResponseDTO();
+    await renderWithProviders(
+      <SubmissionsPageActionsMenu submission={submission} onEdit={jest.fn()} />,
+      { contest },
+    );
+
+    expect(screen.queryByTestId("resubmit-action")).not.toBeInTheDocument();
   });
 
   it("shows judge action when can edit", async () => {

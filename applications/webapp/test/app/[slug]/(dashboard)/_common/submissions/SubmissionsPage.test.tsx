@@ -5,6 +5,7 @@ import { SubmissionsPage } from "@/app/[slug]/(dashboard)/_common/submissions/Su
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 import {
+  MockContestWithMembersAndProblemsDTO,
   MockMemberResponseDTO,
   MockSessionResponseDTO,
   MockSubmissionWithCodeResponseDTO,
@@ -125,7 +126,7 @@ describe("SubmissionsPage", () => {
     expect(screen.getByTestId("actions-menu")).toBeInTheDocument();
   });
 
-  describe("stale judging warning", () => {
+  describe("judging warnings", () => {
     const now = new Date("2026-01-01T01:00:00Z");
     const sixMinutesAgo = "2026-01-01T00:54:00Z";
     const fourMinutesAgo = "2026-01-01T00:56:00Z";
@@ -145,9 +146,12 @@ describe("SubmissionsPage", () => {
             }),
           ]}
           problems={[]}
-          warnStaleJudging
+          warnPendingJudging
         />,
-        { session: MockSessionResponseDTO() },
+        {
+          session: MockSessionResponseDTO(),
+          contest: MockContestWithMembersAndProblemsDTO(),
+        },
       );
 
       expect(
@@ -166,9 +170,12 @@ describe("SubmissionsPage", () => {
             }),
           ]}
           problems={[]}
-          warnStaleJudging
+          warnPendingJudging
         />,
-        { session: MockSessionResponseDTO() },
+        {
+          session: MockSessionResponseDTO(),
+          contest: MockContestWithMembersAndProblemsDTO(),
+        },
       );
 
       expect(
@@ -189,9 +196,12 @@ describe("SubmissionsPage", () => {
             MockSubmissionWithCodeResponseDTO({ updatedAt: sixMinutesAgo }),
           ]}
           problems={[]}
-          warnStaleJudging
+          warnPendingJudging
         />,
-        { session: MockSessionResponseDTO() },
+        {
+          session: MockSessionResponseDTO(),
+          contest: MockContestWithMembersAndProblemsDTO(),
+        },
       );
 
       expect(
@@ -211,9 +221,44 @@ describe("SubmissionsPage", () => {
           ]}
           problems={[]}
         />,
-        { session: MockSessionResponseDTO() },
+        {
+          session: MockSessionResponseDTO(),
+          contest: MockContestWithMembersAndProblemsDTO(),
+        },
       );
 
+      expect(
+        screen.queryByTestId("submission-stale-judging-warning"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("warns that judging submissions need manual judging when the autojudge is disabled", async () => {
+      const contest = MockContestWithMembersAndProblemsDTO({
+        settings: {
+          ...MockContestWithMembersAndProblemsDTO().settings,
+          isAutoJudgeEnabled: false,
+        },
+      });
+
+      await renderWithProviders(
+        <SubmissionsPage
+          submissions={[
+            MockSubmissionWithCodeResponseDTO({
+              status: SubmissionStatus.JUDGING,
+              answer: undefined,
+              updatedAt: fourMinutesAgo,
+            }),
+            MockSubmissionWithCodeResponseDTO({ updatedAt: sixMinutesAgo }),
+          ]}
+          problems={[]}
+          warnPendingJudging
+        />,
+        { session: MockSessionResponseDTO(), contest },
+      );
+
+      expect(
+        screen.getAllByTestId("submission-manual-judging-warning"),
+      ).toHaveLength(1);
       expect(
         screen.queryByTestId("submission-stale-judging-warning"),
       ).not.toBeInTheDocument();
