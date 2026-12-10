@@ -64,7 +64,7 @@ Keep imports absolute under `autojudge.*`; packages are namespace packages (no
 
 ## Setup and dependencies
 
-Use Python 3.12.11. The authoritative runtime and test dependencies are `requirements.txt`; `pyproject.toml` configures pytest, coverage, Black, and isort.
+Use Python 3.12.11. The authoritative runtime and test dependencies are `requirements.txt`; `pyproject.toml` configures pytest, coverage, Black, isort, and Pyright.
 
 ```bash
 python3.12 -m venv .venv
@@ -103,7 +103,7 @@ python3 -m pytest test/unit/domain/test_judging.py::test_evaluate
 # Check lint/format without modifying files
 make lint
 
-# Format and then run flake8
+# Format and then run flake8 and Pyright
 make format
 ```
 
@@ -219,7 +219,11 @@ Integration test conventions:
 - Black line length is 88.
 - isort uses the Black profile.
 - flake8 checks `autojudge/` through `make lint`.
-- Run `make format` after broad Python changes, then inspect the diff; it runs isort and Black but also flake8.
+- Pyright type-checks `autojudge/` and `test/` (standard mode, settings in `[tool.pyright]`)
+  through `make lint` and `make format`, so CI fails on type errors. It uses the active Python
+  environment, so activate `.venv` first. Narrow optional values instead of silencing errors;
+  keep `cast`/`# type: ignore` for untyped third-party APIs, with a comment.
+- Run `make format` after broad Python changes, then inspect the diff; it runs isort and Black but also flake8 and Pyright.
 - Preserve existing imports and formatting patterns. Avoid introducing new framework-specific abstractions for small changes.
 
 ## Before completing a change
