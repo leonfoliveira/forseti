@@ -1,5 +1,8 @@
 import { AuthenticationService } from "@/service/AuthenticationService";
-import { MockAuthenticateRequestDTO, MockSessionResponseDTO } from "@/test/mock/response/MockDTOs";
+import {
+  MockAuthenticateRequestDTO,
+  MockSessionResponseDTO,
+} from "@/test/mock/response/MockDTOs";
 
 describe("AuthenticationService", () => {
   it("delegates authentication to its repository", async () => {

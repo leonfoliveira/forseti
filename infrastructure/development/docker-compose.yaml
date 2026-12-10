@@ -154,6 +154,7 @@ services:
         LOG_LEVEL: debug
         VERSION: ${VERSION:-latest}
         API_URL: http://localhost:8080
+        WEBAPP_URL: http://localhost:5173
       context: ../../applications/webapp
       dockerfile: Dockerfile
     depends_on:

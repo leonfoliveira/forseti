@@ -5,9 +5,12 @@ import {
   DownloadIcon,
   PlusIcon,
   TrashIcon,
+  UploadIcon,
 } from "lucide-react";
+import { useRef } from "react";
 import { useFieldArray, UseFormReturn, useWatch } from "react-hook-form";
 
+import { AsyncButton } from "@/app/_lib/component/form/AsyncButton";
 import { ColorPicker } from "@/app/_lib/component/form/ColorPicker";
 import { ControlledField } from "@/app/_lib/component/form/ControlledField";
 import { LogStepInput } from "@/app/_lib/component/form/LogStepInput";
@@ -33,22 +36,35 @@ import {
 } from "@/app/_lib/component/shadcn/tooltip";
 import { useContestStatusWatcher } from "@/app/_lib/hook/useContestStatusWatcher";
 import { useErrorHandler } from "@/app/_lib/hook/useErrorHandler";
+import { useLoadableState } from "@/app/_lib/hook/useLoadableState";
 import { useToast } from "@/app/_lib/hook/useToast";
+import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import {
+  ATTACHMENT_MAX_SIZE_BYTES,
   CONTEST_PROBLEMS_MAX_COUNT,
   PROBLEM_FLOAT_TOLERANCE_DEFAULT,
   PROBLEM_FLOAT_TOLERANCE_MAX,
   PROBLEM_FLOAT_TOLERANCE_STEP_FLOOR,
   PROBLEM_MEMORY_LIMIT_MAX_MB,
+  PROBLEM_TEST_CASES_MAX_COUNT,
   PROBLEM_TIME_LIMIT_MAX_MS,
+  PROBLEM_TITLE_MAX_LENGTH,
   SettingsFormType,
 } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
 import { Composition } from "@/config/composition";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { ProblemCheckerType } from "@/domain/enumerate/ProblemCheckerType";
+import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
 import { AttachmentResponseDTO } from "@/port/dto/response/attachment/AttachmentResponseDTO";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
 import { ColorUtil } from "@/util/ColorUtil";
+import { ProblemLoader } from "@/util/ProblemLoader";
+import { TEST_CASES_MAX_UNCOMPRESSED_BYTES } from "@/util/TestCasesZipValidator";
+
+const BYTES_PER_MB = 1024 * 1024;
+const ATTACHMENT_MAX_SIZE_MB = ATTACHMENT_MAX_SIZE_BYTES / BYTES_PER_MB;
+const TEST_CASES_MAX_UNCOMPRESSED_MB =
+  TEST_CASES_MAX_UNCOMPRESSED_BYTES / BYTES_PER_MB;
 
 type Props = {
   contest: ContestWithMembersAndProblemsResponseDTO;
@@ -64,12 +80,41 @@ export function SettingsPageProblemsTab({
   const errorHandler = useErrorHandler();
   const toast = useToast();
   const contestStatus = useContestStatusWatcher();
+  const loadPackageState = useLoadableState();
+  const packageFileInputRef = useRef<HTMLInputElement>(null);
 
   const { fields, append, remove, move } = useFieldArray({
     control: form.control,
     name: "problems",
   });
   const problemValues = useWatch({ control: form.control, name: "problems" });
+
+  async function loadProblems(file: File) {
+    Composition.logger.debug(
+      `Starting to load problems from package: ${file.name}`,
+    );
+    loadPackageState.start();
+
+    try {
+      const problems = await ProblemLoader.loadFromZip(file);
+      append(problems);
+      loadPackageState.finish();
+      Composition.logger.debug(
+        `Loaded ${problems.length} problems from package successfully`,
+      );
+    } catch (error) {
+      await loadPackageState.fail(error, {
+        default: () =>
+          toast.error(
+            "[slug].(dashboard)._common.settings.SettingsPageProblemsTab.loadProblemsFailed",
+          ),
+      });
+    } finally {
+      if (packageFileInputRef.current) {
+        packageFileInputRef.current.value = "";
+      }
+    }
+  }
 
   async function downloadAttachment(attachment: AttachmentResponseDTO) {
     Composition.logger.debug(
@@ -100,6 +145,38 @@ export function SettingsPageProblemsTab({
   return (
     <FieldSet disabled={isUpdateLoading || hasContestEnded}>
       <div className="flex flex-col gap-4" data-testid="settings-problems-tab">
+        <div className="flex justify-end gap-2">
+          <Input
+            className="hidden"
+            ref={packageFileInputRef}
+            type="file"
+            accept=".zip,application/zip,application/x-zip-compressed"
+            onChange={(e) =>
+              e.target.files?.[0] && loadProblems(e.target.files[0])
+            }
+            data-testid="problem-package-file-input"
+          />
+          <AsyncButton
+            type="button"
+            variant="outline"
+            onClick={() => packageFileInputRef.current?.click()}
+            isLoading={loadPackageState.isLoading}
+            data-testid="load-problems-package-button"
+          >
+            <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.buttonLoadPackage" />
+            <UploadIcon />
+          </AsyncButton>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={fields.length === 0}
+            onClick={() => remove()}
+            data-testid="clear-problems-button"
+          >
+            <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.buttonClearAll" />
+            <TrashIcon />
+          </Button>
+        </div>
         {fields.map((field, index) => (
           <Item key={field.id} variant="outline" data-testid="problem-item">
             <ItemMedia className="flex flex-col">
@@ -135,6 +212,7 @@ export function SettingsPageProblemsTab({
                   label="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.labelTitle"
                   field={<Input data-testid="problem-title" />}
                   description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionTitle"
+                  descriptionValues={{ max: PROBLEM_TITLE_MAX_LENGTH }}
                 />
 
                 <ControlledField
@@ -150,6 +228,7 @@ export function SettingsPageProblemsTab({
                     />
                   }
                   description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionTimeLimit"
+                  descriptionValues={{ max: PROBLEM_TIME_LIMIT_MAX_MS }}
                 />
 
                 <ControlledField
@@ -165,6 +244,7 @@ export function SettingsPageProblemsTab({
                     />
                   }
                   description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionMemoryLimit"
+                  descriptionValues={{ max: PROBLEM_MEMORY_LIMIT_MAX_MB }}
                 />
 
                 <ControlledField
@@ -178,6 +258,9 @@ export function SettingsPageProblemsTab({
                       </NativeSelectOption>
                       <NativeSelectOption value={ProblemCheckerType.FLOAT}>
                         <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.checkerFloat" />
+                      </NativeSelectOption>
+                      <NativeSelectOption value={ProblemCheckerType.CUSTOM}>
+                        <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.checkerCustom" />
                       </NativeSelectOption>
                     </NativeSelect>
                   }
@@ -200,6 +283,27 @@ export function SettingsPageProblemsTab({
                       />
                     }
                     description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionFloatTolerance"
+                    descriptionValues={{ max: PROBLEM_FLOAT_TOLERANCE_MAX }}
+                  />
+                ) : problemValues?.[index]?.checkerType ===
+                  ProblemCheckerType.CUSTOM ? (
+                  <ControlledField
+                    form={form}
+                    name={`problems.${index}.checkerLanguage`}
+                    label="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.labelCheckerLanguage"
+                    field={
+                      <NativeSelect data-testid="problem-checker-language">
+                        <NativeSelectOption value="" disabled />
+                        {Object.values(SubmissionLanguage).map((language) => (
+                          <NativeSelectOption key={language} value={language}>
+                            <FormattedMessage
+                              id={I18nEnum.getSubmissionLanguage(language)}
+                            />
+                          </NativeSelectOption>
+                        ))}
+                      </NativeSelect>
+                    }
+                    description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionCheckerLanguage"
                   />
                 ) : (
                   <div />
@@ -218,6 +322,7 @@ export function SettingsPageProblemsTab({
                       />
                     }
                     description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionDescription"
+                    descriptionValues={{ maxMb: ATTACHMENT_MAX_SIZE_MB }}
                   />
 
                   {field.description && (
@@ -250,6 +355,11 @@ export function SettingsPageProblemsTab({
                       />
                     }
                     description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionTestCases"
+                    descriptionValues={{
+                      max: PROBLEM_TEST_CASES_MAX_COUNT,
+                      maxMb: ATTACHMENT_MAX_SIZE_MB,
+                      maxUncompressedMb: TEST_CASES_MAX_UNCOMPRESSED_MB,
+                    }}
                   />
 
                   {field.testCases && (
@@ -268,6 +378,38 @@ export function SettingsPageProblemsTab({
                     </Button>
                   )}
                 </div>
+
+                {problemValues?.[index]?.checkerType ===
+                  ProblemCheckerType.CUSTOM && (
+                  <div className="col-span-2">
+                    <ControlledField
+                      form={form}
+                      name={`problems.${index}.newChecker`}
+                      label="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.labelCheckerCode"
+                      field={
+                        <Input type="file" data-testid="problem-checker-code" />
+                      }
+                      description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionCheckerCode"
+                      descriptionValues={{ maxMb: ATTACHMENT_MAX_SIZE_MB }}
+                    />
+
+                    {field.checker && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        className="mt-2 w-full justify-start"
+                        title={field.checker.filename}
+                        onClick={() => downloadAttachment(field.checker!!)}
+                        data-testid="problem-checker-download"
+                      >
+                        <DownloadIcon />
+                        <span className="truncate underline">
+                          {field.checker.filename}
+                        </span>
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
             </ItemContent>
             <ItemActions>
@@ -343,6 +485,7 @@ export function SettingsPageProblemsTab({
               memoryLimitMb: PROBLEM_MEMORY_LIMIT_MAX_MB.toString(),
               checkerType: ProblemCheckerType.TOKENS,
               floatTolerance: PROBLEM_FLOAT_TOLERANCE_DEFAULT,
+              checkerLanguage: "",
             } as SettingsFormType["problems"][number])
           }
           data-testid="add-problem-button"

@@ -15,7 +15,10 @@
     "memoryLimitMb",
     "testCasesId",
     "checkerType",
-    "floatTolerance"
+    "floatTolerance",
+    "checkerId",
+    "checkerFilename",
+    "checkerLanguage"
   ],
   "properties": {
     "contestId": { "type": "string", "format": "uuid" },
@@ -27,14 +30,42 @@
     "memoryLimitMb": { "type": "integer", "minimum": 1 },
     "testCasesId": { "type": "string", "format": "uuid" },
     "checkerType": {
-      "description": "How outputs are compared: TOKENS compares whitespace-separated tokens exactly; FLOAT also accepts numeric tokens within floatTolerance (absolute or relative error).",
-      "enum": ["TOKENS", "FLOAT"]
+      "description": "How outputs are compared: TOKENS compares whitespace-separated tokens exactly; FLOAT also accepts numeric tokens within floatTolerance (absolute or relative error); CUSTOM runs the problem's checker program, which exits with 42 to accept and 43 to reject.",
+      "enum": ["TOKENS", "FLOAT", "CUSTOM"]
     },
-    "floatTolerance": { "type": ["number", "null"], "exclusiveMinimum": 0 }
+    "floatTolerance": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+    "checkerId": {
+      "description": "The attachment with the CUSTOM checker's source code.",
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
+    "checkerFilename": { "type": ["string", "null"], "minLength": 1 },
+    "checkerLanguage": { "enum": ["CPP_17", "JAVA_21", "PYTHON_312", "NODE_22", null] }
   },
-  "if": { "properties": { "checkerType": { "const": "FLOAT" } } },
-  "then": { "properties": { "floatTolerance": { "type": "number" } } },
-  "else": { "properties": { "floatTolerance": { "type": "null" } } },
+  "allOf": [
+    {
+      "if": { "properties": { "checkerType": { "const": "FLOAT" } } },
+      "then": { "properties": { "floatTolerance": { "type": "number" } } },
+      "else": { "properties": { "floatTolerance": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "checkerType": { "const": "CUSTOM" } } },
+      "then": {
+        "properties": {
+          "checkerId": { "type": "string" },
+          "checkerFilename": { "type": "string" },
+          "checkerLanguage": { "type": "string" }
+        }
+      },
+      "else": {
+        "properties": {
+          "checkerId": { "type": "null" },
+          "checkerFilename": { "type": "null" },
+          "checkerLanguage": { "type": "null" }
+        }
+      }
+    }
+  ],
   "examples": [
     {
       "contestId": "019b0000-0000-7000-8000-000000000001",
@@ -46,7 +77,10 @@
       "memoryLimitMb": 256,
       "testCasesId": "019b0000-0000-7000-8000-000000000004",
       "checkerType": "TOKENS",
-      "floatTolerance": null
+      "floatTolerance": null,
+      "checkerId": null,
+      "checkerFilename": null,
+      "checkerLanguage": null
     },
     {
       "contestId": "019b0000-0000-7000-8000-000000000001",
@@ -58,7 +92,25 @@
       "memoryLimitMb": 256,
       "testCasesId": "019b0000-0000-7000-8000-000000000004",
       "checkerType": "FLOAT",
-      "floatTolerance": 0.000001
+      "floatTolerance": 0.000001,
+      "checkerId": null,
+      "checkerFilename": null,
+      "checkerLanguage": null
+    },
+    {
+      "contestId": "019b0000-0000-7000-8000-000000000001",
+      "submissionId": "019b0000-0000-7000-8000-000000000006",
+      "language": "JAVA_21",
+      "codeId": "019b0000-0000-7000-8000-000000000003",
+      "codeFilename": "Main.java",
+      "timeLimitMs": 1000,
+      "memoryLimitMb": 256,
+      "testCasesId": "019b0000-0000-7000-8000-000000000004",
+      "checkerType": "CUSTOM",
+      "floatTolerance": null,
+      "checkerId": "019b0000-0000-7000-8000-000000000007",
+      "checkerFilename": "checker.cpp",
+      "checkerLanguage": "CPP_17"
     }
   ]
 }

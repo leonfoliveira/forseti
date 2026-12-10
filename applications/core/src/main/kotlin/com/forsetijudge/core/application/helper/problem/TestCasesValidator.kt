@@ -2,6 +2,7 @@ package com.forsetijudge.core.application.helper.problem
 
 import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.entity.Attachment
+import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.exception.BusinessException
 import com.forsetijudge.core.port.output.bucket.AttachmentBucket
 import com.forsetijudge.core.util.SafeLogger
@@ -22,6 +23,7 @@ class TestCasesValidator(
 
     companion object {
         private val ENTRY_PATTERN = Regex("^([^/\\\\]+)\\.(in|ans)$")
+        private val INPUT_ONLY_ENTRY_PATTERN = Regex("^([^/\\\\]+)\\.(in)$")
         private const val INPUT_EXTENSION = "in"
         private const val ANSWER_EXTENSION = "ans"
         private const val MAX_LISTED_NAMES = 5
@@ -29,14 +31,19 @@ class TestCasesValidator(
 
     /**
      * Validates the test cases attachment.
-     * The attachment must be a zip whose entries are all `<name>.in` / `<name>.ans` pairs at its root, with
-     * non-empty UTF-8 text content, at most [Params.PROBLEM_TEST_CASES_MAX_COUNT] pairs and at most
+     * The attachment must be a zip whose entries are all `<name>.in` / `<name>.ans` pairs at its root (only `<name>.in`
+     * files for the [Problem.CheckerType.CUSTOM] checker, which has no expected outputs), with non-empty UTF-8 text
+     * content, at most [Params.PROBLEM_TEST_CASES_MAX_COUNT] test cases and at most
      * [Params.PROBLEM_TEST_CASES_MAX_UNCOMPRESSED_BYTES] uncompressed bytes.
      *
      * @param testCases The attachment to validate.
+     * @param checkerType The checker of the problem the test cases belong to.
      * @throws BusinessException if the attachment is not valid.
      */
-    fun validate(testCases: Attachment) {
+    fun validate(
+        testCases: Attachment,
+        checkerType: Problem.CheckerType,
+    ) {
         logger.info("Validating test cases attachment with id: ${testCases.id}")
 
         if (testCases.contentType != Params.ATTACHMENT_CONTEXT_PROBLEM_TEST_CASES_CONTENT_TYPE) {
@@ -48,23 +55,28 @@ class TestCasesValidator(
             throw BusinessException("Test cases file is empty")
         }
 
-        val invalidEntries = files.keys.filter { !ENTRY_PATTERN.matches(it) }
+        val requiresAnswers = checkerType != Problem.CheckerType.CUSTOM
+        val pattern = if (requiresAnswers) ENTRY_PATTERN else INPUT_ONLY_ENTRY_PATTERN
+        val invalidEntries = files.keys.filter { !pattern.matches(it) }
         if (invalidEntries.isNotEmpty()) {
-            throw BusinessException("Test cases file has unexpected entries: ${list(invalidEntries)}")
+            val expected = if (requiresAnswers) "" else " (the CUSTOM checker takes only .in files)"
+            throw BusinessException("Test cases file has unexpected entries$expected: ${list(invalidEntries)}")
         }
 
         val extensionsByName =
             files.keys.groupBy(
-                { ENTRY_PATTERN.matchEntire(it)!!.groupValues[1] },
-                { ENTRY_PATTERN.matchEntire(it)!!.groupValues[2] },
+                { pattern.matchEntire(it)!!.groupValues[1] },
+                { pattern.matchEntire(it)!!.groupValues[2] },
             )
-        val incompleteNames =
-            extensionsByName
-                .filterValues { !it.contains(INPUT_EXTENSION) || !it.contains(ANSWER_EXTENSION) }
-                .keys
-                .sorted()
-        if (incompleteNames.isNotEmpty()) {
-            throw BusinessException("Test cases do not have both .in and .ans files: ${list(incompleteNames)}")
+        if (requiresAnswers) {
+            val incompleteNames =
+                extensionsByName
+                    .filterValues { !it.contains(INPUT_EXTENSION) || !it.contains(ANSWER_EXTENSION) }
+                    .keys
+                    .sorted()
+            if (incompleteNames.isNotEmpty()) {
+                throw BusinessException("Test cases do not have both .in and .ans files: ${list(incompleteNames)}")
+            }
         }
 
         if (extensionsByName.size > Params.PROBLEM_TEST_CASES_MAX_COUNT) {

@@ -1,4 +1,3 @@
-
 import { SettingsPage } from "@/app/[slug]/(dashboard)/_common/settings/SettingsPage";
 import { AdminSettingsPage } from "@/app/[slug]/(dashboard)/settings/AdminSettingsPage";
 import { MemberType } from "@/domain/enumerate/MemberType";

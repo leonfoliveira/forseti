@@ -48,6 +48,7 @@ class SignedUploadAttachmentUseCaseCommandTest {
         "PROBLEM_TEST_CASES, application/zip",
         "SUBMISSION_CODE, text/x-c++src",
         "EXECUTION_OUTPUT, application/json",
+        "PROBLEM_CHECKER, text/x-python",
     )
     fun `should accept a valid content type for each context`(
         context: Attachment.Context,
@@ -119,6 +120,14 @@ class SignedUploadAttachmentUseCaseCommandTest {
         assertViolations(
             command(contentType = "application/pdf", context = Attachment.Context.SUBMISSION_CODE),
             "'contentType' must start with 'text/' for SUBMISSION_CODE attachments",
+        )
+    }
+
+    @Test
+    fun `should reject non text content type for problem checker`() {
+        assertViolations(
+            command(contentType = "application/zip", context = Attachment.Context.PROBLEM_CHECKER),
+            "'contentType' must start with 'text/' for PROBLEM_CHECKER attachments",
         )
     }
 }

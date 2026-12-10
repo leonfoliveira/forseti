@@ -17,6 +17,8 @@
     "memoryLimit",
     "testCases",
     "checkerType",
+    "checker",
+    "checkerLanguage",
     "version"
   ],
   "properties": {
@@ -65,6 +67,28 @@
         "null"
       ]
     },
+    "checker": {
+      "description": "The CUSTOM checker's source code; null for the other checkers.",
+      "anyOf": [
+        {
+          "$ref": "attachment.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "checkerLanguage": {
+      "description": "The language of the CUSTOM checker; null for the other checkers.",
+      "anyOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/submissionLanguage"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "version": {
       "$ref": "../common.schema.json#/$defs/version"
     }
@@ -99,7 +123,50 @@
         "version": 1
       },
       "checkerType": "TOKENS",
-      "floatTolerance": null
+      "floatTolerance": null,
+      "checker": null,
+      "checkerLanguage": null
+    },
+    {
+      "id": "019b0000-0000-7000-8000-000000000020",
+      "createdAt": "2026-01-01T12:00:00.000Z",
+      "updatedAt": "2026-01-01T12:00:00.000Z",
+      "letter": "A",
+      "color": "#ff0000",
+      "title": "Hello World",
+      "description": {
+        "id": "019b0000-0000-7000-8000-000000000041",
+        "createdAt": "2026-01-01T12:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z",
+        "filename": "a.pdf",
+        "contentType": "application/pdf",
+        "context": "PROBLEM_DESCRIPTION",
+        "version": 1
+      },
+      "timeLimit": 1000,
+      "memoryLimit": 256,
+      "version": 1,
+      "testCases": {
+        "id": "019b0000-0000-7000-8000-000000000042",
+        "createdAt": "2026-01-01T12:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z",
+        "filename": "a.zip",
+        "contentType": "application/zip",
+        "context": "PROBLEM_TEST_CASES",
+        "version": 1
+      },
+      "checkerType": "CUSTOM",
+      "floatTolerance": null,
+      "checker": {
+        "id": "019b0000-0000-7000-8000-000000000043",
+        "createdAt": "2026-01-01T12:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z",
+        "filename": "checker.py",
+        "contentType": "text/x-python",
+        "context": "PROBLEM_CHECKER",
+        "version": 1
+      },
+      "checkerLanguage": "PYTHON_312"
     }
   ]
 }

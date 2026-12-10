@@ -85,20 +85,49 @@ changes after editing; reset discards unsaved changes.
 - **Problems:** add, remove, reorder, and configure up to 20 problems. Supply
   a title, color, time limit in milliseconds (at most 10000), memory limit in
   megabytes (at most 1024), checker, PDF statement, and a test cases zip (at
-  most 100 test cases, see below). Statements and test case zips are limited
-  to 10 MiB each. Problem letters
+  most 100 test cases, see below). Statements, test case zips and checker
+  sources are limited to 10 MiB each. Problem letters
   follow their order. The **Tokens** checker compares the output with the
   expected output token by token, ignoring extra whitespace and line breaks.
   The **Floating point** checker also accepts numbers within a tolerance (an
   absolute or relative error greater than 0 and at most 1, such as 0.000001);
-  other tokens must still match exactly. Changing the checker does not re-judge
-  existing submissions.
+  other tokens must still match exactly. The **Custom** checker runs a program
+  you upload, for problems with more than one correct output (see
+  [Custom checker](#custom-checker)). Changing the checker does not re-judge
+  existing submissions. Problems can also be loaded from a
+  [problem package](#problem-packages).
 - **Members:** add, edit, or remove up to 500 contest members and set their
   role, name, login, password, and optional IP restriction. The roles are
   administrator, judge, staff, [auditor](auditor.md) (read-only access to
-  everything but the settings), contestant, and unofficial contestant. CSV import
-  replaces the members currently in the form; review the resulting list
-  before saving. Distribute credentials privately.
+  everything but the settings), contestant, and unofficial contestant. Names
+  have up to 50 characters, and logins and passwords up to 30. Members can be
+  loaded from a CSV file, with one member per line as
+  `name,type,login,password,ip`:
+
+  ```text
+  Team 1,CONTESTANT,team1,secret
+  Alice,JUDGE,alice,secret,10.0.0.5
+  ```
+
+  or from a JSON file, an array of objects with those keys:
+
+  ```json
+  [
+    { "name": "Team 1", "type": "CONTESTANT", "login": "team1", "password": "secret" },
+    { "name": "Alice", "type": "JUDGE", "login": "alice", "password": "secret", "ip": "10.0.0.5" }
+  ]
+  ```
+
+  The type is `ADMIN`, `JUDGE`, `STAFF`, `AUDITOR`, `CONTESTANT`, or
+  `UNOFFICIAL_CONTESTANT`, and the IP is optional. Loading a file adds its
+  members to the ones in the form. Logins must be unique: if a login in the
+  file is already in the form or repeats in the file, nothing is loaded and the
+  repeated logins are shown. Review the resulting list before saving.
+  Distribute credentials privately.
+
+**Clear All**, on the Problems and Members tabs, removes every problem or member
+from the form, without confirmation. Nothing changes until you save, and reset
+brings them back.
 
 ![Administrator view of the Settings page, Problems tab](img/screens/admin-settings-problems.jpg)
 
@@ -124,6 +153,11 @@ The zip is rejected unless:
 - no file is empty, and every file is UTF-8 text;
 - it has at most 100 test cases and at most 64 MiB of uncompressed content.
 
+With the **Custom** checker there are no expected outputs: the zip holds only
+`<name>.in` files, and a `.ans` file is rejected. Switching a problem to or
+from the custom checker without uploading a new zip checks the current zip
+against the new rule.
+
 Names do not have to be numbers. Test cases are judged in the order
 `ls -v` (or `sort -V`) lists their files, which compares the numbers inside
 names by value: `1, 2, 10` and `case-9, case-10`. Padding numbers with zeros
@@ -133,7 +167,101 @@ The output of an execution, downloadable from the submission's execution
 history, is a zip with the `<name>.in`, `<name>.ans`, `<name>.out` (the
 program's standard output) and `<name>.err` (its standard error) files of each
 test case run, in order up to the first failure, plus a `summary.csv` with the
-verdict, status, exit code, time and memory of each one.
+verdict, status, exit code, time and memory of each one. With the custom
+checker there is no `<name>.ans`, and `<name>.chk` holds the checker's standard
+output and error for each run it judged.
+
+### Problem packages
+
+**Load Package**, on the Problems tab, adds the problems of a package to the
+form. A package is a `.zip` with one folder per problem, which may sit inside a
+single top-level folder. Problems are added in the order `ls -v` lists their
+folders, the same order as test cases (see above). Each folder holds a
+`problem.json`, the files it names, and a `tests` folder with the `.in` and
+`.ans` files of the test cases, following the test cases zip rules above:
+
+```text
+problems.zip
+├── A/
+│   ├── problem.json
+│   ├── statement.pdf
+│   ├── Checker.java
+│   └── tests/
+│       ├── 01.in
+│       └── 02.in
+└── B/
+    ├── problem.json
+    ├── statement.pdf
+    └── tests/
+        ├── 01.in
+        └── 01.ans
+```
+
+The `problem.json` of `A`:
+
+```json
+{
+  "title": "Sum",
+  "color": "#ff0000",
+  "timeLimitMs": 1000,
+  "memoryLimitMb": 256,
+  "statement": "statement.pdf",
+  "checker": {
+    "type": "CUSTOM",
+    "language": "JAVA_21",
+    "file": "Checker.java"
+  }
+}
+```
+
+- `title` and `statement`, the path of the PDF statement in the problem's
+  folder, are required.
+- `color` (a `#rrggbb` color), `timeLimitMs` and `memoryLimitMb` are optional,
+  with the defaults of a new problem: a random color, 1000 ms, and 1024 MB.
+- `checker` is optional and defaults to the Tokens checker. Its `type` is
+  `TOKENS`, `FLOAT`, or `CUSTOM`, and `floatTolerance` sets the tolerance of
+  `FLOAT`. `CUSTOM` also needs `language` (`CPP_17`, `JAVA_21`, `PYTHON_312`,
+  or `NODE_22`) and `file`, the path of the checker's source in the problem's
+  folder. The source keeps its file name, so a Java checker must be named
+  after its public class.
+
+A package that is not a zip, has no `problem.json`, or has a `problem.json`
+that is not a JSON object is rejected. Other problems, such as a missing file or
+an invalid value, are shown as errors in the form; fix them before saving.
+
+### Custom checker
+
+Choose **Custom** as the checker, then the checker's language (C++ 17, Java 21,
+Python 3.12 or Node 22, regardless of the languages the contest allows) and its
+source file. The checker is compiled once per submission, in its own sandbox,
+and runs after each test case whose run ends normally, as:
+
+```text
+<checker> input output
+```
+
+where `input` is the test case's `.in` file and `output` is the submission's
+standard output, both in the working directory. Its standard input is empty.
+The checker must exit with code **42** to accept the output or **43** to reject
+it (wrong answer). Runs that exceed the time or memory limit or crash are
+judged as usual and do not reach the checker.
+
+Anything else fails the submission instead of judging it: a checker that does
+not compile, exits with another code (an uncaught exception exits with 1, for
+example), or exceeds its own limits of 10 seconds of CPU time and 1024 MB. The
+judge retries it a few times and then marks it as failed; fix the checker and
+re-judge the submission. A Java checker's file name must match its public
+class, such as `Checker.java` for `public class Checker`.
+
+A checker in Python that accepts the double of the input number:
+
+```python
+import sys
+
+n = int(open(sys.argv[1]).read())
+tokens = open(sys.argv[2]).read().split()
+sys.exit(42 if tokens == [str(2 * n)] else 43)
+```
 
 The contest tab also offers **Force Start**, **Force End**, and
 **Freeze/Unfreeze**, as appropriate to the contest state. The start time cannot

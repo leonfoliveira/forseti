@@ -5,8 +5,8 @@ import pytest
 
 from autojudge.adapter.docker.docker_sandbox import DockerSandbox
 from autojudge.domain.language import Language
+from autojudge.domain.program import Program
 from autojudge.domain.run_result import RunResult, RunStatus
-from autojudge.domain.submission import Submission
 
 pytestmark = pytest.mark.usefixtures("python_sandbox_image")
 
@@ -17,16 +17,15 @@ def output(result: RunResult) -> str:
 
 
 def run_python(tmp_path, code, stdin="", time_limit_ms=2000) -> RunResult:
-    submission = Submission(
-        submission_id="sub-1",
+    program = Program(
+        name="submission sub-1",
         language=Language.PYTHON_312,
-        code_id="code",
-        code_filename="main.py",
+        filename="main.py",
+        code=code.encode(),
         time_limit_ms=time_limit_ms,
         memory_limit_mb=128,
-        test_cases_id="tc",
     )
-    sandbox = DockerSandbox(docker.from_env(), submission, code.encode(), "latest")
+    sandbox = DockerSandbox(docker.from_env(), program, "latest")
     try:
         sandbox.start()
         sandbox.compile()

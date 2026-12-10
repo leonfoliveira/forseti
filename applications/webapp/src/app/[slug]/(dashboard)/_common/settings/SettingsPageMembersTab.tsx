@@ -45,40 +45,86 @@ type Props = {
   isUpdateLoading?: boolean;
 };
 
+type MemberFileFormat = "csv" | "json";
+
+const MEMBER_FILE_LOADERS: Record<
+  MemberFileFormat,
+  (file: File) => Promise<SettingsFormType["members"]>
+> = {
+  csv: MemberLoader.loadFromCsv,
+  json: MemberLoader.loadFromJson,
+};
+
+/**
+ * The non-empty logins of the loaded members that repeat a login of the
+ * members in the form or of another loaded member; logins must be unique.
+ */
+function findDuplicatedLogins(
+  current: SettingsFormType["members"],
+  loaded: SettingsFormType["members"],
+): string[] {
+  const seen = new Set(current.map((member) => member.login));
+  const duplicated = new Set<string>();
+  for (const { login } of loaded) {
+    if (login && seen.has(login)) {
+      duplicated.add(login);
+    }
+    seen.add(login);
+  }
+  return [...duplicated];
+}
+
 export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
   const loadCsvState = useLoadableState();
-  const memberFileInputRef = useRef<HTMLInputElement>(null);
+  const loadJsonState = useLoadableState();
+  const csvFileInputRef = useRef<HTMLInputElement>(null);
+  const jsonFileInputRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
   const contestStatus = useContestStatusWatcher();
 
-  const { fields, append, remove, replace } = useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "members",
   });
 
-  async function loadCsv(file: File) {
+  async function loadMembers(file: File, format: MemberFileFormat) {
+    const loadState = format === "csv" ? loadCsvState : loadJsonState;
+    const inputRef = format === "csv" ? csvFileInputRef : jsonFileInputRef;
     Composition.logger.debug(
-      `Starting to load members from CSV file: ${file.name}`,
+      `Starting to load members from ${format.toUpperCase()} file: ${file.name}`,
     );
-    loadCsvState.start();
+    loadState.start();
 
     try {
-      const members = await MemberLoader.loadFromCsv(file);
-      replace(members);
-      if (memberFileInputRef.current) {
-        memberFileInputRef.current.value = "";
+      const members = await MEMBER_FILE_LOADERS[format](file);
+      const duplicatedLogins = findDuplicatedLogins(
+        form.getValues("members") ?? [],
+        members,
+      );
+      if (duplicatedLogins.length > 0) {
+        loadState.finish();
+        toast.error(
+          "[slug].(dashboard)._common.settings.SettingsPageMembersTab.loadMembersDuplicatedLogins",
+          { logins: duplicatedLogins.join(", ") },
+        );
+        return;
       }
-      loadCsvState.finish();
+      append(members);
+      loadState.finish();
       Composition.logger.debug(
-        `Loaded ${members.length} members from CSV file successfully`,
+        `Loaded ${members.length} members from ${format.toUpperCase()} file successfully`,
       );
     } catch (error) {
-      await loadCsvState.fail(error, {
+      await loadState.fail(error, {
         default: () =>
           toast.error(
             "[slug].(dashboard)._common.settings.SettingsPageMembersTab.loadMembersFailed",
           ),
       });
+    } finally {
+      if (inputRef.current) {
+        inputRef.current.value = "";
+      }
     }
   }
 
@@ -93,26 +139,57 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
         className="flex min-w-0 flex-col gap-4"
         data-testid="settings-members-tab"
       >
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
           <Input
             className="hidden"
-            ref={memberFileInputRef}
+            ref={csvFileInputRef}
             type="file"
             accept=".csv"
             onChange={(e) =>
-              e.target.files?.[0] && loadCsv(e.target.files?.[0] as File)
+              e.target.files?.[0] && loadMembers(e.target.files[0], "csv")
             }
             data-testid="member-file-input"
           />
           <AsyncButton
             type="button"
             variant="outline"
-            onClick={() => memberFileInputRef.current?.click()}
+            onClick={() => csvFileInputRef.current?.click()}
             isLoading={loadCsvState.isLoading}
+            data-testid="load-members-csv-button"
           >
             <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageMembersTab.buttonLoadCsv" />
             <UploadIcon />
           </AsyncButton>
+          <Input
+            className="hidden"
+            ref={jsonFileInputRef}
+            type="file"
+            accept=".json,application/json"
+            onChange={(e) =>
+              e.target.files?.[0] && loadMembers(e.target.files[0], "json")
+            }
+            data-testid="member-json-file-input"
+          />
+          <AsyncButton
+            type="button"
+            variant="outline"
+            onClick={() => jsonFileInputRef.current?.click()}
+            isLoading={loadJsonState.isLoading}
+            data-testid="load-members-json-button"
+          >
+            <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageMembersTab.buttonLoadJson" />
+            <UploadIcon />
+          </AsyncButton>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={fields.length === 0}
+            onClick={() => remove()}
+            data-testid="clear-members-button"
+          >
+            <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageMembersTab.buttonClearAll" />
+            <TrashIcon />
+          </Button>
         </div>
         <Table className="min-w-4xl">
           <TableHeader>

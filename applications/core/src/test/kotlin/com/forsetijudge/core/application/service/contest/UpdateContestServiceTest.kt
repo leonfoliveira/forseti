@@ -191,6 +191,171 @@ class UpdateContestServiceTest {
     }
 
     @Test
+    fun `creates CUSTOM problems and switches checkers revalidating the current test cases`() {
+        val startAt = OffsetDateTime.now().plusHours(1).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        val endAt = startAt.plusHours(1)
+        val contest = MockEntityFactory.contest(startAt = startAt, endAt = endAt)
+        val toCustom = MockEntityFactory.problem(contest = contest, letter = 'A')
+        val oldChecker = MockEntityFactory.attachment(contest = contest, context = Attachment.Context.PROBLEM_CHECKER)
+        val fromCustom =
+            MockEntityFactory.problem(
+                contest = contest,
+                letter = 'B',
+                checkerType = Problem.CheckerType.CUSTOM,
+                checker = oldChecker,
+                checkerLanguage = Submission.Language.CPP_17,
+            )
+        val description = MockEntityFactory.attachment(contest = contest)
+        val testCases = MockEntityFactory.attachment(contest = contest, context = Attachment.Context.PROBLEM_TEST_CASES)
+        val checker = MockEntityFactory.attachment(contest = contest, context = Attachment.Context.PROBLEM_CHECKER)
+        val newChecker = MockEntityFactory.attachment(contest = contest, context = Attachment.Context.PROBLEM_CHECKER)
+        val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
+        TestAuthentication.setMember(admin)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
+        whenever(contests.existsBySlugAndIdNot(contest.slug, contest.id)).thenReturn(false)
+        whenever(problems.findAllByContestId(contest.id)).thenReturn(listOf(toCustom, fromCustom))
+        whenever(committer.commitAll(eq(contest.id), any())).thenReturn(
+            mapOf(description.id to description, testCases.id to testCases, checker.id to checker, newChecker.id to newChecker),
+        )
+
+        fun existing(problem: Problem) =
+            UpdateContestUseCase.Command.Problem(
+                id = problem.id,
+                letter = problem.letter,
+                color = problem.color,
+                title = problem.title,
+                description = AttachmentCommandDTO(problem.description.id),
+                timeLimitMs = problem.timeLimitMs,
+                memoryLimitMb = problem.memoryLimitMb,
+                testCases = AttachmentCommandDTO(problem.testCases.id),
+            )
+        val command =
+            UpdateContestUseCase.Command(
+                contestId = contest.id,
+                slug = contest.slug,
+                title = contest.title,
+                languages = contest.languages,
+                startAt = startAt,
+                endAt = endAt,
+                autoFreezeAt = null,
+                ipCIDRs = emptyList(),
+                settings =
+                    UpdateContestUseCase.Command.Settings(
+                        isAutoJudgeEnabled = true,
+                        isClarificationEnabled = true,
+                        isPrintRequestEnabled = true,
+                        isSpectatorEnabled = true,
+                    ),
+                members = emptyList(),
+                problems =
+                    listOf(
+                        existing(toCustom).copy(
+                            checkerType = Problem.CheckerType.CUSTOM,
+                            checker = AttachmentCommandDTO(newChecker.id),
+                            checkerLanguage = Submission.Language.JAVA_21,
+                        ),
+                        existing(fromCustom),
+                        UpdateContestUseCase.Command.Problem(
+                            letter = 'C',
+                            color = "#654321",
+                            title = "New problem",
+                            description = AttachmentCommandDTO(description.id),
+                            timeLimitMs = 1000,
+                            memoryLimitMb = 256,
+                            testCases = AttachmentCommandDTO(testCases.id),
+                            checkerType = Problem.CheckerType.CUSTOM,
+                            checker = AttachmentCommandDTO(checker.id),
+                            checkerLanguage = Submission.Language.PYTHON_312,
+                        ),
+                    ),
+            )
+
+        val response = service.execute(command)
+
+        val requests = argumentCaptor<List<AttachmentCommiter.Request>>()
+        verify(committer).commitAll(eq(contest.id), requests.capture())
+        assertTrue(requests.firstValue.contains(AttachmentCommiter.Request(checker.id, Attachment.Context.PROBLEM_CHECKER)))
+        assertTrue(requests.firstValue.contains(AttachmentCommiter.Request(newChecker.id, Attachment.Context.PROBLEM_CHECKER)))
+        verify(validator).validate(testCases, Problem.CheckerType.CUSTOM)
+        verify(validator).validate(toCustom.testCases, Problem.CheckerType.CUSTOM)
+        verify(validator).validate(fromCustom.testCases, Problem.CheckerType.TOKENS)
+        assertEquals(Problem.CheckerType.CUSTOM, toCustom.checkerType)
+        assertEquals(newChecker, toCustom.checker)
+        assertEquals(Submission.Language.JAVA_21, toCustom.checkerLanguage)
+        assertEquals(Problem.CheckerType.TOKENS, fromCustom.checkerType)
+        assertEquals(null, fromCustom.checker)
+        assertEquals(null, fromCustom.checkerLanguage)
+        val created = response.problems.single { it.letter == 'C' }
+        assertEquals(checker.id, created.checker?.id)
+        assertEquals(Submission.Language.PYTHON_312, created.checkerLanguage)
+    }
+
+    @Test
+    fun `keeps the checker and skips revalidation when a CUSTOM problem keeps its attachments`() {
+        val startAt = OffsetDateTime.now().plusHours(1).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        val endAt = startAt.plusHours(1)
+        val contest = MockEntityFactory.contest(startAt = startAt, endAt = endAt)
+        val checker = MockEntityFactory.attachment(contest = contest, context = Attachment.Context.PROBLEM_CHECKER)
+        val problem =
+            MockEntityFactory.problem(
+                contest = contest,
+                checkerType = Problem.CheckerType.CUSTOM,
+                checker = checker,
+                checkerLanguage = Submission.Language.CPP_17,
+            )
+        val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
+        TestAuthentication.setMember(admin)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
+        whenever(contests.existsBySlugAndIdNot(contest.slug, contest.id)).thenReturn(false)
+        whenever(problems.findAllByContestId(contest.id)).thenReturn(listOf(problem))
+        whenever(committer.commitAll(eq(contest.id), any())).thenReturn(emptyMap())
+        val command =
+            UpdateContestUseCase.Command(
+                contestId = contest.id,
+                slug = contest.slug,
+                title = contest.title,
+                languages = contest.languages,
+                startAt = startAt,
+                endAt = endAt,
+                autoFreezeAt = null,
+                ipCIDRs = emptyList(),
+                settings =
+                    UpdateContestUseCase.Command.Settings(
+                        isAutoJudgeEnabled = true,
+                        isClarificationEnabled = true,
+                        isPrintRequestEnabled = true,
+                        isSpectatorEnabled = true,
+                    ),
+                members = emptyList(),
+                problems =
+                    listOf(
+                        UpdateContestUseCase.Command.Problem(
+                            id = problem.id,
+                            letter = problem.letter,
+                            color = problem.color,
+                            title = problem.title,
+                            description = AttachmentCommandDTO(problem.description.id),
+                            timeLimitMs = problem.timeLimitMs,
+                            memoryLimitMb = problem.memoryLimitMb,
+                            testCases = AttachmentCommandDTO(problem.testCases.id),
+                            checkerType = Problem.CheckerType.CUSTOM,
+                            checker = AttachmentCommandDTO(checker.id),
+                            checkerLanguage = Submission.Language.NODE_22,
+                        ),
+                    ),
+            )
+
+        service.execute(command)
+
+        verify(committer).commitAll(contest.id, emptyList())
+        verify(validator, never()).validate(any(), any())
+        assertEquals(checker, problem.checker)
+        assertEquals(Submission.Language.NODE_22, problem.checkerLanguage)
+    }
+
+    @Test
     fun `deletes removed members before creating new members so logins can be reused`() {
         val startAt = OffsetDateTime.now().plusHours(1).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
         val contest = MockEntityFactory.contest(startAt = startAt, endAt = startAt.plusHours(1))

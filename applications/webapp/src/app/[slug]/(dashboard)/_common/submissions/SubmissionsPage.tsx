@@ -96,8 +96,7 @@ export function SubmissionsPage({
 
   const canCreate = !!onCreate;
   const canEdit = !!onEdit;
-  const canResubmitAll =
-    !!onResubmitAll && contest.settings.isAutoJudgeEnabled;
+  const canResubmitAll = !!onResubmitAll && contest.settings.isAutoJudgeEnabled;
   const hasToolbar = memberSubmissions !== undefined || canResubmitAll;
 
   const memberSubmissionsMap = new Map(
@@ -216,76 +215,78 @@ export function SubmissionsPage({
                 ).map((submission) => {
                   const judgingWarning = getJudgingWarning(submission);
                   return (
-                  <TableRow
-                    key={submission.id}
-                    className={clsx(
-                      submission.memberId === session?.member.id &&
-                        "bg-primary/5 font-bold",
-                    )}
-                    data-testid="submission-row"
-                  >
-                    <TableCell
-                      className="text-muted-foreground"
-                      data-testid="submission-timestamp"
-                    >
-                      <FormattedDateTime timestamp={submission.createdAt} />
-                    </TableCell>
-                    <TableCell data-testid="submission-member">
-                      {membersById.get(submission.memberId)?.name}
-                    </TableCell>
-                    <TableCell data-testid="submission-problem">
-                      {problemsById.has(submission.problemId) && (
-                        <ProblemLetterBadge
-                          problem={problemsById.get(submission.problemId)!}
-                        />
+                    <TableRow
+                      key={submission.id}
+                      className={clsx(
+                        submission.memberId === session?.member.id &&
+                          "bg-primary/5 font-bold",
                       )}
-                    </TableCell>
-                    <TableCell data-testid="submission-language">
-                      <FormattedMessage
-                        id={I18nEnum.getSubmissionLanguage(submission.language)}
-                      />
-                    </TableCell>
-                    <TableCell
-                      className="text-right"
-                      data-testid="submission-status"
+                      data-testid="submission-row"
                     >
-                      <div className="inline-flex items-center gap-1">
-                        {judgingWarning && (
-                          <SubmissionsPageJudgingWarning
-                            reason={judgingWarning}
+                      <TableCell
+                        className="text-muted-foreground"
+                        data-testid="submission-timestamp"
+                      >
+                        <FormattedDateTime timestamp={submission.createdAt} />
+                      </TableCell>
+                      <TableCell data-testid="submission-member">
+                        {membersById.get(submission.memberId)?.name}
+                      </TableCell>
+                      <TableCell data-testid="submission-problem">
+                        {problemsById.has(submission.problemId) && (
+                          <ProblemLetterBadge
+                            problem={problemsById.get(submission.problemId)!}
                           />
                         )}
-                        <SubmissionStatusBadge status={submission.status} />
-                      </div>
-                    </TableCell>
-                    <TableCell
-                      className="text-right"
-                      data-testid="submission-answer"
-                    >
-                      {submission.answer && (
-                        <SubmissionAnswerBadge answer={submission.answer} />
-                      )}
-                    </TableCell>
-                    {hasAnyAction && (
-                      <TableCell data-testid="submission-actions">
-                        <SubmissionsPageActionsMenu
-                          submission={
-                            submission as
-                              | SubmissionWithCodeResponseDTO
-                              | SubmissionWithCodeAndExecutionsResponseDTO
-                          }
-                          canDownloadAny={canDownloadAny}
-                          canViewExecutions={canViewExecutions}
-                          onEdit={onEdit}
-                          onCreatePrintRequest={
-                            !!(submission as any).code
-                              ? onCreatePrintRequest
-                              : undefined
-                          }
+                      </TableCell>
+                      <TableCell data-testid="submission-language">
+                        <FormattedMessage
+                          id={I18nEnum.getSubmissionLanguage(
+                            submission.language,
+                          )}
                         />
                       </TableCell>
-                    )}
-                  </TableRow>
+                      <TableCell
+                        className="text-right"
+                        data-testid="submission-status"
+                      >
+                        <div className="inline-flex items-center gap-1">
+                          {judgingWarning && (
+                            <SubmissionsPageJudgingWarning
+                              reason={judgingWarning}
+                            />
+                          )}
+                          <SubmissionStatusBadge status={submission.status} />
+                        </div>
+                      </TableCell>
+                      <TableCell
+                        className="text-right"
+                        data-testid="submission-answer"
+                      >
+                        {submission.answer && (
+                          <SubmissionAnswerBadge answer={submission.answer} />
+                        )}
+                      </TableCell>
+                      {hasAnyAction && (
+                        <TableCell data-testid="submission-actions">
+                          <SubmissionsPageActionsMenu
+                            submission={
+                              submission as
+                                | SubmissionWithCodeResponseDTO
+                                | SubmissionWithCodeAndExecutionsResponseDTO
+                            }
+                            canDownloadAny={canDownloadAny}
+                            canViewExecutions={canViewExecutions}
+                            onEdit={onEdit}
+                            onCreatePrintRequest={
+                              !!(submission as any).code
+                                ? onCreatePrintRequest
+                                : undefined
+                            }
+                          />
+                        </TableCell>
+                      )}
+                    </TableRow>
                   );
                 })}
               </TableBody>

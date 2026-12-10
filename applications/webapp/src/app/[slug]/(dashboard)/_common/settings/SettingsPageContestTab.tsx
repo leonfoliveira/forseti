@@ -25,6 +25,8 @@ import { ContestSlice } from "@/app/_lib/store/slice/ContestSlice";
 import { AdminDashboardSlice } from "@/app/_lib/store/slice/dashboard/AdminDashboardSlice";
 import { useAppDispatch } from "@/app/_lib/store/Store";
 import {
+  CONTEST_SLUG_MAX_LENGTH,
+  CONTEST_TITLE_MAX_LENGTH,
   SettingsForm,
   SettingsFormType,
 } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
@@ -147,6 +149,7 @@ export function SettingsPageContestTab({
               label="[slug].(dashboard)._common.settings.SettingsPageContestTab.labelSlug"
               field={<Input data-testid="contest-slug" />}
               description="[slug].(dashboard)._common.settings.SettingsPageContestTab.descriptionSlug"
+              descriptionValues={{ max: CONTEST_SLUG_MAX_LENGTH }}
             />
 
             <ControlledField
@@ -155,6 +158,7 @@ export function SettingsPageContestTab({
               label="[slug].(dashboard)._common.settings.SettingsPageContestTab.labelTitle"
               field={<Input data-testid="contest-title" />}
               description="[slug].(dashboard)._common.settings.SettingsPageContestTab.descriptionTitle"
+              descriptionValues={{ max: CONTEST_TITLE_MAX_LENGTH }}
             />
 
             <ControlledField

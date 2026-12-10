@@ -1,4 +1,3 @@
-
 import { act } from "@testing-library/react";
 
 import { SubmissionsPage } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPage";

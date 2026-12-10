@@ -1,4 +1,4 @@
-import { fireEvent,screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import ServerErrorPage from "@/app/error/ServerErrorPage";

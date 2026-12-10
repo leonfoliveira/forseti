@@ -83,6 +83,19 @@ class Problem(
      */
     @Column(name = "float_tolerance")
     var floatTolerance: Double? = null,
+    /**
+     * The source code of the [CheckerType.CUSTOM] checker; null for the other checkers.
+     */
+    @OneToOne(fetch = FetchType.LAZY, cascade = [CascadeType.ALL])
+    @JoinColumn(name = "checker_id")
+    @Audited(withModifiedFlag = true, modifiedColumnName = "checker_id_mod")
+    var checker: Attachment? = null,
+    /**
+     * The language of the [CheckerType.CUSTOM] checker; null for the other checkers.
+     */
+    @Column(name = "checker_language")
+    @Enumerated(EnumType.STRING)
+    var checkerLanguage: Submission.Language? = null,
 ) : BaseEntity(id, createdAt, updatedAt, deletedAt, version) {
     enum class CheckerType {
         /**
@@ -94,5 +107,11 @@ class Problem(
          * Like [TOKENS], but numeric tokens may differ within the problem's float tolerance.
          */
         FLOAT,
+
+        /**
+         * The problem's [checker] program, run with the input and the output of each run, decides the verdict: it exits
+         * with 42 to accept and 43 to reject. Its test cases have no expected outputs.
+         */
+        CUSTOM,
     }
 }

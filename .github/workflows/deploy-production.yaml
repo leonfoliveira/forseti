@@ -211,6 +211,7 @@ jobs:
           VITE_ENV: ${{ env.ENVIRONMENT }}
           VITE_VERSION: ${{ env.APP_VERSION }}
           VITE_API_URL: ${{ env.CFN_CoreEndpoint }}
+          VITE_WEBAPP_URL: ${{ env.CFN_WebappEndpoint }}
           VITE_RUM_APP_MONITOR_ID: ${{ env.CFN_RumAppMonitorId }}
           VITE_RUM_IDENTITY_POOL_ID: ${{ env.CFN_RumIdentityPoolId }}
           VITE_RUM_REGION: ${{ env.AWS_REGION }}

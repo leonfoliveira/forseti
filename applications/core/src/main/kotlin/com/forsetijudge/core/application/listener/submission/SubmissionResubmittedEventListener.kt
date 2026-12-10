@@ -42,6 +42,9 @@ class SubmissionResubmittedEventListener(
                 testCasesId = submission.problem.testCases.id,
                 checkerType = submission.problem.checkerType,
                 floatTolerance = submission.problem.floatTolerance,
+                checkerId = submission.problem.checker?.id,
+                checkerFilename = submission.problem.checker?.filename,
+                checkerLanguage = submission.problem.checkerLanguage,
             ),
         )
     }

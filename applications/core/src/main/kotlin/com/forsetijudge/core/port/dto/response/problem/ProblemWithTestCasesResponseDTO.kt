@@ -1,6 +1,7 @@
 package com.forsetijudge.core.port.dto.response.problem
 
 import com.forsetijudge.core.domain.entity.Problem
+import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.dto.response.attachment.AttachmentResponseDTO
 import com.forsetijudge.core.port.dto.response.attachment.toResponseDTO
 import java.io.Serializable
@@ -20,6 +21,8 @@ data class ProblemWithTestCasesResponseDTO(
     val testCases: AttachmentResponseDTO,
     val checkerType: Problem.CheckerType,
     val floatTolerance: Double?,
+    val checker: AttachmentResponseDTO?,
+    val checkerLanguage: Submission.Language?,
     val version: Long,
 ) : Serializable
 
@@ -37,5 +40,7 @@ fun Problem.toWithTestCasesResponseDTO(): ProblemWithTestCasesResponseDTO =
         testCases = testCases.toResponseDTO(),
         checkerType = checkerType,
         floatTolerance = floatTolerance,
+        checker = checker?.toResponseDTO(),
+        checkerLanguage = checkerLanguage,
         version = version,
     )

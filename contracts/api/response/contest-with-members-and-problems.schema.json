@@ -158,7 +158,9 @@
             "version": 1
           },
           "checkerType": "TOKENS",
-          "floatTolerance": null
+          "floatTolerance": null,
+          "checker": null,
+          "checkerLanguage": null
         }
       ]
     }

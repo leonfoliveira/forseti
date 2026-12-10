@@ -1,4 +1,4 @@
-import { act,fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -40,6 +40,26 @@ jest.mock(
     ),
   }),
 );
+jest.mock("@/app/_lib/component/shadcn/tabs", () => {
+  const { createContext, useContext } = jest.requireActual("react");
+  const TabsContext = createContext(undefined);
+  return {
+    Tabs: ({ children, onValueChange }: any) => (
+      <TabsContext.Provider value={onValueChange}>
+        <div>{children}</div>
+      </TabsContext.Provider>
+    ),
+    TabsList: ({ children }: any) => <div>{children}</div>,
+    TabsTrigger: ({ children, value, ...props }: any) => {
+      const onValueChange = useContext(TabsContext);
+      return (
+        <button type="button" {...props} onClick={() => onValueChange(value)}>
+          {children}
+        </button>
+      );
+    },
+  };
+});
 jest.mock("@/app/_lib/hook/useContestStatusWatcher", () => ({
   useContestStatusWatcher: () => ContestStatus.IN_PROGRESS,
 }));
@@ -64,6 +84,31 @@ describe("SettingsPage", () => {
       screen.getByTestId("settings-members-tab-trigger"),
     ).toBeInTheDocument();
     expect(screen.getByTestId("contest-settings")).toBeInTheDocument();
+  });
+
+  it("shows the limits of the problems and members tabs at the end of the page", async () => {
+    await renderWithProviders(
+      <SettingsPage
+        contest={MockContestWithMembersAndProblemsDTO()}
+        leaderboard={MockLeaderboardResponseDTO()}
+      />,
+      { contest: MockContestResponseDTO() },
+    );
+
+    expect(screen.queryByTestId("problems-help")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("members-help")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("settings-problems-tab-trigger"));
+    expect(screen.getByTestId("problem-settings")).toBeInTheDocument();
+    expect(screen.getByTestId("problems-help")).toBeInTheDocument();
+    expect(screen.getAllByTestId("settings-help-example")).toHaveLength(2);
+    expect(screen.queryByTestId("members-help")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("settings-members-tab-trigger"));
+    expect(screen.getByTestId("member-settings")).toBeInTheDocument();
+    expect(screen.getByTestId("members-help")).toBeInTheDocument();
+    expect(screen.getAllByTestId("settings-help-example")).toHaveLength(2);
+    expect(screen.queryByTestId("problems-help")).not.toBeInTheDocument();
   });
 
   it("saves successfully", async () => {

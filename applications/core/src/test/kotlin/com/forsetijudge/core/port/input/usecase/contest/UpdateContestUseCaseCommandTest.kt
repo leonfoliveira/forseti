@@ -349,6 +349,45 @@ class UpdateContestUseCaseCommandTest {
         assertValid(command.copy(problems = problems))
     }
 
+    @Test
+    fun `should accept a CUSTOM checker with its source code and language`() {
+        val checker =
+            problem.copy(
+                checkerType = Problem.CheckerType.CUSTOM,
+                checker = AttachmentCommandDTO(UUID.randomUUID()),
+                checkerLanguage = Submission.Language.CPP_17,
+            )
+
+        assertValid(command.copy(problems = listOf(checker)))
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "CUSTOM,false,false",
+        "CUSTOM,true,false",
+        "CUSTOM,false,true",
+        "TOKENS,true,false",
+        "TOKENS,false,true",
+    )
+    fun `should reject an invalid CUSTOM checker`(
+        checkerType: Problem.CheckerType,
+        hasChecker: Boolean,
+        hasLanguage: Boolean,
+    ) {
+        val invalid =
+            problem.copy(
+                checkerType = checkerType,
+                checker = if (hasChecker) AttachmentCommandDTO(UUID.randomUUID()) else null,
+                checkerLanguage = if (hasLanguage) Submission.Language.PYTHON_312 else null,
+            )
+
+        assertViolations(
+            command.copy(problems = listOf(invalid)),
+            "'problems.checker' and 'problems.checkerLanguage' are required for the CUSTOM checker " +
+                "and must be null otherwise",
+        )
+    }
+
     @ParameterizedTest
     @CsvSource(
         "FLOAT,",

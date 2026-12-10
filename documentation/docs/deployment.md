@@ -63,7 +63,8 @@ terminates HTTPS and forwards to its origin over HTTP:
 | `cache.<domain>` | CNAME to the ElastiCache node, only reachable from the VPC. |
 
 The webapp is built with `VITE_API_URL=https://api.<domain>`, so it calls Core
-cross-origin, and with the CloudWatch RUM app monitor and identity pool of the
+cross-origin, with `VITE_WEBAPP_URL=https://www.<domain>`, its own address, used
+for the contest link and QR code of the About page, and with the CloudWatch RUM app monitor and identity pool of the
 telemetry stack (`VITE_RUM_*`). Core runs with `COOKIE_SECURE=true` and
 `COOKIE_DOMAIN=<domain>`, which issues `Secure`, `SameSite=None` cookies shared by
 every subdomain, and `ALLOWED_ORIGINS=https://*.<domain>`, which only lets HTTPS

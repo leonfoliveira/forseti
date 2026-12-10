@@ -48,7 +48,11 @@ export function WaitPage() {
       >
         <div className="flex flex-col items-center gap-2 p-6 text-center">
           <div className="bg-card mb-4 flex size-20 items-center justify-center rounded-2xl border shadow-xs">
-            <ClockAlertIcon size={40} strokeWidth={1.5} className="text-primary" />
+            <ClockAlertIcon
+              size={40}
+              strokeWidth={1.5}
+              className="text-primary"
+            />
           </div>
           <p className="text-lg font-semibold">
             <FormattedMessage id="[slug].(dashboard)._common.WaitPage.text1" />

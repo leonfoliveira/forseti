@@ -29,11 +29,7 @@ type Props = {
 /**
  * Displays the announcements page where users can view and create announcements.
  **/
-export function AnnouncementsPage({
-  members,
-  announcements,
-  onCreate,
-}: Props) {
+export function AnnouncementsPage({ members, announcements, onCreate }: Props) {
   const membersById = useMemo(() => EntityUtil.indexById(members), [members]);
   const contestId = useAppSelector((state) => state.contest.id);
   const [isCreateFormOpen, setIsCreateFormOpen] = React.useState(false);

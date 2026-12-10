@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { AlertCircleIcon, SaveIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 
 import { ConfirmationDialog } from "@/app/_lib/component/feedback/ConfirmationDialog";
@@ -32,7 +32,9 @@ import {
   SettingsFormType,
 } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
 import { SettingsPageContestTab } from "@/app/[slug]/(dashboard)/_common/settings/SettingsPageContestTab";
+import { SettingsPageMembersHelp } from "@/app/[slug]/(dashboard)/_common/settings/SettingsPageMembersHelp";
 import { SettingsPageMembersTab } from "@/app/[slug]/(dashboard)/_common/settings/SettingsPageMembersTab";
+import { SettingsPageProblemsHelp } from "@/app/[slug]/(dashboard)/_common/settings/SettingsPageProblemsHelp";
 import { SettingsPageProblemsTab } from "@/app/[slug]/(dashboard)/_common/settings/SettingsPageProblemsTab";
 import { Composition } from "@/config/composition";
 import { routes } from "@/config/routes";
@@ -65,6 +67,11 @@ export function SettingsPage({ contest, leaderboard }: Props) {
     resolver: SettingsForm.resolver(contestStatus),
     defaultValues: SettingsForm.fromResponseDTO(contest),
   });
+
+  const problemsCount =
+    useWatch({ control: form.control, name: "problems" })?.length ?? 0;
+  const membersCount =
+    useWatch({ control: form.control, name: "members" })?.length ?? 0;
 
   function reset() {
     form.reset(SettingsForm.fromResponseDTO(contest));
@@ -242,6 +249,14 @@ export function SettingsPage({ contest, leaderboard }: Props) {
             </CardFooter>
           </Card>
         </Form>
+
+        {selectedTab === TabKey.PROBLEMS && (
+          <SettingsPageProblemsHelp count={problemsCount} />
+        )}
+
+        {selectedTab === TabKey.MEMBERS && (
+          <SettingsPageMembersHelp count={membersCount} />
+        )}
       </div>
     </Page>
   );

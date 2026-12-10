@@ -1,6 +1,7 @@
 package com.forsetijudge.core.application.helper.problem
 
 import com.forsetijudge.core.domain.Params
+import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.exception.BusinessException
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.output.bucket.AttachmentBucket
@@ -37,12 +38,13 @@ class TestCasesValidatorTest {
     private fun assertInvalid(
         content: ByteArray,
         message: String,
+        checkerType: Problem.CheckerType = Problem.CheckerType.TOKENS,
     ) {
         whenever(attachmentBucket.download(testCases)).thenReturn(content)
 
         val exception =
             assertThrows(BusinessException::class.java) {
-                testCasesValidator.validate(testCases)
+                testCasesValidator.validate(testCases, checkerType)
             }
         assertEquals(message, exception.message)
     }
@@ -53,7 +55,7 @@ class TestCasesValidatorTest {
 
         val exception =
             assertThrows(BusinessException::class.java) {
-                testCasesValidator.validate(invalidTestCases)
+                testCasesValidator.validate(invalidTestCases, Problem.CheckerType.TOKENS)
             }
         assertEquals("Test cases file must be a zip file", exception.message)
     }
@@ -167,7 +169,7 @@ class TestCasesValidatorTest {
         whenever(attachmentBucket.download(testCases)).thenReturn(zip(listOf("1.in" to half, "1.ans" to half)))
 
         assertDoesNotThrow {
-            testCasesValidator.validate(testCases)
+            testCasesValidator.validate(testCases, Problem.CheckerType.TOKENS)
         }
     }
 
@@ -180,7 +182,7 @@ class TestCasesValidatorTest {
         whenever(attachmentBucket.download(testCases)).thenReturn(zip(*entries))
 
         assertDoesNotThrow {
-            testCasesValidator.validate(testCases)
+            testCasesValidator.validate(testCases, Problem.CheckerType.TOKENS)
         }
     }
 
@@ -191,7 +193,45 @@ class TestCasesValidatorTest {
         )
 
         assertDoesNotThrow {
-            testCasesValidator.validate(testCases)
+            testCasesValidator.validate(testCases, Problem.CheckerType.TOKENS)
         }
+    }
+
+    @Test
+    fun `should not throw exception when CUSTOM test cases have only input files`() {
+        whenever(attachmentBucket.download(testCases)).thenReturn(zip("1.in" to "1 2\n", "case 10.in" to "3\n"))
+
+        assertDoesNotThrow {
+            testCasesValidator.validate(testCases, Problem.CheckerType.CUSTOM)
+        }
+    }
+
+    @Test
+    fun `should throw BusinessException when CUSTOM test cases have answer files`() {
+        assertInvalid(
+            zip("1.in" to "1", "1.ans" to "2"),
+            "Test cases file has unexpected entries (the CUSTOM checker takes only .in files): 1.ans",
+            Problem.CheckerType.CUSTOM,
+        )
+    }
+
+    @Test
+    fun `should throw BusinessException when CUSTOM test cases exceed the limit`() {
+        val entries = (0..Params.PROBLEM_TEST_CASES_MAX_COUNT).map { "$it.in" to "1" }.toTypedArray()
+
+        assertInvalid(
+            zip(*entries),
+            "Test cases file must have at most ${Params.PROBLEM_TEST_CASES_MAX_COUNT} test cases",
+            Problem.CheckerType.CUSTOM,
+        )
+    }
+
+    @Test
+    fun `should throw BusinessException when FLOAT test cases have only input files`() {
+        assertInvalid(
+            zip("1.in" to "1"),
+            "Test cases do not have both .in and .ans files: 1",
+            Problem.CheckerType.FLOAT,
+        )
     }
 }

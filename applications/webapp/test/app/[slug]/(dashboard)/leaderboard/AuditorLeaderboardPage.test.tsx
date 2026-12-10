@@ -1,4 +1,3 @@
-
 import { LeaderboardPage } from "@/app/[slug]/(dashboard)/_common/leaderboard/LeaderboardPage";
 import { AuditorLeaderboardPage } from "@/app/[slug]/(dashboard)/leaderboard/AuditorLeaderboardPage";
 import { MockAuditorDashboardResponseDTO } from "@/test/mock/response/MockDTOs";

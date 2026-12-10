@@ -141,6 +141,8 @@ export const MockProblemWithTestCasesResponseDTO = (
   }),
   checkerType: ProblemCheckerType.TOKENS,
   floatTolerance: null,
+  checker: null,
+  checkerLanguage: null,
   ...overrides,
 });
 
@@ -567,6 +569,8 @@ export const MockUpdateContestRequestDTO = (
       }),
       checkerType: ProblemCheckerType.TOKENS,
       floatTolerance: null,
+      checker: null,
+      checkerLanguage: null,
     },
   ],
   ...overrides,

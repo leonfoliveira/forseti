@@ -100,7 +100,9 @@ export function PrintRequestsPageForm({ onClose, onCreate }: Props) {
               form={form}
               name="file"
               label="[slug].(dashboard)._common.printRequests.PrintRequestsPageForm.fileLabel"
-              field={<Input type="file" data-testid="print-request-form-file" />}
+              field={
+                <Input type="file" data-testid="print-request-form-file" />
+              }
             />
             <div className="flex justify-end gap-3">
               <Button

@@ -19,8 +19,11 @@ import {
   TestCasesZipValidator,
 } from "@/util/TestCasesZipValidator";
 
+export const CONTEST_SLUG_MAX_LENGTH = 30;
+export const CONTEST_TITLE_MAX_LENGTH = 200;
 export const CONTEST_MEMBERS_MAX_COUNT = 500;
 export const CONTEST_PROBLEMS_MAX_COUNT = 20;
+export const PROBLEM_TITLE_MAX_LENGTH = 200;
 export const PROBLEM_TIME_LIMIT_MAX_MS = 10_000;
 export const PROBLEM_MEMORY_LIMIT_MAX_MB = 1024;
 export const PROBLEM_TEST_CASES_MAX_COUNT = 100;
@@ -28,6 +31,9 @@ export const PROBLEM_FLOAT_TOLERANCE_MAX = 1;
 // Smallest tolerance reached with the arrow keys; smaller values can be typed.
 export const PROBLEM_FLOAT_TOLERANCE_STEP_FLOOR = 1e-12;
 export const PROBLEM_FLOAT_TOLERANCE_DEFAULT = "0.000001";
+export const MEMBER_NAME_MAX_LENGTH = 50;
+export const MEMBER_LOGIN_MAX_LENGTH = 30;
+export const MEMBER_PASSWORD_MAX_LENGTH = 30;
 export const ATTACHMENT_MAX_SIZE_BYTES = 10 * 1024 * 1024;
 const TEST_CASES_LISTED_NAMES_MAX = 5;
 
@@ -83,6 +89,9 @@ export type SettingsFormType = {
     floatTolerance: string;
     testCases?: AttachmentResponseDTO;
     newTestCases?: File[];
+    checker?: AttachmentResponseDTO | null;
+    newChecker?: File[];
+    checkerLanguage: SubmissionLanguage | "";
   }[];
   members: {
     _id?: string;
@@ -102,7 +111,7 @@ export class SettingsForm {
       contest: Joi.object({
         slug: Joi.string()
           .min(1)
-          .max(30)
+          .max(CONTEST_SLUG_MAX_LENGTH)
           .pattern(/^[a-zA-Z0-9-]+$/)
           .invalid(...SettingsForm.FORBIDDEN_SLUGS)
           .insensitive()
@@ -123,7 +132,7 @@ export class SettingsForm {
           } as Record<string, ParseKeys>),
         title: Joi.string()
           .min(1)
-          .max(200)
+          .max(CONTEST_TITLE_MAX_LENGTH)
           .required()
           .messages({
             "any.required":
@@ -315,7 +324,7 @@ export class SettingsForm {
               } as Record<string, ParseKeys>),
             title: Joi.string()
               .min(1)
-              .max(200)
+              .max(PROBLEM_TITLE_MAX_LENGTH)
               .required()
               .messages({
                 "any.required":
@@ -402,6 +411,38 @@ export class SettingsForm {
               "number.max":
                 "[slug].(dashboard)._common.settings.SettingsForm.problemFloatToleranceRange",
             } as Record<string, ParseKeys>),
+            checkerLanguage: Joi.when("checkerType", {
+              is: ProblemCheckerType.CUSTOM,
+              then: Joi.string()
+                .valid(...Object.values(SubmissionLanguage))
+                .required(),
+              otherwise: Joi.any(),
+            }).messages({
+              "any.required":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerLanguageRequired",
+              "any.only":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerLanguageRequired",
+              "string.empty":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerLanguageRequired",
+            } as Record<string, ParseKeys>),
+            newChecker: Joi.when("checkerType", {
+              is: ProblemCheckerType.CUSTOM,
+              then: Joi.when("checker", {
+                is: Joi.object().required(),
+                then: Joi.custom(SettingsForm.checkerFileValidator(false)),
+                otherwise: Joi.custom(
+                  SettingsForm.checkerFileValidator(true),
+                ).required(),
+              }),
+              otherwise: Joi.any(),
+            }).messages({
+              "any.required":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerRequired",
+              "file.required":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerRequired",
+              "file.too-large":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerTooLarge",
+            } as Record<string, ParseKeys>),
             newTestCases: Joi.when("_id", {
               is: Joi.exist(),
               then: Joi.custom(SettingsForm.testCasesFileValidator(false)),
@@ -440,7 +481,7 @@ export class SettingsForm {
               } as Record<string, ParseKeys>),
             name: Joi.string()
               .min(1)
-              .max(50)
+              .max(MEMBER_NAME_MAX_LENGTH)
               .required()
               .messages({
                 "any.required":
@@ -454,7 +495,7 @@ export class SettingsForm {
               } as Record<string, ParseKeys>),
             login: Joi.string()
               .min(1)
-              .max(30)
+              .max(MEMBER_LOGIN_MAX_LENGTH)
               .required()
               .messages({
                 "any.required":
@@ -468,7 +509,7 @@ export class SettingsForm {
               } as Record<string, ParseKeys>),
             password: Joi.string()
               .min(1)
-              .max(30)
+              .max(MEMBER_PASSWORD_MAX_LENGTH)
               .when("_id", {
                 is: Joi.exist(),
                 then: Joi.allow("").optional(),
@@ -520,10 +561,27 @@ export class SettingsForm {
     };
   }
 
-  private static testCasesResults = new WeakMap<
-    File,
-    Promise<TestCasesZipResult>
-  >();
+  /**
+   * Validates a selected CUSTOM checker source file, of at most 10MB. It is
+   * required only when the problem has no checker yet.
+   */
+  private static checkerFileValidator(required: boolean) {
+    return (value: File[] | undefined, helpers: Joi.CustomHelpers) => {
+      if (!value || value.length === 0) {
+        return required ? helpers.error("file.required") : value;
+      }
+      if (value[0].size > ATTACHMENT_MAX_SIZE_BYTES) {
+        return helpers.error("file.too-large");
+      }
+      return value;
+    };
+  }
+
+  // Results by whether the zip needs .ans files, which depends on the checker
+  private static testCasesResults = {
+    withAnswers: new WeakMap<File, Promise<TestCasesZipResult>>(),
+    inputsOnly: new WeakMap<File, Promise<TestCasesZipResult>>(),
+  };
 
   /**
    * Validates the form with the Joi schema and then checks the content of
@@ -591,13 +649,23 @@ export class SettingsForm {
         if (!file || !file.name.toLowerCase().endsWith(".zip")) {
           return null;
         }
-        if (!SettingsForm.testCasesResults.has(file)) {
-          SettingsForm.testCasesResults.set(
+        const requireAnswers =
+          problem.checkerType !== ProblemCheckerType.CUSTOM;
+        const cache = requireAnswers
+          ? SettingsForm.testCasesResults.withAnswers
+          : SettingsForm.testCasesResults.inputsOnly;
+        if (!cache.has(file)) {
+          cache.set(
             file,
-            TestCasesZipValidator.validate(file, PROBLEM_TEST_CASES_MAX_COUNT),
+            TestCasesZipValidator.validate(
+              file,
+              PROBLEM_TEST_CASES_MAX_COUNT,
+              undefined,
+              requireAnswers,
+            ),
           );
         }
-        return SettingsForm.testCasesResults.get(file)!;
+        return cache.get(file)!;
       }),
     );
     return results.flatMap((result, index) =>
@@ -629,6 +697,9 @@ export class SettingsForm {
           problem.floatTolerance?.toString() ?? PROBLEM_FLOAT_TOLERANCE_DEFAULT,
         testCases: problem.testCases,
         newTestCases: [],
+        checker: problem.checker,
+        newChecker: [],
+        checkerLanguage: problem.checkerLanguage ?? ("" as const),
       }));
 
     const members = contest.members.map((member) => ({
@@ -718,6 +789,13 @@ export class SettingsForm {
             : null,
         testCases: problem.testCases,
         newTestCases: this.parseFiles(problem.newTestCases),
+        ...(problem.checkerType === ProblemCheckerType.CUSTOM
+          ? {
+              checker: problem.checker ?? null,
+              newChecker: this.parseFiles(problem.newChecker),
+              checkerLanguage: problem.checkerLanguage as SubmissionLanguage,
+            }
+          : { checker: null, checkerLanguage: null }),
       })),
     };
   }

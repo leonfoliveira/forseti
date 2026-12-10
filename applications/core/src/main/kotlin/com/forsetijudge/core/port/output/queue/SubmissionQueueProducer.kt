@@ -32,6 +32,9 @@ interface SubmissionQueueProducer {
      * @param testCasesId The ID of the test cases attachment.
      * @param checkerType How the output of each run is compared with the expected output.
      * @param floatTolerance The tolerance of the FLOAT checker; null for the other checkers.
+     * @param checkerId The ID of the CUSTOM checker's source code attachment; null for the other checkers.
+     * @param checkerFilename The filename of the CUSTOM checker's source code attachment; null for the other checkers.
+     * @param checkerLanguage The language of the CUSTOM checker; null for the other checkers.
      */
     data class Message(
         val contestId: UUID,
@@ -44,5 +47,8 @@ interface SubmissionQueueProducer {
         val testCasesId: UUID,
         val checkerType: Problem.CheckerType,
         val floatTolerance: Double?,
+        val checkerId: UUID?,
+        val checkerFilename: String?,
+        val checkerLanguage: Submission.Language?,
     )
 }

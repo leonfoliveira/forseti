@@ -10,5 +10,11 @@ export function SpectatorLeaderboardPage() {
     (state) => state.spectatorDashboard.leaderboard,
   );
 
-  return <LeaderboardPage members={members} problems={problems} leaderboard={leaderboard} />;
+  return (
+    <LeaderboardPage
+      members={members}
+      problems={problems}
+      leaderboard={leaderboard}
+    />
+  );
 }

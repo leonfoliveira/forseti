@@ -11,6 +11,10 @@ export function StaffClarificationsPage() {
   );
 
   return (
-    <ClarificationsPage members={members} problems={problems} clarifications={clarifications} />
+    <ClarificationsPage
+      members={members}
+      problems={problems}
+      clarifications={clarifications}
+    />
   );
 }

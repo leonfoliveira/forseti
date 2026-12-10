@@ -19,7 +19,9 @@ jest.mock(
 
 describe("AnnouncementsPage", () => {
   it("renders empty state", async () => {
-    await renderWithProviders(<AnnouncementsPage members={[]} announcements={[]} />);
+    await renderWithProviders(
+      <AnnouncementsPage members={[]} announcements={[]} />,
+    );
 
     expect(screen.queryByTestId("announcement-card")).not.toBeInTheDocument();
     expect(screen.getByTestId("empty")).toBeInTheDocument();

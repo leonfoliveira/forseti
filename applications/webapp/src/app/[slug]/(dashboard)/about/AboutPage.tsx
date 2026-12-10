@@ -1,5 +1,6 @@
 import type { ParseKeys } from "i18next";
 import { CheckIcon, XIcon } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 
 import { FormattedDateTime } from "@/app/_lib/component/i18n/FormattedDateTime";
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
@@ -9,12 +10,18 @@ import { Card, CardContent } from "@/app/_lib/component/shadcn/card";
 import { Separator } from "@/app/_lib/component/shadcn/separator";
 import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import { useAppSelector } from "@/app/_lib/store/Store";
+import { env } from "@/config/env";
+import { routes } from "@/config/routes";
 
 /**
  * Page displaying information about the contest.
  */
 export default function DashboardAboutPage() {
   const contest = useAppSelector((state) => state.contest);
+  const contestUrl = new URL(
+    routes.CONTEST(contest.slug),
+    env.webappUrl,
+  ).toString();
 
   function getSettingItem(
     isEnabled: boolean,
@@ -131,6 +138,28 @@ export default function DashboardAboutPage() {
                   </ul>
                 </section>
               </div>
+
+              <Separator className="my-1" />
+              <section className="flex flex-col items-center text-center">
+                <p className="text-muted-foreground mb-3 text-xs font-semibold tracking-wide uppercase">
+                  <FormattedMessage id="[slug].(dashboard).about.labelContestUrl" />
+                </p>
+                <div className="rounded-md border bg-white p-3">
+                  <QRCodeSVG
+                    value={contestUrl}
+                    size={160}
+                    title={contestUrl}
+                    data-testid="contest-url-qr-code"
+                  />
+                </div>
+                <a
+                  href={contestUrl}
+                  className="mt-3 text-sm font-medium break-all underline-offset-4 hover:underline"
+                  data-testid="contest-url"
+                >
+                  {contestUrl}
+                </a>
+              </section>
             </div>
           </CardContent>
         </Card>

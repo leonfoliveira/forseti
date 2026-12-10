@@ -97,6 +97,9 @@ class SqsContractTest {
                 testCasesId = UUID.randomUUID(),
                 checkerType = Problem.CheckerType.TOKENS,
                 floatTolerance = null,
+                checkerId = null,
+                checkerFilename = null,
+                checkerLanguage = null,
             ),
         )
 
@@ -122,6 +125,37 @@ class SqsContractTest {
                 testCasesId = UUID.randomUUID(),
                 checkerType = Problem.CheckerType.FLOAT,
                 floatTolerance = 1e-6,
+                checkerId = null,
+                checkerFilename = null,
+                checkerLanguage = null,
+            ),
+        )
+
+        val request = argumentCaptor<SendMessageRequest>()
+        verify(sqsClient).sendMessage(request.capture())
+        assertValid(submissionJson, objectMapper.readTree(request.firstValue.messageBody()))
+    }
+
+    @Test
+    fun `produces custom checker messages valid against the contract`() {
+        val sqsClient = mock<SqsClient>()
+        val producer = SubmissionQueueSQSProducer(sqsClient, objectMapper, "submission-queue")
+
+        producer.produce(
+            SubmissionQueueProducer.Message(
+                contestId = UUID.randomUUID(),
+                submissionId = UUID.randomUUID(),
+                language = Submission.Language.PYTHON_312,
+                codeId = UUID.randomUUID(),
+                codeFilename = "main.py",
+                timeLimitMs = 1000,
+                memoryLimitMb = 256,
+                testCasesId = UUID.randomUUID(),
+                checkerType = Problem.CheckerType.CUSTOM,
+                floatTolerance = null,
+                checkerId = UUID.randomUUID(),
+                checkerFilename = "Checker.java",
+                checkerLanguage = Submission.Language.JAVA_21,
             ),
         )
 

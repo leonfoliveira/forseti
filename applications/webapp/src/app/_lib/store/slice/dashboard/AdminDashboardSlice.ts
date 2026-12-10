@@ -22,8 +22,7 @@ export type AdminDashboardState = AdminDashboardResponseDTO;
  * The lists are left untouched when the payload does not carry them.
  */
 type ContestPayload =
-  | ContestResponseDTO
-  | ContestWithMembersAndProblemsResponseDTO;
+  ContestResponseDTO | ContestWithMembersAndProblemsResponseDTO;
 
 function applyContest(state: AdminDashboardState, payload: ContestPayload) {
   const { members, problems, ...contest } =

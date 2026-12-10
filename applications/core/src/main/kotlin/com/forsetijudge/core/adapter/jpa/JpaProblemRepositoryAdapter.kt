@@ -16,7 +16,7 @@ interface JpaProblemRepository : JpaBaseRepository<Problem> {
     ): Problem?
 
     @Query("SELECT p FROM Problem p WHERE p.contest.id = ?1 AND p.deletedAt IS NULL ORDER BY p.letter ASC")
-    @EntityGraph(attributePaths = ["description", "testCases"])
+    @EntityGraph(attributePaths = ["description", "testCases", "checker"])
     fun findAllByContestId(contestId: UUID): List<Problem>
 }
 

@@ -18,9 +18,7 @@ export type SpectatorDashboardRoomEvents = {
   SUBMISSION_CREATED: (submission: SubmissionResponseDTO) => void;
   SUBMISSION_UPDATED: (submission: SubmissionResponseDTO) => void;
   ANNOUNCEMENT_CREATED: (announcement: AnnouncementResponseDTO) => void;
-  CLARIFICATION_PUBLISHED: (
-    clarification: ClarificationResponseDTO,
-  ) => void;
+  CLARIFICATION_PUBLISHED: (clarification: ClarificationResponseDTO) => void;
   CONTEST_UPDATED: (contest: ContestResponseDTO) => void;
   CONTEST_FROZEN: (contest: ContestResponseDTO) => void;
   CONTEST_UNFROZEN: (data: {

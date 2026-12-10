@@ -133,9 +133,7 @@ export function LeaderboardPage({
                     data-testid="unfrozen-toggle"
                   >
                     <FlameIcon
-                      className={clsx(
-                        doesShowUnfrozen && "fill-current",
-                      )}
+                      className={clsx(doesShowUnfrozen && "fill-current")}
                     />
                     <FormattedMessage id="[slug].(dashboard)._common.leaderboard.LeaderboardPage.unfrozenState" />
                   </Toggle>
@@ -198,7 +196,10 @@ export function LeaderboardPage({
                       row.member?.name
                     )}
                   </TableCell>
-                  <TableCell className="font-semibold" data-testid="member-score">
+                  <TableCell
+                    className="font-semibold"
+                    data-testid="member-score"
+                  >
                     {row.score}
                   </TableCell>
                   <TableCell

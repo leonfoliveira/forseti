@@ -74,9 +74,9 @@ describe("AuditorDashboardProvider", () => {
   it("fetches dashboard data on startup", async () => {
     const { store } = await renderDashboardProvider();
 
-    expect(Composition.dashboardReader.getAuditorDashboard).toHaveBeenCalledWith(
-      contest.id,
-    );
+    expect(
+      Composition.dashboardReader.getAuditorDashboard,
+    ).toHaveBeenCalledWith(contest.id);
     expect(store.getState().auditorDashboard).toEqual(dashboardData);
     expect(screen.getByTestId("child")).toBeInTheDocument();
   });
@@ -146,7 +146,8 @@ describe("AuditorDashboardProvider", () => {
       handler(leaderboardCell);
 
       expect(
-        store.getState().auditorDashboard.leaderboard.rows[0].cells[0].isAccepted,
+        store.getState().auditorDashboard.leaderboard.rows[0].cells[0]
+          .isAccepted,
       ).toBe(true);
     });
   });
@@ -332,9 +333,13 @@ describe("AuditorDashboardProvider", () => {
 
       handler({ contest: unfrozenContest, leaderboard, submissions });
 
-      expect(store.getState().auditorDashboard.contest).toEqual(unfrozenContest);
+      expect(store.getState().auditorDashboard.contest).toEqual(
+        unfrozenContest,
+      );
       expect(store.getState().contest).toEqual(unfrozenContest);
-      expect(store.getState().auditorDashboard.leaderboard).toEqual(leaderboard);
+      expect(store.getState().auditorDashboard.leaderboard).toEqual(
+        leaderboard,
+      );
       expect(store.getState().auditorDashboard.submissions).toContainEqual(
         submissions[0],
       );

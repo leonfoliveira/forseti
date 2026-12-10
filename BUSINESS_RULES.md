@@ -87,15 +87,26 @@ tests that pin the rule, and the user guides in `documentation/docs/`. Paths are
     case matters), like the default ICPC output validator;
   - with the problem's `FLOAT` checker (`Problem.checkerType`), a token is accepted when the expected token is a
     number and the output differs by at most `floatTolerance` in absolute or relative error; other tokens are
-    compared exactly. `FLOAT` requires `0 < floatTolerance <= 1`; `TOKENS` requires it to be null
+    compared exactly. `FLOAT` requires `0 < floatTolerance <= 1`; the other checkers require it to be null
     (`UpdateContestUseCase.Command.Problem`, `domain/checker.py`);
+  - with the `CUSTOM` checker, the problem's `checker` program (a `PROBLEM_CHECKER` attachment in
+    `checkerLanguage`, any submission language) decides instead of the comparison. It is compiled once per
+    submission in a second sandbox container and run after each run that ended OK, as `<checker> input output`
+    with empty stdin (`input` is the `.in`, `output` the submission's stdout), with fixed limits of 10 s of CPU
+    time and 1024 MB, whatever the problem's (`application/helper/checker_runner.py`). Exit code 42 is
+    `ACCEPTED`, 43 `WRONG_ANSWER`. A checker that does not compile, exits otherwise or exceeds its limits raises
+    `CheckerError`: the message is not deleted, is retried, reaches the DLQ and the submission becomes `FAILED`.
+    The two containers never run code at the same time, so a host needs memory for one sandbox only. `CUSTOM`
+    requires `checker` and `checkerLanguage`; the other checkers require them to be null;
   - maps the sandbox status: OK → compare output, TLE → `TIME_LIMIT_EXCEEDED`, MLE → `MEMORY_LIMIT_EXCEEDED`, anything
     else → `RUNTIME_ERROR`;
   - enforces CPU time = problem time limit, wall time = time limit + 1 s, at most 64 processes, no network, read-only
     system (see `adapter/docker/docker_sandbox.py` and the hostile sandbox tests).
 - Test case files are zips of non-empty UTF-8 `<name>.in` / `<name>.ans` pairs at the root, with no other entries,
   at most 100 pairs and 64 MiB uncompressed (`application/helper/problem/TestCasesValidator.kt`; the webapp's
-  `src/util/TestCasesZipValidator.ts` checks the same rules before upload).
+  `src/util/TestCasesZipValidator.ts` checks the same rules before upload). With the `CUSTOM` checker they hold
+  only `<name>.in` files. Changing a problem to or from `CUSTOM` validates its current test cases again
+  (`UpdateContestService`).
 
 ## Leaderboard
 
@@ -129,10 +140,13 @@ Implemented in `application/helper/leaderboard/` and mirrored for live updates i
 
 ## Attachments
 
-- Problem statements are PDF, test cases and execution outputs zip, submission code `text/*` (`domain/Params.kt`).
+- Problem statements are PDF, test cases and execution outputs zip, submission code and `CUSTOM` checker source
+  `text/*` (`domain/Params.kt`).
 - Statements: contestants and spectators download only after the start (spectators only when `isSpectatorEnabled`).
-- Test cases and execution outputs: never downloadable by contestants, staff or spectators.
-- `AUDITOR` downloads statements, test cases, execution outputs and submission code at any time, and never uploads
+- Test cases, checker sources and execution outputs: never downloadable by contestants, staff or spectators. Only
+  `ROOT`/`ADMIN` upload test cases and checker sources (`ProblemCheckerAuthorizationConfig`).
+- `AUDITOR` downloads statements, test cases, checker sources, execution outputs and submission code at any time,
+  and never uploads
   (`authorizeAuditorDownload` in each attachment authorization config).
 - Submission code: a contestant downloads only their own; spectators never.
 - Attachments are limited to 10 MiB, enforced by S3 itself:

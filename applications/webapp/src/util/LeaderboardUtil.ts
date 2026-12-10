@@ -160,8 +160,7 @@ export class LeaderboardUtil {
 
     const overallRanks = buildRanks(sortedRows);
     const contestants = sortedRows.filter(
-      (row) =>
-        membersById.get(row.memberId)?.type === MemberType.CONTESTANT,
+      (row) => membersById.get(row.memberId)?.type === MemberType.CONTESTANT,
     );
     const contestantRanks = new Map(
       buildRanks(contestants).map((rank, index) => [

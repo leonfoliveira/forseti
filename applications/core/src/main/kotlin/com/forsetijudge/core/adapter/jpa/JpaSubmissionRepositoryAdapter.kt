@@ -59,7 +59,7 @@ interface JpaSubmissionRepository : JpaBaseRepository<Submission> {
     ): List<Submission>
 
     @Query("SELECT s FROM Submission s WHERE s.id IN ?1 AND s.deletedAt IS NULL")
-    @EntityGraph(attributePaths = ["contest", "problem", "problem.testCases", "code"])
+    @EntityGraph(attributePaths = ["contest", "problem", "problem.testCases", "problem.checker", "code"])
     fun findAllByIdIn(ids: Collection<UUID>): List<Submission>
 
     @Query("SELECT s FROM Submission s WHERE s.id = ?1 AND s.contest.id = ?2 AND deletedAt IS NULL")

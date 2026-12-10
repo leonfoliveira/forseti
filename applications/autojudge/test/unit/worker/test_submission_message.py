@@ -3,7 +3,7 @@ from test.unit import builders
 import pytest
 from pydantic import ValidationError
 
-from autojudge.domain.checker import Checker, CheckerType
+from autojudge.domain.checker import Checker, CheckerType, CustomChecker
 from autojudge.domain.language import Language
 from autojudge.worker.submission_message import SubmissionMessage
 
@@ -19,6 +19,9 @@ def make_body(**overrides):
         "testCasesId": "tc-1",
         "checkerType": "TOKENS",
         "floatTolerance": None,
+        "checkerId": None,
+        "checkerFilename": None,
+        "checkerLanguage": None,
     }
     body.update(overrides)
     return body
@@ -55,9 +58,53 @@ def test_rejects_invalid_checkers(checker_type, float_tolerance):
         )
 
 
-@pytest.mark.parametrize("field", ["checkerType", "floatTolerance"])
+@pytest.mark.parametrize(
+    "field",
+    [
+        "checkerType",
+        "floatTolerance",
+        "checkerId",
+        "checkerFilename",
+        "checkerLanguage",
+    ],
+)
 def test_requires_the_checker_fields(field):
     body = make_body()
     del body[field]
     with pytest.raises(ValidationError):
         SubmissionMessage(**body)
+
+
+CUSTOM_FIELDS = {
+    "checkerType": "CUSTOM",
+    "checkerId": "checker-1",
+    "checkerFilename": "checker.cpp",
+    "checkerLanguage": "CPP_17",
+}
+
+
+def test_parses_the_custom_checker():
+    submission = SubmissionMessage(**make_body(**CUSTOM_FIELDS)).to_domain()
+
+    assert submission.checker == Checker(
+        type=CheckerType.CUSTOM,
+        custom=CustomChecker(
+            code_id="checker-1", filename="checker.cpp", language=Language.CPP_17
+        ),
+    )
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"checkerId": None},
+        {"checkerFilename": None},
+        {"checkerLanguage": None},
+        {"checkerType": "TOKENS"},
+        {"floatTolerance": 1e-6},
+        {"checkerLanguage": "COBOL"},
+    ],
+)
+def test_rejects_invalid_custom_checkers(overrides):
+    with pytest.raises(ValidationError):
+        SubmissionMessage(**make_body(**{**CUSTOM_FIELDS, **overrides}))

@@ -1,5 +1,5 @@
 import React, { Suspense } from "react";
-import { BrowserRouter, Navigate,Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { LoadingPage } from "@/app/_lib/component/page/LoadingPage";
 import { DashboardLayout } from "@/app/[slug]/(dashboard)/DashboardLayout";

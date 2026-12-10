@@ -39,6 +39,7 @@ jest.mock("@/config/env", () => ({
   env: {
     logLevel: "debug",
     apiUrl: "http://localhost",
+    webappUrl: "https://www.forseti.test",
     rum: {},
   },
 }));
@@ -93,6 +94,19 @@ jest.mock("@/app/_lib/component/shadcn/dropdown-menu", () => ({
   DropdownMenuGroup: ({ children }: any) => children,
   DropdownMenuLabel: ({ children }: any) => children,
   DropdownMenuItem: ({ children, ...props }: any) => (
+    <div {...props}>{children}</div>
+  ),
+}));
+jest.mock("@/app/_lib/component/shadcn/collapsible", () => ({
+  Collapsible: ({ children, ...props }: any) => (
+    <div {...props}>{children}</div>
+  ),
+  CollapsibleTrigger: ({ children, ...props }: any) => (
+    <button type="button" {...props}>
+      {children}
+    </button>
+  ),
+  CollapsibleContent: ({ children, ...props }: any) => (
     <div {...props}>{children}</div>
   ),
 }));

@@ -10,5 +10,11 @@ export function SpectatorSubmissionsPage() {
   );
   const problems = useAppSelector((state) => state.spectatorDashboard.problems);
 
-  return <SubmissionsPage members={members} submissions={submissions} problems={problems} />;
+  return (
+    <SubmissionsPage
+      members={members}
+      submissions={submissions}
+      problems={problems}
+    />
+  );
 }

@@ -25,4 +25,16 @@ describe("AboutPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId("spectator-enabled")).toBeInTheDocument();
   });
+
+  it("shows the contest link and its QR code", async () => {
+    await renderWithProviders(<AboutPage />, {
+      contest: MockContestResponseDTO({ slug: "spring-contest" }),
+    });
+
+    const url = "https://www.forseti.test/spring-contest";
+    expect(screen.getByTestId("contest-url")).toHaveTextContent(url);
+    expect(screen.getByTestId("contest-url")).toHaveAttribute("href", url);
+    expect(screen.getByTestId("contest-url-qr-code")).toBeInTheDocument();
+    expect(screen.getByTitle(url)).toBeInTheDocument();
+  });
 });
