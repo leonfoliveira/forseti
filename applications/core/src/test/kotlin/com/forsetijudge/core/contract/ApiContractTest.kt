@@ -493,7 +493,7 @@ class ApiContractTest {
                     ),
                 ),
                 args(
-                    "sse/contest-unfrozen-auditor.schema.json",
+                    "sse/contest-unfrozen-judge.schema.json",
                     mapOf(
                         "contest" to contest.toResponseDTO(),
                         "leaderboard" to leaderboard.toResponseDTO(),

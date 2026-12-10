@@ -106,7 +106,7 @@ class ApiContestUnfrozenEventListenerTest {
                 listOf(
                     SSERoomBuilder.buildJudgeDashboardRoom(event.contestId),
                     mapOf(
-                        "contest" to contest.toWithMembersAndProblemsResponseDTO(contestMembers, contestProblems),
+                        "contest" to contest.toResponseDTO(),
                         "leaderboard" to leaderboard.toResponseDTO(),
                         "submissions" to frozenSubmissions.map { it.toWithCodeAndExecutionResponseDTO(executions) },
                     ),

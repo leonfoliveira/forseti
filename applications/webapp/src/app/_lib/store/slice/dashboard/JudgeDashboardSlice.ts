@@ -85,6 +85,8 @@ export const JudgeDashboardSlice = createSlice({
     ) {
       state.contest = action.payload.contest;
       state.leaderboard = action.payload.leaderboard;
+      // Unfreezing reveals everything, so the frozen leaderboard now matches the live one
+      state.frozenLeaderboard = action.payload.leaderboard;
       state.submissions = EntityUtil.mergeBatch(
         state.submissions,
         action.payload.submissions,

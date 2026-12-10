@@ -5,6 +5,31 @@ import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/Lead
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { SubmissionResponseDTO } from "@/port/dto/response/submission/SubmissionResponseDTO";
 
+/**
+ * Handlers for each event streamed by the room, keyed by event name.
+ */
+export type SpectatorDashboardRoomEvents = {
+  LEADERBOARD_CELL_UPDATED: (
+    leaderboardCell: LeaderboardCellResponseDTO,
+  ) => void;
+  FROZEN_LEADERBOARD_CELL_UPDATED: (
+    leaderboardCell: LeaderboardCellResponseDTO,
+  ) => void;
+  SUBMISSION_CREATED: (submission: SubmissionResponseDTO) => void;
+  SUBMISSION_UPDATED: (submission: SubmissionResponseDTO) => void;
+  ANNOUNCEMENT_CREATED: (announcement: AnnouncementResponseDTO) => void;
+  CLARIFICATION_PUBLISHED: (
+    clarification: ClarificationResponseDTO,
+  ) => void;
+  CONTEST_UPDATED: (contest: ContestResponseDTO) => void;
+  CONTEST_FROZEN: (contest: ContestResponseDTO) => void;
+  CONTEST_UNFROZEN: (data: {
+    contest: ContestResponseDTO;
+    leaderboard: LeaderboardResponseDTO;
+    submissions: SubmissionResponseDTO[];
+  }) => void;
+};
+
 export interface SpectatorDashboardRoomListener {
   /**
    * Subscribes to the spectator dashboard room for the specified contest.
@@ -17,27 +42,7 @@ export interface SpectatorDashboardRoomListener {
    */
   subscribe(
     contestId: string,
-    listeners: {
-      LEADERBOARD_CELL_UPDATED: (
-        leaderboardCell: LeaderboardCellResponseDTO,
-      ) => void;
-      FROZEN_LEADERBOARD_CELL_UPDATED: (
-        leaderboardCell: LeaderboardCellResponseDTO,
-      ) => void;
-      SUBMISSION_CREATED: (submission: SubmissionResponseDTO) => void;
-      SUBMISSION_UPDATED: (submission: SubmissionResponseDTO) => void;
-      ANNOUNCEMENT_CREATED: (announcement: AnnouncementResponseDTO) => void;
-      CLARIFICATION_PUBLISHED: (
-        clarification: ClarificationResponseDTO,
-      ) => void;
-      CONTEST_UPDATED: (contest: ContestResponseDTO) => void;
-      CONTEST_FROZEN: (contest: ContestResponseDTO) => void;
-      CONTEST_UNFROZEN: (data: {
-        contest: ContestResponseDTO;
-        leaderboard: LeaderboardResponseDTO;
-        submissions: SubmissionResponseDTO[];
-      }) => void;
-    },
+    listeners: SpectatorDashboardRoomEvents,
     onDisconnect?: () => void,
     onReconnect?: () => void,
   ): Promise<void>;

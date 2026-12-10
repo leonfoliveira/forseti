@@ -157,6 +157,7 @@ describe("AuditorDashboardSlice", () => {
 
     expect(state.contest).toEqual(contest);
     expect(state.leaderboard).toEqual(leaderboard);
+    expect(state.frozenLeaderboard).toEqual(leaderboard);
     expect(state.submissions).toEqual(expect.arrayContaining(submissions));
   });
 

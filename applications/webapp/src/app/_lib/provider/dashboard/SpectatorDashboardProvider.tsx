@@ -137,7 +137,7 @@ export function SpectatorDashboardProvider({
 
     if (announcement.memberId !== session?.member.id) {
       toast.warning(
-        "_lib.provider.dashboard.spectatorDashboardProvider.newAnnouncement",
+        "_lib.provider.dashboard.SpectatorDashboardProvider.newAnnouncement",
         {
           text: announcement.text,
         },
@@ -153,7 +153,7 @@ export function SpectatorDashboardProvider({
     );
     dispatch(SpectatorDashboardSlice.actions.mergeClarification(clarification));
     toast.info(
-      "_lib.provider.dashboard.spectatorDashboardProvider.clarificationPublished",
+      "_lib.provider.dashboard.SpectatorDashboardProvider.clarificationPublished",
     );
   }
 
@@ -166,8 +166,9 @@ export function SpectatorDashboardProvider({
   function receiveContestFrozen(contest: ContestResponseDTO) {
     Composition.logger.debug(`Received contest frozen: ${contest.id}`);
     dispatch(SpectatorDashboardSlice.actions.freeze(contest));
+    dispatch(ContestSlice.actions.set(contest));
     toast.info(
-      "_lib.provider.dashboard.spectatorDashboardProvider.contestFrozen",
+      "_lib.provider.dashboard.SpectatorDashboardProvider.contestFrozen",
     );
   }
 
@@ -178,8 +179,9 @@ export function SpectatorDashboardProvider({
   }) {
     Composition.logger.debug("Received contest unfrozen");
     dispatch(SpectatorDashboardSlice.actions.unfreeze(data));
+    dispatch(ContestSlice.actions.set(data.contest));
     toast.info(
-      "_lib.provider.dashboard.spectatorDashboardProvider.contestUnfrozen",
+      "_lib.provider.dashboard.SpectatorDashboardProvider.contestUnfrozen",
     );
   }
 

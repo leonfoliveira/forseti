@@ -92,7 +92,7 @@ class ApiContestUnfrozenEventListener(
                 room = SSERoomBuilder.buildJudgeDashboardRoom(event.contestId),
                 eventName = SSE.CONTEST_UNFROZEN.name,
                 mapOf(
-                    "contest" to contestWithMembersAndProblems,
+                    "contest" to contestDTO,
                     "leaderboard" to leaderboardDTO,
                     "submissions" to submissionsWithExecutions,
                 ),

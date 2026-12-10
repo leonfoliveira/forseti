@@ -275,6 +275,7 @@ describe("SpectatorDashboardProvider", () => {
       expect(store.getState().spectatorDashboard.contest).toEqual(
         frozenContest,
       );
+      expect(store.getState().contest).toEqual(frozenContest);
       expect(useToast().info).toHaveBeenCalled();
     });
   });
@@ -293,6 +294,7 @@ describe("SpectatorDashboardProvider", () => {
       expect(store.getState().spectatorDashboard.contest).toEqual(
         unfrozenContest,
       );
+      expect(store.getState().contest).toEqual(unfrozenContest);
       expect(store.getState().spectatorDashboard.leaderboard).toEqual(
         leaderboard,
       );

@@ -59,7 +59,7 @@ class ApiContestFrozenEventListener(
             SSEFanoutMessage(
                 room = SSERoomBuilder.buildJudgeDashboardRoom(event.contestId),
                 eventName = SSE.CONTEST_FROZEN.name,
-                data = contestWithMembersAndProblems,
+                data = contest.toResponseDTO(),
             ),
         )
         sseFanoutRedisMessageProducer.produce(

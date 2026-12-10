@@ -1,12 +1,9 @@
 import { SSERoomListener } from "@/adapter/sse/SSERoomListener";
-import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
-import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
-import { ContestResponseDTO } from "@/port/dto/response/contest/ContestResponseDTO";
-import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardCellResponseDTO";
-import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
-import { SubmissionResponseDTO } from "@/port/dto/response/submission/SubmissionResponseDTO";
 import { Logger } from "@/port/output/logger/Logger";
-import { ContestantDashboardRoomListener } from "@/port/output/sse/ContestantDashboardRoomListener";
+import {
+  ContestantDashboardRoomEvents,
+  ContestantDashboardRoomListener,
+} from "@/port/output/sse/ContestantDashboardRoomListener";
 
 export class SSEContestantDashboardRoomListener
   extends SSERoomListener
@@ -21,23 +18,7 @@ export class SSEContestantDashboardRoomListener
 
   async subscribe(
     contestId: string,
-    listeners: {
-      LEADERBOARD_CELL_UPDATED: (
-        leaderboardCell: LeaderboardCellResponseDTO,
-      ) => void;
-      SUBMISSION_CREATED: (submission: SubmissionResponseDTO) => void;
-      SUBMISSION_UPDATED: (submission: SubmissionResponseDTO) => void;
-      ANNOUNCEMENT_CREATED: (announcement: AnnouncementResponseDTO) => void;
-      CLARIFICATION_PUBLISHED: (
-        clarification: ClarificationResponseDTO,
-      ) => void;
-      CONTEST_FROZEN: (contest: ContestResponseDTO) => void;
-      CONTEST_UNFROZEN: (data: {
-        contest: ContestResponseDTO;
-        leaderboard: LeaderboardResponseDTO;
-        submissions: SubmissionResponseDTO[];
-      }) => void;
-    },
+    listeners: ContestantDashboardRoomEvents,
     onDisconnect?: () => void,
     onReconnect?: () => void,
   ): Promise<void> {

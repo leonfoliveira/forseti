@@ -26,8 +26,8 @@
       "LEADERBOARD_CELL_UPDATED": "response/leaderboard-cell.schema.json",
       "FROZEN_LEADERBOARD_CELL_UPDATED": "response/leaderboard-cell.schema.json",
       "CONTEST_UPDATED": "response/contest.schema.json",
-      "CONTEST_FROZEN": "response/contest-with-members-and-problems.schema.json",
-      "CONTEST_UNFROZEN": "sse/contest-unfrozen-admin.schema.json"
+      "CONTEST_FROZEN": "response/contest.schema.json",
+      "CONTEST_UNFROZEN": "sse/contest-unfrozen-judge.schema.json"
     },
     "staff-dashboard": {
       "ANNOUNCEMENT_CREATED": "response/announcement.schema.json",
@@ -53,7 +53,7 @@
       "FROZEN_LEADERBOARD_CELL_UPDATED": "response/leaderboard-cell.schema.json",
       "CONTEST_UPDATED": "response/contest.schema.json",
       "CONTEST_FROZEN": "response/contest.schema.json",
-      "CONTEST_UNFROZEN": "sse/contest-unfrozen-auditor.schema.json",
+      "CONTEST_UNFROZEN": "sse/contest-unfrozen-judge.schema.json",
       "PRINT_REQUEST_CREATED": "response/print-request.schema.json",
       "PRINT_REQUEST_UPDATED": "response/print-request.schema.json"
     },
@@ -80,6 +80,7 @@
       "CONTEST_UNFROZEN": "sse/contest-unfrozen-public.schema.json"
     },
     "member-private": {
+      "SUBMISSION_CREATED": "response/submission-with-code.schema.json",
       "SUBMISSION_UPDATED": "response/submission-with-code.schema.json",
       "CLARIFICATION_CREATED": "response/clarification.schema.json",
       "CLARIFICATION_ANSWERED": "response/clarification.schema.json",

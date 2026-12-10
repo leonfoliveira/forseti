@@ -80,5 +80,12 @@ class ApiSubmissionCreatedEventListener(
                 data = submission.toResponseDTO(),
             ),
         )
+        sseFanoutRedisMessageProducer.produce(
+            SSEFanoutMessage(
+                room = SSERoomBuilder.buildMemberPrivateRoom(submission.member.id),
+                eventName = SSE.SUBMISSION_CREATED.name,
+                data = submission.toWithCodeResponseDTO(),
+            ),
+        )
     }
 }

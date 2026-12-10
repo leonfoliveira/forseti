@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://forsetijudge.com/contracts/api/sse/contest-unfrozen-auditor.schema.json",
-  "title": "ContestUnfrozenAuditorPayload",
-  "description": "Payload of CONTEST_UNFROZEN: the unfrozen contest, the full leaderboard and the submissions hidden during the freeze.",
+  "$id": "https://forsetijudge.com/contracts/api/sse/contest-unfrozen-judge.schema.json",
+  "title": "ContestUnfrozenJudgePayload",
+  "description": "Payload of CONTEST_UNFROZEN for the judge and auditor rooms: the unfrozen contest, the full leaderboard and the submissions hidden during the freeze, with their executions.",
   "type": "object",
   "additionalProperties": false,
   "required": [

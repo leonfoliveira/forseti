@@ -63,10 +63,7 @@ class ApiContestFrozenEventListenerTest {
                     contest.toWithMembersAndProblemsResponseDTO(contestMembers, contestProblems),
                 ),
                 listOf(SSERoomBuilder.buildAuditorDashboardRoom(event.contestId), contest.toResponseDTO()),
-                listOf(
-                    SSERoomBuilder.buildJudgeDashboardRoom(event.contestId),
-                    contest.toWithMembersAndProblemsResponseDTO(contestMembers, contestProblems),
-                ),
+                listOf(SSERoomBuilder.buildJudgeDashboardRoom(event.contestId), contest.toResponseDTO()),
                 listOf(SSERoomBuilder.buildStaffDashboardRoom(event.contestId), contest.toResponseDTO()),
                 listOf(SSERoomBuilder.buildContestantDashboardRoom(event.contestId), contest.toResponseDTO()),
                 listOf(SSERoomBuilder.buildSpectatorDashboardRoom(event.contestId), contest.toResponseDTO()),

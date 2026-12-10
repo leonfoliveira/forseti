@@ -86,7 +86,9 @@ export function ContestantDashboardProvider({
         await Composition.memberPrivateRoomListener.subscribe(
           session!.member.id,
           {
+            SUBMISSION_CREATED: receiveMemberSubmissionCreated,
             SUBMISSION_UPDATED: receiveMemberSubmission,
+            CLARIFICATION_CREATED: receiveClarificationCreated,
             CLARIFICATION_ANSWERED: receiveClarificationAnswered,
             PRINT_REQUEST_CREATED: receivePrintRequest,
             PRINT_REQUEST_UPDATED: receivePrintRequest,
@@ -157,15 +159,26 @@ export function ContestantDashboardProvider({
     dispatch(ContestantDashboardSlice.actions.mergeSubmission(submission));
   }
 
-  function receiveMemberSubmission(submission: SubmissionWithCodeResponseDTO) {
-    Composition.logger.debug(`Received member submission: ${submission.id}`);
-    if (!submission.answer) {
-      return;
-    }
-
+  function receiveMemberSubmissionCreated(
+    submission: SubmissionWithCodeResponseDTO,
+  ) {
+    Composition.logger.debug(
+      `Received member submission created: ${submission.id}`,
+    );
     dispatch(
       ContestantDashboardSlice.actions.mergeMemberSubmission(submission),
     );
+  }
+
+  function receiveMemberSubmission(submission: SubmissionWithCodeResponseDTO) {
+    Composition.logger.debug(`Received member submission: ${submission.id}`);
+    // Always merge, so a re-judged submission shows as judging until its new verdict arrives
+    dispatch(
+      ContestantDashboardSlice.actions.mergeMemberSubmission(submission),
+    );
+    if (!submission.answer) {
+      return;
+    }
 
     // Read from the store, since this listener is registered once and would otherwise see stale props
     const problem = store
@@ -176,7 +189,7 @@ export function ContestantDashboardProvider({
     switch (submission.answer) {
       case SubmissionAnswer.ACCEPTED: {
         toast.success(
-          "_lib.provider.dashboard.ContestDashboardProvider.memberSubmissionUpdate",
+          "_lib.provider.dashboard.ContestantDashboardProvider.memberSubmissionUpdate",
           {
             letter,
             answer: t(I18nEnum.getSubmissionAnswer(submission.answer)),
@@ -189,7 +202,7 @@ export function ContestantDashboardProvider({
       }
       case SubmissionAnswer.WRONG_ANSWER: {
         toast.error(
-          "_lib.provider.dashboard.ContestDashboardProvider.memberSubmissionUpdate",
+          "_lib.provider.dashboard.ContestantDashboardProvider.memberSubmissionUpdate",
           {
             letter,
             answer: t(I18nEnum.getSubmissionAnswer(submission.answer)),
@@ -200,7 +213,7 @@ export function ContestantDashboardProvider({
       case SubmissionAnswer.TIME_LIMIT_EXCEEDED:
       case SubmissionAnswer.MEMORY_LIMIT_EXCEEDED: {
         toast.info(
-          "_lib.provider.dashboard.ContestDashboardProvider.memberSubmissionUpdate",
+          "_lib.provider.dashboard.ContestantDashboardProvider.memberSubmissionUpdate",
           {
             letter,
             answer: t(I18nEnum.getSubmissionAnswer(submission.answer)),
@@ -211,7 +224,7 @@ export function ContestantDashboardProvider({
       case SubmissionAnswer.RUNTIME_ERROR:
       case SubmissionAnswer.COMPILATION_ERROR: {
         toast.warning(
-          "_lib.provider.dashboard.ContestDashboardProvider.memberSubmissionUpdate",
+          "_lib.provider.dashboard.ContestantDashboardProvider.memberSubmissionUpdate",
           {
             letter,
             answer: t(I18nEnum.getSubmissionAnswer(submission.answer)),
@@ -228,12 +241,23 @@ export function ContestantDashboardProvider({
 
     if (announcement.memberId !== session?.member.id) {
       toast.warning(
-        "_lib.provider.dashboard.ContestDashboardProvider.newAnnouncement",
+        "_lib.provider.dashboard.ContestantDashboardProvider.newAnnouncement",
         {
           text: announcement.text,
         },
       );
     }
+  }
+
+  function receiveClarificationCreated(
+    clarification: ClarificationResponseDTO,
+  ) {
+    Composition.logger.debug(
+      `Received clarification created: ${clarification.id}`,
+    );
+    dispatch(
+      ContestantDashboardSlice.actions.mergeClarification(clarification),
+    );
   }
 
   function receiveClarificationAnswered(
@@ -246,7 +270,7 @@ export function ContestantDashboardProvider({
       ContestantDashboardSlice.actions.mergeClarification(clarification),
     );
     toast.info(
-      "_lib.provider.dashboard.ContestDashboardProvider.clarificationAnswered",
+      "_lib.provider.dashboard.ContestantDashboardProvider.clarificationAnswered",
     );
   }
 
@@ -260,7 +284,7 @@ export function ContestantDashboardProvider({
       ContestantDashboardSlice.actions.mergeClarification(clarification),
     );
     toast.info(
-      "_lib.provider.dashboard.ContestDashboardProvider.clarificationPublished",
+      "_lib.provider.dashboard.ContestantDashboardProvider.clarificationPublished",
     );
   }
 
@@ -273,8 +297,9 @@ export function ContestantDashboardProvider({
   function receiveContestFrozen(contest: ContestResponseDTO) {
     Composition.logger.debug(`Received contest frozen: ${contest.id}`);
     dispatch(ContestantDashboardSlice.actions.freeze(contest));
+    dispatch(ContestSlice.actions.set(contest));
     toast.info(
-      "_lib.provider.dashboard.ContestDashboardProvider.contestFrozen",
+      "_lib.provider.dashboard.ContestantDashboardProvider.contestFrozen",
     );
   }
 
@@ -285,8 +310,9 @@ export function ContestantDashboardProvider({
   }) {
     Composition.logger.debug("Received contest unfrozen");
     dispatch(ContestantDashboardSlice.actions.unfreeze(data));
+    dispatch(ContestSlice.actions.set(data.contest));
     toast.info(
-      "_lib.provider.dashboard.ContestDashboardProvider.contestUnfrozen",
+      "_lib.provider.dashboard.ContestantDashboardProvider.contestUnfrozen",
     );
   }
 

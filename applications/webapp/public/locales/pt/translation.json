@@ -66,7 +66,7 @@
           "contestFrozen": "A competição foi congelada",
           "contestUnfrozen": "A competição foi descongelada"
         },
-        "ContestDashboardProvider": {
+        "ContestantDashboardProvider": {
           "memberSubmissionUpdate": "Problema {{letter}}: {{answer}}",
           "newAnnouncement": "Novo aviso: {{text}}",
           "clarificationAnswered": "Dúvida respondida",
@@ -82,13 +82,13 @@
           "contestFrozen": "A competição foi congelada",
           "contestUnfrozen": "A competição foi descongelada"
         },
-        "spectatorDashboardProvider": {
+        "SpectatorDashboardProvider": {
           "newAnnouncement": "Novo aviso: {{text}}",
           "clarificationPublished": "Um esclarecimento foi publicado",
           "contestFrozen": "A competição foi congelada",
           "contestUnfrozen": "A competição foi descongelada"
         },
-        "staffDashboardProvider": {
+        "StaffDashboardProvider": {
           "newAnnouncement": "Novo aviso: {{text}}",
           "newClarification": "Nova dúvida",
           "clarificationPublished": "Um esclarecimento foi publicado",

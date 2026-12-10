@@ -6,6 +6,33 @@ import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/Leaderbo
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
 import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeResponseDTO";
 
+/**
+ * Handlers for each event streamed by the room, keyed by event name.
+ */
+export type StaffDashboardRoomEvents = {
+  LEADERBOARD_CELL_UPDATED: (
+    leaderboardCell: LeaderboardCellResponseDTO,
+  ) => void;
+  FROZEN_LEADERBOARD_CELL_UPDATED: (
+    leaderboardCell: LeaderboardCellResponseDTO,
+  ) => void;
+  SUBMISSION_CREATED: (submission: SubmissionWithCodeResponseDTO) => void;
+  SUBMISSION_UPDATED: (submission: SubmissionWithCodeResponseDTO) => void;
+  ANNOUNCEMENT_CREATED: (announcement: AnnouncementResponseDTO) => void;
+  CLARIFICATION_PUBLISHED: (
+    clarification: ClarificationResponseDTO,
+  ) => void;
+  CONTEST_UPDATED: (contest: ContestResponseDTO) => void;
+  CONTEST_FROZEN: (contest: ContestResponseDTO) => void;
+  CONTEST_UNFROZEN: (data: {
+    contest: ContestResponseDTO;
+    leaderboard: LeaderboardResponseDTO;
+    submissions: SubmissionWithCodeResponseDTO[];
+  }) => void;
+  PRINT_REQUEST_CREATED: (printRequest: PrintRequestResponseDTO) => void;
+  PRINT_REQUEST_UPDATED: (printRequest: PrintRequestResponseDTO) => void;
+};
+
 export interface StaffDashboardRoomListener {
   /**
    * Subscribes to the staff dashboard room for the specified contest.
@@ -18,29 +45,7 @@ export interface StaffDashboardRoomListener {
    */
   subscribe(
     contestId: string,
-    listeners: {
-      LEADERBOARD_CELL_UPDATED: (
-        leaderboardCell: LeaderboardCellResponseDTO,
-      ) => void;
-      FROZEN_LEADERBOARD_CELL_UPDATED: (
-        leaderboardCell: LeaderboardCellResponseDTO,
-      ) => void;
-      SUBMISSION_CREATED: (submission: SubmissionWithCodeResponseDTO) => void;
-      SUBMISSION_UPDATED: (submission: SubmissionWithCodeResponseDTO) => void;
-      ANNOUNCEMENT_CREATED: (announcement: AnnouncementResponseDTO) => void;
-      CLARIFICATION_PUBLISHED: (
-        clarification: ClarificationResponseDTO,
-      ) => void;
-      CONTEST_UPDATED: (contest: ContestResponseDTO) => void;
-      CONTEST_FROZEN: (contest: ContestResponseDTO) => void;
-      CONTEST_UNFROZEN: (data: {
-        contest: ContestResponseDTO;
-        leaderboard: LeaderboardResponseDTO;
-        submissions: SubmissionWithCodeResponseDTO[];
-      }) => void;
-      PRINT_REQUEST_CREATED: (printRequest: PrintRequestResponseDTO) => void;
-      PRINT_REQUEST_UPDATED: (printRequest: PrintRequestResponseDTO) => void;
-    },
+    listeners: StaffDashboardRoomEvents,
     onDisconnect?: () => void,
     onReconnect?: () => void,
   ): Promise<void>;

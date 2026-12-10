@@ -315,6 +315,7 @@ describe("JudgeDashboardProvider", () => {
       handler(frozenContest);
 
       expect(store.getState().judgeDashboard.contest).toEqual(frozenContest);
+      expect(store.getState().contest).toEqual(frozenContest);
       expect(useToast().info).toHaveBeenCalled();
     });
   });
@@ -331,6 +332,7 @@ describe("JudgeDashboardProvider", () => {
       handler({ contest: unfrozenContest, leaderboard, submissions });
 
       expect(store.getState().judgeDashboard.contest).toEqual(unfrozenContest);
+      expect(store.getState().contest).toEqual(unfrozenContest);
       expect(store.getState().judgeDashboard.leaderboard).toEqual(leaderboard);
       expect(store.getState().judgeDashboard.submissions).toContainEqual(
         submissions[0],
