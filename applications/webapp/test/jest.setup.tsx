@@ -39,6 +39,7 @@ jest.mock("@/config/env", () => ({
   env: {
     logLevel: "debug",
     apiUrl: "http://localhost",
+    webappUrl: "https://www.forseti.test",
     rum: {},
   },
 }));

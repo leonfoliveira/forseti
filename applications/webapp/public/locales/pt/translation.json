@@ -577,7 +577,8 @@
         "labelIsPrintRequestEnabled": "Pedidos de Impressão Habilitados",
         "labelIsPrintRequestDisabled": "Pedidos de Impressão Desabilitados",
         "labelIsSpectatorEnabled": "Espectadores Habilitados",
-        "labelIsSpectatorDisabled": "Espectadores Desabilitados"
+        "labelIsSpectatorDisabled": "Espectadores Desabilitados",
+        "labelContestUrl": "Link do Contest"
       }
     },
     "signIn": {

@@ -577,7 +577,8 @@
         "labelIsPrintRequestEnabled": "Print Requests Enabled",
         "labelIsPrintRequestDisabled": "Print Requests Disabled",
         "labelIsSpectatorEnabled": "Spectators Enabled",
-        "labelIsSpectatorDisabled": "Spectators Disabled"
+        "labelIsSpectatorDisabled": "Spectators Disabled",
+        "labelContestUrl": "Contest Link"
       }
     },
     "signIn": {
