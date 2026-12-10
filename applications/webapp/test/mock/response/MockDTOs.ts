@@ -23,6 +23,7 @@ import { ClarificationResponseDTO } from "@/port/dto/response/clarification/Clar
 import { ContestResponseDTO } from "@/port/dto/response/contest/ContestResponseDTO";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
 import { AdminDashboardResponseDTO } from "@/port/dto/response/dashboard/AdminDashboardResponseDTO";
+import { AuditorDashboardResponseDTO } from "@/port/dto/response/dashboard/AuditorDashboardResponseDTO";
 import { ContestantDashboardResponseDTO } from "@/port/dto/response/dashboard/ContestantDashboardResponseDTO";
 import { JudgeDashboardResponseDTO } from "@/port/dto/response/dashboard/JudgeDashboardResponseDTO";
 import { SpectatorDashboardResponseDTO } from "@/port/dto/response/dashboard/SpectatorDashboardResponseDTO";
@@ -424,6 +425,33 @@ export const MockJudgeDashboardResponseDTO = (
     ],
     announcements: [linked.announcement],
     clarifications: [linked.clarification],
+    ...overrides,
+  };
+};
+
+export const MockAuditorDashboardResponseDTO = (
+  overrides: Partial<AuditorDashboardResponseDTO> = {},
+): AuditorDashboardResponseDTO => {
+  const linked = linkedDashboardEntities<
+    MemberResponseDTO,
+    ProblemWithTestCasesResponseDTO
+  >(
+    MockMemberResponseDTO(),
+    MockProblemWithTestCasesResponseDTO(),
+    MockMemberResponseDTO({ type: MemberType.AUDITOR, name: "Auditor" }),
+  );
+  return {
+    contest: MockContestResponseDTO(),
+    frozenLeaderboard: linked.leaderboard,
+    leaderboard: linked.leaderboard,
+    members: linked.members,
+    problems: linked.problems,
+    submissions: [
+      MockSubmissionWithCodeAndExecutionsResponseDTO(linked.submission),
+    ],
+    announcements: [linked.announcement],
+    clarifications: [linked.clarification],
+    printRequests: [linked.printRequest],
     ...overrides,
   };
 };

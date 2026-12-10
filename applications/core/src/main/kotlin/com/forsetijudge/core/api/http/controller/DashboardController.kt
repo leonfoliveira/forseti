@@ -3,11 +3,13 @@ package com.forsetijudge.core.api.http.controller
 import com.forsetijudge.core.api.util.RequiresEntitlement
 import com.forsetijudge.core.domain.model.Entitlement
 import com.forsetijudge.core.port.dto.response.dashboard.AdminDashboardResponseDTO
+import com.forsetijudge.core.port.dto.response.dashboard.AuditorDashboardResponseDTO
 import com.forsetijudge.core.port.dto.response.dashboard.ContestantDashboardResponseDTO
 import com.forsetijudge.core.port.dto.response.dashboard.JudgeDashboardResponseDTO
 import com.forsetijudge.core.port.dto.response.dashboard.SpectatorDashboardResponseDTO
 import com.forsetijudge.core.port.dto.response.dashboard.StaffDashboardResponseDTO
 import com.forsetijudge.core.port.input.usecase.dashboard.BuildAdminDashboardUseCase
+import com.forsetijudge.core.port.input.usecase.dashboard.BuildAuditorDashboardUseCase
 import com.forsetijudge.core.port.input.usecase.dashboard.BuildContestantDashboardUseCase
 import com.forsetijudge.core.port.input.usecase.dashboard.BuildJudgeDashboardUseCase
 import com.forsetijudge.core.port.input.usecase.dashboard.BuildSpectatorDashboardUseCase
@@ -27,6 +29,7 @@ class DashboardController(
     private val buildAdminDashboardUseCase: BuildAdminDashboardUseCase,
     private val buildJudgeDashboardUseCase: BuildJudgeDashboardUseCase,
     private val buildStaffDashboardUseCase: BuildStaffDashboardUseCase,
+    private val buildAuditorDashboardUseCase: BuildAuditorDashboardUseCase,
     private val buildContestantDashboardUseCase: BuildContestantDashboardUseCase,
     private val buildSpectatorDashboardUseCase: BuildSpectatorDashboardUseCase,
 ) {
@@ -67,6 +70,19 @@ class DashboardController(
         val dashboard =
             buildStaffDashboardUseCase.execute(
                 BuildStaffDashboardUseCase.Command(contestId),
+            )
+        return ResponseEntity.ok(dashboard)
+    }
+
+    @GetMapping("/contests/{contestId}/dashboard/auditor")
+    @RequiresEntitlement(Entitlement.DASHBOARD_AUDITOR_READ)
+    fun getAuditorDashboard(
+        @PathVariable contestId: UUID,
+    ): ResponseEntity<AuditorDashboardResponseDTO> {
+        logger.info("[GET] /v1/contests/$contestId/dashboard/auditor")
+        val dashboard =
+            buildAuditorDashboardUseCase.execute(
+                BuildAuditorDashboardUseCase.Command(contestId),
             )
         return ResponseEntity.ok(dashboard)
     }

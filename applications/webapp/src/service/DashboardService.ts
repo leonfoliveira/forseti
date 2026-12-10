@@ -1,4 +1,5 @@
 import { AdminDashboardResponseDTO } from "@/port/dto/response/dashboard/AdminDashboardResponseDTO";
+import { AuditorDashboardResponseDTO } from "@/port/dto/response/dashboard/AuditorDashboardResponseDTO";
 import { ContestantDashboardResponseDTO } from "@/port/dto/response/dashboard/ContestantDashboardResponseDTO";
 import { JudgeDashboardResponseDTO } from "@/port/dto/response/dashboard/JudgeDashboardResponseDTO";
 import { SpectatorDashboardResponseDTO } from "@/port/dto/response/dashboard/SpectatorDashboardResponseDTO";
@@ -25,6 +26,12 @@ export class DashboardService implements DashboardReader {
     contestId: string,
   ): Promise<StaffDashboardResponseDTO> {
     return await this.dashboardRepository.getStaffDashboard(contestId);
+  }
+
+  async getAuditorDashboard(
+    contestId: string,
+  ): Promise<AuditorDashboardResponseDTO> {
+    return await this.dashboardRepository.getAuditorDashboard(contestId);
   }
 
   async getContestantDashboard(

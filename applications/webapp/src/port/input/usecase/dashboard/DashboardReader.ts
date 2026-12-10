@@ -1,4 +1,5 @@
 import { AdminDashboardResponseDTO } from "@/port/dto/response/dashboard/AdminDashboardResponseDTO";
+import { AuditorDashboardResponseDTO } from "@/port/dto/response/dashboard/AuditorDashboardResponseDTO";
 import { ContestantDashboardResponseDTO } from "@/port/dto/response/dashboard/ContestantDashboardResponseDTO";
 import { JudgeDashboardResponseDTO } from "@/port/dto/response/dashboard/JudgeDashboardResponseDTO";
 import { SpectatorDashboardResponseDTO } from "@/port/dto/response/dashboard/SpectatorDashboardResponseDTO";
@@ -28,6 +29,14 @@ export interface DashboardReader {
    * @return The staff dashboard data
    */
   getStaffDashboard(contestId: string): Promise<StaffDashboardResponseDTO>;
+
+  /**
+   * Get the auditor dashboard for a contest.
+   *
+   * @param contestId ID of the contest
+   * @return The auditor dashboard data
+   */
+  getAuditorDashboard(contestId: string): Promise<AuditorDashboardResponseDTO>;
 
   /**
    * Get the contestant dashboard for a contest.

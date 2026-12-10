@@ -47,6 +47,13 @@ class ApiSubmissionCreatedEventListener(
         )
         sseFanoutRedisMessageProducer.produce(
             SSEFanoutMessage(
+                room = SSERoomBuilder.buildAuditorDashboardRoom(contest.id),
+                eventName = SSE.SUBMISSION_CREATED.name,
+                data = submissionWithCodeAndExecutions,
+            ),
+        )
+        sseFanoutRedisMessageProducer.produce(
+            SSEFanoutMessage(
                 room = SSERoomBuilder.buildJudgeDashboardRoom(contest.id),
                 eventName = SSE.SUBMISSION_CREATED.name,
                 data = submissionWithCodeAndExecutions,

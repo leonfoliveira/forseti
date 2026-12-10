@@ -1,5 +1,6 @@
 import { AxiosClient } from "@/adapter/axios/AxiosClient";
 import { AdminDashboardResponseDTO } from "@/port/dto/response/dashboard/AdminDashboardResponseDTO";
+import { AuditorDashboardResponseDTO } from "@/port/dto/response/dashboard/AuditorDashboardResponseDTO";
 import { ContestantDashboardResponseDTO } from "@/port/dto/response/dashboard/ContestantDashboardResponseDTO";
 import { JudgeDashboardResponseDTO } from "@/port/dto/response/dashboard/JudgeDashboardResponseDTO";
 import { SpectatorDashboardResponseDTO } from "@/port/dto/response/dashboard/SpectatorDashboardResponseDTO";
@@ -35,6 +36,15 @@ export class AxiosDashboardRepository implements DashboardRepository {
   ): Promise<StaffDashboardResponseDTO> {
     const response = await this.axiosClient.get<StaffDashboardResponseDTO>(
       `${this.basePath(contestId)}/staff`,
+    );
+    return response.data;
+  }
+
+  async getAuditorDashboard(
+    contestId: string,
+  ): Promise<AuditorDashboardResponseDTO> {
+    const response = await this.axiosClient.get<AuditorDashboardResponseDTO>(
+      `${this.basePath(contestId)}/auditor`,
     );
     return response.data;
   }

@@ -195,6 +195,62 @@ class SSEAuthorizerTest {
     }
 
     @Nested
+    inner class AuthorizeToAuditorDashboardRoomTest {
+        @Test
+        fun `should throw NotFoundException when contest is not found`() {
+            val contestId = IdGenerator.getUUID()
+            val member = MockEntityFactory.member(type = Member.Type.AUDITOR)
+            TestAuthentication.setMember(member)
+            whenever(contestRepository.findById(contestId)).thenReturn(null)
+
+            assertThrows<NotFoundException> {
+                service.authorizeToAuditorDashboardRoom(contestId)
+            }
+        }
+
+        @Test
+        fun `should throw NotFoundException when member is not found`() {
+            val contestId = IdGenerator.getUUID()
+            val member = MockEntityFactory.member(type = Member.Type.AUDITOR)
+            TestAuthentication.setMember(member)
+            whenever(contestRepository.findById(contestId)).thenReturn(MockEntityFactory.contest())
+            whenever(memberResponseDTO.findByIdAndContestId(any(), any())).thenReturn(null)
+
+            assertThrows<NotFoundException> {
+                service.authorizeToAuditorDashboardRoom(contestId)
+            }
+        }
+
+        @Test
+        fun `should throw ForbiddenException when member does not belongs to contest`() {
+            val contestId = IdGenerator.getUUID()
+            val contest = MockEntityFactory.contest()
+            val member = MockEntityFactory.member(type = Member.Type.AUDITOR, contest = MockEntityFactory.contest())
+            TestAuthentication.setMember(member)
+            whenever(contestRepository.findById(contestId)).thenReturn(contest)
+            whenever(memberResponseDTO.findByIdAndContestId(any(), any())).thenReturn(member)
+
+            assertThrows<ForbiddenException> {
+                service.authorizeToAuditorDashboardRoom(contestId)
+            }
+        }
+
+        @Test
+        fun `should throw ForbiddenException when member is not AUDITOR`() {
+            val contestId = IdGenerator.getUUID()
+            val contest = MockEntityFactory.contest()
+            val member = MockEntityFactory.member(type = Member.Type.CONTESTANT, contest = contest)
+            TestAuthentication.setMember(member)
+            whenever(contestRepository.findById(contestId)).thenReturn(contest)
+            whenever(memberResponseDTO.findByIdAndContestId(any(), any())).thenReturn(member)
+
+            assertThrows<ForbiddenException> {
+                service.authorizeToAuditorDashboardRoom(contestId)
+            }
+        }
+    }
+
+    @Nested
     inner class AuthorizeToContestantDashboardRoomTest {
         @Test
         fun `should throw NotFoundException when contest is not found`() {

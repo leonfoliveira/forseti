@@ -1,4 +1,5 @@
 import { AdminDashboardResponseDTO } from "@/port/dto/response/dashboard/AdminDashboardResponseDTO";
+import { AuditorDashboardResponseDTO } from "@/port/dto/response/dashboard/AuditorDashboardResponseDTO";
 import { ContestantDashboardResponseDTO } from "@/port/dto/response/dashboard/ContestantDashboardResponseDTO";
 import { JudgeDashboardResponseDTO } from "@/port/dto/response/dashboard/JudgeDashboardResponseDTO";
 import { SpectatorDashboardResponseDTO } from "@/port/dto/response/dashboard/SpectatorDashboardResponseDTO";
@@ -28,6 +29,14 @@ export interface DashboardRepository {
    * @returns A promise that resolves to the staff dashboard response DTO.
    */
   getStaffDashboard(contestId: string): Promise<StaffDashboardResponseDTO>;
+
+  /**
+   * Retrieves the auditor dashboard for a specific contest.
+   *
+   * @param contestId - The ID of the contest for which to retrieve the auditor dashboard.
+   * @returns A promise that resolves to the auditor dashboard response DTO.
+   */
+  getAuditorDashboard(contestId: string): Promise<AuditorDashboardResponseDTO>;
 
   /**
    * Retrieves the contestant dashboard for a specific contest.

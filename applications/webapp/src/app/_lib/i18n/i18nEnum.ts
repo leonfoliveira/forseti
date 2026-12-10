@@ -27,6 +27,7 @@ export class I18nEnum {
         [MemberType.ADMIN]: "_lib.util.i18nUtil.memberType.admin",
         [MemberType.JUDGE]: "_lib.util.i18nUtil.memberType.judge",
         [MemberType.STAFF]: "_lib.util.i18nUtil.memberType.staff",
+        [MemberType.AUDITOR]: "_lib.util.i18nUtil.memberType.auditor",
         [MemberType.CONTESTANT]: "_lib.util.i18nUtil.memberType.contestant",
         [MemberType.UNOFFICIAL_CONTESTANT]:
           "_lib.util.i18nUtil.memberType.unofficialContestant",

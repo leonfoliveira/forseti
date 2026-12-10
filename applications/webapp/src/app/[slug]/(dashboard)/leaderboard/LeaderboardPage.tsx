@@ -1,5 +1,6 @@
 import { useAppSelector } from "@/app/_lib/store/Store";
 import { AdminLeaderboardPage } from "@/app/[slug]/(dashboard)/leaderboard/AdminLeaderboardPage";
+import { AuditorLeaderboardPage } from "@/app/[slug]/(dashboard)/leaderboard/AuditorLeaderboardPage";
 import { ContestantLeaderboardPage } from "@/app/[slug]/(dashboard)/leaderboard/ContestantLeaderboardPage";
 import { JudgeLeaderboardPage } from "@/app/[slug]/(dashboard)/leaderboard/JudgeLeaderboardPage";
 import { SpectatorLeaderboardPage } from "@/app/[slug]/(dashboard)/leaderboard/SpectatorLeaderboardPage";
@@ -18,6 +19,8 @@ export default function LeaderboardPage() {
       return <AdminLeaderboardPage />;
     case MemberType.JUDGE:
       return <JudgeLeaderboardPage />;
+    case MemberType.AUDITOR:
+      return <AuditorLeaderboardPage />;
     case MemberType.STAFF:
       return <StaffLeaderboardPage />;
     case MemberType.CONTESTANT:

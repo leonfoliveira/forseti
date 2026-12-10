@@ -54,7 +54,7 @@ class ApiContestFrozenEventListenerTest {
         listener.handle(event)
 
         val produceCaptor = argumentCaptor<SSEFanoutMessage>()
-        verify(sseFanoutRedisMessageProducer, times(5)).produce(produceCaptor.capture())
+        verify(sseFanoutRedisMessageProducer, times(6)).produce(produceCaptor.capture())
         produceCaptor.allValues.forEach(ApiContract::assertSseMessage)
         val expected =
             listOf(
@@ -62,6 +62,7 @@ class ApiContestFrozenEventListenerTest {
                     SSERoomBuilder.buildAdminDashboardRoom(event.contestId),
                     contest.toWithMembersAndProblemsResponseDTO(contestMembers, contestProblems),
                 ),
+                listOf(SSERoomBuilder.buildAuditorDashboardRoom(event.contestId), contest.toResponseDTO()),
                 listOf(
                     SSERoomBuilder.buildJudgeDashboardRoom(event.contestId),
                     contest.toWithMembersAndProblemsResponseDTO(contestMembers, contestProblems),

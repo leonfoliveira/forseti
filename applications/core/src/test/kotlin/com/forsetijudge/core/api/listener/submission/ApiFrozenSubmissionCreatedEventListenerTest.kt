@@ -44,11 +44,12 @@ class ApiFrozenSubmissionCreatedEventListenerTest {
         listener.handle(SubmissionEvent.Created(submission.id))
 
         val messages = argumentCaptor<SSEFanoutMessage>()
-        verify(producer, times(5)).produce(messages.capture())
+        verify(producer, times(6)).produce(messages.capture())
         messages.allValues.forEach(ApiContract::assertSseMessage)
         assertEquals(
             listOf(
                 "admin-dashboard-${contest.id}",
+                "auditor-dashboard-${contest.id}",
                 "judge-dashboard-${contest.id}",
                 "staff-dashboard-${contest.id}",
                 "contestant-dashboard-${contest.id}",
@@ -56,12 +57,13 @@ class ApiFrozenSubmissionCreatedEventListenerTest {
             ),
             messages.allValues.map(SSEFanoutMessage::room),
         )
-        assertEquals(List(5) { "SUBMISSION_CREATED" }, messages.allValues.map(SSEFanoutMessage::eventName))
+        assertEquals(List(6) { "SUBMISSION_CREATED" }, messages.allValues.map(SSEFanoutMessage::eventName))
         assertTrue(messages.allValues[0].data is SubmissionWithCodeAndExecutionsResponseDTO)
         assertTrue(messages.allValues[1].data is SubmissionWithCodeAndExecutionsResponseDTO)
-        assertTrue(messages.allValues[2].data is SubmissionWithCodeResponseDTO)
-        assertTrue(messages.allValues[3].data is SubmissionResponseDTO)
+        assertTrue(messages.allValues[2].data is SubmissionWithCodeAndExecutionsResponseDTO)
+        assertTrue(messages.allValues[3].data is SubmissionWithCodeResponseDTO)
         assertTrue(messages.allValues[4].data is SubmissionResponseDTO)
+        assertTrue(messages.allValues[5].data is SubmissionResponseDTO)
     }
 
     @Test

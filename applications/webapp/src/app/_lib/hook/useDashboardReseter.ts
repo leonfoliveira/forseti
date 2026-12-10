@@ -1,4 +1,5 @@
 import { AdminDashboardSlice } from "@/app/_lib/store/slice/dashboard/AdminDashboardSlice";
+import { AuditorDashboardSlice } from "@/app/_lib/store/slice/dashboard/AuditorDashboardSlice";
 import { ContestantDashboardSlice } from "@/app/_lib/store/slice/dashboard/ContestantDashboardSlice";
 import { JudgeDashboardSlice } from "@/app/_lib/store/slice/dashboard/JudgeDashboardSlice";
 import { SpectatorDashboardSlice } from "@/app/_lib/store/slice/dashboard/SpectatorDashboardSlice";
@@ -15,6 +16,7 @@ export function useDashboardReseter() {
 
   function reset() {
     dispatch(AdminDashboardSlice.actions.reset());
+    dispatch(AuditorDashboardSlice.actions.reset());
     dispatch(ContestantDashboardSlice.actions.reset());
     dispatch(JudgeDashboardSlice.actions.reset());
     dispatch(SpectatorDashboardSlice.actions.reset());

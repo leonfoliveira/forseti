@@ -9,6 +9,7 @@ nav:
       - Administrator: admin.md
       - Judge: judge.md
       - Staff: staff.md
+      - Auditor: auditor.md
       - Contestant: contestant.md
       - Spectator: spectator.md
   - Developing Forseti:

@@ -28,6 +28,14 @@ object SSERoomBuilder {
     fun buildStaffDashboardRoom(contestId: UUID): String = "staff-dashboard-$contestId"
 
     /**
+     * Build a room name for sse events related to an auditor dashboard.
+     *
+     * @param contestId The ID of the contest.
+     * @return The room name for the auditor dashboard.
+     */
+    fun buildAuditorDashboardRoom(contestId: UUID): String = "auditor-dashboard-$contestId"
+
+    /**
      * Build a room name for sse events related to a contestant dashboard.
      *
      * @param contestId The ID of the contest.

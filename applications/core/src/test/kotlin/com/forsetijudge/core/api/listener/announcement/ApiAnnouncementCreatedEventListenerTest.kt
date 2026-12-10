@@ -35,11 +35,12 @@ class ApiAnnouncementCreatedEventListenerTest {
         listener.handle(AnnouncementEvent.Created(announcement.id))
 
         val messages = argumentCaptor<SSEFanoutMessage>()
-        verify(producer, times(5)).produce(messages.capture())
+        verify(producer, times(6)).produce(messages.capture())
         messages.allValues.forEach(ApiContract::assertSseMessage)
         assertEquals(
             listOf(
                 "admin-dashboard-${contest.id}",
+                "auditor-dashboard-${contest.id}",
                 "judge-dashboard-${contest.id}",
                 "staff-dashboard-${contest.id}",
                 "contestant-dashboard-${contest.id}",
@@ -47,12 +48,13 @@ class ApiAnnouncementCreatedEventListenerTest {
             ),
             messages.allValues.map(SSEFanoutMessage::room),
         )
-        assertEquals(List(5) { "ANNOUNCEMENT_CREATED" }, messages.allValues.map(SSEFanoutMessage::eventName))
+        assertEquals(List(6) { "ANNOUNCEMENT_CREATED" }, messages.allValues.map(SSEFanoutMessage::eventName))
         assertTrue(messages.allValues[0].data is AnnouncementResponseDTO)
         assertTrue(messages.allValues[1].data is AnnouncementResponseDTO)
         assertTrue(messages.allValues[2].data is AnnouncementResponseDTO)
         assertTrue(messages.allValues[3].data is AnnouncementResponseDTO)
         assertTrue(messages.allValues[4].data is AnnouncementResponseDTO)
+        assertTrue(messages.allValues[5].data is AnnouncementResponseDTO)
     }
 
     @Test

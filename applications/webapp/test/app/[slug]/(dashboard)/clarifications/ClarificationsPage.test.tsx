@@ -35,6 +35,12 @@ jest.mock(
     StaffClarificationsPage: () => <span data-testid="staff-page" />,
   }),
 );
+jest.mock(
+  "@/app/[slug]/(dashboard)/clarifications/AuditorClarificationsPage",
+  () => ({
+    AuditorClarificationsPage: () => <span data-testid="auditor-page" />,
+  }),
+);
 
 describe("ClarificationsPage", () => {
   it.each([
@@ -42,6 +48,7 @@ describe("ClarificationsPage", () => {
     [MemberType.ADMIN, "admin-page"],
     [MemberType.JUDGE, "judge-page"],
     [MemberType.STAFF, "staff-page"],
+    [MemberType.AUDITOR, "auditor-page"],
     [MemberType.CONTESTANT, "contestant-page"],
     [MemberType.UNOFFICIAL_CONTESTANT, "contestant-page"],
     [null, "spectator-page"],

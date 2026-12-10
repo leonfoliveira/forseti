@@ -42,6 +42,21 @@
       "PRINT_REQUEST_CREATED": "response/print-request.schema.json",
       "PRINT_REQUEST_UPDATED": "response/print-request.schema.json"
     },
+    "auditor-dashboard": {
+      "ANNOUNCEMENT_CREATED": "response/announcement.schema.json",
+      "CLARIFICATION_CREATED": "response/clarification.schema.json",
+      "CLARIFICATION_ANSWERED": "response/clarification.schema.json",
+      "CLARIFICATION_PUBLISHED": "response/clarification.schema.json",
+      "SUBMISSION_CREATED": "response/submission-with-code-and-executions.schema.json",
+      "SUBMISSION_UPDATED": "response/submission-with-code-and-executions.schema.json",
+      "LEADERBOARD_CELL_UPDATED": "response/leaderboard-cell.schema.json",
+      "FROZEN_LEADERBOARD_CELL_UPDATED": "response/leaderboard-cell.schema.json",
+      "CONTEST_UPDATED": "response/contest.schema.json",
+      "CONTEST_FROZEN": "response/contest.schema.json",
+      "CONTEST_UNFROZEN": "sse/contest-unfrozen-auditor.schema.json",
+      "PRINT_REQUEST_CREATED": "response/print-request.schema.json",
+      "PRINT_REQUEST_UPDATED": "response/print-request.schema.json"
+    },
     "contestant-dashboard": {
       "ANNOUNCEMENT_CREATED": "response/announcement.schema.json",
       "CLARIFICATION_PUBLISHED": "response/clarification.schema.json",

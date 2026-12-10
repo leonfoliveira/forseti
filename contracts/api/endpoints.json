@@ -90,6 +90,11 @@
     },
     {
       "method": "GET",
+      "path": "/v1/contests/{contestId}/dashboard/auditor",
+      "response": "response/auditor-dashboard.schema.json"
+    },
+    {
+      "method": "GET",
       "path": "/v1/contests/{contestId}/dashboard/contestant",
       "response": "response/contestant-dashboard.schema.json"
     },
@@ -184,6 +189,11 @@
       "method": "GET",
       "path": "/v1/sse/contests/{contestId}/dashboard/staff",
       "sse": "staff-dashboard"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sse/contests/{contestId}/dashboard/auditor",
+      "sse": "auditor-dashboard"
     },
     {
       "method": "GET",

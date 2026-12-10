@@ -27,6 +27,7 @@ enum class Entitlement {
     DASHBOARD_ADMIN_READ,
     DASHBOARD_JUDGE_READ,
     DASHBOARD_STAFF_READ,
+    DASHBOARD_AUDITOR_READ,
     DASHBOARD_CONTESTANT_READ,
 
     PRINT_REQUEST_CREATE,
@@ -106,6 +107,12 @@ enum class Entitlement {
                         DASHBOARD_STAFF_READ,
                         PRINT_REQUEST_CREATE,
                         PRINT_REQUEST_UPDATE_STATUS,
+                        SESSION_READ,
+                        SESSION_DELETE,
+                    ),
+                Member.Type.AUDITOR to
+                    setOf(
+                        DASHBOARD_AUDITOR_READ,
                         SESSION_READ,
                         SESSION_DELETE,
                     ),

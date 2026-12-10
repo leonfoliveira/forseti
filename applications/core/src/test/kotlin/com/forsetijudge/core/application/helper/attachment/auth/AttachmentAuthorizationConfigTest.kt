@@ -18,6 +18,7 @@ class AttachmentAuthorizationConfigTest {
         val adminMember = MockEntityFactory.member(type = Member.Type.ADMIN)
         val judgeMember = MockEntityFactory.member(type = Member.Type.JUDGE)
         val staffMember = MockEntityFactory.member(type = Member.Type.STAFF)
+        val auditorMember = MockEntityFactory.member(type = Member.Type.AUDITOR)
         val contestantMember = MockEntityFactory.member(type = Member.Type.CONTESTANT)
         val unofficialContestantMember = MockEntityFactory.member(type = Member.Type.UNOFFICIAL_CONTESTANT)
 
@@ -32,6 +33,10 @@ class AttachmentAuthorizationConfigTest {
 
         configSpy.authorizeUpload(contest, staffMember)
         verify(configSpy).authorizeStaffUpload(contest, staffMember)
+
+        assertThrows<ForbiddenException> {
+            configSpy.authorizeUpload(contest, auditorMember)
+        }
 
         configSpy.authorizeUpload(contest, contestantMember)
         verify(configSpy).authorizeContestantUpload(contest, contestantMember)
@@ -52,6 +57,7 @@ class AttachmentAuthorizationConfigTest {
         val adminMember = MockEntityFactory.member(type = Member.Type.ADMIN)
         val judgeMember = MockEntityFactory.member(type = Member.Type.JUDGE)
         val staffMember = MockEntityFactory.member(type = Member.Type.STAFF)
+        val auditorMember = MockEntityFactory.member(type = Member.Type.AUDITOR)
         val contestantMember = MockEntityFactory.member(type = Member.Type.CONTESTANT)
         val unofficialContestantMember = MockEntityFactory.member(type = Member.Type.UNOFFICIAL_CONTESTANT)
 
@@ -66,6 +72,9 @@ class AttachmentAuthorizationConfigTest {
 
         configSpy.authorizeDownload(contest, staffMember, attachment)
         verify(configSpy).authorizeStaffDownload(contest, staffMember, attachment)
+
+        configSpy.authorizeDownload(contest, auditorMember, attachment)
+        verify(configSpy).authorizeAuditorDownload(contest, auditorMember, attachment)
 
         configSpy.authorizeDownload(contest, contestantMember, attachment)
         verify(configSpy).authorizeContestantDownload(contest, contestantMember, attachment)

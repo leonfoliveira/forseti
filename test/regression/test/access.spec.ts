@@ -25,6 +25,12 @@ const members: Record<string, Member> = {
     login: "staff",
     password: "staff",
   },
+  auditor: {
+    type: MemberType.AUDITOR,
+    name: "Auditor",
+    login: "auditor",
+    password: "auditor",
+  },
   contestant: {
     type: MemberType.CONTESTANT,
     name: "Contestant",
@@ -45,6 +51,7 @@ const expectedTabs: Record<string, string[]> = {
   admin: [...COMMON_TABS, "tab-print-requests", "tab-settings", "tab-about"],
   judge: [...COMMON_TABS, "tab-about"],
   staff: [...COMMON_TABS, "tab-print-requests", "tab-about"],
+  auditor: [...COMMON_TABS, "tab-print-requests", "tab-about"],
   contestant: [...COMMON_TABS, "tab-print-requests", "tab-about"],
 };
 
@@ -80,7 +87,7 @@ test.describe("Role access", () => {
     });
   }
 
-  for (const role of ["judge", "staff", "contestant"]) {
+  for (const role of ["judge", "staff", "auditor", "contestant"]) {
     test(`${role} cannot open the settings by URL`, async ({ page }) => {
       const contest = await createStartedContest();
       const actor = new Actor(page, members[role]);
@@ -91,4 +98,21 @@ test.describe("Role access", () => {
       await expect(page).toHaveURL(/\/error\/403\/?$/);
     });
   }
+
+  test("auditor sees no write actions", async ({ page }) => {
+    const contest = await createStartedContest();
+    const actor = new Actor(page, members.auditor);
+
+    await actor.signIn(contest);
+
+    await actor.navigateToAnnouncements(contest);
+    await expect(page.getByTestId("empty")).toBeVisible();
+    await expect(page.getByTestId("open-create-form-button")).toHaveCount(0);
+
+    await actor.navigateToSubmissions(contest);
+    await expect(page.getByTestId("submissions-table")).toBeVisible();
+    await expect(page.getByTestId("submissions-page-resubmit-all")).toHaveCount(
+      0,
+    );
+  });
 });

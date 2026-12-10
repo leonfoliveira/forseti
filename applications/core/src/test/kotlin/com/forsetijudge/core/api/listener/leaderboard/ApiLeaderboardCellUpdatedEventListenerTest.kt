@@ -51,11 +51,12 @@ class ApiLeaderboardCellUpdatedEventListenerTest {
         listener.handle(event)
 
         val messages = argumentCaptor<SSEFanoutMessage>()
-        verify(sseFanoutRedisMessageProducer, times(3)).produce(messages.capture())
+        verify(sseFanoutRedisMessageProducer, times(4)).produce(messages.capture())
         messages.allValues.forEach(ApiContract::assertSseMessage)
         val expectedRooms =
             listOf(
                 "admin-dashboard-${contest.id}",
+                "auditor-dashboard-${contest.id}",
                 "judge-dashboard-${contest.id}",
                 "staff-dashboard-${contest.id}",
             )
@@ -65,12 +66,14 @@ class ApiLeaderboardCellUpdatedEventListenerTest {
                 "LEADERBOARD_CELL_UPDATED",
                 "LEADERBOARD_CELL_UPDATED",
                 "LEADERBOARD_CELL_UPDATED",
+                "LEADERBOARD_CELL_UPDATED",
             ),
             messages.allValues.map(SSEFanoutMessage::eventName),
         )
         assertTrue(messages.allValues[0].data is LeaderboardResponseDTO.Cell)
         assertTrue(messages.allValues[1].data is LeaderboardResponseDTO.Cell)
         assertTrue(messages.allValues[2].data is LeaderboardResponseDTO.Cell)
+        assertTrue(messages.allValues[3].data is LeaderboardResponseDTO.Cell)
     }
 
     @Test
@@ -81,11 +84,12 @@ class ApiLeaderboardCellUpdatedEventListenerTest {
         listener.handle(event)
 
         val messages = argumentCaptor<SSEFanoutMessage>()
-        verify(sseFanoutRedisMessageProducer, times(5)).produce(messages.capture())
+        verify(sseFanoutRedisMessageProducer, times(6)).produce(messages.capture())
         messages.allValues.forEach(ApiContract::assertSseMessage)
         val expectedRooms =
             listOf(
                 "admin-dashboard-${contest.id}",
+                "auditor-dashboard-${contest.id}",
                 "judge-dashboard-${contest.id}",
                 "staff-dashboard-${contest.id}",
                 "contestant-dashboard-${contest.id}",
@@ -99,6 +103,7 @@ class ApiLeaderboardCellUpdatedEventListenerTest {
                 "LEADERBOARD_CELL_UPDATED",
                 "LEADERBOARD_CELL_UPDATED",
                 "LEADERBOARD_CELL_UPDATED",
+                "LEADERBOARD_CELL_UPDATED",
             ),
             messages.allValues.map(SSEFanoutMessage::eventName),
         )
@@ -107,5 +112,6 @@ class ApiLeaderboardCellUpdatedEventListenerTest {
         assertTrue(messages.allValues[2].data is LeaderboardResponseDTO.Cell)
         assertTrue(messages.allValues[3].data is LeaderboardResponseDTO.Cell)
         assertTrue(messages.allValues[4].data is LeaderboardResponseDTO.Cell)
+        assertTrue(messages.allValues[5].data is LeaderboardResponseDTO.Cell)
     }
 }

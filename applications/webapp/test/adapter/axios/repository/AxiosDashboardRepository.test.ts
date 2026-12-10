@@ -1,6 +1,7 @@
 import { AxiosDashboardRepository } from "@/adapter/axios/repository/AxiosDashboardRepository";
 import {
   MockAdminDashboardResponseDTO,
+  MockAuditorDashboardResponseDTO,
   MockContestantDashboardResponseDTO,
   MockJudgeDashboardResponseDTO,
   MockSpectatorDashboardResponseDTO,
@@ -12,6 +13,7 @@ describe("AxiosDashboardRepository", () => {
     ["admin", "getAdminDashboard", MockAdminDashboardResponseDTO()],
     ["judge", "getJudgeDashboard", MockJudgeDashboardResponseDTO()],
     ["staff", "getStaffDashboard", MockStaffDashboardResponseDTO()],
+    ["auditor", "getAuditorDashboard", MockAuditorDashboardResponseDTO()],
     [
       "contestant",
       "getContestantDashboard",

@@ -73,6 +73,24 @@ class SSEControllerTest {
     }
 
     @Test
+    fun `test subscribe to auditor dashboard room`() {
+        mvc
+            .perform(
+                get("/v1/sse/contests/$contestId/dashboard/auditor"),
+            ).andExpect(status().isOk)
+            .andExpect(request().asyncStarted())
+        verify(sseAuthorizer).authorizeToAuditorDashboardRoom(contestId)
+        verify(sseHelper).subscribe(eq(SSERoomBuilder.buildAuditorDashboardRoom(contestId)), any())
+
+        mvc
+            .perform(
+                get("/v1/sse/contests/$contestId/dashboard/auditor").header("Last-Event-ID", "789"),
+            ).andExpect(status().isOk)
+            .andExpect(request().asyncStarted())
+        verify(sseHelper).emitMissedMessages(eq(SSERoomBuilder.buildAuditorDashboardRoom(contestId)), eq("789"), any())
+    }
+
+    @Test
     fun `test subscribe to contestant dashboard room`() {
         mvc
             .perform(

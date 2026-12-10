@@ -58,6 +58,14 @@
           "contestFrozen": "The contest has been frozen",
           "contestUnfrozen": "The contest has been unfrozen"
         },
+        "AuditorDashboardProvider": {
+          "newFailedSubmission": "New failed submission",
+          "newAnnouncement": "New announcement: {{text}}",
+          "newClarification": "New clarification",
+          "clarificationPublished": "A clarification has been published",
+          "contestFrozen": "The contest has been frozen",
+          "contestUnfrozen": "The contest has been unfrozen"
+        },
         "ContestDashboardProvider": {
           "memberSubmissionUpdate": "Problem {{letter}}: {{answer}}",
           "newAnnouncement": "New announcement: {{text}}",
@@ -101,6 +109,7 @@
           "admin": "Admin",
           "judge": "Judge",
           "staff": "Staff",
+          "auditor": "Auditor",
           "contestant": "Contestant",
           "unofficialContestant": "Unofficial Contestant"
         },

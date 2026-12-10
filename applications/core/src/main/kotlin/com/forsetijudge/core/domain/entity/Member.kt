@@ -80,6 +80,11 @@ class Member(
         STAFF,
 
         /**
+         * Represents a member who can see everything an admin sees in the contest, but cannot change anything.
+         */
+        AUDITOR,
+
+        /**
          * Represents a member who participates in the contest, such as a contestant.
          */
         CONTESTANT,

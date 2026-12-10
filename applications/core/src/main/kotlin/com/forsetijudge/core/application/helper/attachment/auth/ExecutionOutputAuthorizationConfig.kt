@@ -53,6 +53,14 @@ class ExecutionOutputAuthorizationConfig : AttachmentAuthorizationConfig() {
         attachment: Attachment,
     ) = throw ForbiddenException("Staff cannot download execution output attachments")
 
+    override fun authorizeAuditorDownload(
+        contest: Contest,
+        member: Member,
+        attachment: Attachment,
+    ) {
+        ContestAuthorizer(contest, member).requireMemberToBelong().throwIfErrors()
+    }
+
     override fun authorizeContestantDownload(
         contest: Contest,
         member: Member,

@@ -13,6 +13,13 @@ class SSERoomBuilderTest {
     }
 
     @Test
+    fun `test buildAuditorDashboardRoom`() {
+        val contestId = IdGenerator.getUUID()
+        val roomName = SSERoomBuilder.buildAuditorDashboardRoom(contestId)
+        assertEquals(roomName, "auditor-dashboard-$contestId")
+    }
+
+    @Test
     fun `test buildContestantDashboardRoom`() {
         val contestId = IdGenerator.getUUID()
         val roomName = SSERoomBuilder.buildContestantDashboardRoom(contestId)

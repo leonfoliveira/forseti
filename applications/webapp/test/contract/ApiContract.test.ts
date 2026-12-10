@@ -14,6 +14,7 @@ import {
   MockAdminDashboardResponseDTO,
   MockAnnouncementResponseDTO,
   MockAttachmentResponseDTO,
+  MockAuditorDashboardResponseDTO,
   MockAuthenticateRequestDTO,
   MockClarificationResponseDTO,
   MockContestantDashboardResponseDTO,
@@ -168,6 +169,10 @@ describe("API contract", () => {
     ["response/judge-dashboard.schema.json", MockJudgeDashboardResponseDTO()],
     ["response/staff-dashboard.schema.json", MockStaffDashboardResponseDTO()],
     [
+      "response/auditor-dashboard.schema.json",
+      MockAuditorDashboardResponseDTO(),
+    ],
+    [
       "response/contestant-dashboard.schema.json",
       MockContestantDashboardResponseDTO(),
     ],
@@ -213,6 +218,7 @@ describe("API contract", () => {
       ["SSEAdminDashboardRoomListener.ts", "admin-dashboard"],
       ["SSEJudgeDashboardRoomListener.ts", "judge-dashboard"],
       ["SSEStaffDashboardRoomListener.ts", "staff-dashboard"],
+      ["SSEAuditorDashboardRoomListener.ts", "auditor-dashboard"],
       ["SSEContestantDashboardRoomListener.ts", "contestant-dashboard"],
       ["SSESpectatorDashboardRoomListener.ts", "spectator-dashboard"],
       ["SSEMemberPrivateRoomListener.ts", "member-private"],

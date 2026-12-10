@@ -42,6 +42,13 @@ class ApiPrintRequestUpdatedEventListener(
         )
         sseFanoutRedisMessageProducer.produce(
             SSEFanoutMessage(
+                room = SSERoomBuilder.buildAuditorDashboardRoom(contestId),
+                eventName = SSE.PRINT_REQUEST_UPDATED.name,
+                data = printRequest.toResponseDTO(),
+            ),
+        )
+        sseFanoutRedisMessageProducer.produce(
+            SSEFanoutMessage(
                 room = SSERoomBuilder.buildStaffDashboardRoom(contestId),
                 eventName = SSE.PRINT_REQUEST_UPDATED.name,
                 data = printRequest.toResponseDTO(),

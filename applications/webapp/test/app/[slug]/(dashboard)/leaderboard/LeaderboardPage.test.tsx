@@ -30,6 +30,9 @@ jest.mock("@/app/[slug]/(dashboard)/leaderboard/JudgeLeaderboardPage", () => ({
 jest.mock("@/app/[slug]/(dashboard)/leaderboard/StaffLeaderboardPage", () => ({
   StaffLeaderboardPage: () => <div data-testid="role-page">staff</div>,
 }));
+jest.mock("@/app/[slug]/(dashboard)/leaderboard/AuditorLeaderboardPage", () => ({
+  AuditorLeaderboardPage: () => <div data-testid="role-page">auditor</div>,
+}));
 
 describe("LeaderboardPage", () => {
   it.each([
@@ -37,6 +40,7 @@ describe("LeaderboardPage", () => {
     [MemberType.ADMIN, "admin"],
     [MemberType.JUDGE, "judge"],
     [MemberType.STAFF, "staff"],
+    [MemberType.AUDITOR, "auditor"],
     [MemberType.CONTESTANT, "contestant"],
     [MemberType.UNOFFICIAL_CONTESTANT, "contestant"],
     [null, "spectator"],

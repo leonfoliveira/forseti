@@ -1,5 +1,6 @@
 import { useAppSelector } from "@/app/_lib/store/Store";
 import { AdminProblemsPage } from "@/app/[slug]/(dashboard)/problems/AdminProblemsPage";
+import { AuditorProblemsPage } from "@/app/[slug]/(dashboard)/problems/AuditorProblemsPage";
 import { ContestantProblemsPage } from "@/app/[slug]/(dashboard)/problems/ContestantProblemsPage";
 import { JudgeProblemsPage } from "@/app/[slug]/(dashboard)/problems/JudgeProblemsPage";
 import { SpectatorProblemsPage } from "@/app/[slug]/(dashboard)/problems/SpectatorProblemsPage";
@@ -18,6 +19,8 @@ export default function ProblemsPage() {
       return <AdminProblemsPage />;
     case MemberType.JUDGE:
       return <JudgeProblemsPage />;
+    case MemberType.AUDITOR:
+      return <AuditorProblemsPage />;
     case MemberType.STAFF:
       return <StaffProblemsPage />;
     case MemberType.CONTESTANT:

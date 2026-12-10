@@ -1,6 +1,7 @@
 import { DashboardService } from "@/service/DashboardService";
 import {
   MockAdminDashboardResponseDTO,
+  MockAuditorDashboardResponseDTO,
   MockContestantDashboardResponseDTO,
   MockJudgeDashboardResponseDTO,
   MockSpectatorDashboardResponseDTO,
@@ -13,6 +14,7 @@ describe("DashboardService", () => {
       admin: MockAdminDashboardResponseDTO(),
       judge: MockJudgeDashboardResponseDTO(),
       staff: MockStaffDashboardResponseDTO(),
+      auditor: MockAuditorDashboardResponseDTO(),
       contestant: MockContestantDashboardResponseDTO(),
       spectator: MockSpectatorDashboardResponseDTO(),
     };
@@ -22,6 +24,7 @@ describe("DashboardService", () => {
       getSpectatorDashboard: jest.fn().mockResolvedValue(expected.spectator),
       getJudgeDashboard: jest.fn().mockResolvedValue(expected.judge),
       getStaffDashboard: jest.fn().mockResolvedValue(expected.staff),
+      getAuditorDashboard: jest.fn().mockResolvedValue(expected.auditor),
     };
     const service = new DashboardService(repository);
 
@@ -39,6 +42,9 @@ describe("DashboardService", () => {
     );
     await expect(service.getStaffDashboard("contest-42")).resolves.toBe(
       expected.staff,
+    );
+    await expect(service.getAuditorDashboard("contest-42")).resolves.toBe(
+      expected.auditor,
     );
     Object.values(repository).forEach((method) =>
       expect(method).toHaveBeenCalledWith("contest-42"),
