@@ -427,7 +427,7 @@
             "labelCheckerLanguage": "Linguagem do Checker",
             "descriptionCheckerLanguage": "A linguagem do código-fonte do checker",
             "labelCheckerCode": "Código-fonte do Checker",
-            "descriptionCheckerCode": "Executado como checker <input> <output> em cada caso de teste; deve sair com 42 para aceitar ou 43 para rejeitar (qualquer outro resultado faz a submissão falhar). Limites: 10 s e 1024 MB",
+            "descriptionCheckerCode": "Executado como \"checker <input> <output>\" em cada caso de teste; deve sair com 42 para aceitar ou 43 para rejeitar (qualquer outro resultado faz a submissão falhar). Limites: 10 s e 1024 MB",
             "labelFloatTolerance": "Tolerância",
             "descriptionFloatTolerance": "Erro absoluto ou relativo aceito para números, por exemplo 0.000001. Use ↑/↓ para multiplicar ou dividir por 10",
             "labelDescription": "Descrição (PDF)",
