@@ -171,4 +171,21 @@ describe("TestCasesZipValidator", () => {
       ),
     ).resolves.toEqual({ error: "not-text", names: ["1.ans", "1.in"] });
   });
+
+  describe("without answers", () => {
+    const validateInputs = (file: File) =>
+      TestCasesZipValidator.validate(file, 100, undefined, false);
+
+    it("counts the input files", async () => {
+      await expect(
+        validateInputs(zip({ "1.in": "1", "case 2.in": "2" })),
+      ).resolves.toEqual({ count: 2 });
+    });
+
+    it("rejects answer files", async () => {
+      await expect(
+        validateInputs(zip({ "1.in": "1", "1.ans": "2" })),
+      ).resolves.toEqual({ error: "invalid-entries", names: ["1.ans"] });
+    });
+  });
 });

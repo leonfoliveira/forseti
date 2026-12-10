@@ -36,5 +36,7 @@ export type UpdateContestRequestDTO = {
     testCases: AttachmentResponseDTO;
     checkerType: ProblemCheckerType;
     floatTolerance: number | null;
+    checker: AttachmentResponseDTO | null;
+    checkerLanguage: SubmissionLanguage | null;
   }[];
 };

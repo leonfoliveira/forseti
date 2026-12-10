@@ -9,8 +9,8 @@ autojudge through SQS. Both sides test against them:
 
 | Schema | Producer | Consumer |
 | --- | --- | --- |
-| `submission.schema.json` | core `SubmissionQueueSQSProducer` | autojudge `SubmissionSchema`; core `SubmissionFailedSQSConsumer` |
-| `submission-judged.schema.json` | autojudge `Judge._publish` | core `SubmissionJudgedSQSConsumer` |
+| `submission.schema.json` | core `SubmissionQueueSQSProducer` | autojudge `SubmissionMessage`; core `SubmissionFailedSQSConsumer` |
+| `submission-judged.schema.json` | autojudge `SQSSubmissionJudgedQueueProducer` | core `SubmissionJudgedSQSConsumer` |
 
 Change a contract here first, then update the producer and consumer tests
 (`applications/core/src/test/kotlin/com/forsetijudge/core/contract/` and

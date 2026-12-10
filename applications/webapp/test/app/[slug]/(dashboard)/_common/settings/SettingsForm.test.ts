@@ -6,12 +6,16 @@ import {
   SettingsForm,
   SettingsFormType,
 } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
+import { AttachmentContext } from "@/domain/enumerate/AttachmentContext";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { MemberType } from "@/domain/enumerate/MemberType";
 import { ProblemCheckerType } from "@/domain/enumerate/ProblemCheckerType";
 import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
 import { MockDate } from "@/test/mock/MockDate";
-import { MockContestWithMembersAndProblemsDTO } from "@/test/mock/response/MockDTOs";
+import {
+  MockAttachmentResponseDTO,
+  MockContestWithMembersAndProblemsDTO,
+} from "@/test/mock/response/MockDTOs";
 import { ArrayUtil } from "@/util/ArrayUtil";
 import { DateTimeUtil } from "@/util/DateTimeUtil";
 import { TestCasesZipValidator } from "@/util/TestCasesZipValidator";
@@ -50,6 +54,7 @@ describe("SettingsForm", () => {
         checkerType: ProblemCheckerType.TOKENS,
         floatTolerance: "0.000001",
         newTestCases: [new File([], "test.zip", { type: "application/zip" })],
+        checkerLanguage: "",
       },
     ],
     members: [
@@ -516,6 +521,56 @@ describe("SettingsForm", () => {
           }),
         ).toBe(
           "[slug].(dashboard)._common.settings.SettingsForm.problemMemoryLimitMax",
+        );
+      });
+
+      it("validates the custom checker", () => {
+        const custom = {
+          ...baseProblem,
+          checkerType: ProblemCheckerType.CUSTOM,
+          checkerLanguage: SubmissionLanguage.JAVA_21,
+          newChecker: [new File(["x"], "Checker.java")],
+        };
+        expect(validate({ ...validData, problems: [custom] })).toBeUndefined();
+        expect(
+          validate({
+            ...validData,
+            problems: [{ ...custom, checkerLanguage: "" }],
+          }),
+        ).toBe(
+          "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerLanguageRequired",
+        );
+        expect(
+          validate({ ...validData, problems: [{ ...custom, newChecker: [] }] }),
+        ).toBe(
+          "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerRequired",
+        );
+        expect(
+          validate({
+            ...validData,
+            problems: [{ ...custom, newChecker: undefined }],
+          }),
+        ).toBe(
+          "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerRequired",
+        );
+        expect(
+          validate({
+            ...validData,
+            problems: [
+              {
+                ...custom,
+                newChecker: [],
+                checker: MockAttachmentResponseDTO(),
+              },
+            ],
+          }),
+        ).toBeUndefined();
+        const large = new File(["x"], "Checker.java");
+        Object.defineProperty(large, "size", { value: 10 * 1024 * 1024 + 1 });
+        expect(
+          validate({ ...validData, problems: [{ ...custom, newChecker: [large] }] }),
+        ).toBe(
+          "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerTooLarge",
         );
       });
 
@@ -1059,7 +1114,43 @@ describe("SettingsForm", () => {
       expect(validate).toHaveBeenCalledWith(
         data.problems[0].newTestCases![0],
         PROBLEM_TEST_CASES_MAX_COUNT,
+        undefined,
+        true,
       );
+    });
+
+    it("accepts only .in files for the custom checker", async () => {
+      const inputsOnly = zip({ "1.in": "1", "2.in": "2" });
+      const data = withTestCases(inputsOnly, cases(1));
+      data.problems = data.problems.map((problem) => ({
+        ...problem,
+        checkerType: ProblemCheckerType.CUSTOM,
+        checkerLanguage: SubmissionLanguage.PYTHON_312,
+        newChecker: [new File(["exit(42)"], "checker.py")],
+      }));
+
+      const result = await resolve(data);
+
+      const problems = result.errors.problems as FieldErrors[];
+      expect(problems[0]).toBeUndefined();
+      expect(problems[1].newTestCases?.message).toBe(
+        "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesInvalidEntries?names=0.ans",
+      );
+    });
+
+    it("validates a file again when the checker changes", async () => {
+      const validate = jest.spyOn(TestCasesZipValidator, "validate");
+      const data = withTestCases(cases(1));
+
+      await resolve(data);
+      data.problems[0] = {
+        ...data.problems[0],
+        checkerType: ProblemCheckerType.CUSTOM,
+      };
+      await resolve(data);
+
+      expect(validate).toHaveBeenCalledTimes(2);
+      expect(validate.mock.calls[1][3]).toBe(false);
     });
   });
 
@@ -1110,6 +1201,9 @@ describe("SettingsForm", () => {
             floatTolerance: "0.000001",
             testCases: problem.testCases,
             newTestCases: [],
+            checker: null,
+            newChecker: [],
+            checkerLanguage: "",
           })),
       });
     });
@@ -1131,6 +1225,52 @@ describe("SettingsForm", () => {
       const inputDTO = SettingsForm.toInputDTO(form);
       expect(inputDTO.problems[0].checkerType).toBe(ProblemCheckerType.FLOAT);
       expect(inputDTO.problems[0].floatTolerance).toBe(0.0001);
+    });
+
+    it("keeps the checker of custom problems", () => {
+      const checker = MockAttachmentResponseDTO({
+        context: AttachmentContext.PROBLEM_CHECKER,
+      });
+      const responseDTO = MockContestWithMembersAndProblemsDTO();
+      responseDTO.problems = responseDTO.problems.map((problem) => ({
+        ...problem,
+        checkerType: ProblemCheckerType.CUSTOM,
+        checker,
+        checkerLanguage: SubmissionLanguage.CPP_17,
+      }));
+
+      const form = SettingsForm.fromResponseDTO(responseDTO);
+      expect(form.problems[0].checker).toEqual(checker);
+      expect(form.problems[0].checkerLanguage).toBe(SubmissionLanguage.CPP_17);
+
+      const newChecker = new File(["int main() {}"], "checker.cpp");
+      form.problems[0].newChecker = [newChecker];
+      const inputDTO = SettingsForm.toInputDTO(form);
+      expect(inputDTO.problems[0]).toMatchObject({
+        checkerType: ProblemCheckerType.CUSTOM,
+        floatTolerance: null,
+        checker,
+        newChecker,
+        checkerLanguage: SubmissionLanguage.CPP_17,
+      });
+    });
+
+    it("drops the checker of problems that leave the custom checker", () => {
+      const responseDTO = MockContestWithMembersAndProblemsDTO();
+      responseDTO.problems = responseDTO.problems.map((problem) => ({
+        ...problem,
+        checkerType: ProblemCheckerType.CUSTOM,
+        checker: MockAttachmentResponseDTO(),
+        checkerLanguage: SubmissionLanguage.CPP_17,
+      }));
+      const form = SettingsForm.fromResponseDTO(responseDTO);
+      form.problems[0].checkerType = ProblemCheckerType.TOKENS;
+
+      const inputDTO = SettingsForm.toInputDTO(form);
+
+      expect(inputDTO.problems[0].checker).toBeNull();
+      expect(inputDTO.problems[0].checkerLanguage).toBeNull();
+      expect(inputDTO.problems[0].newChecker).toBeUndefined();
     });
   });
 
@@ -1176,6 +1316,8 @@ describe("SettingsForm", () => {
           floatTolerance: null,
           testCases: problem.testCases,
           newTestCases: problem.newTestCases!![0],
+          checker: null,
+          checkerLanguage: null,
         })),
       });
     });

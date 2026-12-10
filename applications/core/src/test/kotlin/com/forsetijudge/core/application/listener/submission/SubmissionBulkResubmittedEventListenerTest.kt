@@ -50,6 +50,9 @@ class SubmissionBulkResubmittedEventListenerTest {
                     tokens.testCases.id,
                     tokens.checkerType,
                     tokens.floatTolerance,
+                    null,
+                    null,
+                    null,
                 ),
                 SubmissionQueueProducer.Message(
                     contest.id,
@@ -62,6 +65,9 @@ class SubmissionBulkResubmittedEventListenerTest {
                     float.testCases.id,
                     Problem.CheckerType.FLOAT,
                     1e-6,
+                    null,
+                    null,
+                    null,
                 ),
             ),
         )

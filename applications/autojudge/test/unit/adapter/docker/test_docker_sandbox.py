@@ -17,8 +17,8 @@ from autojudge.domain.run_result import RunStatus
 
 
 @pytest.fixture
-def submission():
-    return builders.submission()
+def program():
+    return builders.program()
 
 
 @pytest.fixture
@@ -27,8 +27,8 @@ def docker_client():
 
 
 @pytest.fixture
-def sandbox(submission, docker_client):
-    return DockerSandbox(docker_client, submission, b"print(1)", "latest")
+def sandbox(program, docker_client):
+    return DockerSandbox(docker_client, program, "latest")
 
 
 def frame(stream_type: int, payload: bytes) -> bytes:
@@ -43,7 +43,7 @@ def meta(**kwargs):
     return IsolateMeta(**data)
 
 
-def test_init_creates_container_with_limits(submission, docker_client, sandbox):
+def test_init_creates_container_with_limits(program, docker_client, sandbox):
     kwargs = docker_client.containers.create.call_args.kwargs
 
     assert kwargs["image"] == "forseti-sb-python312:latest"
@@ -71,11 +71,11 @@ def test_start_initializes_isolate_and_copies_code(sandbox):
         assert file.read() == b"print(1)"
 
 
-def test_factory_creates_sandbox_from_versioned_image(submission, docker_client):
-    sandbox = DockerSandboxFactory(docker_client, "1.2.3").create(submission, b"x")
+def test_factory_creates_sandbox_from_versioned_image(program, docker_client):
+    sandbox = DockerSandboxFactory(docker_client, "1.2.3").create(program)
 
     assert isinstance(sandbox, DockerSandbox)
-    assert sandbox.code == b"x"
+    assert sandbox.program == program
     image = docker_client.containers.create.call_args.kwargs["image"]
     assert image == "forseti-sb-python312:1.2.3"
 
@@ -88,10 +88,10 @@ def test_compile_skipped_without_compile_command(sandbox):
 
 
 def test_compile_executes_command(docker_client):
-    submission = builders.submission(
-        language=Language.JAVA_21, code_filename="Main.java"
+    program = builders.program(
+        language=Language.JAVA_21, filename="Main.java", code=b""
     )
-    sandbox = DockerSandbox(docker_client, submission, b"", "latest")
+    sandbox = DockerSandbox(docker_client, program, "latest")
 
     with patch.object(sandbox, "_exec") as exec_:
         sandbox.compile()
@@ -206,3 +206,34 @@ def test_exec_raises_on_non_zero_exit(sandbox):
     with patch.object(sandbox, "_exec_raw", return_value=(1, "", "failed")):
         with pytest.raises(Exception, match="failed"):
             sandbox._exec(["false"])
+
+
+def test_init_names_containers_uniquely(docker_client):
+    DockerSandbox(docker_client, builders.program(), "latest")
+    DockerSandbox(docker_client, builders.program(), "latest")
+
+    first, second = docker_client.containers.create.call_args_list
+    assert first.kwargs["name"] != second.kwargs["name"]
+
+
+def test_run_copies_files_and_passes_args(sandbox):
+    with (
+        patch.object(sandbox, "_exec_raw", return_value=(0, "", "")) as exec_raw,
+        patch.object(
+            sandbox, "_exec", side_effect=["", "", "status:RE\nexitcode:42\n"]
+        ),
+    ):
+        result = sandbox.run("", args=("input", "output"), files={"input": b"1 2"})
+
+    cmd = exec_raw.call_args.args[0]
+    assert cmd[-4:] == ["/usr/bin/python3", "/box/main.py", "input", "output"]
+    put = sandbox.container.put_archive.call_args.kwargs
+    assert put["path"] == "/var/local/lib/isolate/0/box"
+    with tarfile.open(fileobj=io.BytesIO(put["data"])) as tar:
+        (member,) = tar.getmembers()
+        assert member.name == "input"
+        file = tar.extractfile(member)
+        assert file is not None
+        assert file.read() == b"1 2"
+    assert result.status == RunStatus.RE
+    assert result.exit_code == 42

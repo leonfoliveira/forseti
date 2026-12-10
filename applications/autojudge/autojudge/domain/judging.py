@@ -22,6 +22,12 @@ def evaluate(
         if outputs_match(result.stdout or "", expected_stdout, checker):
             return Answer.ACCEPTED
         return Answer.WRONG_ANSWER
+    return failed_run_answer(result)
+
+
+def failed_run_answer(result: RunResult) -> Answer:
+    """The verdict of a run that did not end OK, whatever the checker."""
+
     if result.status == RunStatus.TLE:
         return Answer.TIME_LIMIT_EXCEEDED
     if result.status == RunStatus.MLE:

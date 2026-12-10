@@ -10,8 +10,14 @@ from autojudge.application.service.judge_submission_service import (
     JudgeSubmissionService,
 )
 from autojudge.domain.answer import Answer
-from autojudge.domain.checker import Checker, CheckerType
+from autojudge.domain.checker import (
+    Checker,
+    CheckerError,
+    CheckerType,
+    CustomChecker,
+)
 from autojudge.domain.judge_result import JudgeResult
+from autojudge.domain.language import Language
 from autojudge.domain.run_result import RunStatus
 from autojudge.domain.test_case import TestCase
 from autojudge.port.output.bucket.attachment_bucket import AttachmentBucket
@@ -81,7 +87,7 @@ def test_run_accepted(service, submission, sandbox, sandbox_factory):
         max_peak_memory_kb=100,
         output_id="output-1",
     )
-    sandbox_factory.create.assert_called_once_with(submission, b"code")
+    sandbox_factory.create.assert_called_once_with(builders.program(code=b"code"))
     sandbox.start.assert_called_once_with()
     assert [c.args for c in sandbox.run.call_args_list] == [("a",), ("b",)]
     outputs = store.call_args.args[0]
@@ -189,7 +195,7 @@ def test_execute_downloads_runs_and_publishes(service, submission, bucket, produ
         ("code-1",),
         ("tc-1",),
     ]
-    assert run.call_args.args == (submission, b"code", cases(("in", "out")))
+    assert run.call_args.args == (submission, b"code", cases(("in", "out")), None)
     producer.publish.assert_called_once_with("sub-1", final)
 
 
@@ -227,7 +233,7 @@ def test_execute_records_answer_metrics(service, submission):
     final = judge_result(answer=Answer.WRONG_ANSWER, total_test_cases=2)
 
     with (
-        patch.object(service, "_download", return_value=(b"code", [])),
+        patch.object(service, "_download", return_value=(b"code", [], None)),
         patch.object(service, "_run", return_value=final),
         patch(f"{SERVICE_MODULE}.submissions_judged") as judged,
         patch(f"{SERVICE_MODULE}.submissions_duration") as duration,
@@ -255,3 +261,191 @@ def test_run_records_sandbox_metrics(service, submission, sandbox):
         "language": submission.language,
         "result": "ok",
     }
+
+
+CUSTOM = Checker(
+    type=CheckerType.CUSTOM,
+    custom=CustomChecker(
+        code_id="checker-1", filename="Checker.java", language=Language.JAVA_21
+    ),
+)
+
+
+@pytest.fixture
+def custom_submission():
+    return builders.submission(checker=CUSTOM)
+
+
+@pytest.fixture
+def checker_sandbox():
+    return MagicMock(spec=Sandbox)
+
+
+@pytest.fixture
+def custom_factory(sandbox_factory, sandbox, checker_sandbox):
+    sandbox_factory.create.side_effect = [sandbox, checker_sandbox]
+    return sandbox_factory
+
+
+def input_cases(*stdins):
+    return [
+        TestCase(name=str(idx), stdin=stdin, expected_stdout=None)
+        for idx, stdin in enumerate(stdins)
+    ]
+
+
+def test_run_custom_checker_judges_each_ok_run(
+    service, custom_submission, sandbox, checker_sandbox, custom_factory
+):
+    calls = MagicMock()
+    calls.attach_mock(sandbox.run, "submission")
+    calls.attach_mock(checker_sandbox.run, "checker")
+    sandbox.run.side_effect = [run_result(stdout="3\n"), run_result(stdout="9\n")]
+    checker_sandbox.run.side_effect = [
+        run_result(status=RunStatus.RE, exit_code=42, stdout="ok"),
+        run_result(status=RunStatus.RE, exit_code=43, stdout=None, stderr="expected 7"),
+    ]
+
+    with patch.object(service, "_store_output", return_value="output-1") as store:
+        result = service._run(
+            custom_submission, b"code", input_cases("1 2", "3 4", "5 6"), b"chk"
+        )
+
+    assert result.answer == Answer.WRONG_ANSWER
+    assert result.approved_test_cases == 1
+    assert custom_factory.create.call_args_list[1].args == (
+        builders.program(
+            name="checker of submission sub-1",
+            language=Language.JAVA_21,
+            filename="Checker.java",
+            code=b"chk",
+            time_limit_ms=10_000,
+            memory_limit_mb=1024,
+        ),
+    )
+    checker_sandbox.start.assert_called_once_with()
+    checker_sandbox.compile.assert_called_once_with()
+    # The two sandboxes never run at the same time: each check follows its run
+    assert [c[0] for c in calls.mock_calls] == [
+        "submission",
+        "checker",
+        "submission",
+        "checker",
+    ]
+    assert checker_sandbox.run.call_args_list[0].kwargs == {
+        "args": ("input", "output"),
+        "files": {"input": b"1 2", "output": b"3\n"},
+    }
+    outputs = store.call_args.args[0]
+    assert [(o.expected_stdout, o.checker_output) for o in outputs] == [
+        (None, "ok"),
+        (None, "expected 7"),
+    ]
+    sandbox.kill.assert_called_once()
+    checker_sandbox.kill.assert_called_once()
+
+
+def test_run_custom_checker_is_not_run_for_failed_runs(
+    service, custom_submission, sandbox, checker_sandbox, custom_factory
+):
+    sandbox.run.return_value = run_result(status=RunStatus.TLE)
+
+    with patch.object(service, "_store_output", return_value="output-1"):
+        result = service._run(custom_submission, b"code", input_cases("1"), b"chk")
+
+    assert result.answer == Answer.TIME_LIMIT_EXCEEDED
+    checker_sandbox.run.assert_not_called()
+
+
+def test_run_custom_checker_is_not_created_on_compilation_error(
+    service, custom_submission, sandbox, custom_factory
+):
+    sandbox.compile.side_effect = Exception("bad")
+
+    result = service._run(custom_submission, b"code", input_cases("1"), b"chk")
+
+    assert result == JudgeResult.compilation_error()
+    assert custom_factory.create.call_count == 1
+
+
+@pytest.mark.parametrize(
+    "checker_result",
+    [
+        run_result(status=RunStatus.OK, exit_code=0),
+        run_result(status=RunStatus.RE, exit_code=1, stderr="Traceback"),
+        run_result(status=RunStatus.TLE, exit_code=42),
+        run_result(status=RunStatus.MLE, exit_code=0),
+    ],
+)
+def test_run_custom_checker_misbehaving_raises(
+    service, custom_submission, sandbox, checker_sandbox, custom_factory, checker_result
+):
+    sandbox.run.return_value = run_result()
+    checker_sandbox.run.return_value = checker_result
+
+    with pytest.raises(CheckerError):
+        service._run(custom_submission, b"code", input_cases("1"), b"chk")
+
+    sandbox.kill.assert_called_once()
+    checker_sandbox.kill.assert_called_once()
+
+
+def test_run_custom_checker_not_compiling_raises(
+    service, custom_submission, sandbox, checker_sandbox, custom_factory
+):
+    checker_sandbox.compile.side_effect = Exception("checker.cpp: error")
+
+    with pytest.raises(CheckerError, match="does not compile"):
+        service._run(custom_submission, b"code", input_cases("1"), b"chk")
+
+    sandbox.run.assert_not_called()
+    checker_sandbox.kill.assert_called_once()
+
+
+def test_run_kills_the_checker_when_killing_the_submission_fails(
+    service, custom_submission, sandbox, checker_sandbox, custom_factory
+):
+    sandbox.kill.side_effect = RuntimeError("gone")
+
+    with pytest.raises(RuntimeError):
+        service._run(custom_submission, b"code", [], b"chk")
+
+    checker_sandbox.kill.assert_called_once()
+
+
+def test_execute_downloads_the_custom_checker(service, custom_submission, bucket):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("0.in", "in")
+    bucket.download.side_effect = lambda attachment_id: {
+        "code-1": b"code",
+        "tc-1": buffer.getvalue(),
+        "checker-1": b"chk",
+    }[attachment_id]
+
+    with patch.object(service, "_run", return_value=judge_result()) as run:
+        service.execute(custom_submission)
+
+    assert run.call_args.args == (
+        custom_submission,
+        b"code",
+        input_cases("in"),
+        b"chk",
+    )
+
+
+def test_execute_raises_checker_errors_so_the_submission_fails(
+    service, custom_submission, producer
+):
+    with (
+        patch.object(service, "_download", return_value=(b"code", [], b"chk")),
+        patch.object(service, "_run", side_effect=CheckerError("exit 1")),
+        patch(f"{SERVICE_MODULE}.submissions_failed") as failed,
+    ):
+        with pytest.raises(CheckerError):
+            service.execute(custom_submission)
+
+    failed.add.assert_called_once_with(
+        1, {"language": custom_submission.language, "error_type": "CheckerError"}
+    )
+    producer.publish.assert_not_called()

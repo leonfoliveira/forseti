@@ -91,5 +91,17 @@ interface SignedUploadAttachmentUseCase {
                 return context != Attachment.Context.SUBMISSION_CODE ||
                     contentType.startsWith(Params.ATTACHMENT_CONTEXT_SUBMISSION_CODE_CONTENT_TYPE_PREFIX)
             }
+
+        @get:JsonIgnore
+        @get:AssertTrue(
+            message =
+                "'contentType' must start with '${Params.ATTACHMENT_CONTEXT_PROBLEM_CHECKER_CONTENT_TYPE_PREFIX}'" +
+                    " for PROBLEM_CHECKER attachments",
+        )
+        val isProblemCheckerContentTypeValid: Boolean
+            get() {
+                return context != Attachment.Context.PROBLEM_CHECKER ||
+                    contentType.startsWith(Params.ATTACHMENT_CONTEXT_PROBLEM_CHECKER_CONTENT_TYPE_PREFIX)
+            }
     }
 }

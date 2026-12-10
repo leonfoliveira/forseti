@@ -28,7 +28,7 @@ Parameters:
 
   AutojudgeInstanceType:
     Type: String
-    Description: The x86_64 instance type of the Autojudge hosts; it must fit ~200 MiB for the OS, AutojudgeTaskMemory, and a sandbox of up to 1152 MiB. t2, t3, and t3a run with unlimited CPU credits
+    Description: The x86_64 instance type of the Autojudge hosts; it must fit ~200 MiB for the OS, AutojudgeTaskMemory, and a sandbox of up to 1152 MiB (with a CUSTOM checker the host keeps a second sandbox container, but the two never run code at the same time). t2, t3, and t3a run with unlimited CPU credits
     Default: t3.small
     AllowedPattern: ^[a-z0-9]+\.[a-z0-9]+$
 

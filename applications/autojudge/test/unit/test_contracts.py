@@ -74,6 +74,43 @@ def test_rejects_invalid_checkers(checker_type, float_tolerance):
     assert not validator(SUBMISSION).is_valid(message)
 
 
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"checkerType": "CUSTOM"},
+        {"checkerType": "CUSTOM", "checkerId": None},
+        {"checkerType": "CUSTOM", "checkerFilename": None},
+        {"checkerType": "CUSTOM", "checkerLanguage": None},
+        {"checkerType": "TOKENS", "checkerId": str(uuid.uuid4())},
+        {"checkerType": "FLOAT", "floatTolerance": 1e-6, "checkerLanguage": "CPP_17"},
+    ],
+)
+def test_rejects_invalid_custom_checkers(overrides):
+    custom_example = next(
+        example
+        for example in SUBMISSION["examples"]
+        if example["checkerType"] == "CUSTOM"
+    )
+    nulls = {"checkerId": None, "checkerFilename": None, "checkerLanguage": None}
+    base = (
+        custom_example
+        if overrides["checkerType"] == "CUSTOM"
+        else {
+            **custom_example,
+            **nulls,
+        }
+    )
+    message = {**base, **overrides}
+    if overrides["checkerType"] == "CUSTOM" and len(overrides) == 1:
+        message = {**message, "floatTolerance": 1e-6}
+    assert not validator(SUBMISSION).is_valid(message)
+
+
+def test_supports_every_checker_language():
+    languages = set(SUBMISSION["properties"]["checkerLanguage"]["enum"]) - {None}
+    assert set(Language) == languages
+
+
 def test_supports_every_submission_language():
     languages = set(SUBMISSION["properties"]["language"]["enum"])
     assert set(Language) == languages

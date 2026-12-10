@@ -12,6 +12,8 @@ import { ContestRepository } from "@/port/output/repository/ContestRepository";
 import { AttachmentService } from "@/service/AttachmentService";
 
 const PROBLEM_TEST_CASES_CONTENT_TYPE = "application/zip";
+const PROBLEM_CHECKER_CONTENT_TYPE_PREFIX = "text/";
+const PROBLEM_CHECKER_FALLBACK_CONTENT_TYPE = "text/plain";
 
 export class ContestService implements ContestWriter, ContestReader {
   constructor(
@@ -67,33 +69,50 @@ export class ContestService implements ContestWriter, ContestReader {
     problems: UpdateContestInputDTO["problems"],
   ): Promise<UpdateContestRequestDTO["problems"]> {
     return await Promise.all(
-      problems.map(async ({ newDescription, newTestCases, ...it }) => {
-        const [description, testCases] = await Promise.all([
-          newDescription
-            ? await this.attachmentService.upload(
-                contestId,
-                AttachmentContext.PROBLEM_DESCRIPTION,
-                newDescription,
-              )
-            : (it.description as AttachmentResponseDTO),
-          newTestCases
-            ? await this.attachmentService.upload(
-                contestId,
-                AttachmentContext.PROBLEM_TEST_CASES,
-                // Browsers report zips with different types, but core accepts only application/zip.
-                new File([newTestCases], newTestCases.name, {
-                  type: PROBLEM_TEST_CASES_CONTENT_TYPE,
-                }),
-              )
-            : (it.testCases as AttachmentResponseDTO),
-        ]);
+      problems.map(
+        async ({ newDescription, newTestCases, newChecker, ...it }) => {
+          const [description, testCases, checker] = await Promise.all([
+            newDescription
+              ? await this.attachmentService.upload(
+                  contestId,
+                  AttachmentContext.PROBLEM_DESCRIPTION,
+                  newDescription,
+                )
+              : (it.description as AttachmentResponseDTO),
+            newTestCases
+              ? await this.attachmentService.upload(
+                  contestId,
+                  AttachmentContext.PROBLEM_TEST_CASES,
+                  // Browsers report zips with different types, but core accepts only application/zip.
+                  new File([newTestCases], newTestCases.name, {
+                    type: PROBLEM_TEST_CASES_CONTENT_TYPE,
+                  }),
+                )
+              : (it.testCases as AttachmentResponseDTO),
+            newChecker
+              ? await this.attachmentService.upload(
+                  contestId,
+                  AttachmentContext.PROBLEM_CHECKER,
+                  // Browsers report source files with different types, or none, but core accepts only text/*.
+                  newChecker.type.startsWith(
+                    PROBLEM_CHECKER_CONTENT_TYPE_PREFIX,
+                  )
+                    ? newChecker
+                    : new File([newChecker], newChecker.name, {
+                        type: PROBLEM_CHECKER_FALLBACK_CONTENT_TYPE,
+                      }),
+                )
+              : (it.checker ?? null),
+          ]);
 
-        return {
-          ...it,
-          description,
-          testCases,
-        };
-      }),
+          return {
+            ...it,
+            description,
+            testCases,
+            checker,
+          };
+        },
+      ),
     );
   }
 }

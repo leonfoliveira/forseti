@@ -109,6 +109,57 @@ describe("ContestService", () => {
     );
   });
 
+  it.each([
+    ["text/x-python", "text/x-python"],
+    ["", "text/plain"],
+    ["application/octet-stream", "text/plain"],
+  ])(
+    "uploads a new checker reported as %p as %p",
+    async (reportedType, uploadedType) => {
+      const checkerFile = new File(["exit(42)"], "checker.py", {
+        type: reportedType,
+      });
+      const uploadedChecker = MockAttachmentResponseDTO({ id: "new-checker" });
+      attachmentService.upload.mockResolvedValue(uploadedChecker);
+      repository.update.mockResolvedValue(MockContestWithMembersAndProblemsDTO());
+      const input = MockUpdateContestRequestDTO();
+
+      await service.update("contest-42", {
+        ...input,
+        problems: [{ ...input.problems[0], newChecker: checkerFile }],
+      });
+
+      expect(attachmentService.upload).toHaveBeenCalledTimes(1);
+      const [, context, file] = attachmentService.upload.mock.calls[0];
+      expect(context).toBe(AttachmentContext.PROBLEM_CHECKER);
+      expect((file as File).name).toBe("checker.py");
+      expect((file as File).type).toBe(uploadedType);
+      expect(repository.update).toHaveBeenCalledWith(
+        "contest-42",
+        expect.objectContaining({
+          problems: [expect.objectContaining({ checker: uploadedChecker })],
+        }),
+      );
+    },
+  );
+
+  it("keeps the existing checker, or none, when no new one is chosen", async () => {
+    const checker = MockAttachmentResponseDTO({ id: "checker" });
+    const input = MockUpdateContestRequestDTO();
+    repository.update.mockResolvedValue(MockContestWithMembersAndProblemsDTO());
+    const { checker: _, ...withoutChecker } = input.problems[0];
+
+    await service.update("contest-42", {
+      ...input,
+      problems: [{ ...input.problems[0], checker }, withoutChecker],
+    });
+
+    expect(attachmentService.upload).not.toHaveBeenCalled();
+    const problems = repository.update.mock.calls[0][1].problems;
+    expect(problems[0].checker).toBe(checker);
+    expect(problems[1].checker).toBeNull();
+  });
+
   it("freeze and unfreeze contest", async () => {
     const updated = MockContestWithMembersAndProblemsDTO();
     repository.freeze.mockResolvedValue(updated);

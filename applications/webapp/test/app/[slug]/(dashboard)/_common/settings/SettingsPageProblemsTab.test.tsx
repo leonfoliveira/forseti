@@ -8,7 +8,11 @@ import {
 } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
 import { SettingsPageProblemsTab } from "@/app/[slug]/(dashboard)/_common/settings/SettingsPageProblemsTab";
 import { Composition } from "@/config/composition";
+import { AttachmentContext } from "@/domain/enumerate/AttachmentContext";
+import { ProblemCheckerType } from "@/domain/enumerate/ProblemCheckerType";
+import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
 import {
+  MockAttachmentResponseDTO,
   MockContestWithMembersAndProblemsDTO,
   MockProblemWithTestCasesResponseDTO,
 } from "@/test/mock/response/MockDTOs";
@@ -68,11 +72,77 @@ describe("SettingsPageProblemsTab", () => {
         floatTolerance: "0.0001",
         newDescription: [expect.any(File)],
         newTestCases: [expect.any(File)],
+        checkerLanguage: "",
       },
     ]);
 
     fireEvent.click(screen.getByTestId("remove-problem-button"));
     expect(form.current.getValues("problems")).toEqual([]);
+  });
+
+  it("fills the custom checker", async () => {
+    const contest = MockContestWithMembersAndProblemsDTO();
+    const { result: form } = await renderHookWithProviders(() =>
+      useForm<SettingsFormType>(),
+    );
+    await renderWithProviders(
+      <SettingsPageProblemsTab contest={contest} form={form.current} />,
+    );
+
+    fireEvent.click(screen.getByTestId("add-problem-button"));
+    expect(screen.queryByTestId("problem-checker-language")).toBeNull();
+    expect(screen.queryByTestId("problem-checker-code")).toBeNull();
+    fireEvent.change(screen.getByTestId("problem-checker-type"), {
+      target: { value: "CUSTOM" },
+    });
+    fireEvent.change(await screen.findByTestId("problem-checker-language"), {
+      target: { value: "CPP_17" },
+    });
+    fireEvent.change(screen.getByTestId("problem-checker-code"), {
+      target: { files: [new File(["int main() {}"], "checker.cpp")] },
+    });
+
+    expect(form.current.getValues("problems")[0]).toMatchObject({
+      checkerType: "CUSTOM",
+      checkerLanguage: "CPP_17",
+      newChecker: [expect.any(File)],
+    });
+    expect(screen.queryByTestId("problem-float-tolerance")).toBeNull();
+    expect(screen.queryByTestId("problem-checker-download")).toBeNull();
+  });
+
+  it("downloads the custom checker file", async () => {
+    const checker = MockAttachmentResponseDTO({
+      context: AttachmentContext.PROBLEM_CHECKER,
+      filename: "checker.py",
+    });
+    const contest = MockContestWithMembersAndProblemsDTO({
+      problems: [
+        MockProblemWithTestCasesResponseDTO({
+          checkerType: ProblemCheckerType.CUSTOM,
+          checker,
+          checkerLanguage: SubmissionLanguage.PYTHON_312,
+        }),
+      ],
+    });
+    const { result: form } = await renderHookWithProviders(() =>
+      useForm<SettingsFormType>({
+        defaultValues: SettingsForm.fromResponseDTO(contest),
+      }),
+    );
+
+    await renderWithProviders(
+      <SettingsPageProblemsTab contest={contest} form={form.current} />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("problem-checker-download"));
+    });
+
+    expect(Composition.attachmentReader.download).toHaveBeenCalledWith(
+      contest.id,
+      checker,
+    );
   });
 
   it("disables adding problems at the limit", async () => {

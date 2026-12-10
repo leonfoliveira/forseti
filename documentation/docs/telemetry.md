@@ -79,6 +79,8 @@ A submission produces a single trace that crosses every service:
 | Autojudge | `sandbox_start` | |
 | Autojudge | `sandbox_compile` | |
 | Autojudge | `sandbox_run`, one per test case | `test_case.index`, `test_case.name` |
+| Autojudge | `checker_start`, with the CUSTOM checker: starts its sandbox and compiles it | |
+| Autojudge | `checker_run`, with the CUSTOM checker: one per test case whose run ended OK | |
 | Autojudge | `publish_result` | |
 
 Failed spans record the exception and have an error status.
@@ -119,7 +121,7 @@ Meter `forseti.autojudge` (`autojudge/util/metrics.py`):
 | `submissions.queue.duration` | Histogram | s | | Time a message waited in the queue (from `SentTimestamp`). |
 | `submissions.duration` | Histogram | s | `language`, `answer` | Time to judge a submission, from download to answer. |
 | `submissions.judged` | Counter | | `language`, `answer` | Submissions judged. |
-| `submissions.failed` | Counter | | `language`, `error_type` | Submissions that raised an error while judging. |
+| `submissions.failed` | Counter | | `language`, `error_type` | Submissions that raised an error while judging. `CheckerError` marks a CUSTOM checker that did not compile or did not exit with 42 or 43; that message is redelivered and the submission ends `FAILED`. |
 | `worker.messages.failed` | Counter | | `error_type` | Messages that could not be processed; they return to the queue. |
 | `sandbox.compile.duration` | Histogram | s | `language`, `result` (`ok`, `error`) | Compilation step. |
 | `sandbox.run.duration` | Histogram | s | `language`, `status` | Test case run, including container overhead. |

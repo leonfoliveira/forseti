@@ -157,6 +157,28 @@
               "number",
               "null"
             ]
+          },
+          "checker": {
+            "description": "The CUSTOM checker's source code; null for the other checkers.",
+            "anyOf": [
+              {
+                "$ref": "../common.schema.json#/$defs/attachmentReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "checkerLanguage": {
+            "description": "The language of the CUSTOM checker; null for the other checkers.",
+            "anyOf": [
+              {
+                "$ref": "../common.schema.json#/$defs/submissionLanguage"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       }
@@ -211,7 +233,9 @@
             "id": "019b0000-0000-7000-8000-000000000042"
           },
           "checkerType": "FLOAT",
-          "floatTolerance": 1e-06
+          "floatTolerance": 1e-06,
+          "checker": null,
+          "checkerLanguage": null
         }
       ]
     }

@@ -98,6 +98,7 @@ class ContestControllerTest {
         val memberId = UUID.randomUUID()
         val descriptionId = UUID.randomUUID()
         val testCasesId = UUID.randomUUID()
+        val checkerId = UUID.randomUUID()
         val startAt = timestamp.plusHours(1)
         val endAt = timestamp.plusHours(3)
         whenever(update.execute(any())).thenReturn(MockMvcTestSupport.contestWithDetailsResponse(contestId))
@@ -122,7 +123,7 @@ class ContestControllerTest {
                             "isSpectatorEnabled":true
                           },
                           "members":[{"id":"$memberId","type":"ADMIN","name":"Coach","login":"coach","password":"pw"}],
-                          "problems":[{"letter":"A","color":"#123456","title":"Warmup","description":{"id":"$descriptionId"},"timeLimitMs":1000,"memoryLimitMb":256,"testCases":{"id":"$testCasesId"},"checkerType":"FLOAT","floatTolerance":0.000001}]
+                          "problems":[{"letter":"A","color":"#123456","title":"Warmup","description":{"id":"$descriptionId"},"timeLimitMs":1000,"memoryLimitMb":256,"testCases":{"id":"$testCasesId"},"checkerType":"FLOAT","floatTolerance":0.000001},{"letter":"B","color":"#654321","title":"Any","description":{"id":"$descriptionId"},"timeLimitMs":1000,"memoryLimitMb":256,"testCases":{"id":"$testCasesId"},"checkerType":"CUSTOM","checker":{"id":"$checkerId"},"checkerLanguage":"PYTHON_312"}]
                         }
                         """.trimIndent(),
                     ),
@@ -169,6 +170,19 @@ class ContestControllerTest {
                             testCases = AttachmentCommandDTO(testCasesId),
                             checkerType = Problem.CheckerType.FLOAT,
                             floatTolerance = 1e-6,
+                        ),
+                        UpdateContestUseCase.Command.Problem(
+                            id = null,
+                            letter = 'B',
+                            color = "#654321",
+                            title = "Any",
+                            description = AttachmentCommandDTO(descriptionId),
+                            timeLimitMs = 1000,
+                            memoryLimitMb = 256,
+                            testCases = AttachmentCommandDTO(testCasesId),
+                            checkerType = Problem.CheckerType.CUSTOM,
+                            checker = AttachmentCommandDTO(checkerId),
+                            checkerLanguage = Submission.Language.PYTHON_312,
                         ),
                     ),
             ),

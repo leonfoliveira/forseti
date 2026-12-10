@@ -82,6 +82,8 @@ object MockEntityFactory {
         testCases: Attachment = attachment(contest = contest, context = Attachment.Context.PROBLEM_TEST_CASES),
         checkerType: Problem.CheckerType = Problem.CheckerType.TOKENS,
         floatTolerance: Double? = null,
+        checker: Attachment? = null,
+        checkerLanguage: Submission.Language? = null,
     ) = Problem(
         id = id,
         contest = contest,
@@ -94,6 +96,8 @@ object MockEntityFactory {
         testCases = testCases,
         checkerType = checkerType,
         floatTolerance = floatTolerance,
+        checker = checker,
+        checkerLanguage = checkerLanguage,
     )
 
     fun submission(

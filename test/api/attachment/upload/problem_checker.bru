@@ -1,0 +1,21 @@
+meta {
+  name: problem_checker
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{attachment_upload_url}}
+  body: file
+  auth: inherit
+}
+
+body:file {
+  file: @file(\\wsl.localhost\Ubuntu\home\leonfoliveira\forseti\test\files\problem_checker.py) @contentType(text/plain)
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

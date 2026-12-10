@@ -44,6 +44,9 @@ class SubmissionResubmittedEventListenerTest {
                 problem.testCases.id,
                 Problem.CheckerType.FLOAT,
                 1e-6,
+                null,
+                null,
+                null,
             ),
         )
     }

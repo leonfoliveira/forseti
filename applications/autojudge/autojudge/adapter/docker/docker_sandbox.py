@@ -3,6 +3,8 @@ import logging
 import socket
 import tarfile
 import time
+import uuid
+from collections.abc import Mapping, Sequence
 from typing import Any, cast
 
 from docker import DockerClient
@@ -10,8 +12,8 @@ from docker.types import Ulimit
 
 from autojudge.adapter.docker.isolate_meta import IsolateMeta
 from autojudge.adapter.docker.language_config import LANGUAGE_CONFIGS
+from autojudge.domain.program import Program
 from autojudge.domain.run_result import RunResult, RunStatus
-from autojudge.domain.submission import Submission
 from autojudge.port.output.sandbox.sandbox import Sandbox
 from autojudge.util.parse_util import _to_float_or_none, _to_int_or_none
 
@@ -19,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 
 class DockerSandbox(Sandbox):
-    """A Docker container running Isolate for one code submission."""
+    """A Docker container running Isolate for one program."""
 
     CONTAINER_MEMORY_OVERHEAD_MB = 128
     OUTPUT_LIMIT_KB = 10240
@@ -36,23 +38,22 @@ class DockerSandbox(Sandbox):
     def __init__(
         self,
         docker_client: DockerClient,
-        submission: Submission,
-        code: bytes,
+        program: Program,
         version: str,
     ):
-        """Create the container of the submission, from the images of version."""
+        """Create the container of the program, from the images of version."""
 
         self.docker_client = docker_client
-        self.submission = submission
-        self.code = code
-        self.config = LANGUAGE_CONFIGS[submission.language]
+        self.program = program
+        self.config = LANGUAGE_CONFIGS[program.language]
         container_memory_limit_mb = (
-            submission.memory_limit_mb + self.CONTAINER_MEMORY_OVERHEAD_MB
+            program.memory_limit_mb + self.CONTAINER_MEMORY_OVERHEAD_MB
         )
 
         self.container = self.docker_client.containers.create(
             image=f"{self.config.image}:{version}",
-            name=f"{self.config.image}.{int(time.time())}",
+            # Unique even for two containers of the same image created at once
+            name=f"{self.config.image}.{int(time.time())}.{uuid.uuid4().hex[:8]}",
             command=["sleep", "infinity"],
             detach=True,
             # Automatically remove container on exit
@@ -82,63 +83,67 @@ class DockerSandbox(Sandbox):
             privileged=True,
         )
 
-        logger.info(
-            f"Container created for submission: {self.submission.submission_id}"
-        )
+        logger.info(f"Container created for {self.program.name}")
 
     def start(self):
         """Start the Docker container and initialize the isolate environment."""
 
-        logger.info(
-            f"Starting container for submission: {self.submission.submission_id}"
-        )
+        logger.info(f"Starting container for {self.program.name}")
 
         self.container.start()
         self._exec(["sh", "-c", self.CGROUP_SETUP_SCRIPT], workdir="/")
         self._exec(["isolate", "--cg", "--init"], workdir="/")
         self._copy(
-            content=self.code,
+            content=self.program.code,
             dest_path=self.BOX_PATH,
-            filename=self.submission.code_filename,
+            filename=self.program.filename,
         )
 
-        logger.info(
-            f"Container started for submission: {self.submission.submission_id}"
-        )
+        logger.info(f"Container started for {self.program.name}")
 
     def compile(self):
-        """Compile the submission when its language requires it."""
+        """Compile the program when its language requires it."""
 
         compile_command = (
-            self.config.create_compile_command(self.submission.code_filename)
+            self.config.create_compile_command(self.program.filename)
             if self.config.create_compile_command is not None
             else None
         )
         if compile_command is None:
             logger.info(
-                "No compile command for submission: %s, skipping compilation.",
-                self.submission.submission_id,
+                "No compile command for %s, skipping compilation.",
+                self.program.name,
             )
             return
-        logger.info(f"Compiling submission: {self.submission.submission_id}")
+        logger.info(f"Compiling {self.program.name}")
         self._exec(cmd=compile_command)
-        logger.info(
-            f"Compilation finished for submission: {self.submission.submission_id}"
-        )
+        logger.info(f"Compilation finished for {self.program.name}")
 
-    def run(self, stdin: str) -> RunResult:
-        """Run the submission with the provided input and return its result."""
+    def run(
+        self,
+        stdin: str,
+        args: Sequence[str] = (),
+        files: Mapping[str, bytes] | None = None,
+    ) -> RunResult:
+        """Run the program with the provided input and return its result.
 
-        logger.debug(f"Running code for submission: {self.submission.submission_id}")
+        `files` are copied to the box, the program's working directory, and
+        `args` are appended to the program's run command.
+        """
+
+        for filename, content in (files or {}).items():
+            self._copy(content=content, dest_path=self.BOX_PATH, filename=filename)
+
+        logger.debug(f"Running code for {self.program.name}")
         isolate_command = [
             "isolate",
             "--cg",
             "--box-id=0",
             "--silent",
             "--processes=64",
-            f"--time={self.submission.time_limit_ms / 1000}",
-            f"--wall-time={self.submission.time_limit_ms / 1000 + 1}",
-            f"--cg-mem={self.submission.memory_limit_mb * 1024}",
+            f"--time={self.program.time_limit_ms / 1000}",
+            f"--wall-time={self.program.time_limit_ms / 1000 + 1}",
+            f"--cg-mem={self.program.memory_limit_mb * 1024}",
             f"--fsize={self.OUTPUT_LIMIT_KB}",
             "--stdout=.stdout",
             "--stderr=.stderr",
@@ -147,9 +152,9 @@ class DockerSandbox(Sandbox):
             "--",
         ]
         run_command = self.config.create_run_command(
-            self.submission.code_filename, self.submission.memory_limit_mb
+            self.program.filename, self.program.memory_limit_mb
         )
-        cmd = isolate_command + run_command
+        cmd = isolate_command + run_command + list(args)
 
         _, _, isolate_stderr = self._exec_raw(cmd, stdin=stdin)
         stdout = self._exec(["cat", ".stdout"])
@@ -166,13 +171,13 @@ class DockerSandbox(Sandbox):
             metadata[parts[0].strip()] = parts[1].strip()
 
         logger.info(
-            "Execution completed for submission %s. meta: %s",
-            self.submission.submission_id,
+            "Execution completed for %s. meta: %s",
+            self.program.name,
             metadata,
         )
         logger.debug(
-            "Execution output for submission %s. stdout: %s. stderr: %s",
-            self.submission.submission_id,
+            "Execution output for %s. stdout: %s. stderr: %s",
+            self.program.name,
             (stdout or "")[:100],
             (stderr or "")[:100],
         )
@@ -201,7 +206,7 @@ class DockerSandbox(Sandbox):
         )
 
     def kill(self):
-        """Forcefully remove the Docker container associated with this submission."""
+        """Forcefully remove the Docker container associated with this program."""
 
         self.container.remove(force=True)
 

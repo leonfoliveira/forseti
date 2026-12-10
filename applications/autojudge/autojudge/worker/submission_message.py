@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field, model_validator
 
-from autojudge.domain.checker import Checker, CheckerType
+from autojudge.domain.checker import Checker, CheckerType, CustomChecker
 from autojudge.domain.language import Language
 from autojudge.domain.submission import Submission
 
@@ -37,13 +37,45 @@ class SubmissionMessage(BaseModel):
     float_tolerance: float | None = Field(alias="floatTolerance")
     """The tolerance of the FLOAT checker; null for the other checkers."""
 
+    checker_id: str | None = Field(alias="checkerId")
+    """The attachment with the CUSTOM checker's code; null for the other checkers."""
+
+    checker_filename: str | None = Field(alias="checkerFilename")
+    """The filename of the CUSTOM checker's code; null for the other checkers."""
+
+    checker_language: Language | None = Field(alias="checkerLanguage")
+    """The language of the CUSTOM checker; null for the other checkers."""
+
     @model_validator(mode="after")
     def _validate_checker(self) -> "SubmissionMessage":
         self._checker()
         return self
 
     def _checker(self) -> Checker:
-        return Checker(type=self.checker_type, float_tolerance=self.float_tolerance)
+        custom = None
+        if (
+            self.checker_id is not None
+            or self.checker_filename is not None
+            or self.checker_language is not None
+        ):
+            if (
+                self.checker_id is None
+                or self.checker_filename is None
+                or self.checker_language is None
+            ):
+                raise ValueError(
+                    "checkerId, checkerFilename and checkerLanguage go together"
+                )
+            custom = CustomChecker(
+                code_id=self.checker_id,
+                filename=self.checker_filename,
+                language=self.checker_language,
+            )
+        return Checker(
+            type=self.checker_type,
+            float_tolerance=self.float_tolerance,
+            custom=custom,
+        )
 
     def to_domain(self) -> Submission:
         return Submission(

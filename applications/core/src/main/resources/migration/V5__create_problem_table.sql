@@ -15,9 +15,12 @@ create table if not exists problem
     test_cases_id   uuid      not null,
     checker_type    text      not null default 'TOKENS',
     float_tolerance double precision,
+    checker_id      uuid,
+    checker_language text,
     constraint fk_contest_id foreign key (contest_id) references contest (id),
     constraint fk_description_id foreign key (description_id, contest_id) references attachment (id, contest_id),
     constraint fk_test_cases_id foreign key (test_cases_id, contest_id) references attachment (id, contest_id),
+    constraint fk_checker_id foreign key (checker_id, contest_id) references attachment (id, contest_id),
     constraint uq_problem_id_contest_id unique (id, contest_id)
 );
 
@@ -52,9 +55,14 @@ create table if not exists problem_aud
     checker_type_mod    boolean   not null default false,
     float_tolerance     double precision,
     float_tolerance_mod boolean   not null default false,
+    checker_id          uuid,
+    checker_id_mod      boolean   not null default false,
+    checker_language    text,
+    checker_language_mod boolean  not null default false,
     primary key (rev, id),
     constraint fk_contest_id foreign key (contest_id) references contest (id),
     constraint fk_description_id foreign key (description_id) references attachment (id),
     constraint fk_test_cases_id foreign key (test_cases_id) references attachment (id),
+    constraint fk_checker_id foreign key (checker_id) references attachment (id),
     constraint fk_rev foreign key (rev) references revinfo (rev)
 );

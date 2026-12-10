@@ -3,10 +3,19 @@ import time
 
 from opentelemetry import trace
 
+from autojudge.application.helper.checker_runner import CheckerRunner
 from autojudge.application.helper.test_case_zip import parse_test_cases, write_output
 from autojudge.domain.answer import Answer
+from autojudge.domain.checker import (
+    CUSTOM_CHECKER_MEMORY_LIMIT_MB,
+    CUSTOM_CHECKER_TIME_LIMIT_MS,
+    CheckerError,
+    CheckerType,
+)
 from autojudge.domain.judge_result import JudgeResult, TestCaseOutput
-from autojudge.domain.judging import evaluate
+from autojudge.domain.judging import evaluate, failed_run_answer
+from autojudge.domain.program import Program
+from autojudge.domain.run_result import RunStatus
 from autojudge.domain.submission import Submission
 from autojudge.domain.test_case import TestCase
 from autojudge.port.input.usecase.judge_submission_use_case import (
@@ -48,7 +57,11 @@ class JudgeSubmissionService(JudgeSubmissionUseCase):
         self.submission_judged_queue_producer = submission_judged_queue_producer
 
     def execute(self, submission: Submission) -> None:
-        """Download a submission and its test cases, then publish the result."""
+        """Download a submission and its test cases, then publish the result.
+
+        Raises `CheckerError` when the problem's CUSTOM checker cannot judge, so
+        the message is not deleted and, after its retries, the submission fails.
+        """
 
         attributes = {"language": submission.language}
         submissions_received.add(1, attributes)
@@ -68,8 +81,8 @@ class JudgeSubmissionService(JudgeSubmissionUseCase):
                     f"language={submission.language}"
                 )
 
-                code, test_cases = self._download(submission)
-                result = self._run(submission, code, test_cases)
+                code, test_cases, checker_code = self._download(submission)
+                result = self._run(submission, code, test_cases, checker_code)
 
                 elapsed = time.perf_counter() - started_at
                 span.set_attribute("judge.answer", result.answer)
@@ -110,31 +123,54 @@ class JudgeSubmissionService(JudgeSubmissionUseCase):
                         "error_type": type(ex).__name__,
                     },
                 )
+                if isinstance(ex, CheckerError):
+                    raise
             finally:
                 submissions_in_progress.add(-1, attributes)
 
-    def _download(self, submission: Submission) -> tuple[bytes, list[TestCase]]:
-        """Download the code and the test cases of the submission."""
+    def _download(
+        self, submission: Submission
+    ) -> tuple[bytes, list[TestCase], bytes | None]:
+        """Download the code, the test cases and the CUSTOM checker's code of the
+        submission."""
 
         with tracer.start_as_current_span("download_attachments"):
             code = self.attachment_bucket.download(submission.code_id)
             test_cases = self.attachment_bucket.download(submission.test_cases_id)
-            return code, parse_test_cases(test_cases)
+            custom = submission.checker.custom
+            checker_code = (
+                self.attachment_bucket.download(custom.code_id) if custom else None
+            )
+            require_answers = submission.checker.type != CheckerType.CUSTOM
+            return code, parse_test_cases(test_cases, require_answers), checker_code
 
     def _run(
         self,
         submission: Submission,
         code: bytes,
         test_cases: list[TestCase],
+        checker_code: bytes | None = None,
     ) -> JudgeResult:
         """Run the submission against its test cases in an isolated sandbox.
 
         Test cases run in order and judging stops at the first one not accepted.
+        With the CUSTOM checker, the checker runs in a second sandbox after each
+        run that ended OK.
         """
 
         logger.info(f"Running submission {submission.submission_id} in sandbox")
 
-        sandbox = self.sandbox_factory.create(submission, code)
+        sandbox = self.sandbox_factory.create(
+            Program(
+                name=f"submission {submission.submission_id}",
+                language=submission.language,
+                filename=submission.code_filename,
+                code=code,
+                time_limit_ms=submission.time_limit_ms,
+                memory_limit_mb=submission.memory_limit_mb,
+            )
+        )
+        checker: CheckerRunner | None = None
         try:
             with tracer.start_as_current_span("sandbox_start"):
                 sandbox.start()
@@ -154,6 +190,23 @@ class JudgeSubmissionService(JudgeSubmissionUseCase):
                     time.perf_counter() - compile_started_at,
                     {"language": submission.language, "result": compile_result},
                 )
+
+            custom = submission.checker.custom
+            if custom is not None and checker_code is not None:
+                checker = CheckerRunner(
+                    self.sandbox_factory.create(
+                        Program(
+                            name=f"checker of submission {submission.submission_id}",
+                            language=custom.language,
+                            filename=custom.filename,
+                            code=checker_code,
+                            time_limit_ms=CUSTOM_CHECKER_TIME_LIMIT_MS,
+                            memory_limit_mb=CUSTOM_CHECKER_MEMORY_LIMIT_MB,
+                        )
+                    )
+                )
+                with tracer.start_as_current_span("checker_start"):
+                    checker.start()
 
             answer = Answer.ACCEPTED
             outputs: list[TestCaseOutput] = []
@@ -188,7 +241,18 @@ class JudgeSubmissionService(JudgeSubmissionUseCase):
                 sandbox_run_peak_memory.record(
                     result.peak_memory_kb * 1024, run_attributes
                 )
-                answer = evaluate(result, test_case.expected_stdout, submission.checker)
+                checker_output = None
+                if result.status != RunStatus.OK:
+                    answer = failed_run_answer(result)
+                elif checker is not None:
+                    with tracer.start_as_current_span("checker_run"):
+                        answer, checker_output = checker.check(
+                            test_case.stdin, result.stdout or ""
+                        )
+                else:
+                    answer = evaluate(
+                        result, test_case.expected_stdout or "", submission.checker
+                    )
 
                 outputs.append(
                     TestCaseOutput(
@@ -203,6 +267,7 @@ class JudgeSubmissionService(JudgeSubmissionUseCase):
                         stderr=result.stderr,
                         expected_stdout=test_case.expected_stdout,
                         answer=answer,
+                        checker_output=checker_output,
                     )
                 )
 
@@ -239,7 +304,11 @@ class JudgeSubmissionService(JudgeSubmissionUseCase):
                 output_id=output_id,
             )
         finally:
-            sandbox.kill()
+            try:
+                sandbox.kill()
+            finally:
+                if checker is not None:
+                    checker.kill()
 
     def _store_output(self, outputs: list[TestCaseOutput]) -> str:
         """Store the output of the runs as an attachment and return its ID."""

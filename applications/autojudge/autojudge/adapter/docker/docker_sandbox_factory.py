@@ -1,7 +1,7 @@
 from docker import DockerClient
 
 from autojudge.adapter.docker.docker_sandbox import DockerSandbox
-from autojudge.domain.submission import Submission
+from autojudge.domain.program import Program
 from autojudge.port.output.sandbox.sandbox import Sandbox
 from autojudge.port.output.sandbox.sandbox_factory import SandboxFactory
 
@@ -13,5 +13,5 @@ class DockerSandboxFactory(SandboxFactory):
         self.docker_client = docker_client
         self.version = version
 
-    def create(self, submission: Submission, code: bytes) -> Sandbox:
-        return DockerSandbox(self.docker_client, submission, code, self.version)
+    def create(self, program: Program) -> Sandbox:
+        return DockerSandbox(self.docker_client, program, self.version)

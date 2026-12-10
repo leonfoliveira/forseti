@@ -63,5 +63,6 @@ class Attachment(
         PROBLEM_TEST_CASES,
         SUBMISSION_CODE,
         EXECUTION_OUTPUT,
+        PROBLEM_CHECKER,
     }
 }

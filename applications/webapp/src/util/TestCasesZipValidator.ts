@@ -3,6 +3,7 @@ import { unzipSync } from "fflate";
 export const TEST_CASES_MAX_UNCOMPRESSED_BYTES = 64 * 1024 * 1024;
 
 const ENTRY_PATTERN = /^([^/\\]+)\.(in|ans)$/;
+const INPUT_ONLY_ENTRY_PATTERN = /^([^/\\]+)\.(in)$/;
 
 export type TestCasesZipError =
   | "invalid-zip"
@@ -22,15 +23,18 @@ export class TestCasesZipValidator {
   /**
    * Validates a test cases zip: every entry must be a `<name>.in` or
    * `<name>.ans` file at its root, every name must have both, and every file
-   * must be non-empty UTF-8 text. Resolves to the number of test cases, or to
-   * the first error found with the names of the offending entries. The zip may
-   * hold at most `maxUncompressedBytes` once extracted.
+   * must be non-empty UTF-8 text. Without `requireAnswers` (the CUSTOM
+   * checker), every entry must be a `<name>.in` file. Resolves to the number
+   * of test cases, or to the first error found with the names of the offending
+   * entries. The zip may hold at most `maxUncompressedBytes` once extracted.
    */
   static async validate(
     file: File,
     maxCount: number,
     maxUncompressedBytes: number = TEST_CASES_MAX_UNCOMPRESSED_BYTES,
+    requireAnswers: boolean = true,
   ): Promise<TestCasesZipResult> {
+    const pattern = requireAnswers ? ENTRY_PATTERN : INPUT_ONLY_ENTRY_PATTERN;
     const content = await TestCasesZipValidator.read(file);
     if (content === null) {
       return { error: "invalid-zip", names: [] };
@@ -58,7 +62,7 @@ export class TestCasesZipValidator {
       return { error: "too-large", names: [] };
     }
 
-    const invalidEntries = names.filter((name) => !ENTRY_PATTERN.test(name));
+    const invalidEntries = names.filter((name) => !pattern.test(name));
     if (invalidEntries.length > 0) {
       return { error: "invalid-entries", names: invalidEntries };
     }
@@ -72,13 +76,13 @@ export class TestCasesZipValidator {
 
     const extensionsByName = new Map<string, Set<string>>();
     for (const name of names) {
-      const [, baseName, extension] = ENTRY_PATTERN.exec(name)!;
+      const [, baseName, extension] = pattern.exec(name)!;
       const extensions = extensionsByName.get(baseName) ?? new Set<string>();
       extensions.add(extension);
       extensionsByName.set(baseName, extensions);
     }
     const incompletePairs = [...extensionsByName]
-      .filter(([, extensions]) => extensions.size < 2)
+      .filter(([, extensions]) => requireAnswers && extensions.size < 2)
       .map(([baseName]) => baseName)
       .toSorted();
     if (incompletePairs.length > 0) {

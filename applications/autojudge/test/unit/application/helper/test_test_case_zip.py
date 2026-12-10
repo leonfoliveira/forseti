@@ -154,3 +154,33 @@ def test_write_output_creates_a_valid_zip():
 
     with zipfile.ZipFile(io.BytesIO(content)) as archive:
         assert archive.testzip() is None
+
+
+def test_parse_test_cases_without_answers_reads_only_inputs():
+    content = make_zip({"10.in": b"10\n", "2.in": b"2\n"})
+
+    assert parse_test_cases(content, require_answers=False) == [
+        TestCase(name="2", stdin="2\n", expected_stdout=None),
+        TestCase(name="10", stdin="10\n", expected_stdout=None),
+    ]
+
+
+def test_parse_test_cases_without_answers_rejects_answer_files():
+    with pytest.raises(ValueError, match="Unexpected test cases entry: 1.ans"):
+        parse_test_cases(make_zip({"1.in": b"1", "1.ans": b"1"}), require_answers=False)
+
+
+def test_write_output_stores_the_checker_output_and_no_missing_answer():
+    content = write_output(
+        [output("1", expected_stdout=None, checker_output="wrong sum")]
+    )
+
+    with zipfile.ZipFile(io.BytesIO(content)) as archive:
+        assert archive.namelist() == [
+            "1.in",
+            "1.out",
+            "1.err",
+            "1.chk",
+            "summary.csv",
+        ]
+        assert archive.read("1.chk") == b"wrong sum"

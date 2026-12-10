@@ -34,6 +34,7 @@ import {
 import { useContestStatusWatcher } from "@/app/_lib/hook/useContestStatusWatcher";
 import { useErrorHandler } from "@/app/_lib/hook/useErrorHandler";
 import { useToast } from "@/app/_lib/hook/useToast";
+import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import {
   CONTEST_PROBLEMS_MAX_COUNT,
   PROBLEM_FLOAT_TOLERANCE_DEFAULT,
@@ -46,6 +47,7 @@ import {
 import { Composition } from "@/config/composition";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { ProblemCheckerType } from "@/domain/enumerate/ProblemCheckerType";
+import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
 import { AttachmentResponseDTO } from "@/port/dto/response/attachment/AttachmentResponseDTO";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
 import { ColorUtil } from "@/util/ColorUtil";
@@ -179,6 +181,9 @@ export function SettingsPageProblemsTab({
                       <NativeSelectOption value={ProblemCheckerType.FLOAT}>
                         <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.checkerFloat" />
                       </NativeSelectOption>
+                      <NativeSelectOption value={ProblemCheckerType.CUSTOM}>
+                        <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.checkerCustom" />
+                      </NativeSelectOption>
                     </NativeSelect>
                   }
                   description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionChecker"
@@ -200,6 +205,26 @@ export function SettingsPageProblemsTab({
                       />
                     }
                     description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionFloatTolerance"
+                  />
+                ) : problemValues?.[index]?.checkerType ===
+                  ProblemCheckerType.CUSTOM ? (
+                  <ControlledField
+                    form={form}
+                    name={`problems.${index}.checkerLanguage`}
+                    label="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.labelCheckerLanguage"
+                    field={
+                      <NativeSelect data-testid="problem-checker-language">
+                        <NativeSelectOption value="" disabled />
+                        {Object.values(SubmissionLanguage).map((language) => (
+                          <NativeSelectOption key={language} value={language}>
+                            <FormattedMessage
+                              id={I18nEnum.getSubmissionLanguage(language)}
+                            />
+                          </NativeSelectOption>
+                        ))}
+                      </NativeSelect>
+                    }
+                    description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionCheckerLanguage"
                   />
                 ) : (
                   <div />
@@ -268,6 +293,37 @@ export function SettingsPageProblemsTab({
                     </Button>
                   )}
                 </div>
+
+                {problemValues?.[index]?.checkerType ===
+                  ProblemCheckerType.CUSTOM && (
+                  <div className="col-span-2">
+                    <ControlledField
+                      form={form}
+                      name={`problems.${index}.newChecker`}
+                      label="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.labelCheckerCode"
+                      field={
+                        <Input type="file" data-testid="problem-checker-code" />
+                      }
+                      description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionCheckerCode"
+                    />
+
+                    {field.checker && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        className="mt-2 w-full justify-start"
+                        title={field.checker.filename}
+                        onClick={() => downloadAttachment(field.checker!!)}
+                        data-testid="problem-checker-download"
+                      >
+                        <DownloadIcon />
+                        <span className="truncate underline">
+                          {field.checker.filename}
+                        </span>
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
             </ItemContent>
             <ItemActions>
@@ -343,6 +399,7 @@ export function SettingsPageProblemsTab({
               memoryLimitMb: PROBLEM_MEMORY_LIMIT_MAX_MB.toString(),
               checkerType: ProblemCheckerType.TOKENS,
               floatTolerance: PROBLEM_FLOAT_TOLERANCE_DEFAULT,
+              checkerLanguage: "",
             } as SettingsFormType["problems"][number])
           }
           data-testid="add-problem-button"

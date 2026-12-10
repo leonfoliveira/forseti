@@ -64,7 +64,8 @@
     "problemCheckerType": {
       "enum": [
         "TOKENS",
-        "FLOAT"
+        "FLOAT",
+        "CUSTOM"
       ]
     },
     "attachmentContext": {
@@ -72,7 +73,8 @@
         "PROBLEM_DESCRIPTION",
         "PROBLEM_TEST_CASES",
         "SUBMISSION_CODE",
-        "EXECUTION_OUTPUT"
+        "EXECUTION_OUTPUT",
+        "PROBLEM_CHECKER"
       ]
     },
     "contestSettings": {

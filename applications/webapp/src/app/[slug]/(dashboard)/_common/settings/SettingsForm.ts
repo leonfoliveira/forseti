@@ -83,6 +83,9 @@ export type SettingsFormType = {
     floatTolerance: string;
     testCases?: AttachmentResponseDTO;
     newTestCases?: File[];
+    checker?: AttachmentResponseDTO | null;
+    newChecker?: File[];
+    checkerLanguage: SubmissionLanguage | "";
   }[];
   members: {
     _id?: string;
@@ -402,6 +405,38 @@ export class SettingsForm {
               "number.max":
                 "[slug].(dashboard)._common.settings.SettingsForm.problemFloatToleranceRange",
             } as Record<string, ParseKeys>),
+            checkerLanguage: Joi.when("checkerType", {
+              is: ProblemCheckerType.CUSTOM,
+              then: Joi.string()
+                .valid(...Object.values(SubmissionLanguage))
+                .required(),
+              otherwise: Joi.any(),
+            }).messages({
+              "any.required":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerLanguageRequired",
+              "any.only":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerLanguageRequired",
+              "string.empty":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerLanguageRequired",
+            } as Record<string, ParseKeys>),
+            newChecker: Joi.when("checkerType", {
+              is: ProblemCheckerType.CUSTOM,
+              then: Joi.when("checker", {
+                is: Joi.object().required(),
+                then: Joi.custom(SettingsForm.checkerFileValidator(false)),
+                otherwise: Joi.custom(
+                  SettingsForm.checkerFileValidator(true),
+                ).required(),
+              }),
+              otherwise: Joi.any(),
+            }).messages({
+              "any.required":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerRequired",
+              "file.required":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerRequired",
+              "file.too-large":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerTooLarge",
+            } as Record<string, ParseKeys>),
             newTestCases: Joi.when("_id", {
               is: Joi.exist(),
               then: Joi.custom(SettingsForm.testCasesFileValidator(false)),
@@ -520,10 +555,27 @@ export class SettingsForm {
     };
   }
 
-  private static testCasesResults = new WeakMap<
-    File,
-    Promise<TestCasesZipResult>
-  >();
+  /**
+   * Validates a selected CUSTOM checker source file, of at most 10MB. It is
+   * required only when the problem has no checker yet.
+   */
+  private static checkerFileValidator(required: boolean) {
+    return (value: File[] | undefined, helpers: Joi.CustomHelpers) => {
+      if (!value || value.length === 0) {
+        return required ? helpers.error("file.required") : value;
+      }
+      if (value[0].size > ATTACHMENT_MAX_SIZE_BYTES) {
+        return helpers.error("file.too-large");
+      }
+      return value;
+    };
+  }
+
+  // Results by whether the zip needs .ans files, which depends on the checker
+  private static testCasesResults = {
+    withAnswers: new WeakMap<File, Promise<TestCasesZipResult>>(),
+    inputsOnly: new WeakMap<File, Promise<TestCasesZipResult>>(),
+  };
 
   /**
    * Validates the form with the Joi schema and then checks the content of
@@ -591,13 +643,23 @@ export class SettingsForm {
         if (!file || !file.name.toLowerCase().endsWith(".zip")) {
           return null;
         }
-        if (!SettingsForm.testCasesResults.has(file)) {
-          SettingsForm.testCasesResults.set(
+        const requireAnswers =
+          problem.checkerType !== ProblemCheckerType.CUSTOM;
+        const cache = requireAnswers
+          ? SettingsForm.testCasesResults.withAnswers
+          : SettingsForm.testCasesResults.inputsOnly;
+        if (!cache.has(file)) {
+          cache.set(
             file,
-            TestCasesZipValidator.validate(file, PROBLEM_TEST_CASES_MAX_COUNT),
+            TestCasesZipValidator.validate(
+              file,
+              PROBLEM_TEST_CASES_MAX_COUNT,
+              undefined,
+              requireAnswers,
+            ),
           );
         }
-        return SettingsForm.testCasesResults.get(file)!;
+        return cache.get(file)!;
       }),
     );
     return results.flatMap((result, index) =>
@@ -629,6 +691,9 @@ export class SettingsForm {
           problem.floatTolerance?.toString() ?? PROBLEM_FLOAT_TOLERANCE_DEFAULT,
         testCases: problem.testCases,
         newTestCases: [],
+        checker: problem.checker,
+        newChecker: [],
+        checkerLanguage: problem.checkerLanguage ?? ("" as const),
       }));
 
     const members = contest.members.map((member) => ({
@@ -718,6 +783,13 @@ export class SettingsForm {
             : null,
         testCases: problem.testCases,
         newTestCases: this.parseFiles(problem.newTestCases),
+        ...(problem.checkerType === ProblemCheckerType.CUSTOM
+          ? {
+              checker: problem.checker ?? null,
+              newChecker: this.parseFiles(problem.newChecker),
+              checkerLanguage: problem.checkerLanguage as SubmissionLanguage,
+            }
+          : { checker: null, checkerLanguage: null }),
       })),
     };
   }

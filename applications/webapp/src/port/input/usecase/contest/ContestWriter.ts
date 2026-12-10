@@ -8,12 +8,14 @@ export type UpdateContestInputDTO = Omit<
 > & {
   problems: (Omit<
     UpdateContestRequestDTO["problems"][number],
-    "description" | "testCases"
+    "description" | "testCases" | "checker"
   > & {
     description?: AttachmentResponseDTO;
     newDescription?: File;
     testCases?: AttachmentResponseDTO;
     newTestCases?: File;
+    checker?: AttachmentResponseDTO | null;
+    newChecker?: File;
   })[];
 };
 

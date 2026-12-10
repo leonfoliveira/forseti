@@ -9,6 +9,7 @@ from test.integration.conftest import BUCKET, JUDGED_QUEUE
 import pytest
 
 from autojudge.domain.answer import Answer
+from autojudge.domain.checker import CheckerError
 from autojudge.domain.language import Language
 from autojudge.worker.submission_message import SubmissionMessage
 
@@ -182,6 +183,9 @@ def test_judge_publishes_expected_answer(
         "testCasesId": test_cases_id,
         "checkerType": "TOKENS",
         "floatTolerance": None,
+        "checkerId": None,
+        "checkerFilename": None,
+        "checkerLanguage": None,
     }
 
     composition.judge_submission_use_case.execute(SubmissionMessage(**body).to_domain())
@@ -189,3 +193,105 @@ def test_judge_publishes_expected_answer(
 
     assert result["submissionId"] == submission_id
     assert result["answer"] == expected
+
+
+def build_input_only_test_cases_zip() -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("1.in", "1\n")
+        archive.writestr("2.in", "2\n")
+    return buffer.getvalue()
+
+
+def judge_with_custom_checker(
+    s3, composition, code_path, checker_language, checker_path
+):
+    """Judge a Python submission with a CUSTOM checker; return its id."""
+
+    ids = {name: str(uuid.uuid4()) for name in ("tc", "code", "checker")}
+    for name, body in [
+        ("tc", build_input_only_test_cases_zip()),
+        ("code", code_path.read_bytes()),
+        ("checker", checker_path.read_bytes()),
+    ]:
+        s3.put_object(Bucket=BUCKET, Key=f"attachments/{ids[name]}", Body=body)
+
+    submission_id = str(uuid.uuid4())
+    body = {
+        "submissionId": submission_id,
+        "language": Language.PYTHON_312,
+        "codeId": ids["code"],
+        "codeFilename": code_path.name,
+        "timeLimitMs": 1000,
+        "memoryLimitMb": 256,
+        "testCasesId": ids["tc"],
+        "checkerType": "CUSTOM",
+        "floatTolerance": None,
+        "checkerId": ids["checker"],
+        "checkerFilename": checker_path.name,
+        "checkerLanguage": checker_language,
+    }
+    composition.judge_submission_use_case.execute(SubmissionMessage(**body).to_domain())
+    return submission_id
+
+
+@pytest.mark.parametrize(
+    "checker_language,checker_path",
+    [
+        (Language.CPP_17, CODE_DIR / "cpp17" / "checker.cpp"),
+        (Language.JAVA_21, CODE_DIR / "java21" / "Checker.java"),
+        (Language.PYTHON_312, CODE_DIR / "python312" / "checker.py"),
+        (Language.NODE_22, CODE_DIR / "node22" / "checker.js"),
+    ],
+)
+@pytest.mark.parametrize(
+    "code_name,expected",
+    [("accepted.py", Answer.ACCEPTED), ("wrong_answer.py", Answer.WRONG_ANSWER)],
+)
+def test_judge_with_custom_checker(
+    s3,
+    sqs,
+    composition,
+    require_sandbox_image,
+    checker_language,
+    checker_path,
+    code_name,
+    expected,
+):
+    require_sandbox_image(Language.PYTHON_312)
+    require_sandbox_image(checker_language)
+
+    submission_id = judge_with_custom_checker(
+        s3,
+        composition,
+        CODE_DIR / "python312" / code_name,
+        checker_language,
+        checker_path,
+    )
+    result = receive_judged(sqs, submission_id)
+
+    assert result["answer"] == expected
+    assert result["totalTestCases"] == 2
+
+
+@pytest.mark.parametrize(
+    "checker_language,checker_path",
+    [
+        (Language.PYTHON_312, CODE_DIR / "python312" / "crashing_checker.py"),
+        (Language.CPP_17, CODE_DIR / "cpp17" / "compilation_error.cpp"),
+    ],
+)
+def test_judge_fails_when_the_custom_checker_misbehaves(
+    s3, composition, require_sandbox_image, checker_language, checker_path
+):
+    require_sandbox_image(Language.PYTHON_312)
+    require_sandbox_image(checker_language)
+
+    with pytest.raises(CheckerError):
+        judge_with_custom_checker(
+            s3,
+            composition,
+            CODE_DIR / "python312" / "accepted.py",
+            checker_language,
+            checker_path,
+        )

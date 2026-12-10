@@ -22,8 +22,10 @@ class TestCaseOutput:
     stdin: str
     stdout: Optional[str]
     stderr: Optional[str]
-    expected_stdout: str
+    expected_stdout: Optional[str]
     answer: Answer
+    checker_output: Optional[str] = None
+    """The stdout and stderr of the CUSTOM checker for this run, if it ran."""
 
 
 @dataclass(frozen=True)

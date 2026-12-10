@@ -23,6 +23,9 @@ BODY = {
     "testCasesId": "t",
     "checkerType": "TOKENS",
     "floatTolerance": None,
+    "checkerId": None,
+    "checkerFilename": None,
+    "checkerLanguage": None,
 }
 
 
@@ -59,6 +62,7 @@ def test_receive_messages_judges_and_deletes(worker, sqs, use_case):
     sqs.delete_message.assert_called_once_with(
         QueueUrl="test-submission-queue", ReceiptHandle="rh"
     )
+    assert sqs.receive_message.call_args.kwargs["VisibilityTimeout"] == 300
 
 
 def test_receive_messages_without_messages(worker, sqs, use_case):

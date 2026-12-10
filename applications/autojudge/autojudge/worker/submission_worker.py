@@ -24,6 +24,10 @@ class SubmissionWorker:
     queue.
     """
 
+    VISIBILITY_TIMEOUT_SECONDS = 300
+    """How long a received message stays hidden while it is judged; the same as
+    the submission queue's visibility timeout in production."""
+
     def __init__(
         self,
         sqs_client: SQSClient,
@@ -53,7 +57,7 @@ class SubmissionWorker:
             QueueUrl=self.queue_url,
             MaxNumberOfMessages=1,
             WaitTimeSeconds=20,
-            VisibilityTimeout=60,
+            VisibilityTimeout=self.VISIBILITY_TIMEOUT_SECONDS,
             AttributeNames=["SentTimestamp", "ApproximateReceiveCount"],
         )
         messages = response.get("Messages", [])

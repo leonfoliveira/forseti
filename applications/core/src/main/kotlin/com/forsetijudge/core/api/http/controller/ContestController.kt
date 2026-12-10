@@ -139,6 +139,8 @@ class ContestController(
                                     ),
                                 checkerType = it.checkerType,
                                 floatTolerance = it.floatTolerance,
+                                checker = it.checker?.let { checker -> AttachmentCommandDTO(id = checker.id) },
+                                checkerLanguage = it.checkerLanguage,
                             )
                         },
                 ),

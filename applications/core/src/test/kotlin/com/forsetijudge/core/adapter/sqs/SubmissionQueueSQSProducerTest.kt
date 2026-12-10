@@ -66,6 +66,9 @@ class SubmissionQueueSQSProducerTest(
                 testCasesId = UUID.randomUUID(),
                 checkerType = Problem.CheckerType.TOKENS,
                 floatTolerance = null,
+                checkerId = null,
+                checkerFilename = null,
+                checkerLanguage = null,
             ),
         )
 
@@ -90,5 +93,8 @@ class SubmissionQueueSQSProducerTest(
             testCasesId = UUID.randomUUID(),
             checkerType = Problem.CheckerType.TOKENS,
             floatTolerance = null,
+            checkerId = null,
+            checkerFilename = null,
+            checkerLanguage = null,
         )
 }

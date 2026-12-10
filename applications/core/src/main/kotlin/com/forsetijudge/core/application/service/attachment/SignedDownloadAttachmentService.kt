@@ -2,6 +2,7 @@ package com.forsetijudge.core.application.service.attachment
 
 import com.forsetijudge.core.application.helper.AuthenticationHelper
 import com.forsetijudge.core.application.helper.attachment.auth.ExecutionOutputAuthorizationConfig
+import com.forsetijudge.core.application.helper.attachment.auth.ProblemCheckerAuthorizationConfig
 import com.forsetijudge.core.application.helper.attachment.auth.ProblemDescriptionAuthorizationConfig
 import com.forsetijudge.core.application.helper.attachment.auth.ProblemTestCasesAuthorizationConfig
 import com.forsetijudge.core.application.helper.attachment.auth.SubmissionCodeAuthorizationConfig
@@ -54,6 +55,7 @@ class SignedDownloadAttachmentService(
                 Attachment.Context.PROBLEM_TEST_CASES -> ProblemTestCasesAuthorizationConfig()
                 Attachment.Context.SUBMISSION_CODE -> SubmissionCodeAuthorizationConfig(dateTimeUtil.now())
                 Attachment.Context.EXECUTION_OUTPUT -> ExecutionOutputAuthorizationConfig()
+                Attachment.Context.PROBLEM_CHECKER -> ProblemCheckerAuthorizationConfig()
             }
         config.authorizeDownload(attachment.contest, member, attachment)
 

@@ -64,6 +64,9 @@ class SubmissionCreatedEventListenerTest {
                 testCasesId = problem.testCases.id,
                 checkerType = problem.checkerType,
                 floatTolerance = problem.floatTolerance,
+                checkerId = problem.checker?.id,
+                checkerFilename = problem.checker?.filename,
+                checkerLanguage = problem.checkerLanguage,
             ),
         )
     }

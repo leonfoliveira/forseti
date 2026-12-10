@@ -165,6 +165,9 @@ interface UpdateContestUseCase {
             val testCases: AttachmentCommandDTO,
             val checkerType: ProblemEntity.CheckerType = ProblemEntity.CheckerType.TOKENS,
             val floatTolerance: Double? = null,
+            @field:Valid
+            val checker: AttachmentCommandDTO? = null,
+            val checkerLanguage: Submission.Language? = null,
         ) {
             @get:JsonIgnore
             @get:AssertTrue(
@@ -179,7 +182,24 @@ interface UpdateContestUseCase {
                             floatTolerance != null &&
                                 floatTolerance > 0 &&
                                 floatTolerance <= Params.PROBLEM_FLOAT_TOLERANCE_MAX
-                        ProblemEntity.CheckerType.TOKENS -> floatTolerance == null
+                        ProblemEntity.CheckerType.TOKENS,
+                        ProblemEntity.CheckerType.CUSTOM,
+                        -> floatTolerance == null
+                    }
+
+            @get:JsonIgnore
+            @get:AssertTrue(
+                message =
+                    "'problems.checker' and 'problems.checkerLanguage' are required for the CUSTOM checker " +
+                        "and must be null otherwise",
+            )
+            val isCustomCheckerValid: Boolean
+                get() =
+                    when (checkerType) {
+                        ProblemEntity.CheckerType.CUSTOM -> checker != null && checkerLanguage != null
+                        ProblemEntity.CheckerType.TOKENS,
+                        ProblemEntity.CheckerType.FLOAT,
+                        -> checker == null && checkerLanguage == null
                     }
         }
 

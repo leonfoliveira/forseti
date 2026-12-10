@@ -43,6 +43,8 @@ data class UpdateContestRequestBodyDTO(
         val testCases: AttachmentRequestBodyDTO,
         val checkerType: ProblemEntity.CheckerType = ProblemEntity.CheckerType.TOKENS,
         val floatTolerance: Double? = null,
+        val checker: AttachmentRequestBodyDTO? = null,
+        val checkerLanguage: Submission.Language? = null,
     )
 
     @JsonIgnoreProperties(ignoreUnknown = true)

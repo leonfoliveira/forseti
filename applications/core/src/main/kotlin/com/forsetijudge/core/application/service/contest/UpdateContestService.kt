@@ -204,6 +204,7 @@ class UpdateContestService(
         problemsToCreate.forEach {
             requests.add(AttachmentCommiter.Request(it.description.id, Attachment.Context.PROBLEM_DESCRIPTION))
             requests.add(AttachmentCommiter.Request(it.testCases.id, Attachment.Context.PROBLEM_TEST_CASES))
+            it.checker?.let { checker -> requests.add(AttachmentCommiter.Request(checker.id, Attachment.Context.PROBLEM_CHECKER)) }
         }
         problemsToUpdate.forEach { problemDTO ->
             // Missing problems are reported by updateProblem
@@ -213,6 +214,9 @@ class UpdateContestService(
             }
             if (problem.testCases.id != problemDTO.testCases.id) {
                 requests.add(AttachmentCommiter.Request(problemDTO.testCases.id, Attachment.Context.PROBLEM_TEST_CASES))
+            }
+            if (problemDTO.checker != null && problem.checker?.id != problemDTO.checker.id) {
+                requests.add(AttachmentCommiter.Request(problemDTO.checker.id, Attachment.Context.PROBLEM_CHECKER))
             }
         }
         return attachmentCommiter.commitAll(contest.id, requests)
@@ -260,7 +264,8 @@ class UpdateContestService(
 
         val description = committedAttachments.getValue(problemDTO.description.id)
         val testCases = committedAttachments.getValue(problemDTO.testCases.id)
-        testCasesValidator.validate(testCases)
+        testCasesValidator.validate(testCases, problemDTO.checkerType)
+        val checker = problemDTO.checker?.let { committedAttachments.getValue(it.id) }
 
         val problem =
             Problem(
@@ -273,6 +278,8 @@ class UpdateContestService(
                 testCases = testCases,
                 checkerType = problemDTO.checkerType,
                 floatTolerance = problemDTO.floatTolerance,
+                checker = checker,
+                checkerLanguage = problemDTO.checkerLanguage,
                 contest = contest,
                 createdAt = dateTimeUtil.now(),
                 updatedAt = dateTimeUtil.now(),
@@ -332,10 +339,20 @@ class UpdateContestService(
         if (problem.description.id != problemDTO.description.id) {
             problem.description = committedAttachments.getValue(problemDTO.description.id)
         }
+        val isCustomCheckerChanging =
+            (problem.checkerType == Problem.CheckerType.CUSTOM) != (problemDTO.checkerType == Problem.CheckerType.CUSTOM)
         if (problem.testCases.id != problemDTO.testCases.id) {
             val testCases = committedAttachments.getValue(problemDTO.testCases.id)
-            testCasesValidator.validate(testCases)
+            testCasesValidator.validate(testCases, problemDTO.checkerType)
             problem.testCases = testCases
+        } else if (isCustomCheckerChanging) {
+            // CUSTOM test cases have no expected outputs, so the current ones must suit the new checker
+            testCasesValidator.validate(problem.testCases, problemDTO.checkerType)
+        }
+        if (problemDTO.checker == null) {
+            problem.checker = null
+        } else if (problem.checker?.id != problemDTO.checker.id) {
+            problem.checker = committedAttachments.getValue(problemDTO.checker.id)
         }
 
         problem.letter = problemDTO.letter
@@ -344,6 +361,7 @@ class UpdateContestService(
         problem.memoryLimitMb = problemDTO.memoryLimitMb
         problem.checkerType = problemDTO.checkerType
         problem.floatTolerance = problemDTO.floatTolerance
+        problem.checkerLanguage = problemDTO.checkerLanguage
 
         return problem
     }
@@ -365,7 +383,7 @@ class UpdateContestService(
      */
     private fun deleteProblems(problems: List<Problem>) {
         logger.info("Deleting problems with ids: ${problems.map { it.id }}")
-        val attachments = problems.flatMap { listOf(it.description, it.testCases) }
+        val attachments = problems.flatMap { listOfNotNull(it.description, it.testCases, it.checker) }
         attachmentRepository.saveAll(attachments)
         problemRepository.deleteAll(problems)
     }
