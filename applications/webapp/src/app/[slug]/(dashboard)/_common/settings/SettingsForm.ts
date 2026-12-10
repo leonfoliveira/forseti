@@ -684,7 +684,6 @@ export class SettingsForm {
       autoFreezeAt: form.contest.autoFreezeAt
         ? DateTimeUtil.fromDatetimeLocal(form.contest.autoFreezeAt)
         : undefined,
-      frozenAt: form.contest.frozenAt,
       ipCIDRs: ArrayUtil.fromString(form.contest.ipCIDRs),
       settings: {
         isAutoJudgeEnabled: form.contest.settings.isAutoJudgeEnabled,

@@ -19,7 +19,7 @@ jest.mock(
 
 describe("AnnouncementsPage", () => {
   it("renders empty state", async () => {
-    await renderWithProviders(<AnnouncementsPage announcements={[]} />);
+    await renderWithProviders(<AnnouncementsPage members={[]} announcements={[]} />);
 
     expect(screen.queryByTestId("announcement-card")).not.toBeInTheDocument();
     expect(screen.getByTestId("empty")).toBeInTheDocument();
@@ -31,7 +31,7 @@ describe("AnnouncementsPage", () => {
   it("renders announcement details", async () => {
     const announcements = [MockAnnouncementResponseDTO()];
     await renderWithProviders(
-      <AnnouncementsPage announcements={announcements} />,
+      <AnnouncementsPage members={[]} announcements={announcements} />,
     );
 
     expect(screen.getByTestId("announcement-card")).toBeInTheDocument();
@@ -45,7 +45,7 @@ describe("AnnouncementsPage", () => {
     const onCreate = jest.fn();
 
     await renderWithProviders(
-      <AnnouncementsPage announcements={[]} onCreate={onCreate} />,
+      <AnnouncementsPage members={[]} announcements={[]} onCreate={onCreate} />,
     );
 
     expect(screen.getByTestId("open-create-form-button")).toBeInTheDocument();

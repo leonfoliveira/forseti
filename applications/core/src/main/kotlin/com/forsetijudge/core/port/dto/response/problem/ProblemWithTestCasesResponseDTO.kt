@@ -4,12 +4,13 @@ import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.port.dto.response.attachment.AttachmentResponseDTO
 import com.forsetijudge.core.port.dto.response.attachment.toResponseDTO
 import java.io.Serializable
+import java.time.OffsetDateTime
 import java.util.UUID
 
 data class ProblemWithTestCasesResponseDTO(
     val id: UUID,
-    val createdAt: String,
-    val updatedAt: String,
+    val createdAt: OffsetDateTime,
+    val updatedAt: OffsetDateTime,
     val letter: Char,
     val color: String,
     val title: String,
@@ -25,8 +26,8 @@ data class ProblemWithTestCasesResponseDTO(
 fun Problem.toWithTestCasesResponseDTO(): ProblemWithTestCasesResponseDTO =
     ProblemWithTestCasesResponseDTO(
         id = id,
-        createdAt = createdAt.toString(),
-        updatedAt = updatedAt.toString(),
+        createdAt = createdAt,
+        updatedAt = updatedAt,
         letter = letter,
         color = color,
         title = title,

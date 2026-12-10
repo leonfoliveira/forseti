@@ -1,5 +1,5 @@
 import { MessageCircleQuestionIcon, PlusIcon } from "lucide-react";
-import React from "react";
+import React, { useMemo } from "react";
 
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { Page } from "@/app/_lib/component/page/Page";
@@ -19,9 +19,12 @@ import { ClarificationsPageCard } from "@/app/[slug]/(dashboard)/_common/clarifi
 import { ClarificationsPageForm } from "@/app/[slug]/(dashboard)/_common/clarifications/ClarificationsPageForm";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
+import { MemberResponseDTO } from "@/port/dto/response/member/MemberResponseDTO";
 import { ProblemResponseDTO } from "@/port/dto/response/problem/ProblemResponseDTO";
+import { EntityUtil } from "@/util/EntityUtil";
 
 type Props = {
+  members: MemberResponseDTO[];
   problems: ProblemResponseDTO[];
   clarifications: ClarificationResponseDTO[];
   onCreate?: (clarification: ClarificationResponseDTO) => void;
@@ -33,6 +36,7 @@ type Props = {
  * Displays the clarifications page where users can view, request, and answer clarifications for contest problems.
  **/
 export function ClarificationsPage({
+  members,
   problems,
   clarifications,
   onCreate,
@@ -42,6 +46,12 @@ export function ClarificationsPage({
   const contestId = useAppSelector((state) => state.contest.id);
   const contestStatus = useContestStatusWatcher();
   const [isCreateFormOpen, setIsCreateFormOpen] = React.useState(false);
+
+  const membersById = useMemo(() => EntityUtil.indexById(members), [members]);
+  const problemsById = useMemo(
+    () => EntityUtil.indexById(problems),
+    [problems],
+  );
 
   const canCreate = !!onCreate;
 
@@ -105,6 +115,17 @@ export function ClarificationsPage({
                   key={clarification.id}
                   contestId={contestId}
                   clarification={clarification}
+                  member={membersById.get(clarification.memberId)}
+                  problem={
+                    clarification.problemId
+                      ? problemsById.get(clarification.problemId)
+                      : undefined
+                  }
+                  answerMember={
+                    clarification.answer
+                      ? membersById.get(clarification.answer.memberId)
+                      : undefined
+                  }
                   onAnswer={onAnswer}
                   onPublish={onPublish}
                 />

@@ -35,8 +35,8 @@ class AnnouncementControllerTest {
                     .content("""{"text":"${announcement.text}"}"""),
             ).andExpect(status().isOk)
             .andExpect(jsonPath("$.id").value(announcement.id.toString()))
-            .andExpect(jsonPath("$.contest.id").value(contestId.toString()))
-            .andExpect(jsonPath("$.member.id").value(member.id.toString()))
+            .andExpect(jsonPath("$.contest").doesNotExist())
+            .andExpect(jsonPath("$.memberId").value(member.id.toString()))
             .andExpect(jsonPath("$.text").value(announcement.text))
 
         verify(createAnnouncementUseCase).execute(

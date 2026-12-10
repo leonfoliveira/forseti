@@ -66,7 +66,7 @@ class BuildStaffDashboardService(
                 contest = contest,
                 frozenLeaderboard = frozenLeaderboard,
                 leaderboard = leaderboard,
-                members = contest.members,
+                members = memberRepository.findAllByContestIdOrContestIsNull(contest.id),
                 problems = contest.problems,
                 submissions = submissions,
                 announcements = contest.announcements,

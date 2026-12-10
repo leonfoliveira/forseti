@@ -15,7 +15,7 @@ import com.forsetijudge.core.domain.model.Leaderboard
  * @property contest The contest for which the dashboard is being displayed.
  * @property frozenLeaderboard The frozen leaderboard of the contest, which may not reflect the most recent submissions.
  * @property leaderboard The current leaderboard of the contest.
- * @property members The list of members participating in the contest.
+ * @property members The members of the contest plus the global members (such as ROOT), which can author contest content.
  * @property problems The list of problems in the contest.
  * @property submissions The list of submissions in the contest.
  * @property announcements The list of announcements related to the contest.

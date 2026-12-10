@@ -14,7 +14,6 @@ import {
   MockJudgeDashboardResponseDTO,
   MockLeaderboardCellResponseDTO,
   MockLeaderboardResponseDTO,
-  MockMemberResponseDTO,
   MockSessionResponseDTO,
   MockSubmissionResponseDTO,
 } from "@/test/mock/response/MockDTOs";
@@ -222,7 +221,7 @@ describe("JudgeDashboardProvider", () => {
 
       const handler = getListener("ANNOUNCEMENT_CREATED");
       const announcement = MockAnnouncementResponseDTO({
-        member: MockMemberResponseDTO({ id: session.member.id }),
+        memberId: session.member.id,
       });
 
       handler(announcement);

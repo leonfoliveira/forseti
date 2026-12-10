@@ -5,12 +5,12 @@ import com.forsetijudge.core.port.dto.response.announcement.AnnouncementResponse
 import com.forsetijudge.core.port.dto.response.announcement.toResponseDTO
 import com.forsetijudge.core.port.dto.response.clarification.ClarificationResponseDTO
 import com.forsetijudge.core.port.dto.response.clarification.toResponseDTO
-import com.forsetijudge.core.port.dto.response.contest.ContestWithMembersAndProblemsResponseDTO
-import com.forsetijudge.core.port.dto.response.contest.toWithMembersAndProblemsResponseDTO
+import com.forsetijudge.core.port.dto.response.contest.ContestResponseDTO
+import com.forsetijudge.core.port.dto.response.contest.toResponseDTO
 import com.forsetijudge.core.port.dto.response.leaderboard.LeaderboardResponseDTO
 import com.forsetijudge.core.port.dto.response.leaderboard.toResponseDTO
-import com.forsetijudge.core.port.dto.response.member.MemberResponseDTO
-import com.forsetijudge.core.port.dto.response.member.toResponseDTO
+import com.forsetijudge.core.port.dto.response.member.MemberWithLoginResponseDTO
+import com.forsetijudge.core.port.dto.response.member.toWithLoginResponseDTO
 import com.forsetijudge.core.port.dto.response.printrequest.PrintRequestResponseDTO
 import com.forsetijudge.core.port.dto.response.printrequest.toResponseDTO
 import com.forsetijudge.core.port.dto.response.problem.ProblemWithTestCasesResponseDTO
@@ -19,10 +19,10 @@ import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeAndE
 import com.forsetijudge.core.port.dto.response.submission.toWithCodeAndExecutionResponseDTO
 
 data class AdminDashboardResponseDTO(
-    val contest: ContestWithMembersAndProblemsResponseDTO,
+    val contest: ContestResponseDTO,
     val frozenLeaderboard: LeaderboardResponseDTO,
     val leaderboard: LeaderboardResponseDTO,
-    val members: List<MemberResponseDTO>,
+    val members: List<MemberWithLoginResponseDTO>,
     val problems: List<ProblemWithTestCasesResponseDTO>,
     val submissions: List<SubmissionWithCodeAndExecutionsResponseDTO>,
     val announcements: List<AnnouncementResponseDTO>,
@@ -32,10 +32,10 @@ data class AdminDashboardResponseDTO(
 
 fun AdminDashboard.toResponseDTO(): AdminDashboardResponseDTO =
     AdminDashboardResponseDTO(
-        contest = contest.toWithMembersAndProblemsResponseDTO(),
+        contest = contest.toResponseDTO(),
         frozenLeaderboard = frozenLeaderboard.toResponseDTO(),
         leaderboard = leaderboard.toResponseDTO(),
-        members = members.map { it.toResponseDTO() },
+        members = members.map { it.toWithLoginResponseDTO() },
         problems = problems.map { it.toWithTestCasesResponseDTO() },
         submissions = submissions.map { it.toWithCodeAndExecutionResponseDTO() },
         announcements = announcements.map { it.toResponseDTO() },

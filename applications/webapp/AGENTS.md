@@ -129,6 +129,8 @@ CI runs `npm ci`, `npm run lint`, `npm run i18n:lint`, `npm run test:coverage`, 
 - Axios repositories should only translate typed DTOs and API paths; application logic belongs in services.
 - Signed upload/download behavior belongs in attachment adapters and service helpers. Upload URLs are signed for the exact `size` and `contentType` sent when requesting them, so upload the same `File` unchanged; `S3BucketRepository.upload` throws when the bucket refuses it.
 - Preserve API base paths beginning with `/v1` and the core application's route contracts.
+- DTO types in `src/port/dto/` follow the JSON Schemas in `contracts/api/`. `test/contract/ApiContract.test.ts`
+  validates the mocks in `test/mock/response/MockDTOs.ts` against them, so keep the mocks typed and complete.
 - SSE listener interfaces live in `src/port/output/sse/`; implementations live in `src/adapter/sse/`.
 - Update the composition root when adding or replacing a repository, service, or listener.
 - Environment variables must use Vite's `VITE_*` names in `src/config/env.ts`.

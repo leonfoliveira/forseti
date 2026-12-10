@@ -2,6 +2,7 @@ package com.forsetijudge.core.api.listener.clarification
 
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutMessage
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutRedisMessageProducer
+import com.forsetijudge.core.contract.ApiContract
 import com.forsetijudge.core.domain.event.ClarificationEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
@@ -32,6 +33,7 @@ class ApiClarificationAnsweredEventListenerTest {
 
         val messages = argumentCaptor<SSEFanoutMessage>()
         verify(producer, times(3)).produce(messages.capture())
+        messages.allValues.forEach(ApiContract::assertSseMessage)
         assertEquals(
             listOf(
                 "admin-dashboard-${contest.id}",

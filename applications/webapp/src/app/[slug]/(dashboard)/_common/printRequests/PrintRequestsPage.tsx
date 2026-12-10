@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { ArrowUp10Icon, PlusIcon } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { PrintRequestStatusBadge } from "@/app/_lib/component/display/badge/PrintRequestStatusBadge";
 import { FormattedDateTime } from "@/app/_lib/component/i18n/FormattedDateTime";
@@ -21,9 +21,12 @@ import { PrintRequestsPageForm } from "@/app/[slug]/(dashboard)/_common/printReq
 import { Composition } from "@/config/composition";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { PrintRequestStatus } from "@/domain/enumerate/PrintRequestStatus";
+import { MemberResponseDTO } from "@/port/dto/response/member/MemberResponseDTO";
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
+import { EntityUtil } from "@/util/EntityUtil";
 
 type Props = {
+  members: MemberResponseDTO[];
   printRequests: PrintRequestResponseDTO[];
   onCreate?: (printRequest: PrintRequestResponseDTO) => void;
 } & (
@@ -38,12 +41,14 @@ type Props = {
 );
 
 export function PrintRequestsPage({
+  members,
   printRequests,
   onCreate,
   canUpdate,
   onUpdate,
 }: Props) {
   const [isCreateFormOpen, setIsCreateFormOpen] = useState(false);
+  const membersById = useMemo(() => EntityUtil.indexById(members), [members]);
   const contestStatus = useContestStatusWatcher();
   Composition.logger.debug(`Current print requests: ${printRequests.length}`);
 
@@ -111,7 +116,7 @@ export function PrintRequestsPage({
                       <FormattedDateTime timestamp={printRequest.createdAt} />
                     </TableCell>
                     <TableCell data-testid="print-request-contestant">
-                      {printRequest.member.name}
+                      {membersById.get(printRequest.memberId)?.name}
                     </TableCell>
                     <TableCell data-testid="print-request-file">
                       {printRequest.attachment.filename}

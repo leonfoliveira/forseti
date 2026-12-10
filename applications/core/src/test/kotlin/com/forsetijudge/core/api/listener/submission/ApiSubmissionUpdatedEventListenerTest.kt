@@ -2,6 +2,7 @@ package com.forsetijudge.core.api.listener.submission
 
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutMessage
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutRedisMessageProducer
+import com.forsetijudge.core.contract.ApiContract
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
@@ -56,6 +57,7 @@ class ApiSubmissionUpdatedEventListenerTest {
 
         val messages = argumentCaptor<SSEFanoutMessage>()
         verify(producer, times(6)).produce(messages.capture())
+        messages.allValues.forEach(ApiContract::assertSseMessage)
         val expectedRooms =
             listOf(
                 "admin-dashboard-${contest.id}",

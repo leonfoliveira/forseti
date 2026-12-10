@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/response/leaderboard.schema.json",
+  "title": "LeaderboardResponseDTO",
+  "description": "The ranked leaderboard of a contest. Member names and types come from the dashboard members.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "isFrozen",
+    "rows"
+  ],
+  "properties": {
+    "isFrozen": {
+      "type": "boolean"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "overallRank",
+          "memberId",
+          "score",
+          "penalty",
+          "cells"
+        ],
+        "properties": {
+          "overallRank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rank": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "memberId": {
+            "$ref": "../common.schema.json#/$defs/uuid"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "penalty": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "latestAcceptedMinute": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "$ref": "leaderboard-cell.schema.json"
+            }
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "isFrozen": false,
+      "rows": [
+        {
+          "overallRank": 1,
+          "rank": 1,
+          "memberId": "019b0000-0000-7000-8000-000000000010",
+          "score": 1,
+          "penalty": 35,
+          "latestAcceptedMinute": 15,
+          "cells": [
+            {
+              "memberId": "019b0000-0000-7000-8000-000000000010",
+              "problemId": "019b0000-0000-7000-8000-000000000020",
+              "isAccepted": true,
+              "acceptedAt": "2026-01-01T12:15:00.000Z",
+              "wrongSubmissions": 1,
+              "judgingSubmissions": 0,
+              "penalty": 35
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

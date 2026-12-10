@@ -21,6 +21,7 @@ describe("SpectatorLeaderboardPage", () => {
 
     expect(LeaderboardPage).toHaveBeenCalledWith(
       {
+        members: spectatorDashboard.members,
         problems: spectatorDashboard.problems,
         leaderboard: spectatorDashboard.leaderboard,
       },

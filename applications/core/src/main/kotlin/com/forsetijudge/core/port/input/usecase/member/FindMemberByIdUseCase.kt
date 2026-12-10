@@ -1,6 +1,6 @@
 package com.forsetijudge.core.port.input.usecase.member
 
-import com.forsetijudge.core.port.dto.response.member.MemberResponseDTO
+import com.forsetijudge.core.port.dto.response.member.MemberWithLoginResponseDTO
 import java.util.UUID
 
 interface FindMemberByIdUseCase {
@@ -10,7 +10,7 @@ interface FindMemberByIdUseCase {
      * @param command The command containing the member ID to find.
      * @return The member if found, or null if not found.
      */
-    fun execute(command: Command): MemberResponseDTO
+    fun execute(command: Command): MemberWithLoginResponseDTO
 
     /**
      * Command object for finding a member by ID.

@@ -1,5 +1,5 @@
 import { MegaphoneIcon, PlusIcon } from "lucide-react";
-import React from "react";
+import React, { useMemo } from "react";
 
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { Page } from "@/app/_lib/component/page/Page";
@@ -17,8 +17,11 @@ import { useAppSelector } from "@/app/_lib/store/Store";
 import { AnnouncementsPageCard } from "@/app/[slug]/(dashboard)/_common/announcements/AnnouncementsPageCard";
 import { AnnouncementsPageForm } from "@/app/[slug]/(dashboard)/_common/announcements/AnnouncementsPageForm";
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
+import { MemberResponseDTO } from "@/port/dto/response/member/MemberResponseDTO";
+import { EntityUtil } from "@/util/EntityUtil";
 
 type Props = {
+  members: MemberResponseDTO[];
   announcements: AnnouncementResponseDTO[];
   onCreate?: (announcement: AnnouncementResponseDTO) => void;
 };
@@ -26,7 +29,12 @@ type Props = {
 /**
  * Displays the announcements page where users can view and create announcements.
  **/
-export function AnnouncementsPage({ announcements, onCreate }: Props) {
+export function AnnouncementsPage({
+  members,
+  announcements,
+  onCreate,
+}: Props) {
+  const membersById = useMemo(() => EntityUtil.indexById(members), [members]);
   const contestId = useAppSelector((state) => state.contest.id);
   const [isCreateFormOpen, setIsCreateFormOpen] = React.useState(false);
 
@@ -86,6 +94,7 @@ export function AnnouncementsPage({ announcements, onCreate }: Props) {
                 <AnnouncementsPageCard
                   key={announcement.id}
                   announcement={announcement}
+                  member={membersById.get(announcement.memberId)}
                 />
               ))}
           </div>

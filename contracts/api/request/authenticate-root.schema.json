@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/request/authenticate-root.schema.json",
+  "title": "AuthenticateRootRequestBodyDTO",
+  "description": "Signs in as ROOT.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "password"
+  ],
+  "properties": {
+    "password": {
+      "type": "string"
+    }
+  },
+  "examples": [
+    {
+      "password": "secret"
+    }
+  ]
+}

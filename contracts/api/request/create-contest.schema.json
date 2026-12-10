@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/request/create-contest.schema.json",
+  "title": "CreateContestRequestBodyDTO",
+  "description": "Creates a contest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "slug",
+    "title",
+    "languages",
+    "startAt",
+    "endAt"
+  ],
+  "properties": {
+    "slug": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "$ref": "../common.schema.json#/$defs/submissionLanguage"
+      }
+    },
+    "startAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "endAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    }
+  },
+  "examples": [
+    {
+      "slug": "spring-cup",
+      "title": "Spring Cup",
+      "languages": [
+        "CPP_17"
+      ],
+      "startAt": "2026-01-01T12:00:00.000Z",
+      "endAt": "2026-01-01T17:00:00.000Z"
+    }
+  ]
+}

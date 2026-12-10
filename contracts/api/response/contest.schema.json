@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/response/contest.schema.json",
+  "title": "ContestResponseDTO",
+  "description": "A contest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "createdAt",
+    "updatedAt",
+    "slug",
+    "title",
+    "languages",
+    "startAt",
+    "endAt",
+    "ipCIDRs",
+    "settings",
+    "version"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "../common.schema.json#/$defs/uuid"
+    },
+    "createdAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "updatedAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "slug": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "$ref": "../common.schema.json#/$defs/submissionLanguage"
+      }
+    },
+    "startAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "endAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "autoFreezeAt": {
+      "anyOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/dateTime"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "frozenAt": {
+      "anyOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/dateTime"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ipCIDRs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "settings": {
+      "$ref": "../common.schema.json#/$defs/contestSettings"
+    },
+    "version": {
+      "$ref": "../common.schema.json#/$defs/version"
+    }
+  },
+  "examples": [
+    {
+      "id": "019b0000-0000-7000-8000-000000000001",
+      "createdAt": "2026-01-01T12:00:00.000Z",
+      "updatedAt": "2026-01-01T12:00:00.000Z",
+      "slug": "spring-cup",
+      "title": "Spring Cup",
+      "languages": [
+        "CPP_17",
+        "PYTHON_312"
+      ],
+      "startAt": "2026-01-01T12:00:00.000Z",
+      "endAt": "2026-01-01T17:00:00.000Z",
+      "autoFreezeAt": "2026-01-01T16:00:00.000Z",
+      "frozenAt": null,
+      "ipCIDRs": [],
+      "settings": {
+        "isAutoJudgeEnabled": true,
+        "isClarificationEnabled": true,
+        "isPrintRequestEnabled": true,
+        "isSpectatorEnabled": true
+      },
+      "version": 1
+    }
+  ]
+}

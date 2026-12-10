@@ -18,13 +18,13 @@ describe("ClarificationsPage", () => {
   const clarifications = [
     MockClarificationResponseDTO({ answer: undefined }),
     MockClarificationResponseDTO({
-      problem: undefined,
+      problemId: undefined,
     }),
   ];
 
   it("should render variant with no clarification", async () => {
     await renderWithProviders(
-      <ClarificationsPage problems={problems} clarifications={[]} />,
+      <ClarificationsPage members={[]} problems={problems} clarifications={[]} />,
       { contest },
     );
 
@@ -35,6 +35,7 @@ describe("ClarificationsPage", () => {
   it("should render list of clarifications", async () => {
     await renderWithProviders(
       <ClarificationsPage
+        members={[]}
         problems={problems}
         clarifications={clarifications}
       />,
@@ -48,6 +49,7 @@ describe("ClarificationsPage", () => {
   it("should render form when canCreate is true and open form", async () => {
     await renderWithProviders(
       <ClarificationsPage
+        members={[]}
         problems={problems}
         clarifications={clarifications}
         onCreate={() => {}}
@@ -69,6 +71,7 @@ describe("ClarificationsPage", () => {
 
     await renderWithProviders(
       <ClarificationsPage
+        members={[]}
         problems={problems}
         clarifications={clarifications}
         onCreate={() => {}}

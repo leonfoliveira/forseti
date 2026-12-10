@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/response/problem.schema.json",
+  "title": "ProblemResponseDTO",
+  "description": "A problem of a contest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "createdAt",
+    "updatedAt",
+    "letter",
+    "color",
+    "title",
+    "description",
+    "timeLimit",
+    "memoryLimit",
+    "version"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "../common.schema.json#/$defs/uuid"
+    },
+    "createdAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "updatedAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "letter": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1
+    },
+    "color": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "$ref": "attachment.schema.json"
+    },
+    "timeLimit": {
+      "description": "Milliseconds.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "memoryLimit": {
+      "description": "Megabytes.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "version": {
+      "$ref": "../common.schema.json#/$defs/version"
+    }
+  },
+  "examples": [
+    {
+      "id": "019b0000-0000-7000-8000-000000000020",
+      "createdAt": "2026-01-01T12:00:00.000Z",
+      "updatedAt": "2026-01-01T12:00:00.000Z",
+      "letter": "A",
+      "color": "#ff0000",
+      "title": "Hello World",
+      "description": {
+        "id": "019b0000-0000-7000-8000-000000000041",
+        "createdAt": "2026-01-01T12:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z",
+        "filename": "a.pdf",
+        "contentType": "application/pdf",
+        "context": "PROBLEM_DESCRIPTION",
+        "version": 1
+      },
+      "timeLimit": 1000,
+      "memoryLimit": 256,
+      "version": 1
+    }
+  ]
+}

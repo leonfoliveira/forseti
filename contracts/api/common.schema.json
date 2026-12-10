@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/common.schema.json",
+  "title": "Common",
+  "description": "Definitions shared by the API contracts.",
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "dateTime": {
+      "description": "ISO-8601 instant in UTC with milliseconds, as core's JacksonConfig writes it.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "version": {
+      "description": "Optimistic locking version, used to merge newer copies.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "memberType": {
+      "enum": [
+        "ROOT",
+        "ADMIN",
+        "JUDGE",
+        "STAFF",
+        "CONTESTANT",
+        "UNOFFICIAL_CONTESTANT"
+      ]
+    },
+    "submissionLanguage": {
+      "enum": [
+        "CPP_17",
+        "JAVA_21",
+        "PYTHON_312",
+        "NODE_22"
+      ]
+    },
+    "submissionStatus": {
+      "enum": [
+        "JUDGING",
+        "FAILED",
+        "JUDGED"
+      ]
+    },
+    "submissionAnswer": {
+      "enum": [
+        "ACCEPTED",
+        "WRONG_ANSWER",
+        "COMPILATION_ERROR",
+        "RUNTIME_ERROR",
+        "TIME_LIMIT_EXCEEDED",
+        "MEMORY_LIMIT_EXCEEDED"
+      ]
+    },
+    "printRequestStatus": {
+      "enum": [
+        "PENDING",
+        "COMPLETED",
+        "REFUSED"
+      ]
+    },
+    "problemCheckerType": {
+      "enum": [
+        "TOKENS",
+        "FLOAT"
+      ]
+    },
+    "attachmentContext": {
+      "enum": [
+        "PROBLEM_DESCRIPTION",
+        "PROBLEM_TEST_CASES",
+        "SUBMISSION_CODE",
+        "EXECUTION_OUTPUT"
+      ]
+    },
+    "contestSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "isAutoJudgeEnabled",
+        "isClarificationEnabled",
+        "isPrintRequestEnabled",
+        "isSpectatorEnabled"
+      ],
+      "properties": {
+        "isAutoJudgeEnabled": {
+          "type": "boolean"
+        },
+        "isClarificationEnabled": {
+          "type": "boolean"
+        },
+        "isPrintRequestEnabled": {
+          "type": "boolean"
+        },
+        "isSpectatorEnabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "attachmentReference": {
+      "description": "Reference to an uploaded attachment. Core reads only the id; extra properties are ignored.",
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/uuid"
+        }
+      }
+    }
+  }
+}

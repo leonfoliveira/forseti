@@ -3,6 +3,23 @@ import { MockSubmissionResponseDTO } from "@/test/mock/response/MockDTOs";
 import { EntityUtil } from "@/util/EntityUtil";
 
 describe("EntityUtil", () => {
+  describe("indexById", () => {
+    it("should index entities by their id", () => {
+      const first = MockSubmissionResponseDTO();
+      const second = MockSubmissionResponseDTO();
+
+      const result = EntityUtil.indexById([first, second]);
+
+      expect(result.get(first.id)).toBe(first);
+      expect(result.get(second.id)).toBe(second);
+      expect(result.size).toBe(2);
+    });
+
+    it("should return an empty map for undefined", () => {
+      expect(EntityUtil.indexById(undefined).size).toBe(0);
+    });
+  });
+
   describe("merge", () => {
     it("should merge a new entity into an array", () => {
       const array: SubmissionResponseDTO[] = [];

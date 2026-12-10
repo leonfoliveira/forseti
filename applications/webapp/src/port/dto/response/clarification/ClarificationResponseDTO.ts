@@ -1,17 +1,12 @@
-import { ContestResponseDTO } from "@/port/dto/response/contest/ContestResponseDTO";
-import { MemberResponseDTO } from "@/port/dto/response/member/MemberResponseDTO";
-import { ProblemResponseDTO } from "@/port/dto/response/problem/ProblemResponseDTO";
-
 export type ClarificationResponseDTO = {
   id: string;
   createdAt: string;
   updatedAt: string;
-  contest: ContestResponseDTO;
-  problem?: ProblemResponseDTO;
-  member: MemberResponseDTO;
+  problemId?: string;
+  memberId: string;
   text: string;
   answer?: {
-    member: MemberResponseDTO;
+    memberId: string;
     text: string;
     createdAt: string;
   };

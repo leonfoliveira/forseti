@@ -36,6 +36,7 @@ export const SpectatorDashboardSlice = createSlice({
       state.leaderboard = LeaderboardUtil.merge(
         state.leaderboard,
         action.payload,
+        { contestStartAt: state.contest.startAt, members: state.members },
         Composition.logger,
       );
     },

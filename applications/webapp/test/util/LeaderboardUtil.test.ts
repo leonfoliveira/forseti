@@ -6,11 +6,29 @@ import { MockDate } from "@/test/mock/MockDate";
 import {
   MockLeaderboardCellResponseDTO,
   MockLeaderboardResponseDTO,
+  MockMemberResponseDTO,
 } from "@/test/mock/response/MockDTOs";
 import { LeaderboardUtil } from "@/util/LeaderboardUtil";
 
+const contestStartAt = "2026-01-01T00:00:00.000Z";
+
+/**
+ * Builds the dashboard members for test rows that carry the member name and type next to the row data.
+ */
+const membersOf = (
+  rows: { memberId: string; memberName: string; memberType?: MemberType }[],
+) =>
+  rows.map((row) =>
+    MockMemberResponseDTO({
+      id: row.memberId,
+      name: row.memberName,
+      type: row.memberType ?? MemberType.CONTESTANT,
+    }),
+  );
+
 describe("LeaderboardUtil", () => {
   const logger = mock<Logger>();
+  const context = { contestStartAt, members: [] };
 
   describe("merge", () => {
     it("should ignore update for row not found in the leaderboard", () => {
@@ -18,6 +36,7 @@ describe("LeaderboardUtil", () => {
       const result = LeaderboardUtil.merge(
         leaderboard,
         MockLeaderboardCellResponseDTO(),
+        context,
         logger,
       );
       expect(result).toBe(leaderboard);
@@ -33,6 +52,7 @@ describe("LeaderboardUtil", () => {
           ...MockLeaderboardCellResponseDTO(),
           memberId: row.memberId,
         },
+        context,
         logger,
       );
       expect(result).toBe(leaderboard);
@@ -69,6 +89,7 @@ describe("LeaderboardUtil", () => {
           acceptedAt: now.past(2).toISOString(),
           penalty: 1,
         }),
+        context,
         logger,
       );
 
@@ -100,6 +121,7 @@ describe("LeaderboardUtil", () => {
           acceptedAt: MockDate.now().past(2).toISOString(),
           penalty: 20,
         }),
+        context,
         logger,
       );
 
@@ -122,6 +144,7 @@ describe("LeaderboardUtil", () => {
       const rowA = buildMergeRow("A");
       const rowB = buildMergeRow("B");
       leaderboard.rows = [rowA, rowB];
+      const rankContext = { contestStartAt, members: membersOf([rowA, rowB]) };
 
       const result = LeaderboardUtil.merge(
         leaderboard,
@@ -132,10 +155,17 @@ describe("LeaderboardUtil", () => {
           acceptedAt: "2026-01-01T00:10:00.000Z",
           penalty: 10,
         }),
+        rankContext,
         logger,
       );
 
-      expect(result.rows.map((it) => [it.memberName, it.overallRank])).toEqual([
+      const names = new Map<string, string>([
+        [rowA.memberId, "A"],
+        [rowB.memberId, "B"],
+      ]);
+      expect(
+        result.rows.map((it) => [names.get(it.memberId), it.overallRank]),
+      ).toEqual([
         ["B", 1],
         ["A", 2],
       ]);
@@ -165,7 +195,7 @@ describe("LeaderboardUtil", () => {
       ) => {
         const row = leaderboard.rows[0];
         const acceptedAt = new Date(
-          new Date(leaderboard.contestStartAt).getTime() + offsetMs,
+          new Date(contestStartAt).getTime() + offsetMs,
         ).toISOString();
         return LeaderboardUtil.merge(
           leaderboard,
@@ -175,6 +205,7 @@ describe("LeaderboardUtil", () => {
             isAccepted: true,
             acceptedAt,
           }),
+          context,
           logger,
         ).rows[0];
       };
@@ -212,6 +243,7 @@ describe("LeaderboardUtil", () => {
             isAccepted: false,
             acceptedAt: undefined,
           }),
+          context,
           logger,
         );
 
@@ -238,10 +270,15 @@ describe("LeaderboardUtil", () => {
       latestAcceptedMinute,
     });
 
+    // The rows keep their extra name and type fields through sorting, so they can be read back
+    const sortRows = (rows: ReturnType<typeof buildRow>[]) =>
+      LeaderboardUtil.toSorted(
+        MockLeaderboardResponseDTO({ rows }),
+        membersOf(rows),
+      ).rows as ReturnType<typeof buildRow>[];
+
     const sortedNames = (rows: ReturnType<typeof buildRow>[]) =>
-      LeaderboardUtil.toSorted(MockLeaderboardResponseDTO({ rows })).rows.map(
-        (it) => it.memberName,
-      );
+      sortRows(rows).map((it) => it.memberName);
 
     it("should sort by score (descending)", () => {
       expect(
@@ -278,16 +315,12 @@ describe("LeaderboardUtil", () => {
     });
 
     it("should sort by member id (ascending) when member names are equal", () => {
-      const result = LeaderboardUtil.toSorted(
-        MockLeaderboardResponseDTO({
-          rows: [
-            buildRow("A", 1, 1, 30, "00000000-0000-0000-0000-000000000002"),
-            buildRow("A", 1, 1, 30, "00000000-0000-0000-0000-000000000001"),
-          ],
-        }),
-      );
+      const result = sortRows([
+        buildRow("A", 1, 1, 30, "00000000-0000-0000-0000-000000000002"),
+        buildRow("A", 1, 1, 30, "00000000-0000-0000-0000-000000000001"),
+      ]);
 
-      expect(result.rows.map((it) => it.memberId)).toEqual([
+      expect(result.map((it) => it.memberId)).toEqual([
         "00000000-0000-0000-0000-000000000001",
         "00000000-0000-0000-0000-000000000002",
       ]);
@@ -311,10 +344,8 @@ describe("LeaderboardUtil", () => {
         const rows = names.flatMap((name) => rowsByName[name]);
 
         for (const input of [rows, [...rows].reverse()]) {
-          const result = LeaderboardUtil.toSorted(
-            MockLeaderboardResponseDTO({ rows: input }),
-          );
-          expect(result.rows.map((it) => it.memberId)).toEqual([
+          const result = sortRows(input);
+          expect(result.map((it) => it.memberId)).toEqual([
             id(1),
             id(2),
             id(3),
@@ -326,9 +357,7 @@ describe("LeaderboardUtil", () => {
 
     describe("ranks", () => {
       const ranksOf = (rows: ReturnType<typeof buildRow>[]) =>
-        LeaderboardUtil.toSorted(MockLeaderboardResponseDTO({ rows })).rows.map(
-          (it) => [it.memberName, it.overallRank, it.rank],
-        );
+        sortRows(rows).map((it) => [it.memberName, it.overallRank, it.rank]);
 
       it("should rank rows sequentially when there are no ties", () => {
         expect(

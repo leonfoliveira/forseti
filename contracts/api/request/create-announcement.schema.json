@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/request/create-announcement.schema.json",
+  "title": "CreateAnnouncementRequestBody",
+  "description": "Creates an announcement.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "text"
+  ],
+  "properties": {
+    "text": {
+      "type": "string"
+    }
+  },
+  "examples": [
+    {
+      "text": "The contest is extended by 10 minutes."
+    }
+  ]
+}

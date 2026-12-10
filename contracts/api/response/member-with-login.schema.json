@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/response/member-with-login.schema.json",
+  "title": "MemberWithLoginResponseDTO",
+  "description": "A member with its login and allowed IP, for administrators.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "createdAt",
+    "updatedAt",
+    "type",
+    "name",
+    "login",
+    "version"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "../common.schema.json#/$defs/uuid"
+    },
+    "createdAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "updatedAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "type": {
+      "$ref": "../common.schema.json#/$defs/memberType"
+    },
+    "name": {
+      "type": "string"
+    },
+    "login": {
+      "type": "string"
+    },
+    "ip": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version": {
+      "$ref": "../common.schema.json#/$defs/version"
+    }
+  },
+  "examples": [
+    {
+      "id": "019b0000-0000-7000-8000-000000000010",
+      "createdAt": "2026-01-01T12:00:00.000Z",
+      "updatedAt": "2026-01-01T12:00:00.000Z",
+      "type": "CONTESTANT",
+      "name": "Team Rocket",
+      "login": "rocket",
+      "ip": null,
+      "version": 1
+    }
+  ]
+}

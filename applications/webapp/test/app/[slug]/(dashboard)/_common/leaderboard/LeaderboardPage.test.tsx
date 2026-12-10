@@ -2,10 +2,12 @@ import { fireEvent, screen } from "@testing-library/react";
 
 import { LeaderboardPage } from "@/app/[slug]/(dashboard)/_common/leaderboard/LeaderboardPage";
 import { MemberType } from "@/domain/enumerate/MemberType";
+import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { MockDate } from "@/test/mock/MockDate";
 import {
   MockContestResponseDTO,
   MockLeaderboardResponseDTO,
+  MockMemberResponseDTO,
   MockProblemResponseDTO,
   MockSessionResponseDTO,
 } from "@/test/mock/response/MockDTOs";
@@ -20,6 +22,21 @@ jest.mock(
   }),
 );
 
+/**
+ * Builds the dashboard members for the rows of the given leaderboards, as contestants named "Ada Lovelace".
+ */
+function membersOf(...leaderboards: LeaderboardResponseDTO[]) {
+  return leaderboards
+    .flatMap((it) => it.rows)
+    .map((row) =>
+      MockMemberResponseDTO({
+        id: row.memberId,
+        name: "Ada Lovelace",
+        type: MemberType.CONTESTANT,
+      }),
+    );
+}
+
 describe("LeaderboardPage", () => {
   it("displays contestants, ranks, scores, and problem cells", async () => {
     const leaderboard = MockLeaderboardResponseDTO();
@@ -27,6 +44,7 @@ describe("LeaderboardPage", () => {
 
     await renderWithProviders(
       <LeaderboardPage
+        members={membersOf(leaderboard)}
         problems={[MockProblemResponseDTO()]}
         leaderboard={leaderboard}
       />,
@@ -47,6 +65,7 @@ describe("LeaderboardPage", () => {
 
     await renderWithProviders(
       <LeaderboardPage
+        members={membersOf(leaderboard)}
         problems={[MockProblemResponseDTO()]}
         leaderboard={leaderboard}
       />,
@@ -74,14 +93,21 @@ describe("LeaderboardPage", () => {
         {
           ...baseRow,
           memberId: `${baseRow.memberId}-unofficial`,
-          memberType: MemberType.UNOFFICIAL_CONTESTANT,
         },
       ],
     });
     const contest = MockContestResponseDTO();
+    const members = [
+      MockMemberResponseDTO({ id: baseRow.memberId }),
+      MockMemberResponseDTO({
+        id: `${baseRow.memberId}-unofficial`,
+        type: MemberType.UNOFFICIAL_CONTESTANT,
+      }),
+    ];
 
     await renderWithProviders(
       <LeaderboardPage
+        members={members}
         problems={[MockProblemResponseDTO()]}
         leaderboard={leaderboard}
       />,
@@ -106,16 +132,23 @@ describe("LeaderboardPage", () => {
         {
           ...baseRow,
           memberId: "unofficial",
-          memberType: MemberType.UNOFFICIAL_CONTESTANT,
           overallRank: 1,
           rank: undefined,
         },
         { ...baseRow, overallRank: 2, rank: 1 },
       ],
     });
+    const members = [
+      MockMemberResponseDTO({ id: baseRow.memberId }),
+      MockMemberResponseDTO({
+        id: "unofficial",
+        type: MemberType.UNOFFICIAL_CONTESTANT,
+      }),
+    ];
 
     await renderWithProviders(
       <LeaderboardPage
+        members={members}
         problems={[MockProblemResponseDTO()]}
         leaderboard={leaderboard}
       />,
@@ -140,6 +173,7 @@ describe("LeaderboardPage", () => {
 
     await renderWithProviders(
       <LeaderboardPage
+        members={[]}
         problems={[MockProblemResponseDTO()]}
         leaderboard={MockLeaderboardResponseDTO()}
         frozenLeaderboard={MockLeaderboardResponseDTO()}
@@ -162,6 +196,7 @@ describe("LeaderboardPage", () => {
 
     await renderWithProviders(
       <LeaderboardPage
+        members={membersOf(frozenLeaderboard, leaderboard)}
         problems={[MockProblemResponseDTO()]}
         leaderboard={leaderboard}
         frozenLeaderboard={frozenLeaderboard}
@@ -186,6 +221,7 @@ describe("LeaderboardPage", () => {
 
     await renderWithProviders(
       <LeaderboardPage
+        members={[]}
         problems={[MockProblemResponseDTO()]}
         leaderboard={MockLeaderboardResponseDTO()}
         frozenLeaderboard={MockLeaderboardResponseDTO()}

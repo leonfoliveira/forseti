@@ -6,6 +6,7 @@ import { ClarificationsPage } from "@/app/[slug]/(dashboard)/_common/clarificati
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
 
 export function AdminClarificationsPage() {
+  const members = useAppSelector((state) => state.adminDashboard.members);
   const problems = useAppSelector((state) => state.adminDashboard.problems);
   const clarifications = useAppSelector(
     (state) => state.adminDashboard.clarifications,
@@ -14,6 +15,7 @@ export function AdminClarificationsPage() {
 
   return (
     <ClarificationsPage
+      members={members}
       problems={problems}
       clarifications={clarifications}
       onAnswer={(clarification: ClarificationResponseDTO) => {

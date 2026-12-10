@@ -2,7 +2,10 @@ import { fireEvent, screen } from "@testing-library/react";
 
 import { PrintRequestsPage } from "@/app/[slug]/(dashboard)/_common/printRequests/PrintRequestsPage";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
-import { MockPrintRequestResponseDTO } from "@/test/mock/response/MockDTOs";
+import {
+  MockMemberResponseDTO,
+  MockPrintRequestResponseDTO,
+} from "@/test/mock/response/MockDTOs";
 import { renderWithProviders } from "@/test/render-with-providers";
 
 jest.mock(
@@ -35,7 +38,7 @@ describe("PrintRequestsPage", () => {
   });
 
   it("should not show the create button without onCreate", async () => {
-    await renderWithProviders(<PrintRequestsPage printRequests={[]} />);
+    await renderWithProviders(<PrintRequestsPage members={[]} printRequests={[]} />);
 
     expect(
       screen.queryByTestId("open-create-print-request-form-button"),
@@ -44,7 +47,7 @@ describe("PrintRequestsPage", () => {
 
   it("should open the create form when onCreate is given and the contest is in progress", async () => {
     await renderWithProviders(
-      <PrintRequestsPage printRequests={[]} onCreate={jest.fn()} />,
+      <PrintRequestsPage members={[]} printRequests={[]} onCreate={jest.fn()} />,
     );
 
     fireEvent.click(
@@ -58,7 +61,7 @@ describe("PrintRequestsPage", () => {
     mockContestStatus = ContestStatus.ENDED;
 
     await renderWithProviders(
-      <PrintRequestsPage printRequests={[]} onCreate={jest.fn()} />,
+      <PrintRequestsPage members={[]} printRequests={[]} onCreate={jest.fn()} />,
     );
 
     expect(
@@ -67,10 +70,13 @@ describe("PrintRequestsPage", () => {
   });
 
   it("should render correctly with canUpdate = false", async () => {
-    const printRequests = [MockPrintRequestResponseDTO()];
+    const member = MockMemberResponseDTO();
+    const printRequests = [MockPrintRequestResponseDTO({ memberId: member.id })];
 
     await renderWithProviders(
-      <PrintRequestsPage printRequests={printRequests} canUpdate={false} />,
+      <PrintRequestsPage
+        members={[member]}
+        printRequests={printRequests} canUpdate={false} />,
     );
 
     expect(screen.getByTestId("print-requests-table")).toBeInTheDocument();
@@ -81,7 +87,7 @@ describe("PrintRequestsPage", () => {
       rows[0].getByTestId("print-request-timestamp"),
     ).not.toBeEmptyDOMElement();
     expect(rows[0].getByTestId("print-request-contestant")).toHaveTextContent(
-      printRequests[0].member.name,
+      member.name,
     );
     expect(rows[0].getByTestId("print-request-file")).toHaveTextContent(
       printRequests[0].attachment.filename,
@@ -95,10 +101,12 @@ describe("PrintRequestsPage", () => {
   });
 
   it("should render correctly with canUpdate = true", async () => {
-    const printRequests = [MockPrintRequestResponseDTO()];
+    const member = MockMemberResponseDTO();
+    const printRequests = [MockPrintRequestResponseDTO({ memberId: member.id })];
 
     await renderWithProviders(
       <PrintRequestsPage
+        members={[member]}
         printRequests={printRequests}
         canUpdate={true}
         onUpdate={jest.fn()}
@@ -113,7 +121,7 @@ describe("PrintRequestsPage", () => {
       rows[0].getByTestId("print-request-timestamp"),
     ).not.toBeEmptyDOMElement();
     expect(rows[0].getByTestId("print-request-contestant")).toHaveTextContent(
-      printRequests[0].member.name,
+      member.name,
     );
     expect(rows[0].getByTestId("print-request-file")).toHaveTextContent(
       printRequests[0].attachment.filename,

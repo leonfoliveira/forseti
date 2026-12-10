@@ -5,7 +5,7 @@ import {
   FlameIcon,
   ListChevronsDownUpIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { ProblemLetterBadge } from "@/app/_lib/component/display/badge/ProblemLetterBadge";
 import { ProblemStatusBadge } from "@/app/_lib/component/display/badge/ProblemStatusBadge";
@@ -33,10 +33,13 @@ import { useAppSelector } from "@/app/_lib/store/Store";
 import { LeaderboardPageResolver } from "@/app/[slug]/(dashboard)/_common/leaderboard/LeaderboardPageResolver";
 import { MemberType } from "@/domain/enumerate/MemberType";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
+import { MemberResponseDTO } from "@/port/dto/response/member/MemberResponseDTO";
 import { ProblemResponseDTO } from "@/port/dto/response/problem/ProblemResponseDTO";
 import { ContestUtil } from "@/util/ContestUtil";
+import { EntityUtil } from "@/util/EntityUtil";
 
 type Props = {
+  members: MemberResponseDTO[];
   problems: ProblemResponseDTO[];
   leaderboard: LeaderboardResponseDTO;
   frozenLeaderboard?: LeaderboardResponseDTO;
@@ -46,6 +49,7 @@ type Props = {
  * A generic leaderboard page component for displaying contest results.
  */
 export function LeaderboardPage({
+  members,
   problems,
   leaderboard,
   frozenLeaderboard,
@@ -56,18 +60,22 @@ export function LeaderboardPage({
   const contest = useAppSelector((state) => state.contest);
   const session = useAppSelector((state) => state.session);
 
+  const membersById = useMemo(() => EntityUtil.indexById(members), [members]);
+
   const isFrozen = ContestUtil.isFrozen(contest);
   const displayedLeaderboard =
     isFrozen && !doesShowUnfrozen && frozenLeaderboard
       ? frozenLeaderboard
       : leaderboard;
 
-  const rows = displayedLeaderboard.rows.filter(
-    (row) =>
-      row.memberType === MemberType.CONTESTANT ||
-      (doesShowUnofficial &&
-        row.memberType === MemberType.UNOFFICIAL_CONTESTANT),
-  );
+  const rows = displayedLeaderboard.rows
+    .map((row) => ({ ...row, member: membersById.get(row.memberId) }))
+    .filter(
+      (row) =>
+        row.member?.type === MemberType.CONTESTANT ||
+        (doesShowUnofficial &&
+          row.member?.type === MemberType.UNOFFICIAL_CONTESTANT),
+    );
 
   function getMedal(rank?: number) {
     if (rank === undefined) {
@@ -179,15 +187,15 @@ export function LeaderboardPage({
                     {getMedal(doesShowUnofficial ? row.overallRank : row.rank)}
                   </TableCell>
                   <TableCell data-testid="member-name">
-                    {row.memberType === MemberType.UNOFFICIAL_CONTESTANT ? (
+                    {row.member?.type === MemberType.UNOFFICIAL_CONTESTANT ? (
                       <span className="text-muted-foreground">
                         <FormattedMessage
                           id="[slug].(dashboard)._common.leaderboard.LeaderboardPage.unnoficialName"
-                          values={{ name: row.memberName }}
+                          values={{ name: row.member.name }}
                         />
                       </span>
                     ) : (
-                      row.memberName
+                      row.member?.name
                     )}
                   </TableCell>
                   <TableCell className="font-semibold" data-testid="member-score">
@@ -227,6 +235,7 @@ export function LeaderboardPage({
 
       {isFrozen && !!frozenLeaderboard && doesShowRevealer && (
         <LeaderboardPageResolver
+          members={members}
           problems={problems}
           leaderboard={leaderboard}
           frozenLeaderboard={frozenLeaderboard}

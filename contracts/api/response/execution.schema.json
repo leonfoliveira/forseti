@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/response/execution.schema.json",
+  "title": "ExecutionResponseDTO",
+  "description": "One judging run of a submission.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "createdAt",
+    "updatedAt",
+    "answer",
+    "totalTestCases",
+    "approvedTestCases",
+    "version"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "../common.schema.json#/$defs/uuid"
+    },
+    "createdAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "updatedAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "answer": {
+      "$ref": "../common.schema.json#/$defs/submissionAnswer"
+    },
+    "totalTestCases": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "approvedTestCases": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "maxCpuTimeMs": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "maxClockTimeMs": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "maxPeakMemoryKb": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "output": {
+      "anyOf": [
+        {
+          "$ref": "attachment.schema.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "version": {
+      "$ref": "../common.schema.json#/$defs/version"
+    }
+  },
+  "examples": [
+    {
+      "id": "019b0000-0000-7000-8000-000000000050",
+      "createdAt": "2026-01-01T12:00:00.000Z",
+      "updatedAt": "2026-01-01T12:00:00.000Z",
+      "answer": "ACCEPTED",
+      "totalTestCases": 10,
+      "approvedTestCases": 10,
+      "maxCpuTimeMs": 120,
+      "maxClockTimeMs": 150,
+      "maxPeakMemoryKb": 4096,
+      "output": {
+        "id": "019b0000-0000-7000-8000-000000000043",
+        "createdAt": "2026-01-01T12:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z",
+        "filename": "output.zip",
+        "contentType": "application/zip",
+        "context": "EXECUTION_OUTPUT",
+        "version": 1
+      },
+      "version": 1
+    }
+  ]
+}

@@ -3,23 +3,26 @@ import { fireEvent, screen } from "@testing-library/react";
 import { LeaderboardPageResolver } from "@/app/[slug]/(dashboard)/_common/leaderboard/LeaderboardPageResolver";
 import {
   MockLeaderboardResponseDTO,
+  MockMemberResponseDTO,
   MockProblemResponseDTO,
 } from "@/test/mock/response/MockDTOs";
 import { renderWithProviders } from "@/test/render-with-providers";
 
 describe("LeaderboardPageResolver", () => {
   const problems = [MockProblemResponseDTO()];
+  const members = [
+    MockMemberResponseDTO({ id: "member-1", name: "Member 1" }),
+    MockMemberResponseDTO({ id: "member-2", name: "Member 2" }),
+  ];
   const leaderboard = MockLeaderboardResponseDTO({
     rows: [
       {
         ...MockLeaderboardResponseDTO().rows[0],
-        memberName: "Member 1",
         memberId: "member-1",
         score: 0,
       },
       {
         ...MockLeaderboardResponseDTO().rows[0],
-        memberName: "Member 2",
         memberId: "member-2",
         score: 1,
       },
@@ -29,13 +32,11 @@ describe("LeaderboardPageResolver", () => {
     rows: [
       {
         ...MockLeaderboardResponseDTO().rows[0],
-        memberName: "Member 1",
         memberId: "member-1",
         score: 0,
       },
       {
         ...MockLeaderboardResponseDTO().rows[0],
-        memberName: "Member 2",
         memberId: "member-2",
         score: 0,
       },
@@ -46,6 +47,7 @@ describe("LeaderboardPageResolver", () => {
     const onClose = jest.fn();
     await renderWithProviders(
       <LeaderboardPageResolver
+        members={members}
         problems={problems}
         leaderboard={leaderboard}
         frozenLeaderboard={frozenLeaderboard}
@@ -83,6 +85,7 @@ describe("LeaderboardPageResolver", () => {
     const onClose = jest.fn();
     await renderWithProviders(
       <LeaderboardPageResolver
+        members={members}
         problems={problems}
         leaderboard={leaderboard}
         frozenLeaderboard={frozenLeaderboard}

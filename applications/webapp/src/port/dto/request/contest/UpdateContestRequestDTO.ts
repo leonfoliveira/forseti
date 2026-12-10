@@ -10,7 +10,6 @@ export type UpdateContestRequestDTO = {
   startAt: string;
   endAt: string;
   autoFreezeAt?: string;
-  frozenAt?: string;
   ipCIDRs: string[];
   settings: {
     isAutoJudgeEnabled: boolean;

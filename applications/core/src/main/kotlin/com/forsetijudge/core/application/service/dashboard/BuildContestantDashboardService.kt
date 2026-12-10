@@ -75,7 +75,7 @@ class BuildContestantDashboardService(
             ContestantDashboard(
                 contest = contest,
                 leaderboard = leaderboard,
-                members = contest.members,
+                members = memberRepository.findAllByContestIdOrContestIsNull(contest.id),
                 problems = contest.problems,
                 submissions = submissions,
                 memberSubmissions = memberSubmissions,

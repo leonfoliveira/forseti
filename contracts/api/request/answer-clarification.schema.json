@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/request/answer-clarification.schema.json",
+  "title": "AnswerClarificationRequestBody",
+  "description": "Answers a clarification.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "text"
+  ],
+  "properties": {
+    "text": {
+      "type": "string"
+    }
+  },
+  "examples": [
+    {
+      "text": "No."
+    }
+  ]
+}

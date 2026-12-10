@@ -32,7 +32,6 @@ class SubmissionControllerTest {
         whenever(create.execute(any())).thenReturn(
             MockMvcTestSupport.submissionResponse(
                 id = submissionId,
-                contestId = contestId,
                 problemId = problemId,
                 codeId = codeId,
             ),
@@ -64,7 +63,6 @@ class SubmissionControllerTest {
         whenever(resubmit.execute(any())).thenReturn(
             MockMvcTestSupport.submissionWithExecutionsResponse(
                 id = submissionId,
-                contestId = contestId,
             ),
         )
 
@@ -81,7 +79,6 @@ class SubmissionControllerTest {
         whenever(updateAnswer.execute(any())).thenReturn(
             MockMvcTestSupport.submissionWithExecutionsResponse(
                 id = submissionId,
-                contestId = contestId,
             ),
         )
 

@@ -20,6 +20,7 @@ describe("StaffLeaderboardPage", () => {
 
     expect(LeaderboardPage).toHaveBeenCalledWith(
       {
+        members: staffDashboard.members,
         problems: staffDashboard.problems,
         leaderboard: staffDashboard.leaderboard,
         frozenLeaderboard: staffDashboard.frozenLeaderboard,

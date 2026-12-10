@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/response/leaderboard-cell.schema.json",
+  "title": "LeaderboardCellResponseDTO",
+  "description": "The result of one member on one problem.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "memberId",
+    "problemId",
+    "isAccepted",
+    "wrongSubmissions",
+    "judgingSubmissions",
+    "penalty"
+  ],
+  "properties": {
+    "memberId": {
+      "$ref": "../common.schema.json#/$defs/uuid"
+    },
+    "problemId": {
+      "$ref": "../common.schema.json#/$defs/uuid"
+    },
+    "isAccepted": {
+      "type": "boolean"
+    },
+    "acceptedAt": {
+      "anyOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/dateTime"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "wrongSubmissions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "judgingSubmissions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "penalty": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "examples": [
+    {
+      "memberId": "019b0000-0000-7000-8000-000000000010",
+      "problemId": "019b0000-0000-7000-8000-000000000020",
+      "isAccepted": true,
+      "acceptedAt": "2026-01-01T12:15:00.000Z",
+      "wrongSubmissions": 1,
+      "judgingSubmissions": 0,
+      "penalty": 35
+    }
+  ]
+}

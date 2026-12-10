@@ -14,7 +14,6 @@ import {
   MockContestResponseDTO,
   MockLeaderboardCellResponseDTO,
   MockLeaderboardResponseDTO,
-  MockMemberResponseDTO,
   MockPrintRequestResponseDTO,
   MockSessionResponseDTO,
   MockSubmissionResponseDTO,
@@ -207,7 +206,7 @@ describe("AdminDashboardProvider", () => {
 
       const handler = getListener("ANNOUNCEMENT_CREATED");
       const announcement = MockAnnouncementResponseDTO({
-        member: MockMemberResponseDTO({ id: session.member.id }),
+        memberId: session.member.id,
       });
 
       handler(announcement);

@@ -2,18 +2,40 @@ import {
   AdminDashboardSlice,
   AdminDashboardState,
 } from "@/app/_lib/store/slice/dashboard/AdminDashboardSlice";
+import { MemberType } from "@/domain/enumerate/MemberType";
+import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
 import { MockSubmissionWithCodeAndExecutionsResponseDTO } from "@/test/mock/response/MockDTOs";
 import {
   MockAdminDashboardResponseDTO,
   MockAnnouncementResponseDTO,
   MockClarificationResponseDTO,
+  MockContestResponseDTO,
   MockContestWithMembersAndProblemsDTO,
   MockLeaderboardCellResponseDTO,
   MockLeaderboardResponseDTO,
+  MockMemberWithLoginResponseDTO,
 } from "@/test/mock/response/MockDTOs";
 
 describe("AdminDashboardSlice", () => {
-  const stateWithData: AdminDashboardState = MockAdminDashboardResponseDTO();
+  const root = MockMemberWithLoginResponseDTO({ type: MemberType.ROOT });
+  const baseState = MockAdminDashboardResponseDTO();
+  const stateWithData: AdminDashboardState = {
+    ...baseState,
+    members: [root, ...baseState.members],
+  };
+
+  /**
+   * Asserts the contest was split into the dashboard lists, keeping the global (ROOT) members.
+   */
+  function expectContestApplied(
+    state: AdminDashboardState,
+    contest: ContestWithMembersAndProblemsResponseDTO,
+  ) {
+    const { members, problems, ...rest } = contest;
+    expect(state.contest).toEqual(rest);
+    expect(state.members).toEqual([root, ...members]);
+    expect(state.problems).toEqual(problems);
+  }
 
   it("should set the initial state correctly", () => {
     const state = AdminDashboardSlice.reducer(
@@ -40,7 +62,20 @@ describe("AdminDashboardSlice", () => {
       AdminDashboardSlice.actions.setContest(newContest),
     );
 
-    expect(state.contest).toEqual(newContest);
+    expectContestApplied(state, newContest);
+  });
+
+  it("should keep the members and problems when the contest does not carry them", () => {
+    const contest = MockContestResponseDTO();
+
+    const state = AdminDashboardSlice.reducer(
+      stateWithData,
+      AdminDashboardSlice.actions.setContest(contest),
+    );
+
+    expect(state.contest).toEqual(contest);
+    expect(state.members).toEqual(stateWithData.members);
+    expect(state.problems).toEqual(stateWithData.problems);
   });
 
   it("should set the leaderboard", () => {
@@ -132,7 +167,7 @@ describe("AdminDashboardSlice", () => {
       AdminDashboardSlice.actions.freeze(mockContest),
     );
 
-    expect(state.contest).toEqual(mockContest);
+    expectContestApplied(state, mockContest);
     expect(state.frozenLeaderboard).toEqual(stateWithData.leaderboard);
   });
 
@@ -150,7 +185,7 @@ describe("AdminDashboardSlice", () => {
       }),
     );
 
-    expect(state.contest).toEqual(contest);
+    expectContestApplied(state, contest);
     expect(state.leaderboard).toEqual(leaderboard);
     expect(state.submissions).toEqual(expect.arrayContaining(submissions));
   });

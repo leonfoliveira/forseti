@@ -36,10 +36,13 @@ import {
 } from "@/app/_lib/component/shadcn/tooltip";
 import { MemberType } from "@/domain/enumerate/MemberType";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
+import { MemberResponseDTO } from "@/port/dto/response/member/MemberResponseDTO";
 import { ProblemResponseDTO } from "@/port/dto/response/problem/ProblemResponseDTO";
+import { EntityUtil } from "@/util/EntityUtil";
 import { LeaderboardUtil } from "@/util/LeaderboardUtil";
 
 type Props = {
+  members: MemberResponseDTO[];
   problems: ProblemResponseDTO[];
   leaderboard: LeaderboardResponseDTO;
   frozenLeaderboard: LeaderboardResponseDTO;
@@ -52,6 +55,7 @@ type Operation = {
 };
 
 export const LeaderboardPageResolver = ({
+  members,
   problems,
   leaderboard,
   frozenLeaderboard,
@@ -61,6 +65,7 @@ export const LeaderboardPageResolver = ({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const rowRefs = useRef(new Map<string, HTMLTableRowElement>());
+  const membersById = useMemo(() => EntityUtil.indexById(members), [members]);
 
   const operations = useMemo<Operation[]>(() => {
     const result: Operation[] = [];
@@ -90,10 +95,13 @@ export const LeaderboardPageResolver = ({
       }
 
       rows[currentRowIndex] = updatedRow;
-      rows = LeaderboardUtil.toSorted({
-        ...frozenLeaderboard,
-        rows,
-      }).rows;
+      rows = LeaderboardUtil.toSorted(
+        {
+          ...frozenLeaderboard,
+          rows,
+        },
+        members,
+      ).rows;
 
       seenMemberIds.add(memberId);
     }
@@ -112,7 +120,7 @@ export const LeaderboardPageResolver = ({
       selectedMemberId,
       seenMemberIds,
     };
-  }, [currentOperationIndex, frozenLeaderboard, leaderboard, operations]);
+  }, [currentOperationIndex, frozenLeaderboard, leaderboard, members, operations]);
 
   const canGoUp = currentOperationIndex < operations.length;
   const canGoDown = currentOperationIndex > 0;
@@ -209,7 +217,7 @@ export const LeaderboardPageResolver = ({
   }
 
   const rows = currentRows.filter(
-    (row) => row.memberType === MemberType.CONTESTANT,
+    (row) => membersById.get(row.memberId)?.type === MemberType.CONTESTANT,
   );
 
   return (
@@ -295,7 +303,7 @@ export const LeaderboardPageResolver = ({
                     {getMedal(row.rank)}
                   </TableCell>
                   <TableCell data-testid="revealer-member-name">
-                    {row.memberName}
+                    {membersById.get(row.memberId)?.name}
                   </TableCell>
                   <TableCell data-testid="revealer-member-score">
                     {row.score}

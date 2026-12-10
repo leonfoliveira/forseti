@@ -30,10 +30,18 @@ import {
 } from "@/app/[slug]/(dashboard)/_common/clarifications/ClarificationAnswerForm";
 import { Composition } from "@/config/composition";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
+import { MemberResponseDTO } from "@/port/dto/response/member/MemberResponseDTO";
+import { ProblemResponseDTO } from "@/port/dto/response/problem/ProblemResponseDTO";
 
 type Props = {
   contestId: string;
   clarification: ClarificationResponseDTO;
+  /** The member who asked, resolved from the dashboard members. */
+  member?: MemberResponseDTO;
+  /** The problem the clarification is about, resolved from the dashboard problems. */
+  problem?: ProblemResponseDTO;
+  /** The member who answered, resolved from the dashboard members. */
+  answerMember?: MemberResponseDTO;
   onAnswer?: (data: ClarificationResponseDTO) => void;
   onPublish?: (data: ClarificationResponseDTO) => void;
 };
@@ -41,6 +49,9 @@ type Props = {
 export function ClarificationsPageCard({
   contestId,
   clarification,
+  member,
+  problem,
+  answerMember,
   onAnswer,
   onPublish,
 }: Props) {
@@ -135,9 +146,9 @@ export function ClarificationsPageCard({
             <div className="flex justify-between">
               <p className="text-sm font-semibold">
                 <span data-testid="clarification-member-name">
-                  {clarification.member.name}
+                  {member?.name}
                 </span>
-                {clarification.problem && (
+                {problem && (
                   <Badge
                     className="ml-2"
                     variant="secondary"
@@ -145,7 +156,7 @@ export function ClarificationsPageCard({
                   >
                     <FormattedMessage
                       id="[slug].(dashboard)._common.clarifications.ClarificationsPageCard.problem"
-                      values={{ letter: clarification.problem!.letter }}
+                      values={{ letter: problem.letter }}
                     />
                   </Badge>
                 )}
@@ -193,7 +204,7 @@ export function ClarificationsPageCard({
                     className="text-sm font-semibold"
                     data-testid="clarification-answer-member-name"
                   >
-                    {clarification.answer.member.name}
+                    {answerMember?.name}
                   </p>
                   <p
                     className="text-muted-foreground text-xs"

@@ -140,7 +140,7 @@ export function StaffDashboardProvider({
     Composition.logger.debug(`Received announcement: ${announcement.id}`);
     dispatch(StaffDashboardSlice.actions.mergeAnnouncement(announcement));
 
-    if (announcement.member.id !== session?.member.id) {
+    if (announcement.memberId !== session?.member.id) {
       toast.warning(
         "_lib.provider.dashboard.staffDashboardProvider.newAnnouncement",
         {

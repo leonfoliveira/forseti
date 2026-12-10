@@ -37,6 +37,7 @@ export const StaffDashboardSlice = createSlice({
       state.leaderboard = LeaderboardUtil.merge(
         state.leaderboard,
         action.payload,
+        { contestStartAt: state.contest.startAt, members: state.members },
         Composition.logger,
       );
     },
@@ -47,6 +48,7 @@ export const StaffDashboardSlice = createSlice({
       state.frozenLeaderboard = LeaderboardUtil.merge(
         state.frozenLeaderboard,
         action.payload,
+        { contestStartAt: state.contest.startAt, members: state.members },
         Composition.logger,
       );
     },
