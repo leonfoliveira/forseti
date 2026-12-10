@@ -1,9 +1,6 @@
 import { strToU8, zipSync } from "fflate";
 
-import {
-  TEST_CASES_MAX_UNCOMPRESSED_BYTES,
-  TestCasesZipValidator,
-} from "@/util/TestCasesZipValidator";
+import { TestCasesZipValidator } from "@/util/TestCasesZipValidator";
 
 describe("TestCasesZipValidator", () => {
   const zip = (entries: Record<string, string | Uint8Array>) =>
@@ -66,20 +63,29 @@ describe("TestCasesZipValidator", () => {
     });
   });
 
-  it("rejects a zip too large when uncompressed", async () => {
-    const half = new Uint8Array(TEST_CASES_MAX_UNCOMPRESSED_BYTES / 2);
+  describe("uncompressed size limit", () => {
+    const maxUncompressedBytes = 1024;
+    const half = new Uint8Array(maxUncompressedBytes / 2).fill(97);
 
-    await expect(
-      validate(zip({ "1.in": half, "1.ans": half, "2.in": "1" })),
-    ).resolves.toEqual({ error: "too-large", names: [] });
-  });
+    it("rejects a zip too large when uncompressed", async () => {
+      await expect(
+        TestCasesZipValidator.validate(
+          zip({ "1.in": half, "1.ans": half, "2.in": "1" }),
+          100,
+          maxUncompressedBytes,
+        ),
+      ).resolves.toEqual({ error: "too-large", names: [] });
+    });
 
-  it("accepts a zip at the uncompressed size limit", async () => {
-    const half = new Uint8Array(TEST_CASES_MAX_UNCOMPRESSED_BYTES / 2).fill(97);
-
-    await expect(
-      validate(zip({ "1.in": half, "1.ans": half })),
-    ).resolves.toEqual({ count: 1 });
+    it("accepts a zip at the uncompressed size limit", async () => {
+      await expect(
+        TestCasesZipValidator.validate(
+          zip({ "1.in": half, "1.ans": half }),
+          100,
+          maxUncompressedBytes,
+        ),
+      ).resolves.toEqual({ count: 1 });
+    });
   });
 
   it("rejects entries that are not .in or .ans files at the root", async () => {

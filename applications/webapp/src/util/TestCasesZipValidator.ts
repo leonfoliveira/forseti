@@ -23,11 +23,13 @@ export class TestCasesZipValidator {
    * Validates a test cases zip: every entry must be a `<name>.in` or
    * `<name>.ans` file at its root, every name must have both, and every file
    * must be non-empty UTF-8 text. Resolves to the number of test cases, or to
-   * the first error found with the names of the offending entries.
+   * the first error found with the names of the offending entries. The zip may
+   * hold at most `maxUncompressedBytes` once extracted.
    */
   static async validate(
     file: File,
     maxCount: number,
+    maxUncompressedBytes: number = TEST_CASES_MAX_UNCOMPRESSED_BYTES,
   ): Promise<TestCasesZipResult> {
     const content = await TestCasesZipValidator.read(file);
     if (content === null) {
@@ -42,7 +44,7 @@ export class TestCasesZipValidator {
         filter(entry) {
           names.push(entry.name);
           uncompressedBytes += entry.originalSize;
-          return uncompressedBytes <= TEST_CASES_MAX_UNCOMPRESSED_BYTES;
+          return uncompressedBytes <= maxUncompressedBytes;
         },
       });
     } catch {
@@ -52,7 +54,7 @@ export class TestCasesZipValidator {
     if (names.length === 0) {
       return { error: "empty", names: [] };
     }
-    if (uncompressedBytes > TEST_CASES_MAX_UNCOMPRESSED_BYTES) {
+    if (uncompressedBytes > maxUncompressedBytes) {
       return { error: "too-large", names: [] };
     }
 
