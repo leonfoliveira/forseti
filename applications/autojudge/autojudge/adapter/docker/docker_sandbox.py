@@ -3,6 +3,7 @@ import logging
 import socket
 import tarfile
 import time
+from typing import Any, cast
 
 from docker import DockerClient
 from docker.types import Ulimit
@@ -243,7 +244,7 @@ class DockerSandbox(Sandbox):
         )["Id"]
 
         sock = api.exec_start(exec_id, socket=True)
-        raw_sock = sock._sock
+        raw_sock: socket.socket = cast(Any, sock)._sock
         if stdin is not None:
             raw_sock.sendall(stdin.encode())
         raw_sock.shutdown(socket.SHUT_WR)

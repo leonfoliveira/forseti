@@ -1,4 +1,4 @@
-from autojudge.config.env import Env
+from autojudge.config.env import Env, from_env
 
 
 def test_env_reads_environment_variables(monkeypatch):
@@ -6,7 +6,7 @@ def test_env_reads_environment_variables(monkeypatch):
     monkeypatch.setenv("AWS_ENDPOINT_URL", "http://localhost:4566")
     monkeypatch.setenv("ECS_AGENT_URI", "http://agent")
 
-    env = Env()
+    env = from_env(Env)()
 
     assert env.debug is True
     assert env.server.port == 8082
@@ -18,4 +18,4 @@ def test_env_reads_environment_variables(monkeypatch):
 
 
 def test_ecs_agent_uri_is_optional():
-    assert Env(_env_file=None).ecs_agent_uri is None
+    assert from_env(Env, _env_file=None)().ecs_agent_uri is None

@@ -1,4 +1,4 @@
-from typing import Callable, Optional, TypeVar
+from typing import Any, Callable, Optional, TypeVar
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -15,7 +15,7 @@ class Settings(BaseSettings):
 SettingsT = TypeVar("SettingsT", bound=Settings)
 
 
-def from_env(settings: type[SettingsT]) -> Callable[[], SettingsT]:
+def from_env(settings: type[SettingsT], **kwargs: Any) -> Callable[[], SettingsT]:
     """Return a factory that loads the settings from the environment.
 
     Type checkers read the required fields as constructor arguments, not knowing
@@ -23,7 +23,7 @@ def from_env(settings: type[SettingsT]) -> Callable[[], SettingsT]:
     signature of BaseSettings.
     """
 
-    return lambda: settings()
+    return lambda: settings(**kwargs)
 
 
 class AWSCredentials(Settings):

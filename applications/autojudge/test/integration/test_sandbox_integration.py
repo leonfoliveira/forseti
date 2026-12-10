@@ -5,13 +5,18 @@ import pytest
 
 from autojudge.adapter.docker.docker_sandbox import DockerSandbox
 from autojudge.domain.language import Language
-from autojudge.domain.run_result import RunStatus
+from autojudge.domain.run_result import RunResult, RunStatus
 from autojudge.domain.submission import Submission
 
 pytestmark = pytest.mark.usefixtures("python_sandbox_image")
 
 
-def run_python(tmp_path, code, stdin="", time_limit_ms=2000):
+def output(result: RunResult) -> str:
+    assert result.stdout is not None, result
+    return result.stdout
+
+
+def run_python(tmp_path, code, stdin="", time_limit_ms=2000) -> RunResult:
     submission = Submission(
         submission_id="sub-1",
         language=Language.PYTHON_312,
@@ -34,7 +39,7 @@ def test_runs_code_with_stdin(tmp_path):
     result = run_python(tmp_path, "print(int(input()) * 2)", stdin="21\n")
 
     assert result.status == RunStatus.OK
-    assert result.stdout.strip() == "42"
+    assert output(result).strip() == "42"
 
 
 def test_runtime_error(tmp_path):
@@ -65,7 +70,7 @@ except OSError as e:
     result = run_python(tmp_path, code)
 
     assert result.status == RunStatus.OK
-    assert result.stdout.startswith("blocked"), result.stdout
+    assert output(result).startswith("blocked"), result.stdout
 
 
 def test_process_count_is_limited(tmp_path):
@@ -87,7 +92,7 @@ os._exit(0)
     result = run_python(tmp_path, code)
 
     assert result.status == RunStatus.OK, result
-    assert int(result.stdout.strip()) < 64
+    assert int(output(result).strip()) < 64
 
 
 def test_output_size_is_limited(tmp_path):
@@ -102,7 +107,7 @@ sys.stdout.flush()
     result = run_python(tmp_path, code)
 
     assert result.status == RunStatus.RE
-    assert len(result.stdout) <= output_limit
+    assert len(output(result)) <= output_limit
 
 
 def test_system_files_are_read_only(tmp_path):
@@ -117,7 +122,7 @@ for path in ("/etc/passwd", "/usr/bin/forseti", "/app/forseti"):
     result = run_python(tmp_path, code)
 
     assert result.status == RunStatus.OK
-    assert "writable" not in result.stdout, result.stdout
+    assert "writable" not in output(result), result.stdout
 
 
 def test_runs_without_root_privileges(tmp_path):
@@ -132,7 +137,7 @@ except PermissionError:
 """
     result = run_python(tmp_path, code)
 
-    uid, euid, outcome = result.stdout.split()
+    uid, euid, outcome = output(result).split()
     assert uid != "0" and euid != "0"
     assert outcome == "denied"
 
@@ -142,7 +147,7 @@ def test_box_only_exposes_the_submission(tmp_path):
 
     # .stdout and .stderr are Isolate's redirections of the run itself
     assert result.status == RunStatus.OK
-    assert result.stdout.strip() == "['.stderr', '.stdout', 'main.py']"
+    assert output(result).strip() == "['.stderr', '.stdout', 'main.py']"
 
 
 def test_sleeping_is_limited_by_wall_time(tmp_path):
@@ -164,5 +169,5 @@ print("parent done")
     started = time.monotonic()
     result = run_python(tmp_path, code, time_limit_ms=1000)
 
-    assert result.stdout.strip() == "parent done"
+    assert output(result).strip() == "parent done"
     assert time.monotonic() - started < 15

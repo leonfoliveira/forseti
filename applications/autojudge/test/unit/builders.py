@@ -1,3 +1,5 @@
+from typing import Any
+
 from autojudge.domain.answer import Answer
 from autojudge.domain.judge_result import JudgeResult
 from autojudge.domain.language import Language
@@ -6,7 +8,7 @@ from autojudge.domain.submission import Submission
 
 
 def submission(**overrides) -> Submission:
-    data = dict(
+    data: dict[str, Any] = dict(
         submission_id="sub-1",
         language=Language.PYTHON_312,
         code_id="code-1",
@@ -21,7 +23,7 @@ def submission(**overrides) -> Submission:
 
 def run_result(
     status=RunStatus.OK,
-    stdout="1\n",
+    stdout: str | None = "1\n",
     cpu_time_ms=1,
     clock_time_ms=1,
     peak_memory_kb=1,
@@ -38,7 +40,7 @@ def run_result(
 
 
 def judge_result(**overrides) -> JudgeResult:
-    data = dict(
+    data: dict[str, Any] = dict(
         answer=Answer.ACCEPTED,
         total_test_cases=1,
         approved_test_cases=1,
