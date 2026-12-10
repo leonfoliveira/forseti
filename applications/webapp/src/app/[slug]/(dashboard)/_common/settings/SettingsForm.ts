@@ -25,6 +25,8 @@ export const PROBLEM_TIME_LIMIT_MAX_MS = 10_000;
 export const PROBLEM_MEMORY_LIMIT_MAX_MB = 1024;
 export const PROBLEM_TEST_CASES_MAX_COUNT = 100;
 export const PROBLEM_FLOAT_TOLERANCE_MAX = 1;
+// Smallest tolerance reached with the arrow keys; smaller values can be typed.
+export const PROBLEM_FLOAT_TOLERANCE_STEP_FLOOR = 1e-12;
 export const PROBLEM_FLOAT_TOLERANCE_DEFAULT = "0.000001";
 export const ATTACHMENT_MAX_SIZE_BYTES = 10 * 1024 * 1024;
 const TEST_CASES_LISTED_NAMES_MAX = 5;

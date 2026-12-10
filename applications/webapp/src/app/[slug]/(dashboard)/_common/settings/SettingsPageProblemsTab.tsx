@@ -10,6 +10,7 @@ import { useFieldArray, UseFormReturn, useWatch } from "react-hook-form";
 
 import { ColorPicker } from "@/app/_lib/component/form/ColorPicker";
 import { ControlledField } from "@/app/_lib/component/form/ControlledField";
+import { LogStepInput } from "@/app/_lib/component/form/LogStepInput";
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { Badge } from "@/app/_lib/component/shadcn/badge";
 import { Button } from "@/app/_lib/component/shadcn/button";
@@ -37,6 +38,7 @@ import {
   CONTEST_PROBLEMS_MAX_COUNT,
   PROBLEM_FLOAT_TOLERANCE_DEFAULT,
   PROBLEM_FLOAT_TOLERANCE_MAX,
+  PROBLEM_FLOAT_TOLERANCE_STEP_FLOOR,
   PROBLEM_MEMORY_LIMIT_MAX_MB,
   PROBLEM_TIME_LIMIT_MAX_MS,
   SettingsFormType,
@@ -189,11 +191,11 @@ export function SettingsPageProblemsTab({
                     name={`problems.${index}.floatTolerance`}
                     label="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.labelFloatTolerance"
                     field={
-                      <Input
-                        type="number"
-                        step="any"
+                      <LogStepInput
                         min={0}
                         max={PROBLEM_FLOAT_TOLERANCE_MAX}
+                        floor={PROBLEM_FLOAT_TOLERANCE_STEP_FLOOR}
+                        fallback={parseFloat(PROBLEM_FLOAT_TOLERANCE_DEFAULT)}
                         data-testid="problem-float-tolerance"
                       />
                     }

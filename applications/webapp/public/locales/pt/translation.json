@@ -412,7 +412,7 @@
             "checkerTokens": "Tokens (exato)",
             "checkerFloat": "Ponto flutuante",
             "labelFloatTolerance": "Tolerância",
-            "descriptionFloatTolerance": "Erro absoluto ou relativo aceito para números, por exemplo 0.000001",
+            "descriptionFloatTolerance": "Erro absoluto ou relativo aceito para números, por exemplo 0.000001. Use ↑/↓ para multiplicar ou dividir por 10",
             "labelDescription": "Descrição (PDF)",
             "descriptionDescription": "A descrição do problema em formato PDF",
             "labelTestCases": "Casos de Teste (ZIP)",

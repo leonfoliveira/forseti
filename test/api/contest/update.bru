@@ -16,74 +16,74 @@ headers {
 
 body:json {
   {
-      "id": "{{contest_id}}",
-      "slug": "{{$randomWord}}",
-      "title": "{{$randomWords}}",
-      "languages": [
-        "CPP_17",
-        "JAVA_21",
-        "PYTHON_312",
-        "NODE_22"
-      ],
-      "startAt": "2099-01-01T00:00:00Z",
-      "endAt": "2099-01-02T00:00:00Z",
-      "ipCIDRs": ["0.0.0.0/0"],
-      "settings": {
-        "isAutoJudgeEnabled": true,
-        "isClarificationEnabled": true,
-        "isPrintRequestEnabled": true,
-        "isSpectatorEnabled": true
+    "id": "{{contest_id}}",
+    "slug": "{{$randomWord}}",
+    "title": "{{$randomWords}}",
+    "languages": [
+      "CPP_17",
+      "JAVA_21",
+      "PYTHON_312",
+      "NODE_22"
+    ],
+    "startAt": "2099-01-01T00:00:00Z",
+    "endAt": "2099-01-02T00:00:00Z",
+    "ipCIDRs": ["0.0.0.0/0"],
+    "settings": {
+      "isAutoJudgeEnabled": true,
+      "isClarificationEnabled": true,
+      "isPrintRequestEnabled": true,
+      "isSpectatorEnabled": true
+    },
+    "members": [
+      {
+        "type": "ADMIN",
+        "name": "{{$randomFirstName}}",
+        "login": "admin",
+        "password": "123"
       },
-      "members": [
-        {
-          "type": "ADMIN",
-          "name": "{{$randomFirstName}}",
-          "login": "admin",
-          "password": "123"
+      {
+        "type": "JUDGE",
+        "name": "{{$randomFirstName}}",
+        "login": "judge",
+        "password": "123"
+      },
+      {
+        "type": "STAFF",
+        "name": "{{$randomFirstName}}",
+        "login": "staff",
+        "password": "123"
+      },
+      {
+        "type": "CONTESTANT",
+        "name": "{{$randomFirstName}}",
+        "login": "contestant",
+        "password": "123"
+      },
+      {
+        "type": "UNOFFICIAL_CONTESTANT",
+        "name": "{{$randomFirstName}}",
+        "login": "unifficial_contestant",
+        "password": "123"
+      }
+    ],
+    "problems": [
+      {
+        "letter": "A",
+        "color": "#ffffff",
+        "title": "{{$randomWords}}",
+        "description": {
+          "id": "{{description_attachment_id}}"
         },
-        {
-          "type": "JUDGE",
-          "name": "{{$randomFirstName}}",
-          "login": "judge",
-          "password": "123"
+        "timeLimitMs": 1000,
+        "memoryLimitMb": 1024,
+        "testCases": {
+          "id": "{{test_cases_attachment_id}}"
         },
-        {
-          "type": "STAFF",
-          "name": "{{$randomFirstName}}",
-          "login": "staff",
-          "password": "123"
-        },
-        {
-          "type": "CONTESTANT",
-          "name": "{{$randomFirstName}}",
-          "login": "contestant",
-          "password": "123"
-        },
-        {
-          "type": "UNOFFICIAL_CONTESTANT",
-          "name": "{{$randomFirstName}}",
-          "login": "unifficial_contestant",
-          "password": "123"
-        }
-      ],
-      "problems": [
-        {
-          "letter": "A",
-          "color": "#ffffff",
-          "title": "{{$randomWords}}",
-          "description": {
-            "id": "{{description_attachment_id}}"
-          },
-          "timeLimitMs": 1000,
-          "memoryLimitMb": 1024,
-          "testCases": {
-            "id": "{{test_cases_attachment_id}}"
-          },
-          "checkerType": "TOKENS",
-          "floatTolerance": null
-        }
-      ]
-    }
+        "checkerType": "TOKENS",
+        "floatTolerance": null
+      }
+    ]
+  }
 }
 
 vars:post-response {

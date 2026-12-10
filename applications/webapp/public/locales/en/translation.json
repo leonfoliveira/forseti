@@ -412,7 +412,7 @@
             "checkerTokens": "Tokens (exact)",
             "checkerFloat": "Floating point",
             "labelFloatTolerance": "Float Tolerance",
-            "descriptionFloatTolerance": "Accepted absolute or relative error for numbers, e.g. 0.000001",
+            "descriptionFloatTolerance": "Accepted absolute or relative error for numbers, e.g. 0.000001. Use ↑/↓ to multiply or divide by 10",
             "labelDescription": "Description (PDF)",
             "descriptionDescription": "The description of the problem in PDF format",
             "labelTestCases": "Test Cases (ZIP)",
