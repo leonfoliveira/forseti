@@ -39,6 +39,14 @@ execution history and download each execution's output, or manually change the v
 When automatic judging is enabled, a submission not currently being judged can
 also be resubmitted for judging.
 
+When automatic judging is enabled, **Resubmit submissions** sends many
+submissions back to the autojudge at once, for example after fixing a
+problem's test cases or after an autojudge outage. Filter by contestant, by
+problem, or only the submissions that failed to be judged; with no filter,
+every submission of the contest is resubmitted. The chosen submissions go back
+to judging and their verdicts are cleared, so confirm only when you are sure:
+in a large contest the autojudge may take a while to judge them all again.
+
 ## Announcements
 
 ![Administrator view of the Announcements page](img/screens/admin-announcements.jpg)

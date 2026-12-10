@@ -24,6 +24,11 @@ export function AdminSubmissionsPage() {
       onEdit={(submission: SubmissionWithCodeAndExecutionsResponseDTO) => {
         dispatch(AdminDashboardSlice.actions.mergeSubmission(submission));
       }}
+      onResubmitAll={(
+        submissions: SubmissionWithCodeAndExecutionsResponseDTO[],
+      ) => {
+        dispatch(AdminDashboardSlice.actions.mergeSubmissionBatch(submissions));
+      }}
     />
   );
 }

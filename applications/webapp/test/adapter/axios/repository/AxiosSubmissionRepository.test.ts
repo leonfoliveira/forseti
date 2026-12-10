@@ -1,5 +1,6 @@
 import { AxiosSubmissionRepository } from "@/adapter/axios/repository/AxiosSubmissionRepository";
 import { SubmissionAnswer } from "@/domain/enumerate/SubmissionAnswer";
+import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 import {
   MockCreateSubmissionRequestDTO,
   MockSubmissionWithCodeResponseDTO,
@@ -49,6 +50,21 @@ describe("AxiosSubmissionRepository", () => {
     ).resolves.toBe(submission);
     expect(client.patch).toHaveBeenCalledWith(
       "/v1/contests/contest-42/submissions/submission-9:resubmit",
+    );
+  });
+
+  it("resubmits the submissions matching the filters", async () => {
+    const submissions = [MockSubmissionWithCodeResponseDTO()];
+    const client = { post: jest.fn().mockResolvedValue({ data: submissions }) };
+    const repository = new AxiosSubmissionRepository(client as never);
+    const request = { problemId: "problem-1", status: SubmissionStatus.FAILED };
+
+    await expect(repository.resubmitAll("contest-42", request)).resolves.toBe(
+      submissions,
+    );
+    expect(client.post).toHaveBeenCalledWith(
+      "/v1/contests/contest-42/submissions:resubmit",
+      { data: request },
     );
   });
 });

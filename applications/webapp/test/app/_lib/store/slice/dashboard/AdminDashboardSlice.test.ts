@@ -135,6 +135,24 @@ describe("AdminDashboardSlice", () => {
     expect(state.submissions).toContainEqual(newSubmission);
   });
 
+  it("should merge a batch of submissions", () => {
+    const existing = stateWithData.submissions[0];
+    const resubmitted = { ...existing, version: existing.version + 1 };
+    const newSubmission = MockSubmissionWithCodeAndExecutionsResponseDTO();
+
+    const state = AdminDashboardSlice.reducer(
+      stateWithData,
+      AdminDashboardSlice.actions.mergeSubmissionBatch([
+        resubmitted,
+        newSubmission,
+      ]),
+    );
+
+    expect(state.submissions).toHaveLength(2);
+    expect(state.submissions).toContainEqual(resubmitted);
+    expect(state.submissions).toContainEqual(newSubmission);
+  });
+
   it("should merge a new announcement", () => {
     const newAnnouncement = MockAnnouncementResponseDTO();
 

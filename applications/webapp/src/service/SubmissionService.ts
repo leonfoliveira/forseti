@@ -1,5 +1,6 @@
 import { AttachmentContext } from "@/domain/enumerate/AttachmentContext";
 import { SubmissionAnswer } from "@/domain/enumerate/SubmissionAnswer";
+import { ResubmitSubmissionsRequestDTO } from "@/port/dto/request/submission/ResubmitSubmissionsRequestDTO";
 import { SubmissionWithCodeAndExecutionsResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeAndExecutionsResponseDTO";
 import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeResponseDTO";
 import {
@@ -47,5 +48,12 @@ export class SubmissionService implements SubmissionWriter {
     submissionId: string,
   ): Promise<SubmissionWithCodeAndExecutionsResponseDTO> {
     return await this.submissionRepository.resubmit(contestId, submissionId);
+  }
+
+  async resubmitAll(
+    contestId: string,
+    filters: ResubmitSubmissionsRequestDTO,
+  ): Promise<SubmissionWithCodeAndExecutionsResponseDTO[]> {
+    return await this.submissionRepository.resubmitAll(contestId, filters);
   }
 }

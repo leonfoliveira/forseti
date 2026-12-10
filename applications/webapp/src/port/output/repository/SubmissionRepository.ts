@@ -1,5 +1,6 @@
 import { SubmissionAnswer } from "@/domain/enumerate/SubmissionAnswer";
 import { CreateSubmissionRequestDTO } from "@/port/dto/request/submission/CreateSubmissionRequestDTO";
+import { ResubmitSubmissionsRequestDTO } from "@/port/dto/request/submission/ResubmitSubmissionsRequestDTO";
 import { SubmissionWithCodeAndExecutionsResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeAndExecutionsResponseDTO";
 import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeResponseDTO";
 
@@ -41,4 +42,16 @@ export interface SubmissionRepository {
     contestId: string,
     submissionId: string,
   ): Promise<SubmissionWithCodeAndExecutionsResponseDTO>;
+
+  /**
+   * Resubmit every submission of a contest matching all the given filters.
+   *
+   * @param contestId ID of the contest
+   * @param request Optional member, problem and status filters
+   * @returns The resubmitted submissions
+   */
+  resubmitAll(
+    contestId: string,
+    request: ResubmitSubmissionsRequestDTO,
+  ): Promise<SubmissionWithCodeAndExecutionsResponseDTO[]>;
 }

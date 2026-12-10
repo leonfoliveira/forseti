@@ -82,6 +82,21 @@ export class ActorOnSubmissionsPage extends Actor {
     await expect(answerCell).toHaveText(answer);
   }
 
+  async resubmitAllSubmissions(submissions: Submission[]) {
+    await this.page.getByTestId("submissions-page-resubmit-all").click();
+    await this.confirmDialog();
+    await this.closeToasts();
+
+    await this.checkSubmissions(submissions);
+  }
+
+  async checkCannotResubmitAll() {
+    await expect(this.page.getByTestId("submissions-table")).toBeVisible();
+    await expect(
+      this.page.getByTestId("submissions-page-resubmit-all"),
+    ).toHaveCount(0);
+  }
+
   async judgeSubmission(index: number, answer: SubmissionAnswer) {
     const submissionsTable = this.page.getByTestId("submissions-table");
     const submissionRows = submissionsTable.getByTestId("submission-row");
@@ -161,7 +176,9 @@ export class ActorOnSubmissionsPage extends Actor {
     }, submissionRowsCountBefore + 1);
 
     const submissionRowsAfter = submissionsTable.getByTestId("submission-row");
-    await expect(submissionRowsAfter).toHaveCount(submissionRowsCountBefore + 1);
+    await expect(submissionRowsAfter).toHaveCount(
+      submissionRowsCountBefore + 1,
+    );
 
     const newSubmissionRow = submissionRowsAfter.first();
     await newSubmissionRow.scrollIntoViewIfNeeded();

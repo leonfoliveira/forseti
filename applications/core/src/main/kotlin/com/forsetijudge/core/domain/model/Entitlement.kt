@@ -37,6 +37,7 @@ enum class Entitlement {
 
     SUBMISSION_CREATE,
     SUBMISSION_RESUBMIT,
+    SUBMISSION_RESUBMIT_ALL,
     SUBMISSION_UPDATE_ANSWER,
     ;
 
@@ -63,6 +64,7 @@ enum class Entitlement {
                         SESSION_READ,
                         SESSION_DELETE,
                         SUBMISSION_RESUBMIT,
+                        SUBMISSION_RESUBMIT_ALL,
                         SUBMISSION_UPDATE_ANSWER,
                     ),
                 Member.Type.ADMIN to
@@ -82,6 +84,7 @@ enum class Entitlement {
                         SESSION_READ,
                         SESSION_DELETE,
                         SUBMISSION_RESUBMIT,
+                        SUBMISSION_RESUBMIT_ALL,
                         SUBMISSION_UPDATE_ANSWER,
                     ),
                 Member.Type.JUDGE to

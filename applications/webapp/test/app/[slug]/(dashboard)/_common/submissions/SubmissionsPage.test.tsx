@@ -23,6 +23,14 @@ jest.mock(
   }),
 );
 jest.mock(
+  "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageResubmitAll",
+  () => ({
+    SubmissionsPageResubmitAll: () => (
+      <button data-testid="submissions-page-resubmit-all">Resubmit</button>
+    ),
+  }),
+);
+jest.mock(
   "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageActionsMenu",
   () => ({
     SubmissionsPageActionsMenu: () => (
@@ -69,6 +77,65 @@ describe("SubmissionsPage", () => {
     expect(screen.getByTestId("submission-answer")).toHaveTextContent(
       "Accepted",
     );
+  });
+
+  describe("resubmit all", () => {
+    it("shows the resubmit all button when allowed and the autojudge is enabled", async () => {
+      await renderWithProviders(
+        <SubmissionsPage
+          submissions={[]}
+          members={[]}
+          problems={[]}
+          onResubmitAll={jest.fn()}
+        />,
+        {
+          session: MockSessionResponseDTO(),
+          contest: MockContestWithMembersAndProblemsDTO(),
+        },
+      );
+
+      expect(
+        screen.getByTestId("submissions-page-resubmit-all"),
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId("only-mine-toggle")).not.toBeInTheDocument();
+    });
+
+    it("hides the resubmit all button when not allowed", async () => {
+      await renderWithProviders(
+        <SubmissionsPage submissions={[]} members={[]} problems={[]} />,
+        {
+          session: MockSessionResponseDTO(),
+          contest: MockContestWithMembersAndProblemsDTO(),
+        },
+      );
+
+      expect(
+        screen.queryByTestId("submissions-page-resubmit-all"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("hides the resubmit all button when the autojudge is disabled", async () => {
+      const contest = MockContestWithMembersAndProblemsDTO({
+        settings: {
+          ...MockContestWithMembersAndProblemsDTO().settings,
+          isAutoJudgeEnabled: false,
+        },
+      });
+
+      await renderWithProviders(
+        <SubmissionsPage
+          submissions={[]}
+          members={[]}
+          problems={[]}
+          onResubmitAll={jest.fn()}
+        />,
+        { session: MockSessionResponseDTO(), contest },
+      );
+
+      expect(
+        screen.queryByTestId("submissions-page-resubmit-all"),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it("filters only the submissions of the current member", async () => {

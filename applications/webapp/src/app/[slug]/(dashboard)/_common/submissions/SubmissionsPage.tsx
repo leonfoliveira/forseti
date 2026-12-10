@@ -31,6 +31,7 @@ import {
   STALE_JUDGING_THRESHOLD_MS,
   SubmissionsPageJudgingWarning,
 } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageJudgingWarning";
+import { SubmissionsPageResubmitAll } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageResubmitAll";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 import { MemberResponseDTO } from "@/port/dto/response/member/MemberResponseDTO";
@@ -56,6 +57,9 @@ type Props = {
   warnPendingJudging?: boolean;
   onCreate?: (submission: SubmissionWithCodeResponseDTO) => void;
   onEdit?: (submission: SubmissionWithCodeAndExecutionsResponseDTO) => void;
+  onResubmitAll?: (
+    submissions: SubmissionWithCodeAndExecutionsResponseDTO[],
+  ) => void;
   onCreatePrintRequest?: (printRequest: PrintRequestResponseDTO) => void;
 };
 
@@ -72,6 +76,7 @@ export function SubmissionsPage({
   warnPendingJudging,
   onCreate,
   onEdit,
+  onResubmitAll,
   onCreatePrintRequest,
 }: Props) {
   const session = useAppSelector((state) => state.session);
@@ -91,6 +96,9 @@ export function SubmissionsPage({
 
   const canCreate = !!onCreate;
   const canEdit = !!onEdit;
+  const canResubmitAll =
+    !!onResubmitAll && contest.settings.isAutoJudgeEnabled;
+  const hasToolbar = memberSubmissions !== undefined || canResubmitAll;
 
   const memberSubmissionsMap = new Map(
     memberSubmissions?.map((s) => [s.id, s]) ?? [],
@@ -148,19 +156,28 @@ export function SubmissionsPage({
 
         <Card className="w-full gap-4 py-4">
           <CardContent className="flex flex-col gap-4">
-            {memberSubmissions !== undefined && (
-              <div className="flex justify-end">
-                <Toggle
-                  variant="outline"
-                  pressed={isOnlyMine}
-                  onPressedChange={setIsOnlyMine}
-                  data-testid="only-mine-toggle"
-                >
-                  <FunnelIcon
-                    className={clsx(isOnlyMine && "fill-current")}
+            {hasToolbar && (
+              <div className="flex justify-end gap-2">
+                {canResubmitAll && (
+                  <SubmissionsPageResubmitAll
+                    members={members}
+                    problems={problems}
+                    onResubmitAll={onResubmitAll!}
                   />
-                  <FormattedMessage id="[slug].(dashboard)._common.submissions.SubmissionsPage.toggleOnlyMine" />
-                </Toggle>
+                )}
+                {memberSubmissions !== undefined && (
+                  <Toggle
+                    variant="outline"
+                    pressed={isOnlyMine}
+                    onPressedChange={setIsOnlyMine}
+                    data-testid="only-mine-toggle"
+                  >
+                    <FunnelIcon
+                      className={clsx(isOnlyMine && "fill-current")}
+                    />
+                    <FormattedMessage id="[slug].(dashboard)._common.submissions.SubmissionsPage.toggleOnlyMine" />
+                  </Toggle>
+                )}
               </div>
             )}
             <Table data-testid="submissions-table">

@@ -66,6 +66,10 @@ tests that pin the rule, and the user guides in `documentation/docs/`. Paths are
     (`JudgeSubmissionAnswerService`). A failure for a submission no longer `JUDGING` is ignored (`FailSubmissionService`).
   - `JUDGE`/`ADMIN` can set an answer manually or re-judge (back to `JUDGING`, answer cleared) at any time.
   - New and re-judged submissions are sent to the autojudge only when `isAutoJudgeEnabled`; otherwise judges set verdicts.
+  - `ROOT`/`ADMIN` can re-judge in bulk every submission of the contest matching all of the optional member,
+    problem and status filters, only while `isAutoJudgeEnabled` (`ResubmitSubmissionsService`). Matching submissions
+    go back to `JUDGING` with the answer cleared, and are sent to the autojudge in SQS batches; outside a freeze their
+    frozen copies are updated too.
 - Answers: `ACCEPTED`, `WRONG_ANSWER`, `COMPILATION_ERROR`, `RUNTIME_ERROR`, `TIME_LIMIT_EXCEEDED`,
   `MEMORY_LIMIT_EXCEEDED`. The SQS messages are specified in `contracts/sqs/`.
 - The autojudge (`applications/autojudge/autojudge/application/service/judge_submission_service.py` and

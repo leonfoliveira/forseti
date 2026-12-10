@@ -491,6 +491,18 @@
             "stale": "Sem resultado há mais de {{minutes}} minutos. A submissão pode não ter chegado ao autojudge; considere reenviá-la.",
             "manual": "O autojudge está desativado. Esta submissão precisa ser julgada manualmente."
           },
+          "SubmissionsPageResubmitAll": {
+            "button": "Reenviar submissões",
+            "dialogTitle": "Reenviar Submissões",
+            "dialogDescription": "Todas as submissões que correspondem aos filtros abaixo voltarão para julgamento e serão enviadas novamente ao autojudge. Isso pode demorar em competições grandes, e os resultados chegarão à medida que o autojudge os processar.",
+            "labelMember": "Competidor",
+            "optionAllMembers": "Todos os competidores",
+            "labelProblem": "Problema",
+            "optionAllProblems": "Todos os problemas",
+            "labelOnlyFailed": "Somente submissões com falha",
+            "resubmitSuccess": "{{count}} submissões reenviadas com sucesso",
+            "resubmitFailed": "Falha ao reenviar as submissões"
+          },
           "SubmissionsPageForm": {
             "createSuccess": "Submissão criada com sucesso",
             "createFailed": "Falha ao criar submissão",

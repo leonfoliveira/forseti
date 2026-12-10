@@ -1,6 +1,7 @@
 package com.forsetijudge.core.api.http.controller
 
 import com.forsetijudge.core.api.http.dto.request.submission.CreateSubmissionRequestBodyDTO
+import com.forsetijudge.core.api.http.dto.request.submission.ResubmitSubmissionsRequestBodyDTO
 import com.forsetijudge.core.api.http.dto.request.submission.UpdateAnswerSubmissionRequestBodyDTO
 import com.forsetijudge.core.api.util.RequiresEntitlement
 import com.forsetijudge.core.domain.model.Entitlement
@@ -9,6 +10,7 @@ import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeAndE
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeResponseDTO
 import com.forsetijudge.core.port.input.usecase.submission.CreateSubmissionUseCase
 import com.forsetijudge.core.port.input.usecase.submission.ResubmitSubmissionUseCase
+import com.forsetijudge.core.port.input.usecase.submission.ResubmitSubmissionsUseCase
 import com.forsetijudge.core.port.input.usecase.submission.UpdateSubmissionAnswerUseCase
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.http.ResponseEntity
@@ -26,6 +28,7 @@ import java.util.UUID
 class SubmissionController(
     private val createSubmissionUseCase: CreateSubmissionUseCase,
     private val resubmitSubmissionUseCase: ResubmitSubmissionUseCase,
+    private val resubmitSubmissionsUseCase: ResubmitSubmissionsUseCase,
     private val updateSubmissionAnswerUseCase: UpdateSubmissionAnswerUseCase,
 ) {
     private val logger = SafeLogger(this::class)
@@ -47,6 +50,25 @@ class SubmissionController(
                 ),
             )
         return ResponseEntity.ok(submission)
+    }
+
+    @PostMapping("/contests/{contestId}/submissions:resubmit")
+    @RequiresEntitlement(Entitlement.SUBMISSION_RESUBMIT_ALL)
+    fun resubmitAll(
+        @PathVariable contestId: UUID,
+        @RequestBody body: ResubmitSubmissionsRequestBodyDTO,
+    ): ResponseEntity<List<SubmissionWithCodeAndExecutionsResponseDTO>> {
+        logger.info("[POST] /v1/contests/$contestId/submissions:resubmit")
+        val submissions =
+            resubmitSubmissionsUseCase.execute(
+                ResubmitSubmissionsUseCase.Command(
+                    contestId = contestId,
+                    memberId = body.memberId,
+                    problemId = body.problemId,
+                    status = body.status,
+                ),
+            )
+        return ResponseEntity.ok(submissions)
     }
 
     @PatchMapping("/contests/{contestId}/submissions/{submissionId}:resubmit")
