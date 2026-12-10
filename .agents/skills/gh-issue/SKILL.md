@@ -9,6 +9,9 @@ disable-model-invocation: true
 Open an issue from the description the user gives, following the templates in
 [.github/ISSUE_TEMPLATE/](../../../.github/ISSUE_TEMPLATE/).
 
+Always write the issue title and body in English, whatever language the user's description is in. Translate the
+description faithfully, without adding or dropping facts. Keep talking to the user in their own language.
+
 1. If the user gave no description, ask for one and stop.
 2. Pick the template from the description:
    - [bug_report.md](../../../.github/ISSUE_TEMPLATE/bug_report.md) for something that is broken or behaves wrongly.
