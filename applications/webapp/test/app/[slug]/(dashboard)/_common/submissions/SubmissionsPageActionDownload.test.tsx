@@ -12,6 +12,7 @@ import { renderWithProviders } from "@/test/render-with-providers";
 describe("SubmissionsPageActionDownload", () => {
   it("downloads the code attachment and closes the menu", async () => {
     const contest = MockContestResponseDTO();
+    const submission = MockSubmissionWithCodeResponseDTO();
     const onClose = jest.fn();
     (Composition.attachmentReader.download as jest.Mock).mockResolvedValue(
       new File(["code"], "solution.cpp"),
@@ -19,7 +20,7 @@ describe("SubmissionsPageActionDownload", () => {
 
     await renderWithProviders(
       <SubmissionsPageActionDownload
-        submission={MockSubmissionWithCodeResponseDTO()}
+        submission={submission}
         onClose={onClose}
       />,
       { contest },
@@ -31,7 +32,7 @@ describe("SubmissionsPageActionDownload", () => {
 
     expect(Composition.attachmentReader.download).toHaveBeenCalledWith(
       contest.id,
-      MockSubmissionWithCodeResponseDTO().code,
+      submission.code,
     );
     expect(onClose).toHaveBeenCalled();
   });

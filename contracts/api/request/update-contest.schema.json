@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/request/update-contest.schema.json",
+  "title": "UpdateContestRequestBodyDTO",
+  "description": "Replaces a contest's data, members and problems. Members and problems without id are created; missing ones are deleted.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "slug",
+    "title",
+    "languages",
+    "startAt",
+    "endAt",
+    "ipCIDRs",
+    "settings",
+    "members",
+    "problems"
+  ],
+  "properties": {
+    "slug": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "$ref": "../common.schema.json#/$defs/submissionLanguage"
+      }
+    },
+    "startAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "endAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "autoFreezeAt": {
+      "anyOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/dateTime"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ipCIDRs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "settings": {
+      "$ref": "../common.schema.json#/$defs/contestSettings"
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "name",
+          "login"
+        ],
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "$ref": "../common.schema.json#/$defs/uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "$ref": "../common.schema.json#/$defs/memberType"
+          },
+          "name": {
+            "type": "string"
+          },
+          "login": {
+            "type": "string"
+          },
+          "password": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ip": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "letter",
+          "color",
+          "title",
+          "description",
+          "timeLimitMs",
+          "memoryLimitMb",
+          "testCases"
+        ],
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "$ref": "../common.schema.json#/$defs/uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "letter": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1
+          },
+          "color": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "$ref": "../common.schema.json#/$defs/attachmentReference"
+          },
+          "timeLimitMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "memoryLimitMb": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "testCases": {
+            "$ref": "../common.schema.json#/$defs/attachmentReference"
+          },
+          "checkerType": {
+            "$ref": "../common.schema.json#/$defs/problemCheckerType"
+          },
+          "floatTolerance": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "slug": "spring-cup",
+      "title": "Spring Cup",
+      "languages": [
+        "CPP_17"
+      ],
+      "startAt": "2026-01-01T12:00:00.000Z",
+      "endAt": "2026-01-01T17:00:00.000Z",
+      "autoFreezeAt": null,
+      "ipCIDRs": [
+        "10.0.0.0/8"
+      ],
+      "settings": {
+        "isAutoJudgeEnabled": true,
+        "isClarificationEnabled": true,
+        "isPrintRequestEnabled": true,
+        "isSpectatorEnabled": true
+      },
+      "members": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000010",
+          "type": "CONTESTANT",
+          "name": "Team Rocket",
+          "login": "rocket"
+        },
+        {
+          "type": "JUDGE",
+          "name": "Judge",
+          "login": "judge",
+          "password": "secret",
+          "ip": "10.0.0.2"
+        }
+      ],
+      "problems": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000020",
+          "letter": "A",
+          "color": "#ff0000",
+          "title": "Hello World",
+          "description": {
+            "id": "019b0000-0000-7000-8000-000000000041"
+          },
+          "timeLimitMs": 1000,
+          "memoryLimitMb": 256,
+          "testCases": {
+            "id": "019b0000-0000-7000-8000-000000000042"
+          },
+          "checkerType": "FLOAT",
+          "floatTolerance": 1e-06
+        }
+      ]
+    }
+  ]
+}

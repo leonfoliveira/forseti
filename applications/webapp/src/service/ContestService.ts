@@ -67,21 +67,21 @@ export class ContestService implements ContestWriter, ContestReader {
     problems: UpdateContestInputDTO["problems"],
   ): Promise<UpdateContestRequestDTO["problems"]> {
     return await Promise.all(
-      problems.map(async (it) => {
+      problems.map(async ({ newDescription, newTestCases, ...it }) => {
         const [description, testCases] = await Promise.all([
-          it.newDescription
+          newDescription
             ? await this.attachmentService.upload(
                 contestId,
                 AttachmentContext.PROBLEM_DESCRIPTION,
-                it.newDescription,
+                newDescription,
               )
             : (it.description as AttachmentResponseDTO),
-          it.newTestCases
+          newTestCases
             ? await this.attachmentService.upload(
                 contestId,
                 AttachmentContext.PROBLEM_TEST_CASES,
                 // Browsers report zips with different types, but core accepts only application/zip.
-                new File([it.newTestCases], it.newTestCases.name, {
+                new File([newTestCases], newTestCases.name, {
                   type: PROBLEM_TEST_CASES_CONTENT_TYPE,
                 }),
               )

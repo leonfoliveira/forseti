@@ -147,6 +147,7 @@ internal object MockMvcTestSupport {
     fun staffDashboardResponse(id: UUID = UUID.randomUUID()) =
         StaffDashboardResponseDTO(
             contest = contestResponse(id),
+            frozenLeaderboard = leaderboardResponse(),
             leaderboard = leaderboardResponse(),
             members = emptyList(),
             problems = emptyList(),

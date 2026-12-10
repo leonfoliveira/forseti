@@ -15,15 +15,16 @@ import com.forsetijudge.core.port.dto.response.printrequest.PrintRequestResponse
 import com.forsetijudge.core.port.dto.response.printrequest.toResponseDTO
 import com.forsetijudge.core.port.dto.response.problem.ProblemResponseDTO
 import com.forsetijudge.core.port.dto.response.problem.toResponseDTO
-import com.forsetijudge.core.port.dto.response.submission.SubmissionResponseDTO
-import com.forsetijudge.core.port.dto.response.submission.toResponseDTO
+import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeResponseDTO
+import com.forsetijudge.core.port.dto.response.submission.toWithCodeResponseDTO
 
 data class StaffDashboardResponseDTO(
     val contest: ContestResponseDTO,
     val leaderboard: LeaderboardResponseDTO,
+    val frozenLeaderboard: LeaderboardResponseDTO,
     val members: List<MemberResponseDTO>,
     val problems: List<ProblemResponseDTO>,
-    val submissions: List<SubmissionResponseDTO>,
+    val submissions: List<SubmissionWithCodeResponseDTO>,
     val announcements: List<AnnouncementResponseDTO>,
     val clarifications: List<ClarificationResponseDTO>,
     val printRequests: List<PrintRequestResponseDTO>,
@@ -33,9 +34,10 @@ fun StaffDashboard.toResponseDTO(): StaffDashboardResponseDTO =
     StaffDashboardResponseDTO(
         contest = contest.toResponseDTO(),
         leaderboard = leaderboard.toResponseDTO(),
+        frozenLeaderboard = frozenLeaderboard.toResponseDTO(),
         members = members.map { it.toResponseDTO() },
         problems = problems.map { it.toResponseDTO() },
-        submissions = submissions.map { it.toResponseDTO() },
+        submissions = submissions.map { it.toWithCodeResponseDTO() },
         announcements = announcements.map { it.toResponseDTO() },
         clarifications = clarifications.map { it.toResponseDTO() },
         printRequests = printRequests.map { it.toResponseDTO() },

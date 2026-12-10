@@ -2,6 +2,7 @@ package com.forsetijudge.core.api.listener.leaderboard
 
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutMessage
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutRedisMessageProducer
+import com.forsetijudge.core.contract.ApiContract
 import com.forsetijudge.core.domain.event.LeaderboardEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
@@ -51,6 +52,7 @@ class ApiLeaderboardCellUpdatedEventListenerTest {
 
         val messages = argumentCaptor<SSEFanoutMessage>()
         verify(sseFanoutRedisMessageProducer, times(3)).produce(messages.capture())
+        messages.allValues.forEach(ApiContract::assertSseMessage)
         val expectedRooms =
             listOf(
                 "admin-dashboard-${contest.id}",
@@ -80,6 +82,7 @@ class ApiLeaderboardCellUpdatedEventListenerTest {
 
         val messages = argumentCaptor<SSEFanoutMessage>()
         verify(sseFanoutRedisMessageProducer, times(5)).produce(messages.capture())
+        messages.allValues.forEach(ApiContract::assertSseMessage)
         val expectedRooms =
             listOf(
                 "admin-dashboard-${contest.id}",

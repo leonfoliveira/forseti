@@ -27,6 +27,9 @@ each one; keep it in sync when changing those rules.
 - SQS messages between core and autojudge are specified as JSON Schemas in
   `contracts/sqs/`, which both applications test against; change the schema
   first (see `contracts/sqs/README.md`).
+- The HTTP API and SSE events between core and webapp are specified as JSON
+  Schemas in `contracts/api/`, which both applications test against; change
+  the schema first (see `contracts/api/README.md`).
 - When changing telemetry (OpenTelemetry/ADOT/CloudWatch RUM configuration,
   or metrics), update `documentation/docs/telemetry.md`.
 - Run focused checks for the affected areas first. See

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/response/submission-with-code.schema.json",
+  "title": "SubmissionWithCodeResponseDTO",
+  "description": "A submission with its code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "createdAt",
+    "updatedAt",
+    "memberId",
+    "problemId",
+    "language",
+    "status",
+    "code",
+    "version"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "../common.schema.json#/$defs/uuid"
+    },
+    "createdAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "updatedAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "memberId": {
+      "$ref": "../common.schema.json#/$defs/uuid"
+    },
+    "problemId": {
+      "$ref": "../common.schema.json#/$defs/uuid"
+    },
+    "language": {
+      "$ref": "../common.schema.json#/$defs/submissionLanguage"
+    },
+    "status": {
+      "$ref": "../common.schema.json#/$defs/submissionStatus"
+    },
+    "answer": {
+      "anyOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/submissionAnswer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "code": {
+      "$ref": "attachment.schema.json"
+    },
+    "version": {
+      "$ref": "../common.schema.json#/$defs/version"
+    }
+  },
+  "examples": [
+    {
+      "id": "019b0000-0000-7000-8000-000000000030",
+      "createdAt": "2026-01-01T12:00:00.000Z",
+      "updatedAt": "2026-01-01T12:00:00.000Z",
+      "memberId": "019b0000-0000-7000-8000-000000000010",
+      "problemId": "019b0000-0000-7000-8000-000000000020",
+      "language": "CPP_17",
+      "status": "JUDGED",
+      "answer": "ACCEPTED",
+      "version": 2,
+      "code": {
+        "id": "019b0000-0000-7000-8000-000000000040",
+        "createdAt": "2026-01-01T12:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z",
+        "filename": "main.cpp",
+        "contentType": "text/x-c++src",
+        "context": "SUBMISSION_CODE",
+        "version": 1
+      }
+    }
+  ]
+}

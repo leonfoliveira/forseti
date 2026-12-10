@@ -5,6 +5,7 @@ import com.forsetijudge.core.api.http.sse.SSERoomBuilder
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutMessage
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutRedisMessageProducer
 import com.forsetijudge.core.application.helper.leaderboard.LeaderboardBuilder
+import com.forsetijudge.core.contract.ApiContract
 import com.forsetijudge.core.domain.event.ContestEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
@@ -68,6 +69,7 @@ class ApiContestUnfrozenEventListenerTest {
 
         val produceCaptor = argumentCaptor<SSEFanoutMessage>()
         verify(sseFanoutRedisMessageProducer, times(5)).produce(produceCaptor.capture())
+        produceCaptor.allValues.forEach(ApiContract::assertSseMessage)
         val expected =
             listOf(
                 listOf(

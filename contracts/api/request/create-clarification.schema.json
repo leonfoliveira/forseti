@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/request/create-clarification.schema.json",
+  "title": "CreateClarificationRequestBody",
+  "description": "Asks a clarification, about a problem or the contest in general.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "text"
+  ],
+  "properties": {
+    "problemId": {
+      "anyOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "text": {
+      "type": "string"
+    }
+  },
+  "examples": [
+    {
+      "problemId": "019b0000-0000-7000-8000-000000000020",
+      "text": "Can the input be empty?"
+    },
+    {
+      "text": "Is there a break?"
+    }
+  ]
+}

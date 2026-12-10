@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/request/create-submission.schema.json",
+  "title": "CreateSubmissionRequestBodyDTO",
+  "description": "Submits code, uploaded beforehand, to a problem.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "problemId",
+    "language",
+    "code"
+  ],
+  "properties": {
+    "problemId": {
+      "$ref": "../common.schema.json#/$defs/uuid"
+    },
+    "language": {
+      "$ref": "../common.schema.json#/$defs/submissionLanguage"
+    },
+    "code": {
+      "$ref": "../common.schema.json#/$defs/attachmentReference"
+    }
+  },
+  "examples": [
+    {
+      "problemId": "019b0000-0000-7000-8000-000000000020",
+      "language": "CPP_17",
+      "code": {
+        "id": "019b0000-0000-7000-8000-000000000040"
+      }
+    }
+  ]
+}

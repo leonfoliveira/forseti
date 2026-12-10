@@ -24,6 +24,7 @@ jobs:
           filters: |
             webapp:
               - 'applications/webapp/**'
+              - 'contracts/**'
               - '.github/workflows/check-webapp.yaml'
 
       - name: Setup Node.js

@@ -2,6 +2,7 @@ package com.forsetijudge.core.api.listener.announcement
 
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutMessage
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutRedisMessageProducer
+import com.forsetijudge.core.contract.ApiContract
 import com.forsetijudge.core.domain.event.AnnouncementEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
@@ -35,6 +36,7 @@ class ApiAnnouncementCreatedEventListenerTest {
 
         val messages = argumentCaptor<SSEFanoutMessage>()
         verify(producer, times(5)).produce(messages.capture())
+        messages.allValues.forEach(ApiContract::assertSseMessage)
         assertEquals(
             listOf(
                 "admin-dashboard-${contest.id}",

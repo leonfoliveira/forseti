@@ -49,6 +49,7 @@ export const MockAttachmentResponseDTO = (
   updatedAt: createdAt,
   filename: "file.txt",
   contentType: "text/plain",
+  context: AttachmentContext.PROBLEM_DESCRIPTION,
   version: 1,
   ...overrides,
 });
@@ -122,7 +123,7 @@ export const MockProblemResponseDTO = (
   letter: "A",
   color: "#336699",
   title: "First problem",
-  description: MockAttachmentResponseDTO({ id: "description-1" }),
+  description: MockAttachmentResponseDTO(),
   timeLimit: 1000,
   memoryLimit: 256,
   version: 1,
@@ -133,7 +134,9 @@ export const MockProblemWithTestCasesResponseDTO = (
   overrides: Partial<ProblemWithTestCasesResponseDTO> = {},
 ): ProblemWithTestCasesResponseDTO => ({
   ...MockProblemResponseDTO(),
-  testCases: MockAttachmentResponseDTO({ id: "test-cases-1" }),
+  testCases: MockAttachmentResponseDTO({
+    context: AttachmentContext.PROBLEM_TEST_CASES,
+  }),
   checkerType: ProblemCheckerType.TOKENS,
   floatTolerance: null,
   ...overrides,
@@ -158,7 +161,10 @@ export const MockSubmissionWithCodeResponseDTO = (
   overrides: Partial<SubmissionWithCodeResponseDTO> = {},
 ): SubmissionWithCodeResponseDTO => ({
   ...MockSubmissionResponseDTO(),
-  code: MockAttachmentResponseDTO({ id: "code-1", filename: "solution.cpp" }),
+  code: MockAttachmentResponseDTO({
+    filename: "solution.cpp",
+    context: AttachmentContext.SUBMISSION_CODE,
+  }),
   ...overrides,
 });
 
@@ -166,7 +172,7 @@ export const MockSubmissionWithCodeAndExecutionsResponseDTO = (
   overrides: Partial<SubmissionWithCodeAndExecutionsResponseDTO> = {},
 ): SubmissionWithCodeAndExecutionsResponseDTO => ({
   ...MockSubmissionWithCodeResponseDTO(),
-  executions: [MockExecutionResponseDTO({ id: "execution-1" })],
+  executions: [MockExecutionResponseDTO()],
   ...overrides,
 });
 
@@ -272,16 +278,14 @@ export const MockSessionResponseDTO = (
   overrides: Partial<SessionResponseDTO> = {},
 ): SessionResponseDTO => ({
   id: randomUUID(),
-  createdAt,
-  updatedAt: createdAt,
   contestId: randomUUID(),
   member: {
     id: randomUUID(),
     name: "Ada Lovelace",
     type: MemberType.CONTESTANT,
   },
+  csrfToken: randomUUID(),
   expiresAt: "2026-01-01T01:00:00.000Z",
-  version: 1,
   ...overrides,
 });
 
@@ -476,9 +480,11 @@ export const MockCreateAnnouncementRequestDTO = (
 export const MockCreateSubmissionRequestDTO = (
   overrides: Partial<CreateSubmissionRequestDTO> = {},
 ): CreateSubmissionRequestDTO => ({
-  problemId: "problem-1",
+  problemId: randomUUID(),
   language: SubmissionLanguage.CPP_17,
-  code: MockAttachmentResponseDTO({ id: "code-1" }),
+  code: MockAttachmentResponseDTO({
+    context: AttachmentContext.SUBMISSION_CODE,
+  }),
   ...overrides,
 });
 
@@ -515,10 +521,12 @@ export const MockUpdateContestRequestDTO = (
       letter: "A",
       color: "#336699",
       title: "First problem",
-      description: MockAttachmentResponseDTO({ id: "description-1" }),
+      description: MockAttachmentResponseDTO(),
       timeLimitMs: 1000,
       memoryLimitMb: 256,
-      testCases: MockAttachmentResponseDTO({ id: "test-cases-1" }),
+      testCases: MockAttachmentResponseDTO({
+        context: AttachmentContext.PROBLEM_TEST_CASES,
+      }),
       checkerType: ProblemCheckerType.TOKENS,
       floatTolerance: null,
     },
@@ -529,7 +537,7 @@ export const MockUpdateContestRequestDTO = (
 export const MockCreatePrintRequestRequestDTO = (
   overrides: Partial<CreatePrintRequestRequestDTO> = {},
 ): CreatePrintRequestRequestDTO => ({
-  attachmentId: "attachment-1",
+  attachmentId: randomUUID(),
   ...overrides,
 });
 

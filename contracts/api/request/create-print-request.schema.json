@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/request/create-print-request.schema.json",
+  "title": "CreatePrintRequestRequestBodyDTO",
+  "description": "Asks to print a file uploaded beforehand.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "attachmentId"
+  ],
+  "properties": {
+    "attachmentId": {
+      "$ref": "../common.schema.json#/$defs/uuid"
+    }
+  },
+  "examples": [
+    {
+      "attachmentId": "019b0000-0000-7000-8000-000000000040"
+    }
+  ]
+}

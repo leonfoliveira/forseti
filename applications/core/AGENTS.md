@@ -149,6 +149,9 @@ Tests mirror source packages under `src/test/kotlin/com/forsetijudge/core/`.
 - `contract/SqsContractTest` checks SQS producers and consumers against the JSON Schemas in
   `contracts/sqs/` (path given by the `contracts.dir` system property). Update the schema when
   a queue message or the `Submission.Language`/`Submission.Answer` enums change.
+- `contract/ApiContractTest` checks response DTOs, request bodies, routes, enums and SSE rooms
+  against `contracts/api/`. Listener tests validate captured SSE messages with
+  `ApiContract.assertSseMessage`. Update the schema first when an HTTP DTO, route or SSE event changes.
 - Keep code coverage at or above the thresholds configured by Kover: 90% lines and 78% branches.
 
 ## Adding or changing a feature

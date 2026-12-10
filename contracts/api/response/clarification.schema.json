@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/response/clarification.schema.json",
+  "title": "ClarificationResponseDTO",
+  "description": "A clarification request, with its answer once answered.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "createdAt",
+    "updatedAt",
+    "memberId",
+    "text",
+    "isPublic",
+    "version"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "../common.schema.json#/$defs/uuid"
+    },
+    "createdAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "updatedAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "problemId": {
+      "anyOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "memberId": {
+      "$ref": "../common.schema.json#/$defs/uuid"
+    },
+    "text": {
+      "type": "string"
+    },
+    "answer": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "memberId",
+        "text",
+        "createdAt"
+      ],
+      "properties": {
+        "memberId": {
+          "$ref": "../common.schema.json#/$defs/uuid"
+        },
+        "text": {
+          "type": "string"
+        },
+        "createdAt": {
+          "$ref": "../common.schema.json#/$defs/dateTime"
+        }
+      }
+    },
+    "isPublic": {
+      "type": "boolean"
+    },
+    "version": {
+      "$ref": "../common.schema.json#/$defs/version"
+    }
+  },
+  "examples": [
+    {
+      "id": "019b0000-0000-7000-8000-000000000070",
+      "createdAt": "2026-01-01T12:00:00.000Z",
+      "updatedAt": "2026-01-01T12:00:00.000Z",
+      "problemId": "019b0000-0000-7000-8000-000000000020",
+      "memberId": "019b0000-0000-7000-8000-000000000010",
+      "text": "Can the input be empty?",
+      "answer": {
+        "memberId": "019b0000-0000-7000-8000-000000000011",
+        "text": "No.",
+        "createdAt": "2026-01-01T12:00:00.000Z"
+      },
+      "isPublic": true,
+      "version": 2
+    },
+    {
+      "id": "019b0000-0000-7000-8000-000000000070",
+      "createdAt": "2026-01-01T12:00:00.000Z",
+      "updatedAt": "2026-01-01T12:00:00.000Z",
+      "problemId": null,
+      "memberId": "019b0000-0000-7000-8000-000000000010",
+      "text": "Can the input be empty?",
+      "answer": null,
+      "isPublic": false,
+      "version": 1
+    }
+  ]
+}

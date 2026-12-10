@@ -1,0 +1,195 @@
+{
+  "description": "Every HTTP endpoint of core: the request body schema, the response body schema (null when there is no body) or the SSE room it streams.",
+  "endpoints": [
+    {
+      "method": "POST",
+      "path": "/v1/root:sign-in",
+      "request": "request/authenticate-root.schema.json",
+      "response": "response/session.schema.json"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/contests/{contestId}:sign-in",
+      "request": "request/authenticate-to-contest.schema.json",
+      "response": "response/session.schema.json"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sessions/me",
+      "response": "response/session.schema.json"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/sessions/me",
+      "response": null
+    },
+    {
+      "method": "GET",
+      "path": "/v1/contests",
+      "response": {
+        "type": "array",
+        "items": "response/contest.schema.json"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/v1/contests",
+      "request": "request/create-contest.schema.json",
+      "response": "response/contest.schema.json"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/contests/slug/{slug}",
+      "response": "response/contest.schema.json"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/contests/{contestId}",
+      "request": "request/update-contest.schema.json",
+      "response": "response/contest-with-members-and-problems.schema.json"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/contests/{contestId}",
+      "response": null
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/contests/{contestId}:force-start",
+      "response": "response/contest-with-members-and-problems.schema.json"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/contests/{contestId}:force-end",
+      "response": "response/contest-with-members-and-problems.schema.json"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/contests/{contestId}:freeze",
+      "response": "response/contest-with-members-and-problems.schema.json"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/contests/{contestId}:unfreeze",
+      "response": "response/contest-with-members-and-problems.schema.json"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/contests/{contestId}/dashboard/admin",
+      "response": "response/admin-dashboard.schema.json"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/contests/{contestId}/dashboard/judge",
+      "response": "response/judge-dashboard.schema.json"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/contests/{contestId}/dashboard/staff",
+      "response": "response/staff-dashboard.schema.json"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/contests/{contestId}/dashboard/contestant",
+      "response": "response/contestant-dashboard.schema.json"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/contests/{contestId}/dashboard/spectator",
+      "response": "response/spectator-dashboard.schema.json"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/contests/{contestId}/attachments",
+      "request": "request/signed-upload-attachment.schema.json",
+      "response": "response/signed-upload-attachment.schema.json"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/contests/{contestId}/attachments/{attachmentId}",
+      "response": "response/signed-download-attachment.schema.json"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/contests/{contestId}/announcements",
+      "request": "request/create-announcement.schema.json",
+      "response": "response/announcement.schema.json"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/contests/{contestId}/clarifications",
+      "request": "request/create-clarification.schema.json",
+      "response": "response/clarification.schema.json"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/contests/{contestId}/clarifications/{clarificationId}/answer",
+      "request": "request/answer-clarification.schema.json",
+      "response": "response/clarification.schema.json"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/contests/{contestId}/clarifications/{clarificationId}/publish",
+      "response": "response/clarification.schema.json"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/contests/{contestId}/submissions",
+      "request": "request/create-submission.schema.json",
+      "response": "response/submission-with-code.schema.json"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/contests/{contestId}/submissions/{submissionId}:resubmit",
+      "response": "response/submission-with-code-and-executions.schema.json"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/contests/{contestId}/submissions/{submissionId}:update-answer",
+      "request": "request/update-answer-submission.schema.json",
+      "response": "response/submission-with-code-and-executions.schema.json"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/contests/{contestId}/print-requests",
+      "request": "request/create-print-request.schema.json",
+      "response": "response/print-request.schema.json"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/contests/{contestId}/print-requests/{printRequestId}/status",
+      "request": "request/update-status-print-request.schema.json",
+      "response": "response/print-request.schema.json"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sse/contests/{contestId}/dashboard/admin",
+      "sse": "admin-dashboard"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sse/contests/{contestId}/dashboard/judge",
+      "sse": "judge-dashboard"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sse/contests/{contestId}/dashboard/staff",
+      "sse": "staff-dashboard"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sse/contests/{contestId}/dashboard/contestant",
+      "sse": "contestant-dashboard"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sse/contests/{contestId}/dashboard/spectator",
+      "sse": "spectator-dashboard"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/sse/members/{memberId}",
+      "sse": "member-private"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/request/update-status-print-request.schema.json",
+  "title": "UpdateStatusPrintRequestRequestBodyDTO",
+  "description": "Changes the status of a print request.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status"
+  ],
+  "properties": {
+    "status": {
+      "$ref": "../common.schema.json#/$defs/printRequestStatus"
+    }
+  },
+  "examples": [
+    {
+      "status": "COMPLETED"
+    }
+  ]
+}

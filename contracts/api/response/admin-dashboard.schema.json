@@ -1,0 +1,277 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/response/admin-dashboard.schema.json",
+  "title": "AdminDashboardResponseDTO",
+  "description": "Everything the admin dashboard shows. Entities reference members and problems of these lists by id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contest",
+    "frozenLeaderboard",
+    "leaderboard",
+    "members",
+    "problems",
+    "submissions",
+    "announcements",
+    "clarifications",
+    "printRequests"
+  ],
+  "properties": {
+    "contest": {
+      "$ref": "contest.schema.json"
+    },
+    "frozenLeaderboard": {
+      "$ref": "leaderboard.schema.json"
+    },
+    "leaderboard": {
+      "$ref": "leaderboard.schema.json"
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "$ref": "member-with-login.schema.json"
+      }
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "$ref": "problem-with-test-cases.schema.json"
+      }
+    },
+    "submissions": {
+      "type": "array",
+      "items": {
+        "$ref": "submission-with-code-and-executions.schema.json"
+      }
+    },
+    "announcements": {
+      "type": "array",
+      "items": {
+        "$ref": "announcement.schema.json"
+      }
+    },
+    "clarifications": {
+      "type": "array",
+      "items": {
+        "$ref": "clarification.schema.json"
+      }
+    },
+    "printRequests": {
+      "type": "array",
+      "items": {
+        "$ref": "print-request.schema.json"
+      }
+    }
+  },
+  "examples": [
+    {
+      "contest": {
+        "id": "019b0000-0000-7000-8000-000000000001",
+        "createdAt": "2026-01-01T12:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z",
+        "slug": "spring-cup",
+        "title": "Spring Cup",
+        "languages": [
+          "CPP_17",
+          "PYTHON_312"
+        ],
+        "startAt": "2026-01-01T12:00:00.000Z",
+        "endAt": "2026-01-01T17:00:00.000Z",
+        "autoFreezeAt": "2026-01-01T16:00:00.000Z",
+        "frozenAt": null,
+        "ipCIDRs": [],
+        "settings": {
+          "isAutoJudgeEnabled": true,
+          "isClarificationEnabled": true,
+          "isPrintRequestEnabled": true,
+          "isSpectatorEnabled": true
+        },
+        "version": 1
+      },
+      "leaderboard": {
+        "isFrozen": false,
+        "rows": [
+          {
+            "overallRank": 1,
+            "rank": 1,
+            "memberId": "019b0000-0000-7000-8000-000000000010",
+            "score": 1,
+            "penalty": 35,
+            "latestAcceptedMinute": 15,
+            "cells": [
+              {
+                "memberId": "019b0000-0000-7000-8000-000000000010",
+                "problemId": "019b0000-0000-7000-8000-000000000020",
+                "isAccepted": true,
+                "acceptedAt": "2026-01-01T12:15:00.000Z",
+                "wrongSubmissions": 1,
+                "judgingSubmissions": 0,
+                "penalty": 35
+              }
+            ]
+          }
+        ]
+      },
+      "members": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000010",
+          "createdAt": "2026-01-01T12:00:00.000Z",
+          "updatedAt": "2026-01-01T12:00:00.000Z",
+          "type": "CONTESTANT",
+          "name": "Team Rocket",
+          "login": "rocket",
+          "ip": null,
+          "version": 1
+        }
+      ],
+      "problems": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000020",
+          "createdAt": "2026-01-01T12:00:00.000Z",
+          "updatedAt": "2026-01-01T12:00:00.000Z",
+          "letter": "A",
+          "color": "#ff0000",
+          "title": "Hello World",
+          "description": {
+            "id": "019b0000-0000-7000-8000-000000000041",
+            "createdAt": "2026-01-01T12:00:00.000Z",
+            "updatedAt": "2026-01-01T12:00:00.000Z",
+            "filename": "a.pdf",
+            "contentType": "application/pdf",
+            "context": "PROBLEM_DESCRIPTION",
+            "version": 1
+          },
+          "timeLimit": 1000,
+          "memoryLimit": 256,
+          "version": 1,
+          "testCases": {
+            "id": "019b0000-0000-7000-8000-000000000042",
+            "createdAt": "2026-01-01T12:00:00.000Z",
+            "updatedAt": "2026-01-01T12:00:00.000Z",
+            "filename": "a.zip",
+            "contentType": "application/zip",
+            "context": "PROBLEM_TEST_CASES",
+            "version": 1
+          },
+          "checkerType": "TOKENS",
+          "floatTolerance": null
+        }
+      ],
+      "submissions": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000030",
+          "createdAt": "2026-01-01T12:00:00.000Z",
+          "updatedAt": "2026-01-01T12:00:00.000Z",
+          "memberId": "019b0000-0000-7000-8000-000000000010",
+          "problemId": "019b0000-0000-7000-8000-000000000020",
+          "language": "CPP_17",
+          "status": "JUDGED",
+          "answer": "ACCEPTED",
+          "version": 2,
+          "code": {
+            "id": "019b0000-0000-7000-8000-000000000040",
+            "createdAt": "2026-01-01T12:00:00.000Z",
+            "updatedAt": "2026-01-01T12:00:00.000Z",
+            "filename": "main.cpp",
+            "contentType": "text/x-c++src",
+            "context": "SUBMISSION_CODE",
+            "version": 1
+          },
+          "executions": [
+            {
+              "id": "019b0000-0000-7000-8000-000000000050",
+              "createdAt": "2026-01-01T12:00:00.000Z",
+              "updatedAt": "2026-01-01T12:00:00.000Z",
+              "answer": "ACCEPTED",
+              "totalTestCases": 10,
+              "approvedTestCases": 10,
+              "maxCpuTimeMs": 120,
+              "maxClockTimeMs": 150,
+              "maxPeakMemoryKb": 4096,
+              "output": {
+                "id": "019b0000-0000-7000-8000-000000000043",
+                "createdAt": "2026-01-01T12:00:00.000Z",
+                "updatedAt": "2026-01-01T12:00:00.000Z",
+                "filename": "output.zip",
+                "contentType": "application/zip",
+                "context": "EXECUTION_OUTPUT",
+                "version": 1
+              },
+              "version": 1
+            }
+          ]
+        }
+      ],
+      "announcements": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000060",
+          "createdAt": "2026-01-01T12:00:00.000Z",
+          "updatedAt": "2026-01-01T12:00:00.000Z",
+          "memberId": "00000000-0000-0000-0000-000000000000",
+          "text": "The contest is extended by 10 minutes.",
+          "version": 1
+        }
+      ],
+      "clarifications": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000070",
+          "createdAt": "2026-01-01T12:00:00.000Z",
+          "updatedAt": "2026-01-01T12:00:00.000Z",
+          "problemId": "019b0000-0000-7000-8000-000000000020",
+          "memberId": "019b0000-0000-7000-8000-000000000010",
+          "text": "Can the input be empty?",
+          "answer": {
+            "memberId": "019b0000-0000-7000-8000-000000000011",
+            "text": "No.",
+            "createdAt": "2026-01-01T12:00:00.000Z"
+          },
+          "isPublic": true,
+          "version": 2
+        }
+      ],
+      "frozenLeaderboard": {
+        "isFrozen": true,
+        "rows": [
+          {
+            "overallRank": 1,
+            "rank": 1,
+            "memberId": "019b0000-0000-7000-8000-000000000010",
+            "score": 1,
+            "penalty": 35,
+            "latestAcceptedMinute": 15,
+            "cells": [
+              {
+                "memberId": "019b0000-0000-7000-8000-000000000010",
+                "problemId": "019b0000-0000-7000-8000-000000000020",
+                "isAccepted": true,
+                "acceptedAt": "2026-01-01T12:15:00.000Z",
+                "wrongSubmissions": 1,
+                "judgingSubmissions": 0,
+                "penalty": 35
+              }
+            ]
+          }
+        ]
+      },
+      "printRequests": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000080",
+          "createdAt": "2026-01-01T12:00:00.000Z",
+          "updatedAt": "2026-01-01T12:00:00.000Z",
+          "memberId": "019b0000-0000-7000-8000-000000000010",
+          "attachment": {
+            "id": "019b0000-0000-7000-8000-000000000040",
+            "createdAt": "2026-01-01T12:00:00.000Z",
+            "updatedAt": "2026-01-01T12:00:00.000Z",
+            "filename": "main.cpp",
+            "contentType": "text/x-c++src",
+            "context": "SUBMISSION_CODE",
+            "version": 1
+          },
+          "status": "PENDING",
+          "version": 1
+        }
+      ]
+    }
+  ]
+}
