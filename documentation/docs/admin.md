@@ -76,10 +76,15 @@ changes after editing; reset discards unsaved changes.
   The automatic freeze time must be in the future and before the end time.
 - **Problems:** add, remove, reorder, and configure up to 20 problems. Supply
   a title, color, time limit in milliseconds (at most 10000), memory limit in
-  megabytes (at most 1024), PDF statement, and CSV test cases (one test case
-  per row with input and output columns, at most 100 test cases). Statements
-  and test case files are limited to 10 MiB each. Problem letters follow their
-  order.
+  megabytes (at most 1024), checker, PDF statement, and CSV test cases (one
+  test case per row with input and output columns, at most 100 test cases).
+  Statements and test case files are limited to 10 MiB each. Problem letters
+  follow their order. The **Tokens** checker compares the output with the
+  expected output token by token, ignoring extra whitespace and line breaks.
+  The **Floating point** checker also accepts numbers within a tolerance (an
+  absolute or relative error greater than 0 and at most 1, such as 0.000001);
+  other tokens must still match exactly. Changing the checker does not re-judge
+  existing submissions.
 - **Members:** add, edit, or remove up to 500 contest members and set their
   role, name, login, password, and optional IP restriction. CSV import
   replaces the members currently in the form; review the resulting list

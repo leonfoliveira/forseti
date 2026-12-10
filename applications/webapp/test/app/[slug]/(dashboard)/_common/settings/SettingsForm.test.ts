@@ -7,6 +7,7 @@ import {
 } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { MemberType } from "@/domain/enumerate/MemberType";
+import { ProblemCheckerType } from "@/domain/enumerate/ProblemCheckerType";
 import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
 import { MockDate } from "@/test/mock/MockDate";
 import { MockContestWithMembersAndProblemsDTO } from "@/test/mock/response/MockDTOs";
@@ -45,6 +46,8 @@ describe("SettingsForm", () => {
         ],
         timeLimitMs: "1000",
         memoryLimitMb: "256",
+        checkerType: ProblemCheckerType.TOKENS,
+        floatTolerance: "0.000001",
         newTestCases: [new File([], "test.csv", { type: "text/csv" })],
       },
     ],
@@ -515,6 +518,99 @@ describe("SettingsForm", () => {
         );
       });
 
+      it("validates checkerType and floatTolerance", () => {
+        expect(
+          validate({
+            ...validData,
+            problems: [{ ...baseProblem, checkerType: undefined }],
+          }),
+        ).toBe(
+          "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerTypeRequired",
+        );
+        expect(
+          validate({
+            ...validData,
+            problems: [{ ...baseProblem, checkerType: "TESTLIB" }],
+          }),
+        ).toBe(
+          "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerTypeRequired",
+        );
+        expect(
+          validate({
+            ...validData,
+            problems: [{ ...baseProblem, floatTolerance: "" }],
+          }),
+        ).toBeUndefined();
+        expect(
+          validate({
+            ...validData,
+            problems: [
+              {
+                ...baseProblem,
+                checkerType: ProblemCheckerType.FLOAT,
+                floatTolerance: "",
+              },
+            ],
+          }),
+        ).toBe(
+          "[slug].(dashboard)._common.settings.SettingsForm.problemFloatToleranceRequired",
+        );
+        expect(
+          validate({
+            ...validData,
+            problems: [
+              {
+                ...baseProblem,
+                checkerType: ProblemCheckerType.FLOAT,
+                floatTolerance: undefined,
+              },
+            ],
+          }),
+        ).toBe(
+          "[slug].(dashboard)._common.settings.SettingsForm.problemFloatToleranceRequired",
+        );
+        expect(
+          validate({
+            ...validData,
+            problems: [
+              {
+                ...baseProblem,
+                checkerType: ProblemCheckerType.FLOAT,
+                floatTolerance: "0",
+              },
+            ],
+          }),
+        ).toBe(
+          "[slug].(dashboard)._common.settings.SettingsForm.problemFloatToleranceRange",
+        );
+        expect(
+          validate({
+            ...validData,
+            problems: [
+              {
+                ...baseProblem,
+                checkerType: ProblemCheckerType.FLOAT,
+                floatTolerance: "1.5",
+              },
+            ],
+          }),
+        ).toBe(
+          "[slug].(dashboard)._common.settings.SettingsForm.problemFloatToleranceRange",
+        );
+        expect(
+          validate({
+            ...validData,
+            problems: [
+              {
+                ...baseProblem,
+                checkerType: ProblemCheckerType.FLOAT,
+                floatTolerance: "1e-6",
+              },
+            ],
+          }),
+        ).toBeUndefined();
+      });
+
       it("validates newTestCases", () => {
         expect(
           validate({
@@ -861,10 +957,31 @@ describe("SettingsForm", () => {
             newDescription: [],
             timeLimitMs: problem.timeLimit.toString(),
             memoryLimitMb: problem.memoryLimit.toString(),
+            checkerType: problem.checkerType,
+            floatTolerance: "0.000001",
             testCases: problem.testCases,
             newTestCases: [],
           })),
       });
+    });
+  });
+
+  describe("checker conversion", () => {
+    it("keeps the tolerance of float problems", () => {
+      const responseDTO = MockContestWithMembersAndProblemsDTO();
+      responseDTO.problems = responseDTO.problems.map((problem) => ({
+        ...problem,
+        checkerType: ProblemCheckerType.FLOAT,
+        floatTolerance: 0.0001,
+      }));
+
+      const form = SettingsForm.fromResponseDTO(responseDTO);
+      expect(form.problems[0].checkerType).toBe(ProblemCheckerType.FLOAT);
+      expect(form.problems[0].floatTolerance).toBe("0.0001");
+
+      const inputDTO = SettingsForm.toInputDTO(form);
+      expect(inputDTO.problems[0].checkerType).toBe(ProblemCheckerType.FLOAT);
+      expect(inputDTO.problems[0].floatTolerance).toBe(0.0001);
     });
   });
 
@@ -906,6 +1023,8 @@ describe("SettingsForm", () => {
           newDescription: problem.newDescription!![0],
           timeLimitMs: parseInt(problem.timeLimitMs),
           memoryLimitMb: parseInt(problem.memoryLimitMb),
+          checkerType: ProblemCheckerType.TOKENS,
+          floatTolerance: null,
           testCases: problem.testCases,
           newTestCases: problem.newTestCases!![0],
         })),

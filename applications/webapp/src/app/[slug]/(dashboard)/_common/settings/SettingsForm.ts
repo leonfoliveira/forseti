@@ -5,6 +5,7 @@ import type { FieldErrors, Resolver } from "react-hook-form";
 
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { MemberType } from "@/domain/enumerate/MemberType";
+import { ProblemCheckerType } from "@/domain/enumerate/ProblemCheckerType";
 import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
 import { AttachmentResponseDTO } from "@/port/dto/response/attachment/AttachmentResponseDTO";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
@@ -18,6 +19,8 @@ export const CONTEST_PROBLEMS_MAX_COUNT = 20;
 export const PROBLEM_TIME_LIMIT_MAX_MS = 10_000;
 export const PROBLEM_MEMORY_LIMIT_MAX_MB = 1024;
 export const PROBLEM_TEST_CASES_MAX_COUNT = 100;
+export const PROBLEM_FLOAT_TOLERANCE_MAX = 1;
+export const PROBLEM_FLOAT_TOLERANCE_DEFAULT = "0.000001";
 
 export type SettingsFormType = {
   contest: {
@@ -46,6 +49,8 @@ export type SettingsFormType = {
     newDescription?: File[];
     timeLimitMs: string;
     memoryLimitMb: string;
+    checkerType: ProblemCheckerType;
+    floatTolerance: string;
     testCases?: AttachmentResponseDTO;
     newTestCases?: File[];
   }[];
@@ -341,6 +346,32 @@ export class SettingsForm {
                 "number.max":
                   "[slug].(dashboard)._common.settings.SettingsForm.problemMemoryLimitMax",
               } as Record<string, ParseKeys>),
+            checkerType: Joi.string()
+              .valid(...Object.values(ProblemCheckerType))
+              .required()
+              .messages({
+                "any.required":
+                  "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerTypeRequired",
+                "any.only":
+                  "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerTypeRequired",
+              } as Record<string, ParseKeys>),
+            floatTolerance: Joi.when("checkerType", {
+              is: ProblemCheckerType.FLOAT,
+              then: Joi.number()
+                .positive()
+                .max(PROBLEM_FLOAT_TOLERANCE_MAX)
+                .required(),
+              otherwise: Joi.any(),
+            }).messages({
+              "any.required":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemFloatToleranceRequired",
+              "number.base":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemFloatToleranceRequired",
+              "number.positive":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemFloatToleranceRange",
+              "number.max":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemFloatToleranceRange",
+            } as Record<string, ParseKeys>),
             newTestCases: Joi.when("_id", {
               is: Joi.exist(),
               then: Joi.optional(),
@@ -525,6 +556,9 @@ export class SettingsForm {
         newDescription: [],
         timeLimitMs: problem.timeLimit.toString(),
         memoryLimitMb: problem.memoryLimit.toString(),
+        checkerType: problem.checkerType,
+        floatTolerance:
+          problem.floatTolerance?.toString() ?? PROBLEM_FLOAT_TOLERANCE_DEFAULT,
         testCases: problem.testCases,
         newTestCases: [],
       }));
@@ -610,6 +644,11 @@ export class SettingsForm {
         newDescription: this.parseFiles(problem.newDescription),
         timeLimitMs: parseInt(problem.timeLimitMs, 10),
         memoryLimitMb: parseInt(problem.memoryLimitMb, 10),
+        checkerType: problem.checkerType,
+        floatTolerance:
+          problem.checkerType === ProblemCheckerType.FLOAT
+            ? parseFloat(problem.floatTolerance)
+            : null,
         testCases: problem.testCases,
         newTestCases: this.parseFiles(problem.newTestCases),
       })),

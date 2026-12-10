@@ -8,6 +8,7 @@ from autojudge.application.service.judge_submission_service import (
     JudgeSubmissionService,
 )
 from autojudge.domain.answer import Answer
+from autojudge.domain.checker import Checker, CheckerType
 from autojudge.domain.judge_result import JudgeResult
 from autojudge.domain.run_result import RunStatus
 from autojudge.domain.test_case import TestCase
@@ -114,6 +115,24 @@ def test_run_stops_on_first_failure(service, submission, sandbox):
         Answer.WRONG_ANSWER,
     ]
     sandbox.kill.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "checker,expected",
+    [
+        (Checker(), Answer.WRONG_ANSWER),
+        (Checker(type=CheckerType.FLOAT, float_tolerance=1e-6), Answer.ACCEPTED),
+    ],
+)
+def test_run_uses_the_submission_checker(service, sandbox, checker, expected):
+    sandbox.run.return_value = run_result(stdout="0.5000001\n")
+
+    with patch.object(service, "_store_details", return_value="details-1"):
+        result = service._run(
+            builders.submission(checker=checker), b"code", cases(("a", "0.5"))
+        )
+
+    assert result.answer == expected
 
 
 def test_run_without_test_cases_stores_no_details(service, submission):

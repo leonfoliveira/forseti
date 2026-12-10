@@ -38,6 +38,13 @@ describe("SettingsPageProblemsTab", () => {
     fireEvent.change(screen.getByTestId("problem-memory-limit"), {
       target: { value: "256" },
     });
+    expect(screen.queryByTestId("problem-float-tolerance")).toBeNull();
+    fireEvent.change(screen.getByTestId("problem-checker-type"), {
+      target: { value: "FLOAT" },
+    });
+    fireEvent.change(await screen.findByTestId("problem-float-tolerance"), {
+      target: { value: "0.0001" },
+    });
     fireEvent.change(screen.getByTestId("problem-description"), {
       target: {
         files: [new File([""], "description.pdf", { type: "application/pdf" })],
@@ -55,6 +62,8 @@ describe("SettingsPageProblemsTab", () => {
         title: "New Problem",
         timeLimitMs: "1000",
         memoryLimitMb: "256",
+        checkerType: "FLOAT",
+        floatTolerance: "0.0001",
         newDescription: [expect.any(File)],
         newTestCases: [expect.any(File)],
       },

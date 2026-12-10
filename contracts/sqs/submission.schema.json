@@ -13,7 +13,9 @@
     "codeFilename",
     "timeLimitMs",
     "memoryLimitMb",
-    "testCasesId"
+    "testCasesId",
+    "checkerType",
+    "floatTolerance"
   ],
   "properties": {
     "contestId": { "type": "string", "format": "uuid" },
@@ -23,8 +25,16 @@
     "codeFilename": { "type": "string", "minLength": 1 },
     "timeLimitMs": { "type": "integer", "minimum": 1 },
     "memoryLimitMb": { "type": "integer", "minimum": 1 },
-    "testCasesId": { "type": "string", "format": "uuid" }
+    "testCasesId": { "type": "string", "format": "uuid" },
+    "checkerType": {
+      "description": "How outputs are compared: TOKENS compares whitespace-separated tokens exactly; FLOAT also accepts numeric tokens within floatTolerance (absolute or relative error).",
+      "enum": ["TOKENS", "FLOAT"]
+    },
+    "floatTolerance": { "type": ["number", "null"], "exclusiveMinimum": 0 }
   },
+  "if": { "properties": { "checkerType": { "const": "FLOAT" } } },
+  "then": { "properties": { "floatTolerance": { "type": "number" } } },
+  "else": { "properties": { "floatTolerance": { "type": "null" } } },
   "examples": [
     {
       "contestId": "019b0000-0000-7000-8000-000000000001",
@@ -34,7 +44,21 @@
       "codeFilename": "main.cpp",
       "timeLimitMs": 1000,
       "memoryLimitMb": 256,
-      "testCasesId": "019b0000-0000-7000-8000-000000000004"
+      "testCasesId": "019b0000-0000-7000-8000-000000000004",
+      "checkerType": "TOKENS",
+      "floatTolerance": null
+    },
+    {
+      "contestId": "019b0000-0000-7000-8000-000000000001",
+      "submissionId": "019b0000-0000-7000-8000-000000000005",
+      "language": "PYTHON_312",
+      "codeId": "019b0000-0000-7000-8000-000000000003",
+      "codeFilename": "main.py",
+      "timeLimitMs": 2000,
+      "memoryLimitMb": 256,
+      "testCasesId": "019b0000-0000-7000-8000-000000000004",
+      "checkerType": "FLOAT",
+      "floatTolerance": 0.000001
     }
   ]
 }

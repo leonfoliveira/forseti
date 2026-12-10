@@ -1,5 +1,6 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
+from autojudge.domain.checker import Checker, CheckerType
 from autojudge.domain.language import Language
 from autojudge.domain.submission import Submission
 
@@ -30,6 +31,20 @@ class SubmissionMessage(BaseModel):
     The unique identifiers for the test cases attachment associated with the problem.
     """
 
+    checker_type: CheckerType = Field(alias="checkerType")
+    """How the output of each run is compared with the expected output."""
+
+    float_tolerance: float | None = Field(alias="floatTolerance")
+    """The tolerance of the FLOAT checker; null for the other checkers."""
+
+    @model_validator(mode="after")
+    def _validate_checker(self) -> "SubmissionMessage":
+        self._checker()
+        return self
+
+    def _checker(self) -> Checker:
+        return Checker(type=self.checker_type, float_tolerance=self.float_tolerance)
+
     def to_domain(self) -> Submission:
         return Submission(
             submission_id=self.submission_id,
@@ -39,4 +54,5 @@ class SubmissionMessage(BaseModel):
             time_limit_ms=self.time_limit_ms,
             memory_limit_mb=self.memory_limit_mb,
             test_cases_id=self.test_cases_id,
+            checker=self._checker(),
         )

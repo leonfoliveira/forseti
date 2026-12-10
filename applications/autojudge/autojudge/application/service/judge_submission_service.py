@@ -184,7 +184,7 @@ class JudgeSubmissionService(JudgeSubmissionUseCase):
                 sandbox_run_peak_memory.record(
                     result.peak_memory_kb * 1024, run_attributes
                 )
-                answer = evaluate(result, test_case.expected_stdout)
+                answer = evaluate(result, test_case.expected_stdout, submission.checker)
 
                 details.append(
                     TestCaseDetail(

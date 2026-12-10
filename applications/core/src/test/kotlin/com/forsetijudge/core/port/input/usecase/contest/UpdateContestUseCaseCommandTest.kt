@@ -2,12 +2,14 @@ package com.forsetijudge.core.port.input.usecase.contest
 
 import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.entity.Member
+import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.dto.command.AttachmentCommandDTO
 import com.forsetijudge.core.port.input.usecase.CommandValidator.assertValid
 import com.forsetijudge.core.port.input.usecase.CommandValidator.assertViolations
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -329,6 +331,41 @@ class UpdateContestUseCaseCommandTest {
             )
 
         assertValid(command.copy(problems = problems))
+    }
+
+    @Test
+    fun `should accept problem checkers with valid tolerances`() {
+        val problems =
+            listOf(
+                problem.copy(letter = 'A', checkerType = Problem.CheckerType.TOKENS, floatTolerance = null),
+                problem.copy(letter = 'B', checkerType = Problem.CheckerType.FLOAT, floatTolerance = 1e-9),
+                problem.copy(
+                    letter = 'C',
+                    checkerType = Problem.CheckerType.FLOAT,
+                    floatTolerance = Params.PROBLEM_FLOAT_TOLERANCE_MAX,
+                ),
+            )
+
+        assertValid(command.copy(problems = problems))
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "FLOAT,",
+        "FLOAT,0",
+        "FLOAT,-0.000001",
+        "FLOAT,1.5",
+        "TOKENS,0.000001",
+    )
+    fun `should reject invalid problem float tolerance`(
+        checkerType: Problem.CheckerType,
+        floatTolerance: Double?,
+    ) {
+        assertViolations(
+            command.copy(problems = listOf(problem.copy(checkerType = checkerType, floatTolerance = floatTolerance))),
+            "'problems.floatTolerance' must be greater than 0 and at most ${Params.PROBLEM_FLOAT_TOLERANCE_MAX} " +
+                "for the FLOAT checker and null otherwise",
+        )
     }
 
     @ParameterizedTest

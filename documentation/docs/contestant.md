@@ -48,8 +48,10 @@ a printout.
 automatic judge could not complete it. Contact the contest team if a result
 does not arrive. Verdicts include Accepted, Wrong Answer, Compilation Error,
 Runtime Error, Time Limit Exceeded, and Memory Limit Exceeded. Output is
-compared after trimming whitespace at its beginning and end; other differences
-still matter.
+compared token by token: extra spaces, tabs, blank lines, and Windows line
+endings are ignored, but letter case and every other character still matter.
+Problems that print real numbers may accept a small absolute or relative error;
+the statement should tell you.
 
 ## Announcements
 

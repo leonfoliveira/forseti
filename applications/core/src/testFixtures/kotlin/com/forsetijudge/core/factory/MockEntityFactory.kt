@@ -81,6 +81,8 @@ object MockEntityFactory {
         color: String = "#123456",
         description: Attachment = attachment(contest = contest),
         testCases: Attachment = attachment(contest = contest, context = Attachment.Context.PROBLEM_TEST_CASES),
+        checkerType: Problem.CheckerType = Problem.CheckerType.TOKENS,
+        floatTolerance: Double? = null,
     ) = Problem(
         id = id,
         contest = contest,
@@ -91,6 +93,8 @@ object MockEntityFactory {
         timeLimitMs = 1000,
         memoryLimitMb = 256,
         testCases = testCases,
+        checkerType = checkerType,
+        floatTolerance = floatTolerance,
     )
 
     fun submission(

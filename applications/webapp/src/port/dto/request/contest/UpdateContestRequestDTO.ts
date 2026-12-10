@@ -1,4 +1,5 @@
 import { MemberType } from "@/domain/enumerate/MemberType";
+import { ProblemCheckerType } from "@/domain/enumerate/ProblemCheckerType";
 import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
 import { AttachmentResponseDTO } from "@/port/dto/response/attachment/AttachmentResponseDTO";
 
@@ -34,5 +35,7 @@ export type UpdateContestRequestDTO = {
     timeLimitMs: number;
     memoryLimitMb: number;
     testCases: AttachmentResponseDTO;
+    checkerType: ProblemCheckerType;
+    floatTolerance: number | null;
   }[];
 };

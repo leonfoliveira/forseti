@@ -66,7 +66,12 @@ tests that pin the rule, and the user guides in `documentation/docs/`. Paths are
   `domain/judging.py`):
   - compiles once; a compilation failure is `COMPILATION_ERROR` with no test cases run;
   - runs test cases in file order and **stops at the first non-accepted one**;
-  - compares output after trimming leading and trailing whitespace only;
+  - compares output token by token, splitting on any whitespace (extra spaces, blank lines and `\r\n` are ignored;
+    case matters), like the default ICPC output validator;
+  - with the problem's `FLOAT` checker (`Problem.checkerType`), a token is accepted when the expected token is a
+    number and the output differs by at most `floatTolerance` in absolute or relative error; other tokens are
+    compared exactly. `FLOAT` requires `0 < floatTolerance <= 1`; `TOKENS` requires it to be null
+    (`UpdateContestUseCase.Command.Problem`, `domain/checker.py`);
   - maps the sandbox status: OK → compare output, TLE → `TIME_LIMIT_EXCEEDED`, MLE → `MEMORY_LIMIT_EXCEEDED`, anything
     else → `RUNTIME_ERROR`;
   - enforces CPU time = problem time limit, wall time = time limit + 1 s, at most 64 processes, no network, read-only

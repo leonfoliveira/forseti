@@ -21,6 +21,8 @@ BODY = {
     "timeLimitMs": 1000,
     "memoryLimitMb": 128,
     "testCasesId": "t",
+    "checkerType": "TOKENS",
+    "floatTolerance": None,
 }
 
 

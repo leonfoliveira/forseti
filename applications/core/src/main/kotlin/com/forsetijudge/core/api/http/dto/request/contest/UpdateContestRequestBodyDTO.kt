@@ -6,6 +6,7 @@ import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Submission
 import java.time.OffsetDateTime
 import java.util.UUID
+import com.forsetijudge.core.domain.entity.Problem as ProblemEntity
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class UpdateContestRequestBodyDTO(
@@ -40,6 +41,8 @@ data class UpdateContestRequestBodyDTO(
         val timeLimitMs: Int,
         val memoryLimitMb: Int,
         val testCases: AttachmentRequestBodyDTO,
+        val checkerType: ProblemEntity.CheckerType = ProblemEntity.CheckerType.TOKENS,
+        val floatTolerance: Double? = null,
     )
 
     @JsonIgnoreProperties(ignoreUnknown = true)

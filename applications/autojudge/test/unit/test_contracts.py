@@ -13,6 +13,7 @@ from autojudge.adapter.sqs.sqs_submission_judged_queue_producer import (
     SQSSubmissionJudgedQueueProducer,
 )
 from autojudge.domain.answer import Answer
+from autojudge.domain.checker import CheckerType
 from autojudge.domain.judge_result import JudgeResult
 from autojudge.domain.language import Language
 from autojudge.worker.submission_message import SubmissionMessage
@@ -55,6 +56,23 @@ def test_consumes_submission_examples(example):
 
     assert submission.submission_id == example["submissionId"]
     assert submission.language in LANGUAGE_CONFIGS
+
+
+def test_supports_every_checker_type():
+    assert set(CheckerType) == set(SUBMISSION["properties"]["checkerType"]["enum"])
+
+
+@pytest.mark.parametrize(
+    "checker_type,float_tolerance",
+    [("FLOAT", None), ("FLOAT", 0), ("TOKENS", 1e-6)],
+)
+def test_rejects_invalid_checkers(checker_type, float_tolerance):
+    message = {
+        **SUBMISSION["examples"][0],
+        "checkerType": checker_type,
+        "floatTolerance": float_tolerance,
+    }
+    assert not validator(SUBMISSION).is_valid(message)
 
 
 def test_supports_every_submission_language():

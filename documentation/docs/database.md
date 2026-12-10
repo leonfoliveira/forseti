@@ -69,6 +69,8 @@ historical and does not include all current fields or tables.
 - `time_limit_ms`: The time limit for the problem in milliseconds.
 - `memory_limit_mb`: The memory limit for the problem in megabytes.
 - `test_cases_id`: The UUIDv7 of the test cases attachment associated with the problem.
+- `checker_type`: How outputs are compared: `TOKENS` (whitespace-separated tokens must be equal) or `FLOAT` (numbers may differ by `float_tolerance`).
+- `float_tolerance`: The absolute or relative error accepted by the `FLOAT` checker; null for `TOKENS`.
 
 ### submission
 

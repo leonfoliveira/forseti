@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from autojudge.domain.checker import Checker
 from autojudge.domain.language import Language
 
 
@@ -16,3 +17,5 @@ class Submission:
     memory_limit_mb: int
     test_cases_id: str
     """The attachment holding the problem's test cases."""
+    checker: Checker = Checker()
+    """How the output of each run is compared with the expected output."""

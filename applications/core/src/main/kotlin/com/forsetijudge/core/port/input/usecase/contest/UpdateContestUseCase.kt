@@ -18,6 +18,7 @@ import jakarta.validation.constraints.Size
 import java.time.Duration
 import java.time.OffsetDateTime
 import java.util.UUID
+import com.forsetijudge.core.domain.entity.Problem as ProblemEntity
 
 interface UpdateContestUseCase {
     /**
@@ -162,7 +163,25 @@ interface UpdateContestUseCase {
             val memoryLimitMb: Int,
             @field:Valid
             val testCases: AttachmentCommandDTO,
-        )
+            val checkerType: ProblemEntity.CheckerType = ProblemEntity.CheckerType.TOKENS,
+            val floatTolerance: Double? = null,
+        ) {
+            @get:JsonIgnore
+            @get:AssertTrue(
+                message =
+                    "'problems.floatTolerance' must be greater than 0 and at most " +
+                        "${Params.PROBLEM_FLOAT_TOLERANCE_MAX} for the FLOAT checker and null otherwise",
+            )
+            val isFloatToleranceValid: Boolean
+                get() =
+                    when (checkerType) {
+                        ProblemEntity.CheckerType.FLOAT ->
+                            floatTolerance != null &&
+                                floatTolerance > 0 &&
+                                floatTolerance <= Params.PROBLEM_FLOAT_TOLERANCE_MAX
+                        ProblemEntity.CheckerType.TOKENS -> floatTolerance == null
+                    }
+        }
 
         @get:JsonIgnore
         @get:AssertFalse(message = "'problems.letter' must be unique")
