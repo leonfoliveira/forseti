@@ -139,6 +139,15 @@
       "response": "response/submission-with-code.schema.json"
     },
     {
+      "method": "POST",
+      "path": "/v1/contests/{contestId}/submissions:resubmit",
+      "request": "request/resubmit-submissions.schema.json",
+      "response": {
+        "type": "array",
+        "items": "response/submission-with-code-and-executions.schema.json"
+      }
+    },
+    {
       "method": "PATCH",
       "path": "/v1/contests/{contestId}/submissions/{submissionId}:resubmit",
       "response": "response/submission-with-code-and-executions.schema.json"

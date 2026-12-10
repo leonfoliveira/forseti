@@ -19,4 +19,8 @@ class SubmissionQueueSQSProducer(
     override fun produce(message: SubmissionQueueProducer.Message) {
         sqsProducer.produce(message)
     }
+
+    override fun produceAll(messages: List<SubmissionQueueProducer.Message>) {
+        sqsProducer.produceAll(messages)
+    }
 }

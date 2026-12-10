@@ -1,6 +1,7 @@
 import { AttachmentContext } from "@/domain/enumerate/AttachmentContext";
 import { SubmissionAnswer } from "@/domain/enumerate/SubmissionAnswer";
 import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
+import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 import { SubmissionService } from "@/service/SubmissionService";
 import {
   MockAttachmentResponseDTO,
@@ -17,6 +18,7 @@ describe("SubmissionService", () => {
       create: jest.fn().mockResolvedValue(submission),
       updateAnswer: jest.fn(),
       resubmit: jest.fn(),
+      resubmitAll: jest.fn(),
     };
     const service = new SubmissionService(repository, attachmentService as never);
     const input = {
@@ -43,6 +45,7 @@ describe("SubmissionService", () => {
       create: jest.fn(),
       updateAnswer: jest.fn().mockResolvedValue(submission),
       resubmit: jest.fn().mockResolvedValue(submission),
+      resubmitAll: jest.fn().mockResolvedValue([submission]),
     };
     const service = new SubmissionService(repository, { upload: jest.fn() } as never);
 
@@ -65,5 +68,11 @@ describe("SubmissionService", () => {
       "contest-42",
       "submission-7",
     );
+
+    const filters = { memberId: "member-1", status: SubmissionStatus.FAILED };
+    await expect(service.resubmitAll("contest-42", filters)).resolves.toEqual(
+      [submission],
+    );
+    expect(repository.resubmitAll).toHaveBeenCalledWith("contest-42", filters);
   });
 });

@@ -44,6 +44,24 @@ interface JpaSubmissionRepository : JpaBaseRepository<Submission> {
         status: Submission.Status,
     ): List<Submission>
 
+    @Query(
+        """SELECT s FROM Submission s WHERE s.contest.id = :contestId AND s.deletedAt IS NULL
+            AND (:memberId IS NULL OR s.member.id = :memberId)
+            AND (:problemId IS NULL OR s.problem.id = :problemId)
+            AND (:status IS NULL OR s.status = :status)""",
+    )
+    @EntityGraph(attributePaths = ["member", "problem", "problem.description", "code"])
+    fun findAllByContestIdAndFilters(
+        contestId: UUID,
+        memberId: UUID?,
+        problemId: UUID?,
+        status: Submission.Status?,
+    ): List<Submission>
+
+    @Query("SELECT s FROM Submission s WHERE s.id IN ?1 AND s.deletedAt IS NULL")
+    @EntityGraph(attributePaths = ["contest", "problem", "problem.testCases", "code"])
+    fun findAllByIdIn(ids: Collection<UUID>): List<Submission>
+
     @Query("SELECT s FROM Submission s WHERE s.id = ?1 AND s.contest.id = ?2 AND deletedAt IS NULL")
     @EntityGraph(attributePaths = ["contest", "member", "problem", "problem.description", "code"])
     fun findByIdAndContestId(
@@ -87,6 +105,16 @@ class JpaSubmissionRepositoryAdapter(
         status: Submission.Status,
     ): List<Submission> = jpaSubmissionRepository.findByContestIdAndStatus(contestId, status)
 
+    override fun findAllByContestIdAndFilters(
+        contestId: UUID,
+        memberId: UUID?,
+        problemId: UUID?,
+        status: Submission.Status?,
+    ): List<Submission> = jpaSubmissionRepository.findAllByContestIdAndFilters(contestId, memberId, problemId, status)
+
+    override fun findAllByIdIn(ids: Collection<UUID>): List<Submission> =
+        ids.distinct().chunked(IDS_CHUNK_SIZE).flatMap { jpaSubmissionRepository.findAllByIdIn(it) }
+
     override fun findByIdAndContestId(
         id: UUID,
         contestId: UUID,
@@ -111,5 +139,6 @@ class JpaSubmissionRepositoryAdapter(
 
     private companion object {
         const val MEMBER_IDS_CHUNK_SIZE = 1000
+        const val IDS_CHUNK_SIZE = 1000
     }
 }

@@ -491,6 +491,18 @@
             "stale": "No result for over {{minutes}} minutes. The submission may not have reached the autojudge; consider resubmitting it.",
             "manual": "The autojudge is disabled. This submission must be judged manually."
           },
+          "SubmissionsPageResubmitAll": {
+            "button": "Resubmit submissions",
+            "dialogTitle": "Resubmit Submissions",
+            "dialogDescription": "Every submission matching the filters below will go back to judging and be sent to the autojudge again. This may take a while for large contests, and the results will arrive as the autojudge processes them.",
+            "labelMember": "Contestant",
+            "optionAllMembers": "All contestants",
+            "labelProblem": "Problem",
+            "optionAllProblems": "All problems",
+            "labelOnlyFailed": "Only failed submissions",
+            "resubmitSuccess": "{{count}} submissions resubmitted successfully",
+            "resubmitFailed": "Failed to resubmit submissions"
+          },
           "SubmissionsPageForm": {
             "createSuccess": "Submission created successfully",
             "createFailed": "Failed to create submission",

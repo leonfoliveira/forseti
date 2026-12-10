@@ -13,6 +13,13 @@ interface SubmissionQueueProducer {
     fun produce(message: Message)
 
     /**
+     * Produces many messages to the submission queue, in as few requests as possible.
+     *
+     * @param messages The messages to be sent to the submission queue.
+     */
+    fun produceAll(messages: List<Message>)
+
+    /**
      * Represents a message to be sent to the submission queue.
      *
      * @param contestId The ID of the contest to which the submission belongs.

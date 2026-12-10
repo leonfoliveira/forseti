@@ -103,6 +103,71 @@ class JpaSubmissionRepositoryAdapterTest(
     }
 
     @Test
+    fun `findAllByContestIdAndFilters returns every active submission of the contest when no filter is given`() {
+        val contest = persistContest()
+        val member = persistMember(contest)
+        val problem = persistProblem(contest)
+        val first = persistSubmission(member, problem, Submission.Status.JUDGED)
+        val second = persistSubmission(persistMember(contest), persistProblem(contest, letter = 'B'), Submission.Status.FAILED)
+        val otherContest = persistContest()
+        persistSubmission(persistMember(otherContest), persistProblem(otherContest))
+        persistSubmission(member, problem).also { adapter.delete(it) }
+
+        val ids = adapter.findAllByContestIdAndFilters(contest.id, null, null, null).map { it.id }
+
+        assertEquals(setOf(first.id, second.id), ids.toSet())
+    }
+
+    @Test
+    fun `findAllByContestIdAndFilters applies each filter and their combination`() {
+        val contest = persistContest()
+        val member = persistMember(contest)
+        val otherMember = persistMember(contest)
+        val problem = persistProblem(contest)
+        val otherProblem = persistProblem(contest, letter = 'B')
+        val target = persistSubmission(member, problem, Submission.Status.FAILED)
+        val sameMemberJudged = persistSubmission(member, problem, Submission.Status.JUDGED)
+        val sameMemberOtherProblem = persistSubmission(member, otherProblem, Submission.Status.FAILED)
+        val otherMemberFailed = persistSubmission(otherMember, problem, Submission.Status.FAILED)
+        persistSubmission(member, problem, Submission.Status.FAILED).also { adapter.delete(it) }
+
+        fun ids(
+            memberId: UUID?,
+            problemId: UUID?,
+            status: Submission.Status?,
+        ) = adapter.findAllByContestIdAndFilters(contest.id, memberId, problemId, status).map { it.id }.toSet()
+
+        assertEquals(setOf(target.id, sameMemberJudged.id, sameMemberOtherProblem.id), ids(member.id, null, null))
+        assertEquals(setOf(target.id, sameMemberJudged.id, otherMemberFailed.id), ids(null, problem.id, null))
+        assertEquals(
+            setOf(target.id, sameMemberOtherProblem.id, otherMemberFailed.id),
+            ids(null, null, Submission.Status.FAILED),
+        )
+        assertEquals(setOf(target.id), ids(member.id, problem.id, Submission.Status.FAILED))
+        assertEquals(emptySet<UUID>(), ids(otherMember.id, otherProblem.id, null))
+    }
+
+    @Test
+    fun `findAllByIdIn returns the active submissions with the relations needed to judge them`() {
+        val contest = persistContest()
+        val problem = persistProblem(contest)
+        val first = persistSubmission(persistMember(contest), problem)
+        val second = persistSubmission(persistMember(contest), problem)
+        val deleted = persistSubmission(persistMember(contest), problem).also { adapter.delete(it) }
+
+        val found = adapter.findAllByIdIn(listOf(first.id, second.id, deleted.id, first.id, UUID.randomUUID()))
+
+        assertEquals(setOf(first.id, second.id), found.map { it.id }.toSet())
+        assertEquals(2, found.size)
+        found.forEach {
+            assertEquals(contest.id, it.contest.id)
+            assertEquals(problem.testCases.id, it.problem.testCases.id)
+            assertNotNull(it.code.filename)
+        }
+        assertTrue(adapter.findAllByIdIn(emptyList()).isEmpty())
+    }
+
+    @Test
     fun `findByIdAndContestId returns the submission with its relations only within its contest`() {
         val contest = persistContest()
         val member = persistMember(contest)

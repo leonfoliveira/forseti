@@ -22,6 +22,17 @@ interface SubmissionEvent : BusinessEvent {
     ) : SubmissionEvent
 
     /**
+     * Event triggered when submissions of a contest are resubmitted in bulk
+     *
+     * @param contestId the contest of the resubmitted submissions
+     * @param submissionIds the resubmitted submissions
+     */
+    data class BulkResubmitted(
+        val contestId: UUID,
+        val submissionIds: List<UUID>,
+    ) : SubmissionEvent
+
+    /**
      * Event triggered when a submission is updated
      *
      * @param submissionId the updated submission

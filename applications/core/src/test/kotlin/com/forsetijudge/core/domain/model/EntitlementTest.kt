@@ -24,6 +24,7 @@ import com.forsetijudge.core.domain.model.Entitlement.SESSION_DELETE
 import com.forsetijudge.core.domain.model.Entitlement.SESSION_READ
 import com.forsetijudge.core.domain.model.Entitlement.SUBMISSION_CREATE
 import com.forsetijudge.core.domain.model.Entitlement.SUBMISSION_RESUBMIT
+import com.forsetijudge.core.domain.model.Entitlement.SUBMISSION_RESUBMIT_ALL
 import com.forsetijudge.core.domain.model.Entitlement.SUBMISSION_UPDATE_ANSWER
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -52,6 +53,7 @@ class EntitlementTest {
                 SESSION_READ,
                 SESSION_DELETE,
                 SUBMISSION_RESUBMIT,
+                SUBMISSION_RESUBMIT_ALL,
                 SUBMISSION_UPDATE_ANSWER,
             ),
             rootEntitlements,
@@ -78,6 +80,7 @@ class EntitlementTest {
                 SESSION_READ,
                 SESSION_DELETE,
                 SUBMISSION_RESUBMIT,
+                SUBMISSION_RESUBMIT_ALL,
                 SUBMISSION_UPDATE_ANSWER,
             ),
             adminEntitlements,

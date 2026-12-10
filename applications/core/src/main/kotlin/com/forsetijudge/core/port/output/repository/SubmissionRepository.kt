@@ -53,6 +53,30 @@ interface SubmissionRepository : BaseRepository<Submission> {
     ): List<Submission>
 
     /**
+     * Finds all submissions of a contest that match every given filter. A null filter matches every submission.
+     *
+     * @param contestId The ID of the contest.
+     * @param memberId Only submissions of this member, if not null.
+     * @param problemId Only submissions of this problem, if not null.
+     * @param status Only submissions with this status, if not null.
+     * @return A list of submissions matching the filters.
+     */
+    fun findAllByContestIdAndFilters(
+        contestId: UUID,
+        memberId: UUID?,
+        problemId: UUID?,
+        status: Submission.Status?,
+    ): List<Submission>
+
+    /**
+     * Finds all submissions by their IDs, with the contest, problem and code loaded.
+     *
+     * @param ids The IDs of the submissions.
+     * @return A list of the submissions found.
+     */
+    fun findAllByIdIn(ids: Collection<UUID>): List<Submission>
+
+    /**
      * Finds a submission by its ID and contest ID.
      *
      * @param id The ID of the submission.

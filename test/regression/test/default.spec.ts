@@ -251,6 +251,7 @@ test("Default contest behaviour", async ({ page }) => {
       reSubmission,
       tleSubmission,
     ]);
+    await judgeActorOnSubmissions.checkCannotResubmitAll();
     await judgeActorOnSubmissions.downloadSubmission(0);
     await judgeActorOnSubmissions.judgeSubmission(
       0,
@@ -282,6 +283,20 @@ test("Default contest behaviour", async ({ page }) => {
     await staffActorOnPrintRequestsPage.completePrintRequest(1);
     submissionPrintRequest.status = PrintRequestStatus.COMPLETED;
     await staffActorOnPrintRequestsPage.signOut(contest);
+  });
+
+  await test.step("Admin resubmits every submission", async () => {
+    await adminActor.signIn(contest);
+    const adminActorOnSubmissions =
+      await adminActor.navigateToSubmissions(contest);
+    await adminActorOnSubmissions.resubmitAllSubmissions([
+      acSubmission,
+      waSubmission,
+      meSubmission,
+      reSubmission,
+      tleSubmission,
+    ]);
+    await adminActorOnSubmissions.signOut(contest);
   });
 
   await test.step("Admin freezes, ends and unfreezes the contest", async () => {

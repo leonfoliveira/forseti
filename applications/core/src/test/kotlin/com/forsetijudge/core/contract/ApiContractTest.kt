@@ -11,6 +11,7 @@ import com.forsetijudge.core.api.http.dto.request.contest.UpdateContestRequestBo
 import com.forsetijudge.core.api.http.dto.request.printrequest.CreatePrintRequestRequestBodyDTO
 import com.forsetijudge.core.api.http.dto.request.printrequest.UpdateStatusPrintRequestRequestBodyDTO
 import com.forsetijudge.core.api.http.dto.request.submission.CreateSubmissionRequestBodyDTO
+import com.forsetijudge.core.api.http.dto.request.submission.ResubmitSubmissionsRequestBodyDTO
 import com.forsetijudge.core.api.http.dto.request.submission.UpdateAnswerSubmissionRequestBodyDTO
 import com.forsetijudge.core.api.http.sse.SSE
 import com.forsetijudge.core.api.http.sse.SSERoomBuilder
@@ -255,6 +256,7 @@ class ApiContractTest {
                 Arguments.of("request/update-contest.schema.json", UpdateContestRequestBodyDTO::class),
                 Arguments.of("request/create-submission.schema.json", CreateSubmissionRequestBodyDTO::class),
                 Arguments.of("request/update-answer-submission.schema.json", UpdateAnswerSubmissionRequestBodyDTO::class),
+                Arguments.of("request/resubmit-submissions.schema.json", ResubmitSubmissionsRequestBodyDTO::class),
                 Arguments.of("request/create-print-request.schema.json", CreatePrintRequestRequestBodyDTO::class),
                 Arguments.of("request/update-status-print-request.schema.json", UpdateStatusPrintRequestRequestBodyDTO::class),
             )

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/request/resubmit-submissions.schema.json",
+  "title": "ResubmitSubmissionsRequestBodyDTO",
+  "description": "Sends every submission of the contest that matches all the given filters back to the autojudge. A null filter matches every submission.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "memberId": {
+      "anyOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "problemId": {
+      "anyOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "anyOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/submissionStatus"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "memberId": null,
+      "problemId": "019b0000-0000-7000-8000-000000000020",
+      "status": "FAILED"
+    },
+    {}
+  ]
+}

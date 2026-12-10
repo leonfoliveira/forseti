@@ -85,6 +85,15 @@ export const AdminDashboardSlice = createSlice({
     ) {
       state.submissions = EntityUtil.merge(state.submissions, action.payload);
     },
+    mergeSubmissionBatch(
+      state,
+      action: { payload: SubmissionWithCodeAndExecutionsResponseDTO[] },
+    ) {
+      state.submissions = EntityUtil.mergeBatch(
+        state.submissions,
+        action.payload,
+      );
+    },
     mergeAnnouncement(state, action: { payload: AnnouncementResponseDTO }) {
       state.announcements = EntityUtil.merge(
         state.announcements,

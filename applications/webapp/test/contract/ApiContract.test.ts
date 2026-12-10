@@ -32,6 +32,7 @@ import {
   MockPrintRequestResponseDTO,
   MockProblemResponseDTO,
   MockProblemWithTestCasesResponseDTO,
+  MockResubmitSubmissionsRequestDTO,
   MockSessionResponseDTO,
   MockSignedDownloadAttachmentResponseDTO,
   MockSignedUploadAttachmentResponseDTO,
@@ -188,6 +189,10 @@ describe("API contract", () => {
     ],
     ["request/update-contest.schema.json", MockUpdateContestRequestDTO()],
     ["request/create-submission.schema.json", MockCreateSubmissionRequestDTO()],
+    [
+      "request/resubmit-submissions.schema.json",
+      MockResubmitSubmissionsRequestDTO(),
+    ],
     [
       "request/create-print-request.schema.json",
       MockCreatePrintRequestRequestDTO(),

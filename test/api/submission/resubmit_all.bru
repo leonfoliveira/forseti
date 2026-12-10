@@ -1,0 +1,28 @@
+meta {
+  name: resubmit_all
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{api_url}}/v1/contests/{{contest_id}}/submissions:resubmit
+  body: json
+  auth: inherit
+}
+
+headers {
+  "{{csrf_token_header}}": {{csrf_token}}
+}
+
+body:json {
+  {
+    "memberId": null,
+    "problemId": null,
+    "status": "FAILED"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

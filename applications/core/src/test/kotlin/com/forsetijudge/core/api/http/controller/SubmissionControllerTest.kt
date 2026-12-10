@@ -4,6 +4,7 @@ import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.dto.command.AttachmentCommandDTO
 import com.forsetijudge.core.port.input.usecase.submission.CreateSubmissionUseCase
 import com.forsetijudge.core.port.input.usecase.submission.ResubmitSubmissionUseCase
+import com.forsetijudge.core.port.input.usecase.submission.ResubmitSubmissionsUseCase
 import com.forsetijudge.core.port.input.usecase.submission.UpdateSubmissionAnswerUseCase
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -20,8 +21,9 @@ import java.util.UUID
 class SubmissionControllerTest {
     private val create = mock<CreateSubmissionUseCase>()
     private val resubmit = mock<ResubmitSubmissionUseCase>()
+    private val resubmitAll = mock<ResubmitSubmissionsUseCase>()
     private val updateAnswer = mock<UpdateSubmissionAnswerUseCase>()
-    private val mvc = MockMvcTestSupport.mvc(SubmissionController(create, resubmit, updateAnswer))
+    private val mvc = MockMvcTestSupport.mvc(SubmissionController(create, resubmit, resubmitAll, updateAnswer))
     private val contestId = UUID.randomUUID()
     private val submissionId = UUID.randomUUID()
     private val problemId = UUID.randomUUID()
@@ -72,6 +74,41 @@ class SubmissionControllerTest {
             .andExpect(jsonPath("$.id").value(submissionId.toString()))
 
         verify(resubmit).execute(ResubmitSubmissionUseCase.Command(contestId, submissionId))
+    }
+
+    @Test
+    fun `resubmits the submissions matching the filters of the body`() {
+        val memberId = UUID.randomUUID()
+        whenever(resubmitAll.execute(any())).thenReturn(
+            listOf(MockMvcTestSupport.submissionWithExecutionsResponse(id = submissionId)),
+        )
+
+        mvc
+            .perform(
+                post("/v1/contests/$contestId/submissions:resubmit")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""{"memberId":"$memberId","problemId":"$problemId","status":"FAILED"}"""),
+            ).andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].id").value(submissionId.toString()))
+
+        verify(resubmitAll).execute(
+            ResubmitSubmissionsUseCase.Command(contestId, memberId, problemId, Submission.Status.FAILED),
+        )
+    }
+
+    @Test
+    fun `resubmits every submission when the body has no filters`() {
+        whenever(resubmitAll.execute(any())).thenReturn(emptyList())
+
+        mvc
+            .perform(
+                post("/v1/contests/$contestId/submissions:resubmit")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{}"),
+            ).andExpect(status().isOk)
+            .andExpect(jsonPath("$.length()").value(0))
+
+        verify(resubmitAll).execute(ResubmitSubmissionsUseCase.Command(contestId))
     }
 
     @Test

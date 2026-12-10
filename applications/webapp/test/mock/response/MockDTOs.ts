@@ -14,6 +14,7 @@ import { UpdateContestRequestDTO } from "@/port/dto/request/contest/UpdateContes
 import { CreatePrintRequestRequestDTO } from "@/port/dto/request/printRequest/CreatePrintRequestRequestDTO";
 import { UpdateStatusPrintRequestRequestDTO } from "@/port/dto/request/printRequest/UpdateStatusPrintRequestRequestDTO";
 import { CreateSubmissionRequestDTO } from "@/port/dto/request/submission/CreateSubmissionRequestDTO";
+import { ResubmitSubmissionsRequestDTO } from "@/port/dto/request/submission/ResubmitSubmissionsRequestDTO";
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
 import { AttachmentResponseDTO } from "@/port/dto/response/attachment/AttachmentResponseDTO";
 import { SignedDownloadAttachmentResponseDTO } from "@/port/dto/response/attachment/SignedDownloadAttachmentResponseDTO";
@@ -474,6 +475,15 @@ export const MockCreateAnnouncementRequestDTO = (
   overrides: Partial<CreateAnnouncementRequestDTO> = {},
 ): CreateAnnouncementRequestDTO => ({
   text: "New Announcement",
+  ...overrides,
+});
+
+export const MockResubmitSubmissionsRequestDTO = (
+  overrides: Partial<ResubmitSubmissionsRequestDTO> = {},
+): ResubmitSubmissionsRequestDTO => ({
+  memberId: randomUUID(),
+  problemId: null,
+  status: SubmissionStatus.FAILED,
   ...overrides,
 });
 

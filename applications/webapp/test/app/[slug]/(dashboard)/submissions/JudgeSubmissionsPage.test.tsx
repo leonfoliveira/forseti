@@ -29,5 +29,8 @@ describe("JudgeSubmissionsPage", () => {
       }),
       undefined,
     );
+    expect(
+      (SubmissionsPage as jest.Mock).mock.calls.at(-1)[0].onResubmitAll,
+    ).toBeUndefined();
   });
 });
