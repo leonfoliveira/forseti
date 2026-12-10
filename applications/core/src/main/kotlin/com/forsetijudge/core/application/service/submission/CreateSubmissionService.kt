@@ -61,7 +61,7 @@ class CreateSubmissionService(
             contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest for member with id = $contextMemberId")
         val member =
-            memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
+            memberRepository.findByIdAndContestIdOrRoot(contextMemberId, command.contestId)
                 ?: throw NotFoundException("Could not find member with id = $contextMemberId in this contest")
 
         ContestAuthorizer(contest, member)

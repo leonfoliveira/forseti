@@ -4,6 +4,7 @@ import com.forsetijudge.core.domain.entity.Announcement
 import com.forsetijudge.core.domain.entity.Attachment
 import com.forsetijudge.core.domain.entity.Clarification
 import com.forsetijudge.core.domain.entity.Contest
+import com.forsetijudge.core.domain.entity.Execution
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.PrintRequest
 import com.forsetijudge.core.domain.entity.Problem
@@ -23,7 +24,6 @@ object MockEntityFactory {
         frozenAt: OffsetDateTime? = null,
         ipCIDRs: List<String> = emptyList(),
         settings: Contest.Settings = Contest.Settings(),
-        problems: List<Problem> = emptyList(),
     ) = Contest(
         id = id,
         createdAt = createdAt,
@@ -36,7 +36,6 @@ object MockEntityFactory {
         frozenAt = frozenAt,
         ipCIDRs = ipCIDRs,
         settings = settings,
-        problems = problems,
     )
 
     fun member(
@@ -116,13 +115,35 @@ object MockEntityFactory {
         code = attachment(contest = problem.contest, member = member, context = Attachment.Context.SUBMISSION_CODE),
     )
 
+    fun execution(
+        id: UUID = UUID.randomUUID(),
+        createdAt: OffsetDateTime = OffsetDateTime.now(),
+        submission: Submission = submission(),
+        answer: Submission.Answer = Submission.Answer.WRONG_ANSWER,
+    ) = Execution(
+        id = id,
+        createdAt = createdAt,
+        submission = submission,
+        answer = answer,
+        totalTestCases = 2,
+        acceptedTestCases = 1,
+        output =
+            attachment(
+                contest = submission.contest,
+                member = submission.member,
+                context = Attachment.Context.EXECUTION_OUTPUT,
+            ),
+    )
+
     fun announcement(
         id: UUID = UUID.randomUUID(),
+        createdAt: OffsetDateTime = OffsetDateTime.now(),
         contest: Contest = contest(),
         member: Member = member(contest = contest),
         text: String = "Sample announcement",
     ) = Announcement(
         id = id,
+        createdAt = createdAt,
         contest = contest,
         member = member,
         text = text,

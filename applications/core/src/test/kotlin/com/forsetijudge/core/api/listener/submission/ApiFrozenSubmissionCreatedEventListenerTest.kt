@@ -9,6 +9,7 @@ import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.dto.response.submission.SubmissionResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeAndExecutionsResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeResponseDTO
+import com.forsetijudge.core.port.output.repository.ExecutionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -25,8 +26,9 @@ import java.util.UUID
 
 class ApiFrozenSubmissionCreatedEventListenerTest {
     private val submissions = mock<SubmissionRepository>()
+    private val executions = mock<ExecutionRepository>()
     private val producer = mock<SSEFanoutRedisMessageProducer>()
-    private val listener = ApiSubmissionCreatedEventListener(submissions, producer)
+    private val listener = ApiSubmissionCreatedEventListener(submissions, executions, producer)
 
     @Test
     fun `fans out submission created event to all dashboard rooms`() {

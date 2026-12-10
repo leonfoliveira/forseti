@@ -9,6 +9,7 @@ import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.dto.response.submission.toResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.toWithCodeAndExecutionResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.toWithCodeResponseDTO
+import com.forsetijudge.core.port.output.repository.ExecutionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Component
@@ -20,6 +21,7 @@ import org.springframework.transaction.event.TransactionalEventListener
 @Suppress("unused")
 class ApiSubmissionCreatedEventListener(
     private val submissionRepository: SubmissionRepository,
+    private val executionRepository: ExecutionRepository,
     private val sseFanoutRedisMessageProducer: SSEFanoutRedisMessageProducer,
 ) {
     private val logger = SafeLogger(this::class)
@@ -32,20 +34,22 @@ class ApiSubmissionCreatedEventListener(
         val submission =
             submissionRepository.findById(event.submissionId)
                 ?: throw NotFoundException("Could not find submission with id: ${event.submissionId}")
+        val submissionWithCodeAndExecutions =
+            submission.toWithCodeAndExecutionResponseDTO(executionRepository.findAllBySubmissionId(submission.id))
         val contest = submission.contest
 
         sseFanoutRedisMessageProducer.produce(
             SSEFanoutMessage(
                 room = SSERoomBuilder.buildAdminDashboardRoom(contest.id),
                 eventName = SSE.SUBMISSION_CREATED.name,
-                data = submission.toWithCodeAndExecutionResponseDTO(),
+                data = submissionWithCodeAndExecutions,
             ),
         )
         sseFanoutRedisMessageProducer.produce(
             SSEFanoutMessage(
                 room = SSERoomBuilder.buildJudgeDashboardRoom(contest.id),
                 eventName = SSE.SUBMISSION_CREATED.name,
-                data = submission.toWithCodeAndExecutionResponseDTO(),
+                data = submissionWithCodeAndExecutions,
             ),
         )
         sseFanoutRedisMessageProducer.produce(

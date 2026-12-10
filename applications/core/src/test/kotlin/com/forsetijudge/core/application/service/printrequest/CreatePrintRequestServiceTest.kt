@@ -59,7 +59,7 @@ class CreatePrintRequestServiceTest {
     private fun givenContestAndMember() {
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
     }
 
     private fun command(attachment: Attachment) = CreatePrintRequestUseCase.Command(contestId = contest.id, attachmentId = attachment.id)
@@ -76,7 +76,7 @@ class CreatePrintRequestServiceTest {
     fun `should throw NotFoundException when member does not exist`() {
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(null)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(null)
 
         assertThrows<NotFoundException> { service.execute(command(committedAttachment)) }
     }
@@ -102,7 +102,7 @@ class CreatePrintRequestServiceTest {
                 isCommited = true,
             )
         whenever(contestRepository.findById(endedContest.id)).thenReturn(endedContest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, endedContest.id)).thenReturn(endedMember)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, endedContest.id)).thenReturn(endedMember)
         whenever(attachmentRepository.findByIdAndContestId(attachment.id, endedContest.id)).thenReturn(attachment)
 
         assertThrows<ForbiddenException> {

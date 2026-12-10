@@ -33,7 +33,7 @@ class SSEAuthorizer(
             contestRepository.findById(contestId)
                 ?: throw NotFoundException("Could not find contest with id: $contestId")
         val member =
-            memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, contestId)
+            memberRepository.findByIdAndContestIdOrRoot(contextMemberId, contestId)
                 ?: throw NotFoundException("Could not find member with id: $contextMemberId in this contest")
 
         ContestAuthorizer(contest, member)

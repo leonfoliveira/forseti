@@ -8,10 +8,12 @@ import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.factory.MockModelFactory
 import com.forsetijudge.core.port.input.usecase.dashboard.BuildStaffDashboardUseCase
+import com.forsetijudge.core.port.output.repository.AnnouncementRepository
 import com.forsetijudge.core.port.output.repository.ClarificationRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.PrintRequestRepository
+import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -25,6 +27,8 @@ import org.mockito.kotlin.whenever
 class BuildStaffDashboardServiceTest {
     private val contestRepository = mock<ContestRepository>()
     private val memberRepository = mock<MemberRepository>()
+    private val problemRepository = mock<ProblemRepository>()
+    private val announcementRepository = mock<AnnouncementRepository>()
     private val submissionRepository = mock<SubmissionRepository>()
     private val clarificationRepository = mock<ClarificationRepository>()
     private val printRequestRepository = mock<PrintRequestRepository>()
@@ -33,6 +37,8 @@ class BuildStaffDashboardServiceTest {
         BuildStaffDashboardService(
             contestRepository,
             memberRepository,
+            problemRepository,
+            announcementRepository,
             submissionRepository,
             clarificationRepository,
             printRequestRepository,
@@ -48,7 +54,7 @@ class BuildStaffDashboardServiceTest {
         val staff = MockEntityFactory.member(contest = contest, type = Member.Type.STAFF)
         TestAuthentication.setMember(staff)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(staff.id, contest.id)).thenReturn(staff)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(staff.id, contest.id)).thenReturn(staff)
         whenever(leaderboardBuilder.get(eq(contest), any())).thenReturn(
             MockModelFactory.leaderboard(
                 contestId = contest.id,
@@ -84,7 +90,7 @@ class BuildStaffDashboardServiceTest {
         val staff = MockEntityFactory.member(type = Member.Type.STAFF)
         TestAuthentication.setMember(staff)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(staff.id, contest.id)).thenReturn(null)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(staff.id, contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(BuildStaffDashboardUseCase.Command(contest.id))
@@ -97,7 +103,7 @@ class BuildStaffDashboardServiceTest {
         val staff = MockEntityFactory.member(type = Member.Type.STAFF, contest = MockEntityFactory.contest())
         TestAuthentication.setMember(staff)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(staff.id, contest.id)).thenReturn(staff)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(staff.id, contest.id)).thenReturn(staff)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(BuildStaffDashboardUseCase.Command(contest.id))
@@ -110,7 +116,7 @@ class BuildStaffDashboardServiceTest {
         val contestant = MockEntityFactory.member(contest = contest, type = Member.Type.CONTESTANT)
         TestAuthentication.setMember(contestant)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(contestant.id, contest.id)).thenReturn(contestant)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(BuildStaffDashboardUseCase.Command(contest.id))

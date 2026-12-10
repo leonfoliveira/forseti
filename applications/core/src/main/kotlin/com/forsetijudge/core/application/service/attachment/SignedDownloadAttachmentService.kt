@@ -41,7 +41,7 @@ class SignedDownloadAttachmentService(
 
         val member =
             contextMemberId?.let {
-                memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
+                memberRepository.findByIdAndContestIdOrRoot(contextMemberId, command.contestId)
                     ?: throw NotFoundException("Could not find member with id = $contextMemberId in this contest")
             }
         val attachment =

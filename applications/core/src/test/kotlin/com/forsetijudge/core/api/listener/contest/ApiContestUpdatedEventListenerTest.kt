@@ -12,6 +12,8 @@ import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.dto.response.contest.toResponseDTO
 import com.forsetijudge.core.port.dto.response.contest.toWithMembersAndProblemsResponseDTO
 import com.forsetijudge.core.port.output.repository.ContestRepository
+import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.util.IdGenerator
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -25,9 +27,12 @@ import org.mockito.kotlin.whenever
 
 class ApiContestUpdatedEventListenerTest {
     private val contestRepository = mock<ContestRepository>()
+    private val memberRepository = mock<MemberRepository>()
+    private val problemRepository = mock<ProblemRepository>()
     private val sseFanoutRedisMessageProducer = mock<SSEFanoutRedisMessageProducer>()
     private val sseHelper = mock<SSEHelper>()
-    private val listener = ApiContestUpdatedEventListener(contestRepository, sseFanoutRedisMessageProducer, sseHelper)
+    private val listener =
+        ApiContestUpdatedEventListener(contestRepository, memberRepository, problemRepository, sseFanoutRedisMessageProducer, sseHelper)
 
     @Test
     fun `should throw NotFoundException when contest does not exist`() {
@@ -44,6 +49,10 @@ class ApiContestUpdatedEventListenerTest {
         val contest = MockEntityFactory.contest()
         val event = ContestEvent.Updated(contestId = contest.id)
         whenever(contestRepository.findById(event.contestId)).thenReturn(contest)
+        val contestMembers = listOf(MockEntityFactory.member(contest = contest))
+        val contestProblems = listOf(MockEntityFactory.problem(contest = contest))
+        whenever(memberRepository.findAllByContestId(contest.id)).thenReturn(contestMembers)
+        whenever(problemRepository.findAllByContestId(contest.id)).thenReturn(contestProblems)
 
         listener.handle(event)
 
@@ -54,7 +63,7 @@ class ApiContestUpdatedEventListenerTest {
             listOf(
                 listOf(
                     SSERoomBuilder.buildAdminDashboardRoom(event.contestId),
-                    contest.toWithMembersAndProblemsResponseDTO(),
+                    contest.toWithMembersAndProblemsResponseDTO(contestMembers, contestProblems),
                 ),
                 listOf(SSERoomBuilder.buildJudgeDashboardRoom(event.contestId), contest.toResponseDTO()),
                 listOf(SSERoomBuilder.buildStaffDashboardRoom(event.contestId), contest.toResponseDTO()),
@@ -75,6 +84,10 @@ class ApiContestUpdatedEventListenerTest {
         contest.settings.isSpectatorEnabled = false
         val event = ContestEvent.Updated(contestId = contest.id)
         whenever(contestRepository.findById(event.contestId)).thenReturn(contest)
+        val contestMembers = listOf(MockEntityFactory.member(contest = contest))
+        val contestProblems = listOf(MockEntityFactory.problem(contest = contest))
+        whenever(memberRepository.findAllByContestId(contest.id)).thenReturn(contestMembers)
+        whenever(problemRepository.findAllByContestId(contest.id)).thenReturn(contestProblems)
 
         listener.handle(event)
 

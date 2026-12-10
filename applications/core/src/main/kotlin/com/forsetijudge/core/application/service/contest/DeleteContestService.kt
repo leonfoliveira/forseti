@@ -7,6 +7,7 @@ import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.event.ContestEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.input.usecase.contest.DeleteContestUseCase
+import com.forsetijudge.core.port.output.queue.AutoFreezeQueueProducer
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.util.DateTimeUtil
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional
 class DeleteContestService(
     private val memberRepository: MemberRepository,
     private val contestRepository: ContestRepository,
+    private val autoFreezeQueueProducer: AutoFreezeQueueProducer,
     private val businessEventPublisher: BusinessEventPublisher,
     private val dateTimeUtil: DateTimeUtil,
 ) : DeleteContestUseCase {
@@ -38,7 +40,7 @@ class DeleteContestService(
             contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id = $contextMemberId")
         val member =
-            memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
+            memberRepository.findByIdAndContestIdOrRoot(contextMemberId, command.contestId)
                 ?: throw NotFoundException("Could not find member with id '$contextMemberId' in this contest")
 
         ContestAuthorizer(contest, member)
@@ -46,8 +48,11 @@ class DeleteContestService(
             .requireContestNotStarted(dateTimeUtil.now())
             .throwIfErrors()
 
-        memberRepository.deleteAll(contest.members)
         contestRepository.delete(contest)
+        // Otherwise the scheduled auto freeze would fire for a contest that no longer exists
+        if (contest.autoFreezeAt != null) {
+            autoFreezeQueueProducer.cancel(contest.id)
+        }
         businessEventPublisher.publish(ContestEvent.Deleted(command.contestId))
 
         logger.info("Contest deleted successfully")

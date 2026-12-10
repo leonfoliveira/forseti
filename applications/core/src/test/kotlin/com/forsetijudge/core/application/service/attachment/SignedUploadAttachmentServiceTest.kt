@@ -48,7 +48,7 @@ class SignedUploadAttachmentServiceTest {
                 size = 1024,
             )
         whenever(contests.findById(command.contestId)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(null)
+        whenever(members.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) { service.execute(command) }
     }
@@ -59,7 +59,7 @@ class SignedUploadAttachmentServiceTest {
         val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
         TestAuthentication.setMember(admin)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
         whenever(bucket.getUploadUrl(any(), any())).thenReturn("https://signed.test/upload")
         val command =
             SignedUploadAttachmentUseCase.Command(
@@ -83,7 +83,7 @@ class SignedUploadAttachmentServiceTest {
         val contestant = MockEntityFactory.member(contest = contest)
         TestAuthentication.setMember(contestant)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
+        whenever(members.findByIdAndContestIdOrRoot(contestant.id, contest.id)).thenReturn(contestant)
         val command =
             SignedUploadAttachmentUseCase.Command(
                 contest.id,

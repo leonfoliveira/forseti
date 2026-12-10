@@ -41,7 +41,7 @@ class SignedDownloadAttachmentServiceTest {
                 context = Attachment.Context.PROBLEM_TEST_CASES,
                 contentType = "application/pdf",
             )
-        whenever(members.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
+        whenever(members.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
         whenever(attachments.findByIdAndContestId(attachment.id, contest.id)).thenReturn(attachment)
         whenever(bucket.getDownloadUrl(attachment)).thenReturn("https://signed.test/download")
 
@@ -62,7 +62,7 @@ class SignedDownloadAttachmentServiceTest {
                 contest = contest,
                 context = Attachment.Context.PROBLEM_TEST_CASES,
             )
-        whenever(members.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(null)
+        whenever(members.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(SignedDownloadAttachmentUseCase.Command(contest.id, attachment.id))

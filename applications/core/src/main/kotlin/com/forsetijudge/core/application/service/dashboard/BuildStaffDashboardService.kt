@@ -9,10 +9,12 @@ import com.forsetijudge.core.domain.model.dashboard.StaffDashboard
 import com.forsetijudge.core.port.dto.response.dashboard.StaffDashboardResponseDTO
 import com.forsetijudge.core.port.dto.response.dashboard.toResponseDTO
 import com.forsetijudge.core.port.input.usecase.dashboard.BuildStaffDashboardUseCase
+import com.forsetijudge.core.port.output.repository.AnnouncementRepository
 import com.forsetijudge.core.port.output.repository.ClarificationRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.PrintRequestRepository
+import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Service
@@ -22,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional
 class BuildStaffDashboardService(
     private val contestRepository: ContestRepository,
     private val memberRepository: MemberRepository,
+    private val problemRepository: ProblemRepository,
+    private val announcementRepository: AnnouncementRepository,
     private val submissionRepository: SubmissionRepository,
     private val clarificationRepository: ClarificationRepository,
     private val printRequestRepository: PrintRequestRepository,
@@ -46,7 +50,7 @@ class BuildStaffDashboardService(
             contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id ${command.contestId}")
         val member =
-            memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
+            memberRepository.findByIdAndContestIdOrRoot(contextMemberId, command.contestId)
                 ?: throw NotFoundException("Could not find member with id $contextMemberId in this contest")
 
         ContestAuthorizer(contest, member)
@@ -66,10 +70,10 @@ class BuildStaffDashboardService(
                 contest = contest,
                 frozenLeaderboard = frozenLeaderboard,
                 leaderboard = leaderboard,
-                members = memberRepository.findAllByContestIdOrContestIsNull(contest.id),
-                problems = contest.problems,
+                members = memberRepository.findAllByContestIdOrRoot(contest.id),
+                problems = problemRepository.findAllByContestId(contest.id),
                 submissions = submissions,
-                announcements = contest.announcements,
+                announcements = announcementRepository.findAllByContestId(contest.id),
                 clarifications = clarifications,
                 printRequests = printRequests,
             )

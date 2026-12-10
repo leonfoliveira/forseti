@@ -11,6 +11,7 @@ import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.input.usecase.submission.ResubmitSubmissionUseCase
+import com.forsetijudge.core.port.output.repository.ExecutionRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
@@ -32,12 +33,14 @@ import java.time.OffsetDateTime
 
 class ResubmitSubmissionServiceTest {
     private val submissionRepository = mock<SubmissionRepository>()
+    private val executionRepository = mock<ExecutionRepository>()
     private val frozenSubmissionRepository = mock<FrozenSubmissionRepository>()
     private val memberRepository = mock<MemberRepository>()
     private val businessEventPublisher = mock<BusinessEventPublisher>()
     private val service =
         ResubmitSubmissionService(
             submissionRepository,
+            executionRepository,
             frozenSubmissionRepository,
             memberRepository,
             businessEventPublisher,
@@ -61,7 +64,7 @@ class ResubmitSubmissionServiceTest {
         val judge = MockEntityFactory.member(contest = contest, type = Member.Type.JUDGE)
         TestAuthentication.setMember(judge)
         whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(judge.id, contest.id)).thenReturn(judge)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(judge.id, contest.id)).thenReturn(judge)
 
         val response = service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))
 
@@ -105,7 +108,7 @@ class ResubmitSubmissionServiceTest {
         val judge = MockEntityFactory.member(contest = contest, type = Member.Type.JUDGE)
         TestAuthentication.setMember(judge)
         whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(judge.id, contest.id)).thenReturn(null)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(judge.id, contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))
@@ -126,7 +129,7 @@ class ResubmitSubmissionServiceTest {
         val contestant = MockEntityFactory.member(contest = contest, type = Member.Type.CONTESTANT)
         TestAuthentication.setMember(contestant)
         whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(contestant.id, contest.id)).thenReturn(contestant)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))
@@ -147,7 +150,7 @@ class ResubmitSubmissionServiceTest {
         val judge = MockEntityFactory.member(type = Member.Type.JUDGE, contest = MockEntityFactory.contest())
         TestAuthentication.setMember(judge)
         whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(judge.id, contest.id)).thenReturn(judge)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(judge.id, contest.id)).thenReturn(judge)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))
@@ -168,7 +171,7 @@ class ResubmitSubmissionServiceTest {
         val staff = MockEntityFactory.member(contest = contest, type = Member.Type.STAFF)
         TestAuthentication.setMember(staff)
         whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(staff.id, contest.id)).thenReturn(staff)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(staff.id, contest.id)).thenReturn(staff)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))

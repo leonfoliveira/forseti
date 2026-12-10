@@ -70,7 +70,7 @@ class CreateClarificationServiceTest {
     fun `throws NotFoundException when member does not exist in contest`() {
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(null)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(null)
 
         val exception =
             assertThrows<NotFoundException> {
@@ -84,7 +84,7 @@ class CreateClarificationServiceTest {
     fun `throws NotFoundException when problem does not exist in contest`() {
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, command.contestId)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, command.contestId)).thenReturn(member)
         whenever(problemRepository.findByIdAndContestId(command.problemId!!, contest.id)).thenReturn(null)
 
         val exception =
@@ -101,7 +101,7 @@ class CreateClarificationServiceTest {
         TestAuthentication.setMember(nonContestantMember)
         whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
         whenever(
-            memberRepository.findByIdAndContestIdOrContestIsNull(
+            memberRepository.findByIdAndContestIdOrRoot(
                 nonContestantMember.id,
                 command.contestId,
             ),
@@ -131,7 +131,7 @@ class CreateClarificationServiceTest {
         TestAuthentication.setMember(memberInInactiveContest)
         whenever(contestRepository.findById(any())).thenReturn(inactiveContest)
         whenever(
-            memberRepository.findByIdAndContestIdOrContestIsNull(
+            memberRepository.findByIdAndContestIdOrRoot(
                 memberInInactiveContest.id,
                 inactiveContest.id,
             ),
@@ -159,7 +159,7 @@ class CreateClarificationServiceTest {
         TestAuthentication.setMember(memberInContest)
         whenever(contestRepository.findById(any())).thenReturn(contestWithClarificationsDisabled)
         whenever(
-            memberRepository.findByIdAndContestIdOrContestIsNull(
+            memberRepository.findByIdAndContestIdOrRoot(
                 memberInContest.id,
                 contestWithClarificationsDisabled.id,
             ),
@@ -182,7 +182,7 @@ class CreateClarificationServiceTest {
     fun `saves clarification and publishes event when all conditions are met`() {
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(any())).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(any(), any())).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(any(), any())).thenReturn(member)
         whenever(problemRepository.findByIdAndContestId(any(), any())).thenReturn(
             MockEntityFactory.problem(id = command.problemId!!, contest = contest),
         )

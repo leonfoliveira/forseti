@@ -112,6 +112,9 @@ CI runs `ktlintCheck`, `koverVerify`, and `build -x check` (see `.github/workflo
 - `build.gradle.kts` enables Flyway migration-name validation and `cleanDisabled = false`.
 - Hibernate is configured with `ddl-auto: validate`; entity changes must be accompanied by a compatible migration.
 - Prefer PostgreSQL-compatible SQL and explicitly inspect existing migration/table naming patterns before adding a migration.
+- Do not map `@OneToMany` collections on entities. Load children through explicit repository queries
+  (for example `problemRepository.findAllByContestId`) and save them through their own repositories, so a use
+  case shows what it loads and nothing depends on lazy loading or cascades from the parent.
 - Entity auditing with Hibernate Envers is common. When changing audited fields or relations, verify the corresponding entity annotations and migration impact.
 
 ## Configuration

@@ -45,6 +45,7 @@ import com.forsetijudge.core.port.dto.response.problem.toResponseDTO
 import com.forsetijudge.core.port.dto.response.problem.toWithTestCasesResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.toResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.toWithCodeAndExecutionResponseDTO
+import com.forsetijudge.core.port.dto.response.submission.toWithCodeAndExecutionResponseDTOs
 import com.forsetijudge.core.port.dto.response.submission.toWithCodeResponseDTO
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -279,8 +280,7 @@ class ApiContractTest {
                     checkerType = Problem.CheckerType.FLOAT,
                     floatTolerance = 1e-6,
                 )
-            contest.members = listOf(contestant, judge)
-            contest.problems = listOf(problem, floatProblem)
+            val contestMembers = listOf(contestant, judge)
 
             val judging =
                 MockEntityFactory.submission(
@@ -307,7 +307,7 @@ class ApiContractTest {
                 )
             val compilationError =
                 Execution(submission = judged, answer = Submission.Answer.COMPILATION_ERROR, acceptedTestCases = 0)
-            (judged.executions as MutableList<Execution>).addAll(listOf(execution, compilationError))
+            val executions = listOf(execution, compilationError)
             val submissions = listOf(judging, judged)
 
             val announcement = MockEntityFactory.announcement(contest = contest, member = root)
@@ -374,8 +374,8 @@ class ApiContractTest {
                 args(r + "contest.schema.json", contest.toResponseDTO(), unfrozenContest.toResponseDTO()),
                 args(
                     r + "contest-with-members-and-problems.schema.json",
-                    contest.toWithMembersAndProblemsResponseDTO(),
-                    unfrozenContest.toWithMembersAndProblemsResponseDTO(),
+                    contest.toWithMembersAndProblemsResponseDTO(contestMembers, problems),
+                    unfrozenContest.toWithMembersAndProblemsResponseDTO(emptyList(), emptyList()),
                 ),
                 args(r + "member.schema.json", contestant.toResponseDTO(), root.toResponseDTO()),
                 args(r + "member-with-login.schema.json", contestant.toWithLoginResponseDTO(), judge.toWithLoginResponseDTO()),
@@ -390,8 +390,8 @@ class ApiContractTest {
                 args(r + "submission-with-code.schema.json", judging.toWithCodeResponseDTO(), judged.toWithCodeResponseDTO()),
                 args(
                     r + "submission-with-code-and-executions.schema.json",
-                    judging.toWithCodeAndExecutionResponseDTO(),
-                    judged.toWithCodeAndExecutionResponseDTO(),
+                    judging.toWithCodeAndExecutionResponseDTO(emptyList()),
+                    judged.toWithCodeAndExecutionResponseDTO(executions),
                 ),
                 args(r + "announcement.schema.json", announcement.toResponseDTO()),
                 args(r + "clarification.schema.json", *clarifications.map { it.toResponseDTO() }.toTypedArray()),
@@ -412,6 +412,7 @@ class ApiContractTest {
                         members,
                         problems,
                         submissions,
+                        executions,
                         announcements,
                         clarifications,
                         printRequests,
@@ -419,8 +420,17 @@ class ApiContractTest {
                 ),
                 args(
                     r + "judge-dashboard.schema.json",
-                    JudgeDashboard(contest, frozenLeaderboard, leaderboard, members, problems, submissions, announcements, clarifications)
-                        .toResponseDTO(),
+                    JudgeDashboard(
+                        contest,
+                        frozenLeaderboard,
+                        leaderboard,
+                        members,
+                        problems,
+                        submissions,
+                        executions,
+                        announcements,
+                        clarifications,
+                    ).toResponseDTO(),
                 ),
                 args(
                     r + "staff-dashboard.schema.json",
@@ -458,9 +468,9 @@ class ApiContractTest {
                 args(
                     "sse/contest-unfrozen-admin.schema.json",
                     mapOf(
-                        "contest" to contest.toWithMembersAndProblemsResponseDTO(),
+                        "contest" to contest.toWithMembersAndProblemsResponseDTO(contestMembers, problems),
                         "leaderboard" to leaderboard.toResponseDTO(),
-                        "submissions" to submissions.map { it.toWithCodeAndExecutionResponseDTO() },
+                        "submissions" to submissions.toWithCodeAndExecutionResponseDTOs(executions),
                     ),
                 ),
                 args(

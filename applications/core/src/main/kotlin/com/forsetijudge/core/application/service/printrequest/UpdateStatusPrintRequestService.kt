@@ -39,7 +39,7 @@ class UpdateStatusPrintRequestService(
             contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Contest with id ${command.contestId} not found")
         val member =
-            memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
+            memberRepository.findByIdAndContestIdOrRoot(contextMemberId, command.contestId)
                 ?: throw NotFoundException("Member with id $contextMemberId not found")
         val printRequest =
             printRequestRepository.findByIdAndContestId(command.printRequestId, command.contestId)

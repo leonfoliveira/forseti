@@ -47,9 +47,9 @@ class SignInService(
 
         val member =
             if (contest == null) {
-                memberRepository.findByLoginAndContestIsNull(command.login)
+                memberRepository.findRootByLogin(command.login)
             } else {
-                memberRepository.findByLoginAndContestIdOrContestIsNull(command.login, command.contestId)
+                memberRepository.findByLoginAndContestIdOrRoot(command.login, command.contestId)
             } ?: throw UnauthorizedException("Invalid login or password")
 
         if (member.type == Member.Type.ROOT) {

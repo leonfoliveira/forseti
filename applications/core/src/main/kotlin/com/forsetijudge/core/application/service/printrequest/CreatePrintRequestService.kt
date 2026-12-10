@@ -44,7 +44,7 @@ class CreatePrintRequestService(
             contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Contest with id ${command.contestId} not found")
         val member =
-            memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
+            memberRepository.findByIdAndContestIdOrRoot(contextMemberId, command.contestId)
                 ?: throw NotFoundException("Member with id $contextMemberId not found")
         val attachment =
             attachmentRepository.findByIdAndContestId(command.attachmentId, command.contestId)

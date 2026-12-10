@@ -10,6 +10,7 @@ import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.input.usecase.contest.ForceStartContestUseCase
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -25,9 +26,10 @@ import java.time.OffsetDateTime
 class ForceStartContestServiceTest {
     private val contests = mock<ContestRepository>()
     private val members = mock<MemberRepository>()
+    private val problems = mock<ProblemRepository>()
     private val events = mock<BusinessEventPublisher>()
     private val now = OffsetDateTime.now()
-    private val service = ForceStartContestService(contests, members, events, dateTimeUtil = TestDateTimeUtil.fixed(now))
+    private val service = ForceStartContestService(contests, members, problems, events, dateTimeUtil = TestDateTimeUtil.fixed(now))
 
     @AfterEach
     fun clearAuthentication() = TestAuthentication.clear()
@@ -38,7 +40,7 @@ class ForceStartContestServiceTest {
         val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
         TestAuthentication.setMember(admin)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
 
         val response = service.execute(ForceStartContestUseCase.Command(contest.id))
 
@@ -67,7 +69,7 @@ class ForceStartContestServiceTest {
         val admin = MockEntityFactory.member(type = Member.Type.ADMIN)
         TestAuthentication.setMember(admin)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(null)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(ForceStartContestUseCase.Command(contest.id))
@@ -81,7 +83,7 @@ class ForceStartContestServiceTest {
         val admin = MockEntityFactory.member(type = Member.Type.ADMIN, contest = MockEntityFactory.contest())
         TestAuthentication.setMember(admin)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(ForceStartContestUseCase.Command(contest.id))
@@ -95,7 +97,7 @@ class ForceStartContestServiceTest {
         val contestant = MockEntityFactory.member(contest = contest, type = Member.Type.CONTESTANT)
         TestAuthentication.setMember(contestant)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
+        whenever(members.findByIdAndContestIdOrRoot(contestant.id, contest.id)).thenReturn(contestant)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(ForceStartContestUseCase.Command(contest.id))
@@ -109,7 +111,7 @@ class ForceStartContestServiceTest {
         val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
         TestAuthentication.setMember(admin)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(ForceStartContestUseCase.Command(contest.id))

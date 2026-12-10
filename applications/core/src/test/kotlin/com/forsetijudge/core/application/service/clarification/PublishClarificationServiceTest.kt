@@ -61,7 +61,7 @@ class PublishClarificationServiceTest {
     fun `throws NotFoundException when member does not exist in contest`() {
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, command.contestId)).thenReturn(null)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, command.contestId)).thenReturn(null)
 
         val exception =
             assertThrows<NotFoundException> {
@@ -75,7 +75,7 @@ class PublishClarificationServiceTest {
     fun `throws NotFoundException when clarification does not exist in contest`() {
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, command.contestId)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, command.contestId)).thenReturn(member)
         whenever(clarificationRepository.findByIdAndContestId(command.clarificationId, command.contestId)).thenReturn(
             null,
         )
@@ -96,7 +96,7 @@ class PublishClarificationServiceTest {
         val nonAdminMember = MockEntityFactory.member(contest = contest, type = Member.Type.CONTESTANT)
         TestAuthentication.setMember(nonAdminMember)
         whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(nonAdminMember.id, command.contestId)).thenReturn(
+        whenever(memberRepository.findByIdAndContestIdOrRoot(nonAdminMember.id, command.contestId)).thenReturn(
             nonAdminMember,
         )
         whenever(clarificationRepository.findByIdAndContestId(command.clarificationId, command.contestId)).thenReturn(
@@ -118,7 +118,7 @@ class PublishClarificationServiceTest {
         val otherMember = MockEntityFactory.member(contest = contestWithClarificationDisabled, type = Member.Type.ADMIN)
         TestAuthentication.setMember(otherMember)
         whenever(contestRepository.findById(command.contestId)).thenReturn(contestWithClarificationDisabled)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(otherMember.id, command.contestId)).thenReturn(
+        whenever(memberRepository.findByIdAndContestIdOrRoot(otherMember.id, command.contestId)).thenReturn(
             otherMember,
         )
         whenever(clarificationRepository.findByIdAndContestId(command.clarificationId, command.contestId)).thenReturn(
@@ -138,7 +138,7 @@ class PublishClarificationServiceTest {
         val unansweredClarification = MockEntityFactory.clarification(answer = null)
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, command.contestId)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, command.contestId)).thenReturn(member)
         whenever(clarificationRepository.findByIdAndContestId(command.clarificationId, command.contestId)).thenReturn(
             unansweredClarification,
         )
@@ -158,7 +158,7 @@ class PublishClarificationServiceTest {
     fun `saves clarification and publishes event when member is ROOT or ADMIN`() {
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, command.contestId)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, command.contestId)).thenReturn(member)
         whenever(clarificationRepository.findByIdAndContestId(command.clarificationId, command.contestId)).thenReturn(
             clarification,
         )

@@ -1,7 +1,6 @@
 package com.forsetijudge.core.domain.entity
 
 import com.forsetijudge.core.util.IdGenerator
-import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
@@ -9,8 +8,6 @@ import jakarta.persistence.Enumerated
 import jakarta.persistence.FetchType
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
-import jakarta.persistence.OneToMany
-import jakarta.persistence.OrderBy
 import jakarta.persistence.Table
 import org.hibernate.annotations.SQLRestriction
 import org.hibernate.envers.Audited
@@ -60,13 +57,6 @@ class Member(
      */
     @Column
     var ip: String? = null,
-    /**
-     * The submissions made by this member in the contest.
-     */
-    @Audited(withModifiedFlag = false)
-    @OneToMany(mappedBy = "member", fetch = FetchType.LAZY, cascade = [CascadeType.ALL])
-    @OrderBy("createdAt ASC")
-    var submissions: List<Submission> = mutableListOf(),
 ) : BaseEntity(id, createdAt, updatedAt, deletedAt, version) {
     enum class Type {
         /**

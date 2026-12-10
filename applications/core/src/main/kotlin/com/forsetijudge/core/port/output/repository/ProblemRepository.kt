@@ -18,4 +18,12 @@ interface ProblemRepository : BaseRepository<Problem> {
         id: UUID,
         contestId: UUID,
     ): Problem?
+
+    /**
+     * Finds all problems of a contest, ordered by letter.
+     *
+     * @param contestId The ID of the contest.
+     * @return The problems of the contest, ordered by letter.
+     */
+    fun findAllByContestId(contestId: UUID): List<Problem>
 }

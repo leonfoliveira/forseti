@@ -9,9 +9,7 @@ import jakarta.persistence.Enumerated
 import jakarta.persistence.FetchType
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
-import jakarta.persistence.OneToMany
 import jakarta.persistence.OneToOne
-import jakarta.persistence.OrderBy
 import jakarta.persistence.Table
 import org.hibernate.annotations.SQLRestriction
 import org.hibernate.envers.Audited
@@ -85,13 +83,6 @@ class Problem(
      */
     @Column(name = "float_tolerance")
     var floatTolerance: Double? = null,
-    /**
-     * Submissions made for this problem, which include the solutions provided by participants.
-     */
-    @Audited(withModifiedFlag = false)
-    @OneToMany(mappedBy = "problem", fetch = FetchType.LAZY, cascade = [CascadeType.ALL])
-    @OrderBy("createdAt ASC")
-    var submissions: List<Submission> = mutableListOf(),
 ) : BaseEntity(id, createdAt, updatedAt, deletedAt, version) {
     enum class CheckerType {
         /**

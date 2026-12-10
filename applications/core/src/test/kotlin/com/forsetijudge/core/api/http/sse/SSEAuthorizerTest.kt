@@ -46,7 +46,7 @@ class SSEAuthorizerTest {
             val member = MockEntityFactory.member(type = Member.Type.ADMIN)
             TestAuthentication.setMember(member)
             whenever(contestRepository.findById(contestId)).thenReturn(MockEntityFactory.contest())
-            whenever(memberResponseDTO.findByIdAndContestIdOrContestIsNull(any(), any())).thenReturn(null)
+            whenever(memberResponseDTO.findByIdAndContestIdOrRoot(any(), any())).thenReturn(null)
 
             assertThrows<NotFoundException> {
                 service.authorizeToAdminDashboardRoom(contestId)
@@ -60,7 +60,7 @@ class SSEAuthorizerTest {
             val member = MockEntityFactory.member(type = Member.Type.ADMIN, contest = MockEntityFactory.contest())
             TestAuthentication.setMember(member)
             whenever(contestRepository.findById(contestId)).thenReturn(contest)
-            whenever(memberResponseDTO.findByIdAndContestIdOrContestIsNull(any(), any())).thenReturn(member)
+            whenever(memberResponseDTO.findByIdAndContestIdOrRoot(any(), any())).thenReturn(member)
 
             assertThrows<ForbiddenException> {
                 service.authorizeToAdminDashboardRoom(contestId)
@@ -74,7 +74,7 @@ class SSEAuthorizerTest {
             val member = MockEntityFactory.member(type = Member.Type.CONTESTANT, contest = contest)
             TestAuthentication.setMember(member)
             whenever(contestRepository.findById(contestId)).thenReturn(contest)
-            whenever(memberResponseDTO.findByIdAndContestIdOrContestIsNull(any(), any())).thenReturn(member)
+            whenever(memberResponseDTO.findByIdAndContestIdOrRoot(any(), any())).thenReturn(member)
 
             assertThrows<ForbiddenException> {
                 service.authorizeToAdminDashboardRoom(contestId)

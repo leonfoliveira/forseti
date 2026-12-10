@@ -16,6 +16,7 @@ import com.forsetijudge.core.port.output.queue.AutoFreezeQueueProducer
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
@@ -26,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional
 class UnfreezeContestService(
     private val contestRepository: ContestRepository,
     private val memberRepository: MemberRepository,
+    private val problemRepository: ProblemRepository,
     private val submissionRepository: SubmissionRepository,
     private val frozenSubmissionRepository: FrozenSubmissionRepository,
     private val leaderboardCellCacheStore: LeaderboardCellCacheStore,
@@ -51,7 +53,7 @@ class UnfreezeContestService(
             contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id ${command.contestId}")
         val member =
-            memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
+            memberRepository.findByIdAndContestIdOrRoot(contextMemberId, command.contestId)
                 ?: throw NotFoundException("Could not find member with id $contextMemberId in this contest")
 
         ContestAuthorizer(contest, member)
@@ -77,6 +79,9 @@ class UnfreezeContestService(
         businessEventPublisher.publish(ContestEvent.Unfrozen(contestId = contest.id, frozenAt = currentFrozenAt))
 
         logger.info("Unfrozen contest with id: ${command.contestId} created")
-        return contest.toWithMembersAndProblemsResponseDTO()
+        return contest.toWithMembersAndProblemsResponseDTO(
+            members = memberRepository.findAllByContestId(contest.id),
+            problems = problemRepository.findAllByContestId(contest.id),
+        )
     }
 }

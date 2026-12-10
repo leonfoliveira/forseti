@@ -1,16 +1,12 @@
 package com.forsetijudge.core.domain.entity
 
 import com.forsetijudge.core.util.IdGenerator
-import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
 import jakarta.persistence.Embeddable
 import jakarta.persistence.Embedded
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
-import jakarta.persistence.FetchType
-import jakarta.persistence.OneToMany
-import jakarta.persistence.OrderBy
 import jakarta.persistence.Table
 import org.hibernate.annotations.SQLRestriction
 import org.hibernate.envers.Audited
@@ -75,27 +71,6 @@ class Contest(
     @Embedded
     @Audited(withModifiedFlag = false)
     var settings: Settings = Settings(),
-    /**
-     * The members of the contest, which can include contestants, judges, and other roles.
-     */
-    @Audited(withModifiedFlag = false)
-    @OneToMany(mappedBy = "contest", fetch = FetchType.LAZY, cascade = [CascadeType.ALL])
-    @OrderBy("createdAt ASC")
-    var members: List<Member> = mutableListOf(),
-    /**
-     * The problems that are part of the contest, which contestants will solve.
-     */
-    @Audited(withModifiedFlag = false)
-    @OneToMany(mappedBy = "contest", fetch = FetchType.LAZY, cascade = [CascadeType.ALL])
-    @OrderBy("letter ASC")
-    var problems: List<Problem> = mutableListOf(),
-    /**
-     * Announcements related to the contest, which can include important updates or information for contestants.
-     */
-    @Audited(withModifiedFlag = false)
-    @OneToMany(mappedBy = "contest", fetch = FetchType.LAZY, cascade = [CascadeType.ALL])
-    @OrderBy("createdAt ASC")
-    var announcements: List<Announcement> = mutableListOf(),
 ) : BaseEntity(id, createdAt, updatedAt, deletedAt, version) {
     @Embeddable
     data class Settings(
