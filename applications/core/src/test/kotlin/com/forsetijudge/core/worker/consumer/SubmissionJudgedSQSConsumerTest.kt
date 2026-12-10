@@ -28,7 +28,7 @@ class SubmissionJudgedSQSConsumerTest {
                 maxCpuTimeMs = 1000L,
                 maxClockTimeMs = 2000L,
                 maxPeakMemoryKb = 512L,
-                detailsId = null,
+                outputId = null,
             )
 
         consumer.handle(objectMapper.writeValueAsString(body))
@@ -42,7 +42,7 @@ class SubmissionJudgedSQSConsumerTest {
                 maxCpuTimeMs = 1000L,
                 maxClockTimeMs = 2000L,
                 maxPeakMemoryKb = 512L,
-                detailsId = null,
+                outputId = null,
             ),
         )
     }

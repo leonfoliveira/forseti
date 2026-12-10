@@ -217,7 +217,7 @@ export function ProblemsPage({
                           data-testid="problem-download-test-cases"
                         >
                           <DownloadIcon size={16} className="mr-1" />
-                          <FormattedMessage id="[slug].(dashboard)._common.problems.ProblemsPage.downloadCSV" />
+                          <FormattedMessage id="[slug].(dashboard)._common.problems.ProblemsPage.downloadZIP" />
                         </Button>
                       </TableCell>
                     )}

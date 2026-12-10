@@ -40,7 +40,7 @@ test("Default contest behaviour", async ({ page }) => {
     letter: "A",
     title: "Two Sum",
     descriptionFile: "description.pdf",
-    testCasesFile: "test_cases.csv",
+    testCasesFile: "test_cases.zip",
     timeLimit: 1000,
     memoryLimit: 256,
   };

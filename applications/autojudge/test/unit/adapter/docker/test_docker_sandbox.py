@@ -2,6 +2,7 @@ import io
 import struct
 import tarfile
 from test.unit import builders
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -35,7 +36,9 @@ def frame(stream_type: int, payload: bytes) -> bytes:
 
 
 def meta(**kwargs):
-    data = dict(exit_code=0, max_rss=0, status=None, time=0.0, time_wall=0.0)
+    data: dict[str, Any] = dict(
+        exit_code=0, max_rss=0, status=None, time=0.0, time_wall=0.0
+    )
     data.update(kwargs)
     return IsolateMeta(**data)
 
@@ -63,7 +66,9 @@ def test_start_initializes_isolate_and_copies_code(sandbox):
     with tarfile.open(fileobj=io.BytesIO(put["data"])) as tar:
         (member,) = tar.getmembers()
         assert (member.name, member.mode) == ("main.py", 0o644)
-        assert tar.extractfile(member).read() == b"print(1)"
+        file = tar.extractfile(member)
+        assert file is not None
+        assert file.read() == b"print(1)"
 
 
 def test_factory_creates_sandbox_from_versioned_image(submission, docker_client):

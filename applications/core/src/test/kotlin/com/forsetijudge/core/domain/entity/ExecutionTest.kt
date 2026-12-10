@@ -18,7 +18,7 @@ class ExecutionTest {
             mockedStatic.whenever(OffsetDateTime::now).thenReturn(now)
 
             val submission = MockEntityFactory.submission()
-            val details = MockEntityFactory.attachment()
+            val output = MockEntityFactory.attachment()
 
             val execution =
                 Execution(
@@ -29,7 +29,7 @@ class ExecutionTest {
                     maxCpuTimeMs = 1000,
                     maxClockTimeMs = 2000,
                     maxPeakMemoryKb = 1024,
-                    details = details,
+                    output = output,
                 )
 
             assertNotNull(execution.id)
@@ -44,7 +44,7 @@ class ExecutionTest {
             assertEquals(1000, execution.maxCpuTimeMs)
             assertEquals(2000, execution.maxClockTimeMs)
             assertEquals(1024, execution.maxPeakMemoryKb)
-            assertEquals(details, execution.details)
+            assertEquals(output, execution.output)
         }
     }
 }

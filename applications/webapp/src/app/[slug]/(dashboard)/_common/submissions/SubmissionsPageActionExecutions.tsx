@@ -89,7 +89,7 @@ export function SubmissionsPageActionExecutions({
                   <FormattedMessage id="[slug].(dashboard)._common.submissions.SubmissionsPageActionExecutions.headerMaxPeakMemory" />
                 </TableHead>
                 <TableHead className="text-right">
-                  <FormattedMessage id="[slug].(dashboard)._common.submissions.SubmissionsPageActionExecutions.headerDetails" />
+                  <FormattedMessage id="[slug].(dashboard)._common.submissions.SubmissionsPageActionExecutions.headerOutput" />
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -123,7 +123,7 @@ export function SubmissionsPageActionExecutions({
                       `${execution.maxPeakMemoryKb} KB`}
                   </TableCell>
                   <TableCell className="text-right">
-                    {execution.details && (
+                    {execution.output && (
                       <Button
                         type="button"
                         size="xs"
@@ -131,10 +131,10 @@ export function SubmissionsPageActionExecutions({
                         onClick={() =>
                           Composition.attachmentReader.download(
                             contestId,
-                            execution.details as AttachmentResponseDTO,
+                            execution.output as AttachmentResponseDTO,
                           )
                         }
-                        data-testid="submission-execution-details"
+                        data-testid="submission-execution-output"
                       >
                         <DownloadIcon size={16} className="mr-1" />
                         <FormattedMessage id="[slug].(dashboard)._common.submissions.SubmissionsPageActionExecutions.buttonDownload" />

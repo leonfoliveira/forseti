@@ -8,11 +8,12 @@ from autojudge.domain.run_result import RunStatus
 
 
 @dataclass(frozen=True)
-class TestCaseDetail:
-    """The run of one test case, stored as part of the submission's details."""
+class TestCaseOutput:
+    """The run of one test case, stored as part of the submission's output."""
 
     __test__ = False  # Not a pytest test class
 
+    name: str
     exit_code: int
     status: RunStatus
     cpu_time_ms: int
@@ -35,7 +36,7 @@ class JudgeResult:
     max_cpu_time_ms: Optional[int]
     max_clock_time_ms: Optional[int]
     max_peak_memory_kb: Optional[int]
-    details_id: Optional[str]
+    output_id: Optional[str]
 
     @classmethod
     def compilation_error(cls) -> JudgeResult:
@@ -48,5 +49,5 @@ class JudgeResult:
             max_cpu_time_ms=None,
             max_clock_time_ms=None,
             max_peak_memory_kb=None,
-            details_id=None,
+            output_id=None,
         )

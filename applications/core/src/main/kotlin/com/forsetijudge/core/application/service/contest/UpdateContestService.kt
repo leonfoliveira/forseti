@@ -267,6 +267,8 @@ class UpdateContestService(
                 timeLimitMs = problemDTO.timeLimitMs,
                 memoryLimitMb = problemDTO.memoryLimitMb,
                 testCases = testCases,
+                checkerType = problemDTO.checkerType,
+                floatTolerance = problemDTO.floatTolerance,
                 contest = contest,
                 createdAt = dateTimeUtil.now(),
                 updatedAt = dateTimeUtil.now(),
@@ -336,6 +338,8 @@ class UpdateContestService(
         problem.title = problemDTO.title
         problem.timeLimitMs = problemDTO.timeLimitMs
         problem.memoryLimitMb = problemDTO.memoryLimitMb
+        problem.checkerType = problemDTO.checkerType
+        problem.floatTolerance = problemDTO.floatTolerance
 
         return problem
     }

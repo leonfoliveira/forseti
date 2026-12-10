@@ -21,7 +21,7 @@ interface JudgeSubmissionUseCase {
      * @param maxCpuTimeMs The maximum CPU time used during the judging process, if available.
      * @param maxClockTimeMs The maximum clock time used during the judging process, if available.
      * @param maxPeakMemoryKb The maximum peak memory used during the judging process, if available.
-     * @param detailsId The ID of the details attachment associated with the submission, if available
+     * @param outputId The ID of the output attachment associated with the submission, if available
      */
     data class Command(
         val submissionId: UUID,
@@ -31,6 +31,6 @@ interface JudgeSubmissionUseCase {
         val maxCpuTimeMs: Long?,
         val maxClockTimeMs: Long?,
         val maxPeakMemoryKb: Long?,
-        val detailsId: UUID?,
+        val outputId: UUID?,
     )
 }

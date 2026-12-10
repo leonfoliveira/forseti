@@ -4,6 +4,8 @@ import com.forsetijudge.core.util.IdGenerator
 import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.FetchType
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
@@ -73,10 +75,33 @@ class Problem(
     @Audited(withModifiedFlag = true, modifiedColumnName = "test_cases_id_mod")
     var testCases: Attachment,
     /**
+     * How the output of each run is compared with the expected output of the test cases.
+     */
+    @Column(name = "checker_type", nullable = false)
+    @Enumerated(EnumType.STRING)
+    var checkerType: CheckerType = CheckerType.TOKENS,
+    /**
+     * The absolute or relative error accepted by the [CheckerType.FLOAT] checker; null for the other checkers.
+     */
+    @Column(name = "float_tolerance")
+    var floatTolerance: Double? = null,
+    /**
      * Submissions made for this problem, which include the solutions provided by participants.
      */
     @Audited(withModifiedFlag = false)
     @OneToMany(mappedBy = "problem", fetch = FetchType.LAZY, cascade = [CascadeType.ALL])
     @OrderBy("createdAt ASC")
     var submissions: List<Submission> = mutableListOf(),
-) : BaseEntity(id, createdAt, updatedAt, deletedAt, version)
+) : BaseEntity(id, createdAt, updatedAt, deletedAt, version) {
+    enum class CheckerType {
+        /**
+         * Whitespace-separated tokens must be equal (case-sensitive).
+         */
+        TOKENS,
+
+        /**
+         * Like [TOKENS], but numeric tokens may differ within the problem's float tolerance.
+         */
+        FLOAT,
+    }
+}

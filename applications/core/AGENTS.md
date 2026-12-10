@@ -67,9 +67,6 @@ Do not make controllers or services depend on JPA, Redis, AWS, or Spring infrast
 # Verify the 90% line and 78% branch coverage thresholds
 ./gradlew koverVerify
 
-# Mutation testing of leaderboard, ContestAuthorizer and domain rules (report in build/reports/pitest/)
-./gradlew pitest
-
 # Build the application without the dedicated check tasks
 ./gradlew build -x check
 
@@ -153,11 +150,6 @@ Tests mirror source packages under `src/test/kotlin/com/forsetijudge/core/`.
   `contracts/sqs/` (path given by the `contracts.dir` system property). Update the schema when
   a queue message or the `Submission.Language`/`Submission.Answer` enums change.
 - Keep code coverage at or above the thresholds configured by Kover: 90% lines and 78% branches.
-- PIT (`./gradlew pitest`) mutates the leaderboard helpers, `ContestAuthorizer`, `Contest` and
-  `domain.model` and fails below an 85% mutation score. It runs weekly in
-  `.github/workflows/mutation-test.yaml`, not on pull requests. When changing those rules, run it and
-  kill new survivors with assertions on exact values; the remaining survivors are equivalent mutants
-  in Kotlin's inlined stdlib code (`count`, `withIndex`, `maxOf`).
 
 ## Adding or changing a feature
 

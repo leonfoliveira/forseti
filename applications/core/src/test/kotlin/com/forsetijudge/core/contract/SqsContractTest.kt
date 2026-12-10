@@ -1,6 +1,7 @@
 package com.forsetijudge.core.contract
 
 import com.forsetijudge.core.adapter.sqs.SubmissionQueueSQSProducer
+import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.input.usecase.submission.FailSubmissionUseCase
 import com.forsetijudge.core.port.input.usecase.submission.JudgeSubmissionUseCase
@@ -94,12 +95,49 @@ class SqsContractTest {
                 timeLimitMs = 1000,
                 memoryLimitMb = 256,
                 testCasesId = UUID.randomUUID(),
+                checkerType = Problem.CheckerType.TOKENS,
+                floatTolerance = null,
             ),
         )
 
         val request = argumentCaptor<SendMessageRequest>()
         verify(sqsClient).sendMessage(request.capture())
         assertValid(submissionJson, objectMapper.readTree(request.firstValue.messageBody()))
+    }
+
+    @Test
+    fun `produces float checker messages valid against the contract`() {
+        val sqsClient = mock<SqsClient>()
+        val producer = SubmissionQueueSQSProducer(sqsClient, objectMapper, "submission-queue")
+
+        producer.produce(
+            SubmissionQueueProducer.Message(
+                contestId = UUID.randomUUID(),
+                submissionId = UUID.randomUUID(),
+                language = Submission.Language.CPP_17,
+                codeId = UUID.randomUUID(),
+                codeFilename = "main.cpp",
+                timeLimitMs = 1000,
+                memoryLimitMb = 256,
+                testCasesId = UUID.randomUUID(),
+                checkerType = Problem.CheckerType.FLOAT,
+                floatTolerance = 1e-6,
+            ),
+        )
+
+        val request = argumentCaptor<SendMessageRequest>()
+        verify(sqsClient).sendMessage(request.capture())
+        assertValid(submissionJson, objectMapper.readTree(request.firstValue.messageBody()))
+    }
+
+    @Test
+    fun `checker types match the contract`() {
+        assertEquals(
+            enumValues(submissionJson, "checkerType"),
+            Problem.CheckerType.entries
+                .map { it.name }
+                .toSet(),
+        )
     }
 
     @Test
@@ -143,9 +181,9 @@ class SqsContractTest {
                     maxCpuTimeMs = example.get("maxCpuTimeMs").takeUnless { it.isNull }?.asLong(),
                     maxClockTimeMs = example.get("maxClockTimeMs").takeUnless { it.isNull }?.asLong(),
                     maxPeakMemoryKb = example.get("maxPeakMemoryKb").takeUnless { it.isNull }?.asLong(),
-                    detailsId =
+                    outputId =
                         example
-                            .get("detailsId")
+                            .get("outputId")
                             .takeUnless { it.isNull }
                             ?.asString()
                             ?.let(UUID::fromString),

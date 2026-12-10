@@ -8,12 +8,12 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 
-class ExecutionDetailsAuthorizationConfigTest {
-    val config = ExecutionDetailsAuthorizationConfig()
+class ExecutionOutputAuthorizationConfigTest {
+    val config = ExecutionOutputAuthorizationConfig()
 
     val contest = MockEntityFactory.contest()
     val member = MockEntityFactory.member(contest = contest)
-    val attachment = MockEntityFactory.attachment(context = Attachment.Context.EXECUTION_DETAILS)
+    val attachment = MockEntityFactory.attachment(context = Attachment.Context.EXECUTION_OUTPUT)
 
     @Nested
     inner class AuthorizeAdminUpload {

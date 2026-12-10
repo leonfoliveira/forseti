@@ -26,7 +26,9 @@ describe("ContestService", () => {
 
   it("uploads replacement problem files before updating the contest", async () => {
     const descriptionFile = new File(["description"], "description.md");
-    const testCasesFile = new File(["cases"], "cases.zip");
+    const testCasesFile = new File(["cases"], "cases.zip", {
+      type: "application/x-zip-compressed",
+    });
     const uploadedDescription = MockAttachmentResponseDTO({ id: "new-desc" });
     const uploadedTestCases = MockAttachmentResponseDTO({ id: "new-cases" });
     const result = MockContestWithMembersAndProblemsDTO();
@@ -58,8 +60,12 @@ describe("ContestService", () => {
       2,
       "contest-42",
       AttachmentContext.PROBLEM_TEST_CASES,
-      testCasesFile,
+      expect.any(File),
     );
+    const uploadedFile = attachmentService.upload.mock.calls[1][2] as File;
+    expect(uploadedFile.name).toBe("cases.zip");
+    expect(uploadedFile.type).toBe("application/zip");
+    expect(uploadedFile.size).toBe(testCasesFile.size);
     expect(repository.update).toHaveBeenCalledWith(
       "contest-42",
       expect.objectContaining({

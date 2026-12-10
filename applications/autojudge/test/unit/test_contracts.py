@@ -13,11 +13,11 @@ from autojudge.adapter.sqs.sqs_submission_judged_queue_producer import (
     SQSSubmissionJudgedQueueProducer,
 )
 from autojudge.domain.answer import Answer
+from autojudge.domain.checker import CheckerType
 from autojudge.domain.judge_result import JudgeResult
 from autojudge.domain.language import Language
 from autojudge.worker.submission_message import SubmissionMessage
 
-# Searched upwards so the tests also run from copies of the tree (e.g. mutmut's mutants/)
 CONTRACTS_DIR = next(
     parent / "contracts" / "sqs"
     for parent in Path(__file__).resolve().parents
@@ -57,6 +57,23 @@ def test_consumes_submission_examples(example):
     assert submission.language in LANGUAGE_CONFIGS
 
 
+def test_supports_every_checker_type():
+    assert set(CheckerType) == set(SUBMISSION["properties"]["checkerType"]["enum"])
+
+
+@pytest.mark.parametrize(
+    "checker_type,float_tolerance",
+    [("FLOAT", None), ("FLOAT", 0), ("TOKENS", 1e-6)],
+)
+def test_rejects_invalid_checkers(checker_type, float_tolerance):
+    message = {
+        **SUBMISSION["examples"][0],
+        "checkerType": checker_type,
+        "floatTolerance": float_tolerance,
+    }
+    assert not validator(SUBMISSION).is_valid(message)
+
+
 def test_supports_every_submission_language():
     languages = set(SUBMISSION["properties"]["language"]["enum"])
     assert set(Language) == languages
@@ -68,17 +85,17 @@ def test_answers_match_judged_contract():
 
 
 @pytest.mark.parametrize("answer", ANSWERS)
-@pytest.mark.parametrize("with_details", [True, False])
-def test_publishes_messages_valid_against_judged_contract(answer, with_details):
+@pytest.mark.parametrize("with_output", [True, False])
+def test_publishes_messages_valid_against_judged_contract(answer, with_output):
     submission = SubmissionMessage(**SUBMISSION["examples"][0]).to_domain()
     result = JudgeResult(
         answer=answer,
         total_test_cases=3,
         approved_test_cases=1,
-        max_cpu_time_ms=10 if with_details else None,
-        max_clock_time_ms=12 if with_details else None,
-        max_peak_memory_kb=2048 if with_details else None,
-        details_id=str(uuid.uuid4()) if with_details else None,
+        max_cpu_time_ms=10 if with_output else None,
+        max_clock_time_ms=12 if with_output else None,
+        max_peak_memory_kb=2048 if with_output else None,
+        output_id=str(uuid.uuid4()) if with_output else None,
     )
 
     sqs = MagicMock()

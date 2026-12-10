@@ -129,7 +129,7 @@ The default web base URL is `http://localhost:5173`. The default API base URL is
   `createStartedContest` for scenarios whose setup is not under test.
 - `test/util/DateUtil.ts`: date formatting helpers.
 - `test/util/FileUtil.ts`: fixture file loading helpers.
-- `test/files/`: uploaded PDFs, CSV test cases, member fixtures, and submission source programs.
+- `test/files/`: uploaded PDFs, zipped test cases (`.in`/`.ans` pairs), member fixtures, and submission source programs.
 - `test/config.ts`: API URL and development root password configuration.
 - `playwright.config.ts`: Playwright environment and runner settings.
 
@@ -171,8 +171,6 @@ Both workflows:
 6. Run `npm run typecheck` and `npm run test`.
 7. Preserve Compose diagnostics and Playwright reports/videos.
 8. Tear down the Compose environment and volumes.
-
-Load tests run in separate workflows; see the [load test guide](../load/AGENTS.md).
 
 CI sets `CI=true`, so Playwright forbids `test.only`, enables one retry, and uses a single worker.
 

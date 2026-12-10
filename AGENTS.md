@@ -11,7 +11,6 @@ Forseti is a monorepo for a competitive programming contest platform.
 - [Infrastructure](infrastructure/AGENTS.md): CloudFormation and other infrastructure code.
 - [Bruno API collection](test/api/AGENTS.md): core HTTP requests.
 - [Regression tests](test/regression/AGENTS.md): Playwright end-to-end tests.
-- [Load tests](test/load/AGENTS.md): k6 load tests for the core API.
 - [Documentation](documentation/AGENTS.md): MkDocs site and editing guidance.
 
 `.github/workflows/` contains CI and deployment workflows.

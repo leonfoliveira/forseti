@@ -35,7 +35,7 @@ class SubmissionJudgedSQSConsumer(
                 maxCpuTimeMs = parsedBody.maxCpuTimeMs,
                 maxClockTimeMs = parsedBody.maxClockTimeMs,
                 maxPeakMemoryKb = parsedBody.maxPeakMemoryKb,
-                detailsId = parsedBody.detailsId,
+                outputId = parsedBody.outputId,
             ),
         )
     }
@@ -48,6 +48,6 @@ class SubmissionJudgedSQSConsumer(
         val maxCpuTimeMs: Long?,
         val maxClockTimeMs: Long?,
         val maxPeakMemoryKb: Long?,
-        val detailsId: UUID?,
+        val outputId: UUID?,
     )
 }

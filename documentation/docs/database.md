@@ -51,7 +51,7 @@ historical and does not include all current fields or tables.
 - `member_id`: The UUIDv7 of the member that uploaded the attachment, if applicable.
 - `filename`: The name of the attachment file.
 - `content_type`: The MIME type of the attachment file.
-- `context`: The context in which the attachment is used (e.g., PROBLEM_DESCRIPTION, PROBLEM_TEST_CASES, SUBMISSION_CODE, EXECUTION_DETAILS).
+- `context`: The context in which the attachment is used (e.g., PROBLEM_DESCRIPTION, PROBLEM_TEST_CASES, SUBMISSION_CODE, EXECUTION_OUTPUT).
 - `is_commited`: A boolean indicating whether the attachment has been committed or is dangling.
 
 ### problem
@@ -69,6 +69,8 @@ historical and does not include all current fields or tables.
 - `time_limit_ms`: The time limit for the problem in milliseconds.
 - `memory_limit_mb`: The memory limit for the problem in megabytes.
 - `test_cases_id`: The UUIDv7 of the test cases attachment associated with the problem.
+- `checker_type`: How outputs are compared: `TOKENS` (whitespace-separated tokens must be equal) or `FLOAT` (numbers may differ by `float_tolerance`).
+- `float_tolerance`: The absolute or relative error accepted by the `FLOAT` checker; null for `TOKENS`.
 
 ### submission
 
@@ -103,7 +105,7 @@ The same fields as `submission`, but representing a frozen snapshot of the submi
 - `max_cpu_time_ms`: The maximum CPU time used by the execution in milliseconds.
 - `max_clock_time_ms`: The maximum clock time used by the execution in milliseconds.
 - `max_peak_memory_kb`: The maximum peak memory used by the execution in kilobytes.
-- `details_id`: The UUIDv7 of the details attachment associated with the execution.
+- `output_id`: The UUIDv7 of the output attachment (a zip with each test case run) associated with the execution.
 
 ### announcement
 

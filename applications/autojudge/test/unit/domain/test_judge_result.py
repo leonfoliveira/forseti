@@ -10,5 +10,5 @@ def test_compilation_error_runs_no_test_case():
         max_cpu_time_ms=None,
         max_clock_time_ms=None,
         max_peak_memory_kb=None,
-        details_id=None,
+        output_id=None,
     )

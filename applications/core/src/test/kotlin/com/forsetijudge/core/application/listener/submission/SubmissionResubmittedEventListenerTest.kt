@@ -1,6 +1,7 @@
 package com.forsetijudge.core.application.listener.submission
 
 import com.forsetijudge.core.domain.entity.Contest
+import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
@@ -24,7 +25,8 @@ class SubmissionResubmittedEventListenerTest {
     fun `queues a resubmitted submission for judging`() {
         val contest = MockEntityFactory.contest()
         val member = MockEntityFactory.member(contest = contest)
-        val problem = MockEntityFactory.problem(contest = contest)
+        val problem =
+            MockEntityFactory.problem(contest = contest, checkerType = Problem.CheckerType.FLOAT, floatTolerance = 1e-6)
         val submission = MockEntityFactory.submission(member = member, problem = problem)
         whenever(submissions.findById(submission.id)).thenReturn(submission)
 
@@ -40,6 +42,8 @@ class SubmissionResubmittedEventListenerTest {
                 problem.timeLimitMs,
                 problem.memoryLimitMb,
                 problem.testCases.id,
+                Problem.CheckerType.FLOAT,
+                1e-6,
             ),
         )
     }

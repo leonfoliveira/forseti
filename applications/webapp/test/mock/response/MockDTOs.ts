@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import { AttachmentContext } from "@/domain/enumerate/AttachmentContext";
 import { MemberType } from "@/domain/enumerate/MemberType";
 import { PrintRequestStatus } from "@/domain/enumerate/PrintRequestStatus";
+import { ProblemCheckerType } from "@/domain/enumerate/ProblemCheckerType";
 import { SubmissionAnswer } from "@/domain/enumerate/SubmissionAnswer";
 import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
 import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
@@ -133,6 +134,8 @@ export const MockProblemWithTestCasesResponseDTO = (
 ): ProblemWithTestCasesResponseDTO => ({
   ...MockProblemResponseDTO(),
   testCases: MockAttachmentResponseDTO({ id: "test-cases-1" }),
+  checkerType: ProblemCheckerType.TOKENS,
+  floatTolerance: null,
   ...overrides,
 });
 
@@ -179,9 +182,9 @@ export const MockExecutionResponseDTO = (
   maxCpuTimeMs: 1000,
   maxClockTimeMs: 1000,
   maxPeakMemoryKb: 1024,
-  details: MockAttachmentResponseDTO({
+  output: MockAttachmentResponseDTO({
     id: randomUUID(),
-    filename: "details.log",
+    filename: "output.zip",
   }),
   version: 1,
   ...overrides,
@@ -438,6 +441,8 @@ export const MockUpdateContestRequestDTO = (
       timeLimitMs: 1000,
       memoryLimitMb: 256,
       testCases: MockAttachmentResponseDTO({ id: "test-cases-1" }),
+      checkerType: ProblemCheckerType.TOKENS,
+      floatTolerance: null,
     },
   ],
   ...overrides,

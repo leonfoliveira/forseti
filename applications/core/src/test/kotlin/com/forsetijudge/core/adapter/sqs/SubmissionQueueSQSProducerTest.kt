@@ -1,5 +1,6 @@
 package com.forsetijudge.core.adapter.sqs
 
+import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.output.queue.SubmissionQueueProducer
 import com.forsetijudge.core.testcontainer.TestContainerFloci
@@ -34,6 +35,8 @@ class SubmissionQueueSQSProducerTest(
                 timeLimitMs = 1000,
                 memoryLimitMb = 256,
                 testCasesId = UUID.randomUUID(),
+                checkerType = Problem.CheckerType.TOKENS,
+                floatTolerance = null,
             ),
         )
 

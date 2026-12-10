@@ -13,7 +13,7 @@ and Floci in place of AWS services.
 2. When automatic judging is enabled, core publishes a job to the submission
    queue. Autojudge downloads the code and test cases and runs them in a
    Docker/Isolate sandbox.
-3. Autojudge stores execution details in S3 and sends the result to the judged
+3. Autojudge stores the execution output in S3 and sends the result to the judged
    queue. Core updates the submission and leaderboard; the webapp receives
    updates over Server-Sent Events (SSE).
 

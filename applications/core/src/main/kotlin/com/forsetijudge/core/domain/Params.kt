@@ -8,7 +8,8 @@ class Params {
         const val ATTACHMENT_CONTENT_TYPE_PATTERN = "[^/]+/[^/]+"
         const val ATTACHMENT_CONTENT_TYPE_MAX_LENGTH = 30
         const val ATTACHMENT_CONTEXT_PROBLEM_DESCRIPTION_CONTENT_TYPE = "application/pdf"
-        const val ATTACHMENT_CONTEXT_PROBLEM_TEST_CASES_CONTENT_TYPE = "text/csv"
+        const val ATTACHMENT_CONTEXT_PROBLEM_TEST_CASES_CONTENT_TYPE = "application/zip"
+        const val ATTACHMENT_CONTEXT_EXECUTION_OUTPUT_CONTENT_TYPE = "application/zip"
         const val ATTACHMENT_CONTEXT_SUBMISSION_CODE_CONTENT_TYPE_PREFIX = "text/"
         const val CLARIFICATION_TEXT_MAX_LENGTH = 500
         const val CLARIFICATION_ANSWER_TEXT_MAX_LENGTH = 500
@@ -34,5 +35,7 @@ class Params {
         const val PROBLEM_TIME_LIMIT_MAX_MS = 10_000L
         const val PROBLEM_MEMORY_LIMIT_MAX_MB = 1024L
         const val PROBLEM_TEST_CASES_MAX_COUNT = 100
+        const val PROBLEM_TEST_CASES_MAX_UNCOMPRESSED_BYTES = 64L * 1024 * 1024
+        const val PROBLEM_FLOAT_TOLERANCE_MAX = 1.0
     }
 }

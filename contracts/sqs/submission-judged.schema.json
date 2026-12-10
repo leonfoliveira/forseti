@@ -13,7 +13,7 @@
     "maxCpuTimeMs",
     "maxClockTimeMs",
     "maxPeakMemoryKb",
-    "detailsId"
+    "outputId"
   ],
   "properties": {
     "submissionId": { "type": "string", "format": "uuid" },
@@ -32,7 +32,7 @@
     "maxCpuTimeMs": { "type": ["integer", "null"], "minimum": 0 },
     "maxClockTimeMs": { "type": ["integer", "null"], "minimum": 0 },
     "maxPeakMemoryKb": { "type": ["integer", "null"], "minimum": 0 },
-    "detailsId": { "type": ["string", "null"], "format": "uuid" }
+    "outputId": { "type": ["string", "null"], "format": "uuid" }
   },
   "examples": [
     {
@@ -43,7 +43,7 @@
       "maxCpuTimeMs": 120,
       "maxClockTimeMs": 150,
       "maxPeakMemoryKb": 4096,
-      "detailsId": "019b0000-0000-7000-8000-000000000005"
+      "outputId": "019b0000-0000-7000-8000-000000000005"
     },
     {
       "submissionId": "019b0000-0000-7000-8000-000000000002",
@@ -53,7 +53,7 @@
       "maxCpuTimeMs": null,
       "maxClockTimeMs": null,
       "maxPeakMemoryKb": null,
-      "detailsId": null
+      "outputId": null
     }
   ]
 }

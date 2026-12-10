@@ -137,6 +137,8 @@ class ContestController(
                                     AttachmentCommandDTO(
                                         id = it.testCases.id,
                                     ),
+                                checkerType = it.checkerType,
+                                floatTolerance = it.floatTolerance,
                             )
                         },
                 ),

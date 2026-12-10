@@ -5,19 +5,52 @@ import type { FieldErrors, Resolver } from "react-hook-form";
 
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { MemberType } from "@/domain/enumerate/MemberType";
+import { ProblemCheckerType } from "@/domain/enumerate/ProblemCheckerType";
 import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
 import { AttachmentResponseDTO } from "@/port/dto/response/attachment/AttachmentResponseDTO";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
 import { UpdateContestInputDTO } from "@/port/input/usecase/contest/ContestWriter";
 import { ArrayUtil } from "@/util/ArrayUtil";
 import { DateTimeUtil } from "@/util/DateTimeUtil";
-import { TestCaseValidator } from "@/util/TestCaseValidator";
+import { FormErrorMessage } from "@/util/FormErrorMessage";
+import {
+  TestCasesZipError,
+  TestCasesZipResult,
+  TestCasesZipValidator,
+} from "@/util/TestCasesZipValidator";
 
 export const CONTEST_MEMBERS_MAX_COUNT = 500;
 export const CONTEST_PROBLEMS_MAX_COUNT = 20;
 export const PROBLEM_TIME_LIMIT_MAX_MS = 10_000;
 export const PROBLEM_MEMORY_LIMIT_MAX_MB = 1024;
 export const PROBLEM_TEST_CASES_MAX_COUNT = 100;
+export const PROBLEM_FLOAT_TOLERANCE_MAX = 1;
+// Smallest tolerance reached with the arrow keys; smaller values can be typed.
+export const PROBLEM_FLOAT_TOLERANCE_STEP_FLOOR = 1e-12;
+export const PROBLEM_FLOAT_TOLERANCE_DEFAULT = "0.000001";
+export const ATTACHMENT_MAX_SIZE_BYTES = 10 * 1024 * 1024;
+const TEST_CASES_LISTED_NAMES_MAX = 5;
+
+const TEST_CASES_ERROR_MESSAGES: Record<TestCasesZipError, ParseKeys> = {
+  "invalid-zip":
+    "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesInvalidZip",
+  empty:
+    "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesEmpty",
+  "too-large":
+    "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesTooLargeUncompressed",
+  "invalid-entries":
+    "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesInvalidEntries",
+  "duplicate-entries":
+    "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesDuplicateEntries",
+  "incomplete-pairs":
+    "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesIncompletePairs",
+  "too-many":
+    "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesTooMany",
+  "empty-files":
+    "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesEmptyFiles",
+  "not-text":
+    "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesNotText",
+};
 
 export type SettingsFormType = {
   contest: {
@@ -46,6 +79,8 @@ export type SettingsFormType = {
     newDescription?: File[];
     timeLimitMs: string;
     memoryLimitMb: string;
+    checkerType: ProblemCheckerType;
+    floatTolerance: string;
     testCases?: AttachmentResponseDTO;
     newTestCases?: File[];
   }[];
@@ -299,7 +334,7 @@ export class SettingsForm {
                 if (value.length === 0) {
                   return helpers.error("file.required");
                 }
-                if (value[0].size > 10 * 1024 * 1024) {
+                if (value[0].size > ATTACHMENT_MAX_SIZE_BYTES) {
                   return helpers.error("file.too-large");
                 }
                 if (value[0].type !== "application/pdf") {
@@ -341,21 +376,38 @@ export class SettingsForm {
                 "number.max":
                   "[slug].(dashboard)._common.settings.SettingsForm.problemMemoryLimitMax",
               } as Record<string, ParseKeys>),
+            checkerType: Joi.string()
+              .valid(...Object.values(ProblemCheckerType))
+              .required()
+              .messages({
+                "any.required":
+                  "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerTypeRequired",
+                "any.only":
+                  "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerTypeRequired",
+              } as Record<string, ParseKeys>),
+            floatTolerance: Joi.when("checkerType", {
+              is: ProblemCheckerType.FLOAT,
+              then: Joi.number()
+                .positive()
+                .max(PROBLEM_FLOAT_TOLERANCE_MAX)
+                .required(),
+              otherwise: Joi.any(),
+            }).messages({
+              "any.required":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemFloatToleranceRequired",
+              "number.base":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemFloatToleranceRequired",
+              "number.positive":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemFloatToleranceRange",
+              "number.max":
+                "[slug].(dashboard)._common.settings.SettingsForm.problemFloatToleranceRange",
+            } as Record<string, ParseKeys>),
             newTestCases: Joi.when("_id", {
               is: Joi.exist(),
-              then: Joi.optional(),
-              otherwise: Joi.custom((value: File[], helpers) => {
-                if (value.length === 0) {
-                  return helpers.error("file.required");
-                }
-                if (value[0].size > 10 * 1024 * 1024) {
-                  return helpers.error("file.too-large");
-                }
-                if (value[0].type !== "text/csv") {
-                  return helpers.error("file.invalid-type");
-                }
-                return value;
-              }).required(),
+              then: Joi.custom(SettingsForm.testCasesFileValidator(false)),
+              otherwise: Joi.custom(
+                SettingsForm.testCasesFileValidator(true),
+              ).required(),
             }).messages({
               "any.required":
                 "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesRequired",
@@ -364,7 +416,7 @@ export class SettingsForm {
               "file.too-large":
                 "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesTooLarge",
               "file.invalid-type":
-                "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesCSV",
+                "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesZip",
             } as Record<string, ParseKeys>),
           }).unknown(),
         )
@@ -449,22 +501,44 @@ export class SettingsForm {
         } as Record<string, ParseKeys>),
     }).unknown();
 
-  private static testCasesCounts = new WeakMap<File, Promise<number | null>>();
+  /**
+   * Validates a selected test cases file, which must be a zip of at most
+   * 10MB. It is required only for new problems.
+   */
+  private static testCasesFileValidator(required: boolean) {
+    return (value: File[], helpers: Joi.CustomHelpers) => {
+      if (value.length === 0) {
+        return required ? helpers.error("file.required") : value;
+      }
+      if (value[0].size > ATTACHMENT_MAX_SIZE_BYTES) {
+        return helpers.error("file.too-large");
+      }
+      if (!value[0].name.toLowerCase().endsWith(".zip")) {
+        return helpers.error("file.invalid-type");
+      }
+      return value;
+    };
+  }
+
+  private static testCasesResults = new WeakMap<
+    File,
+    Promise<TestCasesZipResult>
+  >();
 
   /**
-   * Validates the form with the Joi schema and then checks that every selected
-   * test cases file has at most PROBLEM_TEST_CASES_MAX_COUNT test cases, which
-   * needs to read the files and so cannot run in the synchronous schema.
+   * Validates the form with the Joi schema and then checks the content of
+   * every selected test cases zip, which needs to read the files and so cannot
+   * run in the synchronous schema.
    */
   static resolver(contestStatus: ContestStatus): Resolver<SettingsFormType> {
     const schemaResolver = joiResolver(SettingsForm.schema(contestStatus));
 
     return async (values, context, options) => {
       const result = await schemaResolver(values, context, options);
-      const tooManyTestCases = await SettingsForm.findTooManyTestCases(
+      const invalidTestCases = await SettingsForm.findInvalidTestCases(
         values.problems ?? [],
       );
-      if (tooManyTestCases.length === 0) {
+      if (invalidTestCases.length === 0) {
         return result;
       }
 
@@ -473,38 +547,63 @@ export class SettingsForm {
         return result;
       }
       const problemErrors = [...((errors.problems as unknown[]) ?? [])];
-      for (const index of tooManyTestCases) {
+      for (const { index, error, names } of invalidTestCases) {
+        const existing = problemErrors[index] as
+          { newTestCases?: unknown } | undefined;
+        if (existing?.newTestCases) {
+          continue;
+        }
         problemErrors[index] = {
-          ...(problemErrors[index] as object),
+          ...(existing as object),
           newTestCases: {
-            type: "file.too-many-test-cases",
-            message:
-              "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesTooMany",
+            type: `file.${error}`,
+            message: SettingsForm.testCasesErrorMessage(error, names),
           },
         };
       }
-      errors.problems = problemErrors as FieldErrors<SettingsFormType>["problems"];
+      errors.problems =
+        problemErrors as FieldErrors<SettingsFormType>["problems"];
       return { values: {}, errors };
     };
   }
 
-  private static async findTooManyTestCases(
+  private static testCasesErrorMessage(
+    error: TestCasesZipError,
+    names: string[],
+  ): string {
+    const id = TEST_CASES_ERROR_MESSAGES[error];
+    if (names.length === 0) {
+      return id;
+    }
+    const listed = names.slice(0, TEST_CASES_LISTED_NAMES_MAX).join(", ");
+    return FormErrorMessage.encode(id, {
+      names:
+        names.length > TEST_CASES_LISTED_NAMES_MAX ? `${listed}, …` : listed,
+    });
+  }
+
+  private static async findInvalidTestCases(
     problems: SettingsFormType["problems"],
-  ): Promise<number[]> {
-    const counts = await Promise.all(
+  ): Promise<{ index: number; error: TestCasesZipError; names: string[] }[]> {
+    const results = await Promise.all(
       problems.map((problem) => {
         const file = SettingsForm.parseFiles(problem.newTestCases);
-        if (!file) {
+        if (!file || !file.name.toLowerCase().endsWith(".zip")) {
           return null;
         }
-        if (!SettingsForm.testCasesCounts.has(file)) {
-          SettingsForm.testCasesCounts.set(file, TestCaseValidator.count(file));
+        if (!SettingsForm.testCasesResults.has(file)) {
+          SettingsForm.testCasesResults.set(
+            file,
+            TestCasesZipValidator.validate(file, PROBLEM_TEST_CASES_MAX_COUNT),
+          );
         }
-        return SettingsForm.testCasesCounts.get(file)!;
+        return SettingsForm.testCasesResults.get(file)!;
       }),
     );
-    return counts.flatMap((count, index) =>
-      count !== null && count > PROBLEM_TEST_CASES_MAX_COUNT ? [index] : [],
+    return results.flatMap((result, index) =>
+      result && "error" in result
+        ? [{ index, error: result.error, names: result.names }]
+        : [],
     );
   }
 
@@ -525,6 +624,9 @@ export class SettingsForm {
         newDescription: [],
         timeLimitMs: problem.timeLimit.toString(),
         memoryLimitMb: problem.memoryLimit.toString(),
+        checkerType: problem.checkerType,
+        floatTolerance:
+          problem.floatTolerance?.toString() ?? PROBLEM_FLOAT_TOLERANCE_DEFAULT,
         testCases: problem.testCases,
         newTestCases: [],
       }));
@@ -610,6 +712,11 @@ export class SettingsForm {
         newDescription: this.parseFiles(problem.newDescription),
         timeLimitMs: parseInt(problem.timeLimitMs, 10),
         memoryLimitMb: parseInt(problem.memoryLimitMb, 10),
+        checkerType: problem.checkerType,
+        floatTolerance:
+          problem.checkerType === ProblemCheckerType.FLOAT
+            ? parseFloat(problem.floatTolerance)
+            : null,
         testCases: problem.testCases,
         newTestCases: this.parseFiles(problem.newTestCases),
       })),

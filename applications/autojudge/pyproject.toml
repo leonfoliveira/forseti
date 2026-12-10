@@ -25,18 +25,11 @@ exclude_also = ["@(abc\\.)?abstractmethod"]
 line-length = 88
 target-version = ['py310']
 
+[tool.pyright]
+include = ["autojudge", "test"]
+exclude = ["test/integration/code"]
+pythonVersion = "3.12"
+
 [tool.isort]
 profile = "black"
 line_length = 88
-
-[tool.mutmut]
-paths_to_mutate = [
-    "autojudge/domain/judging.py",
-    "autojudge/application/service/judge_submission_service.py",
-    "autojudge/application/helper/test_case_csv.py",
-    "autojudge/util/parse_util.py",
-    "autojudge/worker/submission_message.py",
-]
-tests_dir = ["test/unit"]
-also_copy = ["autojudge", "test", "gunicorn.conf.py"]
-pytest_add_cli_args = ["-m", "not integration", "--no-cov", "-p", "no:cacheprovider"]

@@ -1,6 +1,7 @@
 package com.forsetijudge.core.api.http.controller
 
 import com.forsetijudge.core.domain.entity.Member
+import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.dto.command.AttachmentCommandDTO
 import com.forsetijudge.core.port.input.usecase.contest.CreateContestUseCase
@@ -121,7 +122,7 @@ class ContestControllerTest {
                             "isSpectatorEnabled":true
                           },
                           "members":[{"id":"$memberId","type":"ADMIN","name":"Coach","login":"coach","password":"pw"}],
-                          "problems":[{"letter":"A","color":"#123456","title":"Warmup","description":{"id":"$descriptionId"},"timeLimitMs":1000,"memoryLimitMb":256,"testCases":{"id":"$testCasesId"}}]
+                          "problems":[{"letter":"A","color":"#123456","title":"Warmup","description":{"id":"$descriptionId"},"timeLimitMs":1000,"memoryLimitMb":256,"testCases":{"id":"$testCasesId"},"checkerType":"FLOAT","floatTolerance":0.000001}]
                         }
                         """.trimIndent(),
                     ),
@@ -166,6 +167,8 @@ class ContestControllerTest {
                             timeLimitMs = 1000,
                             memoryLimitMb = 256,
                             testCases = AttachmentCommandDTO(testCasesId),
+                            checkerType = Problem.CheckerType.FLOAT,
+                            floatTolerance = 1e-6,
                         ),
                     ),
             ),

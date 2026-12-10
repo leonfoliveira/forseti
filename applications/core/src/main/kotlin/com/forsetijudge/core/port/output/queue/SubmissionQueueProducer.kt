@@ -1,5 +1,6 @@
 package com.forsetijudge.core.port.output.queue
 
+import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.entity.Submission
 import java.util.UUID
 
@@ -22,6 +23,8 @@ interface SubmissionQueueProducer {
      * @param timeLimitMs The time limit for the submission in milliseconds.
      * @param memoryLimitMb The memory limit for the submission in megabytes.
      * @param testCasesId The ID of the test cases attachment.
+     * @param checkerType How the output of each run is compared with the expected output.
+     * @param floatTolerance The tolerance of the FLOAT checker; null for the other checkers.
      */
     data class Message(
         val contestId: UUID,
@@ -32,5 +35,7 @@ interface SubmissionQueueProducer {
         val timeLimitMs: Int,
         val memoryLimitMb: Int,
         val testCasesId: UUID,
+        val checkerType: Problem.CheckerType,
+        val floatTolerance: Double?,
     )
 }

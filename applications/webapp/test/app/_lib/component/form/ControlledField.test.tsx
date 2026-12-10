@@ -1,4 +1,4 @@
-import { fireEvent,screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import React from "react";
 import { useForm } from "react-hook-form";
 
@@ -10,6 +10,7 @@ import {
   renderHookWithProviders,
   renderWithProviders,
 } from "@/test/render-with-providers";
+import { FormErrorMessage } from "@/util/FormErrorMessage";
 
 jest.mock("@/app/_lib/component/shadcn/input", () => ({
   Input: (props: any) => <input {...props} />,
@@ -61,6 +62,35 @@ describe("ControlledField", () => {
     });
 
     expect(result.current.getValues("file")).toEqual([file]);
+  });
+
+  it("renders error messages with their values", async () => {
+    const { result } = await renderHookWithProviders(() =>
+      useForm<{ file: File[] | null }>({ defaultValues: { file: null } }),
+    );
+    await renderWithProviders(
+      <ControlledField
+        form={result.current}
+        name="file"
+        label="brand"
+        field={<Input data-testid="file-input" type="file" />}
+      />,
+    );
+
+    await act(async () => {
+      result.current.setError("file", {
+        message: FormErrorMessage.encode(
+          "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesIncompletePairs",
+          { names: "1, 2" },
+        ),
+      });
+    });
+
+    expect(
+      await screen.findByText(
+        "Every test case must have both .in and .ans files. Incomplete: 1, 2",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("renders checkbox successfully", async () => {

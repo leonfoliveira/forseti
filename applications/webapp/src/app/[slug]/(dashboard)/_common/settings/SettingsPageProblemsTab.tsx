@@ -6,10 +6,11 @@ import {
   PlusIcon,
   TrashIcon,
 } from "lucide-react";
-import { useFieldArray, UseFormReturn } from "react-hook-form";
+import { useFieldArray, UseFormReturn, useWatch } from "react-hook-form";
 
 import { ColorPicker } from "@/app/_lib/component/form/ColorPicker";
 import { ControlledField } from "@/app/_lib/component/form/ControlledField";
+import { LogStepInput } from "@/app/_lib/component/form/LogStepInput";
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { Badge } from "@/app/_lib/component/shadcn/badge";
 import { Button } from "@/app/_lib/component/shadcn/button";
@@ -22,6 +23,10 @@ import {
   ItemMedia,
 } from "@/app/_lib/component/shadcn/item";
 import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/app/_lib/component/shadcn/native-select";
+import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -31,12 +36,16 @@ import { useErrorHandler } from "@/app/_lib/hook/useErrorHandler";
 import { useToast } from "@/app/_lib/hook/useToast";
 import {
   CONTEST_PROBLEMS_MAX_COUNT,
+  PROBLEM_FLOAT_TOLERANCE_DEFAULT,
+  PROBLEM_FLOAT_TOLERANCE_MAX,
+  PROBLEM_FLOAT_TOLERANCE_STEP_FLOOR,
   PROBLEM_MEMORY_LIMIT_MAX_MB,
   PROBLEM_TIME_LIMIT_MAX_MS,
   SettingsFormType,
 } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
 import { Composition } from "@/config/composition";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
+import { ProblemCheckerType } from "@/domain/enumerate/ProblemCheckerType";
 import { AttachmentResponseDTO } from "@/port/dto/response/attachment/AttachmentResponseDTO";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
 import { ColorUtil } from "@/util/ColorUtil";
@@ -60,6 +69,7 @@ export function SettingsPageProblemsTab({
     control: form.control,
     name: "problems",
   });
+  const problemValues = useWatch({ control: form.control, name: "problems" });
 
   async function downloadAttachment(attachment: AttachmentResponseDTO) {
     Composition.logger.debug(
@@ -157,6 +167,44 @@ export function SettingsPageProblemsTab({
                   description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionMemoryLimit"
                 />
 
+                <ControlledField
+                  form={form}
+                  name={`problems.${index}.checkerType`}
+                  label="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.labelChecker"
+                  field={
+                    <NativeSelect data-testid="problem-checker-type">
+                      <NativeSelectOption value={ProblemCheckerType.TOKENS}>
+                        <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.checkerTokens" />
+                      </NativeSelectOption>
+                      <NativeSelectOption value={ProblemCheckerType.FLOAT}>
+                        <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.checkerFloat" />
+                      </NativeSelectOption>
+                    </NativeSelect>
+                  }
+                  description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionChecker"
+                />
+
+                {problemValues?.[index]?.checkerType ===
+                ProblemCheckerType.FLOAT ? (
+                  <ControlledField
+                    form={form}
+                    name={`problems.${index}.floatTolerance`}
+                    label="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.labelFloatTolerance"
+                    field={
+                      <LogStepInput
+                        min={0}
+                        max={PROBLEM_FLOAT_TOLERANCE_MAX}
+                        floor={PROBLEM_FLOAT_TOLERANCE_STEP_FLOOR}
+                        fallback={parseFloat(PROBLEM_FLOAT_TOLERANCE_DEFAULT)}
+                        data-testid="problem-float-tolerance"
+                      />
+                    }
+                    description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionFloatTolerance"
+                  />
+                ) : (
+                  <div />
+                )}
+
                 <div>
                   <ControlledField
                     form={form}
@@ -197,7 +245,7 @@ export function SettingsPageProblemsTab({
                     field={
                       <Input
                         type="file"
-                        accept="text/csv"
+                        accept=".zip,application/zip,application/x-zip-compressed"
                         data-testid="problem-test-cases"
                       />
                     }
@@ -293,6 +341,8 @@ export function SettingsPageProblemsTab({
               color: ColorUtil.getRandom(),
               timeLimitMs: "1000",
               memoryLimitMb: PROBLEM_MEMORY_LIMIT_MAX_MB.toString(),
+              checkerType: ProblemCheckerType.TOKENS,
+              floatTolerance: PROBLEM_FLOAT_TOLERANCE_DEFAULT,
             } as SettingsFormType["problems"][number])
           }
           data-testid="add-problem-button"

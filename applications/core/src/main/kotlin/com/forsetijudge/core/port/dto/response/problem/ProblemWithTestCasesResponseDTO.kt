@@ -17,6 +17,8 @@ data class ProblemWithTestCasesResponseDTO(
     val timeLimit: Int,
     val memoryLimit: Int,
     val testCases: AttachmentResponseDTO,
+    val checkerType: Problem.CheckerType,
+    val floatTolerance: Double?,
     val version: Long,
 ) : Serializable
 
@@ -32,5 +34,7 @@ fun Problem.toWithTestCasesResponseDTO(): ProblemWithTestCasesResponseDTO =
         timeLimit = timeLimitMs,
         memoryLimit = memoryLimitMb,
         testCases = testCases.toResponseDTO(),
+        checkerType = checkerType,
+        floatTolerance = floatTolerance,
         version = version,
     )

@@ -13,7 +13,7 @@ def indicator(error=None):
 def test_healthy_when_every_indicator_passes():
     indicators = [indicator(), indicator()]
 
-    assert CheckHealthService(indicators).execute() is True
+    assert CheckHealthService(list[HealthIndicator](indicators)).execute() is True
     for mock in indicators:
         mock.check.assert_called_once_with()
 

@@ -1,3 +1,5 @@
+import io
+import zipfile
 from test.unit import builders
 from test.unit.builders import judge_result, run_result
 from unittest.mock import MagicMock, patch
@@ -8,6 +10,7 @@ from autojudge.application.service.judge_submission_service import (
     JudgeSubmissionService,
 )
 from autojudge.domain.answer import Answer
+from autojudge.domain.checker import Checker, CheckerType
 from autojudge.domain.judge_result import JudgeResult
 from autojudge.domain.run_result import RunStatus
 from autojudge.domain.test_case import TestCase
@@ -54,7 +57,10 @@ def service(bucket, sandbox_factory, producer):
 
 
 def cases(*pairs):
-    return [TestCase(stdin=stdin, expected_stdout=out) for stdin, out in pairs]
+    return [
+        TestCase(name=str(idx), stdin=stdin, expected_stdout=out)
+        for idx, (stdin, out) in enumerate(pairs)
+    ]
 
 
 def test_run_accepted(service, submission, sandbox, sandbox_factory):
@@ -63,7 +69,7 @@ def test_run_accepted(service, submission, sandbox, sandbox_factory):
         run_result(cpu_time_ms=3, clock_time_ms=9, peak_memory_kb=50),
     ]
 
-    with patch.object(service, "_store_details", return_value="details-1") as store:
+    with patch.object(service, "_store_output", return_value="output-1") as store:
         result = service._run(submission, b"code", cases(("a", "1"), ("b", "1")))
 
     assert result == JudgeResult(
@@ -73,18 +79,18 @@ def test_run_accepted(service, submission, sandbox, sandbox_factory):
         max_cpu_time_ms=5,
         max_clock_time_ms=9,
         max_peak_memory_kb=100,
-        details_id="details-1",
+        output_id="output-1",
     )
     sandbox_factory.create.assert_called_once_with(submission, b"code")
     sandbox.start.assert_called_once_with()
     assert [c.args for c in sandbox.run.call_args_list] == [("a",), ("b",)]
-    details = store.call_args.args[0]
-    assert [(d.stdin, d.expected_stdout, d.answer) for d in details] == [
-        ("a", "1", Answer.ACCEPTED),
-        ("b", "1", Answer.ACCEPTED),
+    outputs = store.call_args.args[0]
+    assert [(o.name, o.stdin, o.expected_stdout, o.answer) for o in outputs] == [
+        ("0", "a", "1", Answer.ACCEPTED),
+        ("1", "b", "1", Answer.ACCEPTED),
     ]
-    assert (details[1].cpu_time_ms, details[1].clock_time_ms) == (3, 9)
-    assert (details[1].peak_memory_kb, details[1].stdout) == (50, "1\n")
+    assert (outputs[1].cpu_time_ms, outputs[1].clock_time_ms) == (3, 9)
+    assert (outputs[1].peak_memory_kb, outputs[1].stdout) == (50, "1\n")
     sandbox.kill.assert_called_once()
 
 
@@ -94,7 +100,7 @@ def test_run_stops_on_first_failure(service, submission, sandbox):
         run_result(stdout="0", cpu_time_ms=8, clock_time_ms=9, peak_memory_kb=20),
     ]
 
-    with patch.object(service, "_store_details", return_value="details-1") as store:
+    with patch.object(service, "_store_output", return_value="output-1") as store:
         result = service._run(
             submission, b"code", cases(("a", "1"), ("b", "1"), ("c", "1"))
         )
@@ -106,7 +112,7 @@ def test_run_stops_on_first_failure(service, submission, sandbox):
         max_cpu_time_ms=8,
         max_clock_time_ms=9,
         max_peak_memory_kb=20,
-        details_id="details-1",
+        output_id="output-1",
     )
     assert sandbox.run.call_count == 2
     assert [d.answer for d in store.call_args.args[0]] == [
@@ -116,19 +122,37 @@ def test_run_stops_on_first_failure(service, submission, sandbox):
     sandbox.kill.assert_called_once()
 
 
-def test_run_without_test_cases_stores_no_details(service, submission):
-    with patch.object(service, "_store_details") as store:
+@pytest.mark.parametrize(
+    "checker,expected",
+    [
+        (Checker(), Answer.WRONG_ANSWER),
+        (Checker(type=CheckerType.FLOAT, float_tolerance=1e-6), Answer.ACCEPTED),
+    ],
+)
+def test_run_uses_the_submission_checker(service, sandbox, checker, expected):
+    sandbox.run.return_value = run_result(stdout="0.5000001\n")
+
+    with patch.object(service, "_store_output", return_value="output-1"):
+        result = service._run(
+            builders.submission(checker=checker), b"code", cases(("a", "0.5"))
+        )
+
+    assert result.answer == expected
+
+
+def test_run_without_test_cases_stores_no_output(service, submission):
+    with patch.object(service, "_store_output") as store:
         result = service._run(submission, b"code", [])
 
     assert result.answer == Answer.ACCEPTED
-    assert result.details_id is None
+    assert result.output_id is None
     store.assert_not_called()
 
 
 def test_run_compilation_error(service, submission, sandbox):
     sandbox.compile.side_effect = Exception("bad")
 
-    with patch.object(service, "_store_details") as store:
+    with patch.object(service, "_store_output") as store:
         result = service._run(submission, b"code", cases(("a", "1")))
 
     assert result == JudgeResult.compilation_error()
@@ -147,9 +171,14 @@ def test_run_kills_sandbox_when_a_run_fails(service, submission, sandbox):
 
 
 def test_execute_downloads_runs_and_publishes(service, submission, bucket, producer):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("0.in", "in")
+        archive.writestr("0.ans", "out")
+    test_cases_zip = buffer.getvalue()
     bucket.download.side_effect = lambda attachment_id: {
         "code-1": b"code",
-        "tc-1": b"in,out\n",
+        "tc-1": test_cases_zip,
     }[attachment_id]
     final = judge_result()
 
@@ -164,18 +193,18 @@ def test_execute_downloads_runs_and_publishes(service, submission, bucket, produ
     producer.publish.assert_called_once_with("sub-1", final)
 
 
-def test_store_details_uploads_csv_attachment(service, bucket):
-    detail = MagicMock()
+def test_store_output_uploads_zip_attachment(service, bucket):
+    output = MagicMock()
 
     with (
-        patch(f"{SERVICE_MODULE}.generate_id", return_value="details-1"),
-        patch(f"{SERVICE_MODULE}.write_details", return_value=b"csv") as write,
+        patch(f"{SERVICE_MODULE}.generate_id", return_value="output-1"),
+        patch(f"{SERVICE_MODULE}.write_output", return_value=b"zip") as write,
     ):
-        attachment_id = service._store_details([detail])
+        attachment_id = service._store_output([output])
 
-    assert attachment_id == "details-1"
-    write.assert_called_once_with([detail])
-    bucket.upload.assert_called_once_with("details-1", b"csv")
+    assert attachment_id == "output-1"
+    write.assert_called_once_with([output])
+    bucket.upload.assert_called_once_with("output-1", b"zip")
 
 
 def test_execute_records_failure_metric(service, submission, bucket, producer):
@@ -216,7 +245,7 @@ def test_run_records_sandbox_metrics(service, submission, sandbox):
     with (
         patch(f"{SERVICE_MODULE}.sandbox_run_duration") as run_duration,
         patch(f"{SERVICE_MODULE}.sandbox_compile_duration") as compile_duration,
-        patch.object(service, "_store_details", return_value="d"),
+        patch.object(service, "_store_output", return_value="d"),
     ):
         service._run(submission, b"code", cases(("a", "1")))
 

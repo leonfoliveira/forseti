@@ -2,6 +2,7 @@ package com.forsetijudge.core.application.service.submission
 
 import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.application.helper.MetricsCollector
+import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.entity.Attachment
 import com.forsetijudge.core.domain.entity.Execution
 import com.forsetijudge.core.domain.entity.Submission
@@ -54,8 +55,8 @@ class JudgeSubmissionAnswerService(
         submission.status = Submission.Status.JUDGED
         submission.answer = command.answer
 
-        if (command.detailsId != null) {
-            createExecution(command, submission, command.detailsId)
+        if (command.outputId != null) {
+            createExecution(command, submission, command.outputId)
         }
 
         submissionRepository.save(submission)
@@ -73,17 +74,17 @@ class JudgeSubmissionAnswerService(
     private fun createExecution(
         command: JudgeSubmissionUseCase.Command,
         submission: Submission,
-        detailsId: UUID,
+        outputId: UUID,
     ) {
         logger.info("Creating execution for submission with id: ${command.submissionId}")
 
-        val detailsAttachment =
+        val outputAttachment =
             Attachment(
-                id = detailsId,
+                id = outputId,
                 contest = submission.contest,
-                filename = "details-${command.detailsId}.csv",
-                contentType = "text/csv",
-                context = Attachment.Context.EXECUTION_DETAILS,
+                filename = "output-${command.outputId}.zip",
+                contentType = Params.ATTACHMENT_CONTEXT_EXECUTION_OUTPUT_CONTENT_TYPE,
+                context = Attachment.Context.EXECUTION_OUTPUT,
                 createdAt = dateTimeUtil.now(),
                 updatedAt = dateTimeUtil.now(),
             )
@@ -97,7 +98,7 @@ class JudgeSubmissionAnswerService(
                 maxCpuTimeMs = command.maxCpuTimeMs,
                 maxClockTimeMs = command.maxClockTimeMs,
                 maxPeakMemoryKb = command.maxPeakMemoryKb,
-                details = detailsAttachment,
+                output = outputAttachment,
                 createdAt = dateTimeUtil.now(),
                 updatedAt = dateTimeUtil.now(),
             )

@@ -44,6 +44,8 @@ class SubmissionCreatedEventListener(
                     timeLimitMs = submission.problem.timeLimitMs,
                     memoryLimitMb = submission.problem.memoryLimitMb,
                     testCasesId = submission.problem.testCases.id,
+                    checkerType = submission.problem.checkerType,
+                    floatTolerance = submission.problem.floatTolerance,
                 ),
             )
         } else {

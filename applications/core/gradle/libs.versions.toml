@@ -17,9 +17,7 @@ kotlinxSerializationJson = "1.11.0"
 kotlinxCoroutines = "1.10.2"
 mockitoKotlin = "6.4.0"
 nettySocketio = "2.0.14"
-opencsv = "5.12.0"
 opentelemetry = "1.66.0"
-pitest = "1.19.0"
 opentelemetryInstrumentationLogbackMdc = "2.31.1-alpha"
 postgresql = "42.7.13"
 snakeyaml = "2.7"
@@ -52,7 +50,6 @@ kotlinxDatetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.r
 kotlinxSerializationJson = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
 kotlinxCoroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 mockitoKotlin = { module = "org.mockito.kotlin:mockito-kotlin", version.ref = "mockitoKotlin" }
-opencsv = { module = "com.opencsv:opencsv", version.ref = "opencsv" }
 opentelemetryApi = { module = "io.opentelemetry:opentelemetry-api", version.ref = "opentelemetry" }
 opentelemetryInstrumentationLogbackMdc = { module = "io.opentelemetry.instrumentation:opentelemetry-logback-mdc-1.0", version.ref = "opentelemetryInstrumentationLogbackMdc" }
 opentelemetrySdkTesting = { module = "io.opentelemetry:opentelemetry-sdk-testing", version.ref = "opentelemetry" }
@@ -81,5 +78,4 @@ kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", versio
 kotlinSpring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotlin" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
-pitest = { id = "info.solidsoft.pitest", version.ref = "pitest" }
 spring = { id = "org.springframework.boot", version.ref = "springBoot" }

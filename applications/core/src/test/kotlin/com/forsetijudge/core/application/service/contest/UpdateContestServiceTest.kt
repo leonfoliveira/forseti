@@ -4,7 +4,9 @@ import com.forsetijudge.core.application.TestAuthentication
 import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.application.helper.attachment.AttachmentCommiter
 import com.forsetijudge.core.application.helper.problem.TestCasesValidator
+import com.forsetijudge.core.domain.entity.Attachment
 import com.forsetijudge.core.domain.entity.Member
+import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.event.ContestEvent
 import com.forsetijudge.core.domain.exception.BusinessException
@@ -12,6 +14,7 @@ import com.forsetijudge.core.domain.exception.ConflictException
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
+import com.forsetijudge.core.port.dto.command.AttachmentCommandDTO
 import com.forsetijudge.core.port.input.usecase.contest.UpdateContestUseCase
 import com.forsetijudge.core.port.output.cryptography.Hasher
 import com.forsetijudge.core.port.output.queue.AutoFreezeQueueProducer
@@ -104,6 +107,81 @@ class UpdateContestServiceTest {
         assertEquals(listOf(Submission.Language.JAVA_21), contest.languages)
         verify(contests).save(contest)
         verify(events).publish(ContestEvent.Updated(contest.id))
+    }
+
+    @Test
+    fun `creates and updates problems with their checkers`() {
+        val startAt = OffsetDateTime.now().plusHours(1).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        val endAt = startAt.plusHours(1)
+        val contest = MockEntityFactory.contest(startAt = startAt, endAt = endAt)
+        val existing = MockEntityFactory.problem(contest = contest, letter = 'A')
+        contest.problems = listOf(existing)
+        val description = MockEntityFactory.attachment(contest = contest)
+        val testCases =
+            MockEntityFactory.attachment(
+                contest = contest,
+                context = Attachment.Context.PROBLEM_TEST_CASES,
+            )
+        val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
+        TestAuthentication.setMember(admin)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
+        whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
+        whenever(contests.existsBySlugAndIdNot(contest.slug, contest.id)).thenReturn(false)
+        whenever(committer.commitAll(eq(contest.id), any()))
+            .thenReturn(mapOf(description.id to description, testCases.id to testCases))
+        val command =
+            UpdateContestUseCase.Command(
+                contestId = contest.id,
+                slug = contest.slug,
+                title = contest.title,
+                languages = contest.languages,
+                startAt = startAt,
+                endAt = endAt,
+                autoFreezeAt = null,
+                ipCIDRs = emptyList(),
+                settings =
+                    UpdateContestUseCase.Command.Settings(
+                        isAutoJudgeEnabled = true,
+                        isClarificationEnabled = true,
+                        isPrintRequestEnabled = true,
+                        isSpectatorEnabled = true,
+                    ),
+                members = emptyList(),
+                problems =
+                    listOf(
+                        UpdateContestUseCase.Command.Problem(
+                            id = existing.id,
+                            letter = 'A',
+                            color = existing.color,
+                            title = existing.title,
+                            description = AttachmentCommandDTO(existing.description.id),
+                            timeLimitMs = existing.timeLimitMs,
+                            memoryLimitMb = existing.memoryLimitMb,
+                            testCases = AttachmentCommandDTO(existing.testCases.id),
+                            checkerType = Problem.CheckerType.FLOAT,
+                            floatTolerance = 1e-6,
+                        ),
+                        UpdateContestUseCase.Command.Problem(
+                            letter = 'B',
+                            color = "#654321",
+                            title = "New problem",
+                            description = AttachmentCommandDTO(description.id),
+                            timeLimitMs = 1000,
+                            memoryLimitMb = 256,
+                            testCases = AttachmentCommandDTO(testCases.id),
+                            checkerType = Problem.CheckerType.FLOAT,
+                            floatTolerance = 1e-4,
+                        ),
+                    ),
+            )
+
+        service.execute(command)
+
+        assertEquals(Problem.CheckerType.FLOAT, existing.checkerType)
+        assertEquals(1e-6, existing.floatTolerance)
+        val created = contest.problems.single { it.letter == 'B' }
+        assertEquals(Problem.CheckerType.FLOAT, created.checkerType)
+        assertEquals(1e-4, created.floatTolerance)
     }
 
     @Test
