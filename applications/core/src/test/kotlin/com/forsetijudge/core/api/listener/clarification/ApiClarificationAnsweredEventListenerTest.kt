@@ -32,20 +32,22 @@ class ApiClarificationAnsweredEventListenerTest {
         listener.handle(ClarificationEvent.Answered(clarification.id))
 
         val messages = argumentCaptor<SSEFanoutMessage>()
-        verify(producer, times(3)).produce(messages.capture())
+        verify(producer, times(4)).produce(messages.capture())
         messages.allValues.forEach(ApiContract::assertSseMessage)
         assertEquals(
             listOf(
                 "admin-dashboard-${contest.id}",
+                "auditor-dashboard-${contest.id}",
                 "judge-dashboard-${contest.id}",
                 "member-private-${clarification.member.id}",
             ),
             messages.allValues.map(SSEFanoutMessage::room),
         )
-        assertEquals(List(3) { "CLARIFICATION_ANSWERED" }, messages.allValues.map(SSEFanoutMessage::eventName))
+        assertEquals(List(4) { "CLARIFICATION_ANSWERED" }, messages.allValues.map(SSEFanoutMessage::eventName))
         assertTrue(messages.allValues[0].data is ClarificationResponseDTO)
         assertTrue(messages.allValues[1].data is ClarificationResponseDTO)
         assertTrue(messages.allValues[2].data is ClarificationResponseDTO)
+        assertTrue(messages.allValues[3].data is ClarificationResponseDTO)
     }
 
     @Test

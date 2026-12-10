@@ -14,10 +14,12 @@ describe("SSESpectatorDashboardRoomListener", () => {
     const contestId = "contest-1";
     const listeners = {
       LEADERBOARD_CELL_UPDATED: jest.fn(),
+      FROZEN_LEADERBOARD_CELL_UPDATED: jest.fn(),
       SUBMISSION_CREATED: jest.fn(),
       SUBMISSION_UPDATED: jest.fn(),
       ANNOUNCEMENT_CREATED: jest.fn(),
       CLARIFICATION_PUBLISHED: jest.fn(),
+      CONTEST_UPDATED: jest.fn(),
       CONTEST_FROZEN: jest.fn(),
       CONTEST_UNFROZEN: jest.fn(),
     };

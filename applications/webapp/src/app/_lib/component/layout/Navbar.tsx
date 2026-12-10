@@ -59,6 +59,7 @@ export function Navbar() {
       MemberType.ROOT,
       MemberType.ADMIN,
       MemberType.STAFF,
+      MemberType.AUDITOR,
       MemberType.CONTESTANT,
       MemberType.UNOFFICIAL_CONTESTANT,
     ].includes(session.member.type)

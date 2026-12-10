@@ -235,8 +235,27 @@ describe("ContestantDashboardProvider", () => {
     });
   });
 
+  describe("receiveMemberSubmissionCreated", () => {
+    it("merges own new submission without notifying", async () => {
+      const { store } = await renderDashboardProvider();
+
+      const handler = getMemberListener("SUBMISSION_CREATED");
+      const submission = MockSubmissionWithCodeResponseDTO({
+        answer: undefined,
+      });
+
+      handler(submission);
+
+      expect(
+        store.getState().contestantDashboard.memberSubmissions,
+      ).toContainEqual(expect.objectContaining(submission));
+      expect(useToast().success).not.toHaveBeenCalled();
+      expect(useToast().info).not.toHaveBeenCalled();
+    });
+  });
+
   describe("receiveMemberSubmission", () => {
-    it("ignores submission without answer", async () => {
+    it("merges submission without answer without notifying", async () => {
       const { store } = await renderDashboardProvider();
 
       const handler = getMemberListener("SUBMISSION_UPDATED");
@@ -248,7 +267,7 @@ describe("ContestantDashboardProvider", () => {
 
       expect(
         store.getState().contestantDashboard.memberSubmissions,
-      ).not.toContainEqual(expect.objectContaining(submission));
+      ).toContainEqual(expect.objectContaining(submission));
       expect(useToast().success).not.toHaveBeenCalled();
       expect(useToast().error).not.toHaveBeenCalled();
       expect(useToast().info).not.toHaveBeenCalled();
@@ -383,6 +402,22 @@ describe("ContestantDashboardProvider", () => {
     });
   });
 
+  describe("receiveClarificationCreated", () => {
+    it("merges own clarification without notifying", async () => {
+      const { store } = await renderDashboardProvider();
+
+      const handler = getMemberListener("CLARIFICATION_CREATED");
+      const clarification = MockClarificationResponseDTO();
+
+      handler(clarification);
+
+      expect(
+        store.getState().contestantDashboard.clarifications,
+      ).toContainEqual(expect.objectContaining(clarification));
+      expect(useToast().info).not.toHaveBeenCalled();
+    });
+  });
+
   describe("receiveClarificationPublished", () => {
     it("receives clarification published", async () => {
       const { store } = await renderDashboardProvider();
@@ -427,6 +462,7 @@ describe("ContestantDashboardProvider", () => {
       expect(store.getState().contestantDashboard.contest).toEqual(
         frozenContest,
       );
+      expect(store.getState().contest).toEqual(frozenContest);
       expect(useToast().info).toHaveBeenCalled();
     });
   });
@@ -445,6 +481,7 @@ describe("ContestantDashboardProvider", () => {
       expect(store.getState().contestantDashboard.contest).toEqual(
         unfrozenContest,
       );
+      expect(store.getState().contest).toEqual(unfrozenContest);
       expect(store.getState().contestantDashboard.leaderboard).toEqual(
         leaderboard,
       );

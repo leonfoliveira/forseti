@@ -1,0 +1,32 @@
+import { SSERoomListener } from "@/adapter/sse/SSERoomListener";
+import { Logger } from "@/port/output/logger/Logger";
+import {
+  AuditorDashboardRoomEvents,
+  AuditorDashboardRoomListener,
+} from "@/port/output/sse/AuditorDashboardRoomListener";
+
+export class SSEAuditorDashboardRoomListener
+  extends SSERoomListener
+  implements AuditorDashboardRoomListener
+{
+  private basePath = (contestId: string) =>
+    `/v1/sse/contests/${contestId}/dashboard/auditor`;
+
+  constructor(apiUrl: string, logger: Logger) {
+    super(apiUrl, logger);
+  }
+
+  async subscribe(
+    contestId: string,
+    listeners: AuditorDashboardRoomEvents,
+    onDisconnect?: () => void,
+    onReconnect?: () => void,
+  ): Promise<void> {
+    return super._subscribe(
+      this.basePath(contestId),
+      listeners,
+      onDisconnect,
+      onReconnect,
+    );
+  }
+}

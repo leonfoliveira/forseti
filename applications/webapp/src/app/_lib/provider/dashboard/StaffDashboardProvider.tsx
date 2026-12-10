@@ -142,7 +142,7 @@ export function StaffDashboardProvider({
 
     if (announcement.memberId !== session?.member.id) {
       toast.warning(
-        "_lib.provider.dashboard.staffDashboardProvider.newAnnouncement",
+        "_lib.provider.dashboard.StaffDashboardProvider.newAnnouncement",
         {
           text: announcement.text,
         },
@@ -158,7 +158,7 @@ export function StaffDashboardProvider({
     );
     dispatch(StaffDashboardSlice.actions.mergeClarification(clarification));
     toast.info(
-      "_lib.provider.dashboard.staffDashboardProvider.clarificationPublished",
+      "_lib.provider.dashboard.StaffDashboardProvider.clarificationPublished",
     );
   }
 
@@ -171,7 +171,8 @@ export function StaffDashboardProvider({
   function receiveContestFrozen(contest: ContestResponseDTO) {
     Composition.logger.debug(`Received contest frozen: ${contest.id}`);
     dispatch(StaffDashboardSlice.actions.freeze(contest));
-    toast.info("_lib.provider.dashboard.staffDashboardProvider.contestFrozen");
+    dispatch(ContestSlice.actions.set(contest));
+    toast.info("_lib.provider.dashboard.StaffDashboardProvider.contestFrozen");
   }
 
   function receiveContestUnfrozen(data: {
@@ -181,8 +182,9 @@ export function StaffDashboardProvider({
   }) {
     Composition.logger.debug("Received contest unfrozen");
     dispatch(StaffDashboardSlice.actions.unfreeze(data));
+    dispatch(ContestSlice.actions.set(data.contest));
     toast.info(
-      "_lib.provider.dashboard.staffDashboardProvider.contestUnfrozen",
+      "_lib.provider.dashboard.StaffDashboardProvider.contestUnfrozen",
     );
   }
 

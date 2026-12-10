@@ -271,6 +271,7 @@ describe("StaffDashboardProvider", () => {
       handler(frozenContest);
 
       expect(store.getState().staffDashboard.contest).toEqual(frozenContest);
+      expect(store.getState().contest).toEqual(frozenContest);
       expect(useToast().info).toHaveBeenCalled();
     });
   });
@@ -287,6 +288,7 @@ describe("StaffDashboardProvider", () => {
       handler({ contest: unfrozenContest, leaderboard, submissions });
 
       expect(store.getState().staffDashboard.contest).toEqual(unfrozenContest);
+      expect(store.getState().contest).toEqual(unfrozenContest);
       expect(store.getState().staffDashboard.leaderboard).toEqual(leaderboard);
       expect(store.getState().staffDashboard.submissions).toContainEqual(
         submissions[0],

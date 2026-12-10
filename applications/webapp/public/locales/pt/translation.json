@@ -58,7 +58,15 @@
           "contestFrozen": "A competição foi congelada",
           "contestUnfrozen": "A competição foi descongelada"
         },
-        "ContestDashboardProvider": {
+        "AuditorDashboardProvider": {
+          "newFailedSubmission": "Nova submissão com falha",
+          "newAnnouncement": "Novo aviso: {{text}}",
+          "newClarification": "Nova dúvida",
+          "clarificationPublished": "Um esclarecimento foi publicado",
+          "contestFrozen": "A competição foi congelada",
+          "contestUnfrozen": "A competição foi descongelada"
+        },
+        "ContestantDashboardProvider": {
           "memberSubmissionUpdate": "Problema {{letter}}: {{answer}}",
           "newAnnouncement": "Novo aviso: {{text}}",
           "clarificationAnswered": "Dúvida respondida",
@@ -74,13 +82,13 @@
           "contestFrozen": "A competição foi congelada",
           "contestUnfrozen": "A competição foi descongelada"
         },
-        "spectatorDashboardProvider": {
+        "SpectatorDashboardProvider": {
           "newAnnouncement": "Novo aviso: {{text}}",
           "clarificationPublished": "Um esclarecimento foi publicado",
           "contestFrozen": "A competição foi congelada",
           "contestUnfrozen": "A competição foi descongelada"
         },
-        "staffDashboardProvider": {
+        "StaffDashboardProvider": {
           "newAnnouncement": "Novo aviso: {{text}}",
           "newClarification": "Nova dúvida",
           "clarificationPublished": "Um esclarecimento foi publicado",
@@ -101,6 +109,7 @@
           "admin": "Administrador",
           "judge": "Juiz",
           "staff": "Equipe",
+          "auditor": "Auditor",
           "contestant": "Competidor",
           "unofficialContestant": "Competidor Não Oficial"
         },

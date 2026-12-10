@@ -1,6 +1,7 @@
 package com.forsetijudge.core.api.http.controller
 
 import com.forsetijudge.core.port.input.usecase.dashboard.BuildAdminDashboardUseCase
+import com.forsetijudge.core.port.input.usecase.dashboard.BuildAuditorDashboardUseCase
 import com.forsetijudge.core.port.input.usecase.dashboard.BuildContestantDashboardUseCase
 import com.forsetijudge.core.port.input.usecase.dashboard.BuildJudgeDashboardUseCase
 import com.forsetijudge.core.port.input.usecase.dashboard.BuildSpectatorDashboardUseCase
@@ -19,6 +20,7 @@ class DashboardControllerTest {
     private val buildAdminDashboardUseCase = mock<BuildAdminDashboardUseCase>()
     private val buildJudgeDashboardUseCase = mock<BuildJudgeDashboardUseCase>()
     private val buildStaffDashboardUseCase = mock<BuildStaffDashboardUseCase>()
+    private val buildAuditorDashboardUseCase = mock<BuildAuditorDashboardUseCase>()
     private val buildContestantDashboardUseCase = mock<BuildContestantDashboardUseCase>()
     private val buildSpectatorDashboardUseCase = mock<BuildSpectatorDashboardUseCase>()
 
@@ -28,6 +30,7 @@ class DashboardControllerTest {
                 buildAdminDashboardUseCase,
                 buildJudgeDashboardUseCase,
                 buildStaffDashboardUseCase,
+                buildAuditorDashboardUseCase,
                 buildContestantDashboardUseCase,
                 buildSpectatorDashboardUseCase,
             ),
@@ -48,6 +51,11 @@ class DashboardControllerTest {
         )
         whenever(buildStaffDashboardUseCase.execute(any())).thenReturn(
             MockMvcTestSupport.staffDashboardResponse(
+                contestId,
+            ),
+        )
+        whenever(buildAuditorDashboardUseCase.execute(any())).thenReturn(
+            MockMvcTestSupport.auditorDashboardResponse(
                 contestId,
             ),
         )
@@ -79,6 +87,12 @@ class DashboardControllerTest {
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.contest.id").value(contestId.toString()))
         verify(buildStaffDashboardUseCase).execute(BuildStaffDashboardUseCase.Command(contestId))
+
+        mvc
+            .perform(get("/v1/contests/$contestId/dashboard/auditor"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.contest.id").value(contestId.toString()))
+        verify(buildAuditorDashboardUseCase).execute(BuildAuditorDashboardUseCase.Command(contestId))
 
         mvc
             .perform(get("/v1/contests/$contestId/dashboard/contestant"))

@@ -44,6 +44,13 @@ class ApiLeaderboardCellUpdatedEventListener(
         )
         sseFanoutRedisMessageProducer.produce(
             SSEFanoutMessage(
+                room = SSERoomBuilder.buildAuditorDashboardRoom(event.contestId),
+                eventName = SSE.LEADERBOARD_CELL_UPDATED.name,
+                data = event.cell.toResponseDTO(),
+            ),
+        )
+        sseFanoutRedisMessageProducer.produce(
+            SSEFanoutMessage(
                 room = SSERoomBuilder.buildJudgeDashboardRoom(event.contestId),
                 eventName = SSE.LEADERBOARD_CELL_UPDATED.name,
                 data = event.cell.toResponseDTO(),

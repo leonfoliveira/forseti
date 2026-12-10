@@ -77,10 +77,22 @@ class ApiContestUnfrozenEventListener(
         )
         sseFanoutRedisMessageProducer.produce(
             SSEFanoutMessage(
+                room = SSERoomBuilder.buildAuditorDashboardRoom(event.contestId),
+                eventName = SSE.CONTEST_UNFROZEN.name,
+                data =
+                    mapOf(
+                        "contest" to contestDTO,
+                        "leaderboard" to leaderboardDTO,
+                        "submissions" to submissionsWithExecutions,
+                    ),
+            ),
+        )
+        sseFanoutRedisMessageProducer.produce(
+            SSEFanoutMessage(
                 room = SSERoomBuilder.buildJudgeDashboardRoom(event.contestId),
                 eventName = SSE.CONTEST_UNFROZEN.name,
                 mapOf(
-                    "contest" to contestWithMembersAndProblems,
+                    "contest" to contestDTO,
                     "leaderboard" to leaderboardDTO,
                     "submissions" to submissionsWithExecutions,
                 ),

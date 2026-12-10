@@ -14,6 +14,7 @@ import {
   MockAdminDashboardResponseDTO,
   MockAnnouncementResponseDTO,
   MockAttachmentResponseDTO,
+  MockAuditorDashboardResponseDTO,
   MockAuthenticateRequestDTO,
   MockClarificationResponseDTO,
   MockContestantDashboardResponseDTO,
@@ -168,6 +169,10 @@ describe("API contract", () => {
     ["response/judge-dashboard.schema.json", MockJudgeDashboardResponseDTO()],
     ["response/staff-dashboard.schema.json", MockStaffDashboardResponseDTO()],
     [
+      "response/auditor-dashboard.schema.json",
+      MockAuditorDashboardResponseDTO(),
+    ],
+    [
       "response/contestant-dashboard.schema.json",
       MockContestantDashboardResponseDTO(),
     ],
@@ -205,35 +210,35 @@ describe("API contract", () => {
     expectValid(path, value);
   });
 
-  it("listens only to SSE events the core sends to each room", () => {
+  it("declares exactly the SSE events the core sends to each room", () => {
     const rooms: Record<string, Record<string, string>> = readJson(
       "sse.json",
     ).rooms;
-    const listeners: [string, string][] = [
-      ["SSEAdminDashboardRoomListener.ts", "admin-dashboard"],
-      ["SSEJudgeDashboardRoomListener.ts", "judge-dashboard"],
-      ["SSEStaffDashboardRoomListener.ts", "staff-dashboard"],
-      ["SSEContestantDashboardRoomListener.ts", "contestant-dashboard"],
-      ["SSESpectatorDashboardRoomListener.ts", "spectator-dashboard"],
-      ["SSEMemberPrivateRoomListener.ts", "member-private"],
+    const ports: [string, string][] = [
+      ["AdminDashboardRoomListener.ts", "admin-dashboard"],
+      ["JudgeDashboardRoomListener.ts", "judge-dashboard"],
+      ["StaffDashboardRoomListener.ts", "staff-dashboard"],
+      ["AuditorDashboardRoomListener.ts", "auditor-dashboard"],
+      ["ContestantDashboardRoomListener.ts", "contestant-dashboard"],
+      ["SpectatorDashboardRoomListener.ts", "spectator-dashboard"],
+      ["MemberPrivateRoomListener.ts", "member-private"],
     ];
 
-    listeners.forEach(([file, room]) => {
+    expect(ports.map(([, room]) => room).sort()).toEqual(
+      Object.keys(rooms).sort(),
+    );
+    ports.forEach(([file, room]) => {
       const source = readFileSync(
-        join(__dirname, "../../src/adapter/sse", file),
+        join(__dirname, "../../src/port/output/sse", file),
         "utf-8",
       );
-      const events = [...source.matchAll(/^ {6}([A-Z_]+): \(/gm)].map(
+      const events = [...source.matchAll(/^ {2}([A-Z_]+): \(/gm)].map(
         (match) => match[1],
       );
-      expect(events.length).toBeGreaterThan(0);
-      events.forEach((event) => {
-        expect([file, event, rooms[room]?.[event]]).toEqual([
-          file,
-          event,
-          expect.any(String),
-        ]);
-      });
+      expect([file, events.sort()]).toEqual([
+        file,
+        Object.keys(rooms[room]).sort(),
+      ]);
     });
   });
 });

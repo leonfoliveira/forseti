@@ -71,6 +71,23 @@ class SSEController(
         return emitter
     }
 
+    @GetMapping("/sse/contests/{contestId}/dashboard/auditor")
+    @RequiresEntitlement(Entitlement.DASHBOARD_AUDITOR_READ)
+    fun subscribeToAuditorDashboardRoom(
+        @PathVariable contestId: UUID,
+        @RequestHeader(value = "Last-Event-ID", required = false) lastEventId: String?,
+    ): SseEmitter {
+        logger.info("[GET] /v1/sse/contests/$contestId/dashboard/auditor")
+        sseAuthorizer.authorizeToAuditorDashboardRoom(contestId)
+        val emitter = SseEmitter(Long.MAX_VALUE)
+        val room = SSERoomBuilder.buildAuditorDashboardRoom(contestId)
+        sseHelper.subscribe(room, emitter)
+        if (lastEventId != null) {
+            sseHelper.emitMissedMessages(room, lastEventId, emitter)
+        }
+        return emitter
+    }
+
     @GetMapping("/sse/contests/{contestId}/dashboard/contestant")
     @RequiresEntitlement(Entitlement.DASHBOARD_CONTESTANT_READ)
     fun subscribeToContestantDashboardRoom(

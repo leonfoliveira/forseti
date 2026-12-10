@@ -3,6 +3,7 @@ import { act } from "@testing-library/react";
 import { useDashboardReseter } from "@/app/_lib/hook/useDashboardReseter";
 import {
   MockAdminDashboardResponseDTO,
+  MockAuditorDashboardResponseDTO,
   MockContestantDashboardResponseDTO,
   MockJudgeDashboardResponseDTO,
   MockSpectatorDashboardResponseDTO,
@@ -16,6 +17,7 @@ describe("useDashboardReseter hook", () => {
       () => useDashboardReseter(),
       {
         adminDashboard: MockAdminDashboardResponseDTO(),
+        auditorDashboard: MockAuditorDashboardResponseDTO(),
         contestantDashboard: MockContestantDashboardResponseDTO(),
         spectatorDashboard: MockSpectatorDashboardResponseDTO(),
         judgeDashboard: MockJudgeDashboardResponseDTO(),
@@ -25,6 +27,7 @@ describe("useDashboardReseter hook", () => {
     await act(async () => result.current.reset());
     expect(store.getState()).toMatchObject({
       adminDashboard: {},
+      auditorDashboard: {},
       contestantDashboard: {},
       spectatorDashboard: {},
       judgeDashboard: {},

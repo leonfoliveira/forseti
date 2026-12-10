@@ -12,11 +12,15 @@ tests that pin the rule, and the user guides in `documentation/docs/`. Paths are
 | `ADMIN` | One contest | Configure the contest, freeze/unfreeze, force start/end, announce, judge, print |
 | `JUDGE` | One contest | Re-judge, change verdicts, answer and publish clarifications |
 | `STAFF` | One contest | Handle print requests |
+| `AUDITOR` | One contest | Read-only: sees everything `ADMIN` sees except the contest settings and member logins; changes nothing |
 | `CONTESTANT` | One contest | Submit, ask clarifications, request prints; ranked officially |
 | `UNOFFICIAL_CONTESTANT` | One contest | Same as `CONTESTANT`, but has no official `rank` |
 | Spectator (no session) | One contest | View leaderboard, problems and submissions, only when `isSpectatorEnabled` |
 
 - A contest cannot have `ROOT` members (`UpdateContestService`).
+- `AUDITOR` has only the auditor dashboard and session entitlements (`domain/model/Entitlement.kt`), so every write
+  endpoint refuses it. Its dashboard (`BuildAuditorDashboardService`) and SSE room (`auditor-dashboard`) carry the admin
+  data without member logins.
 - Authorization for every action goes through `application/helper/ContestAuthorizer.kt` (membership, role and contest
   phase); attachment downloads/uploads through `application/helper/attachment/auth/`.
 
@@ -37,7 +41,7 @@ tests that pin the rule, and the user guides in `documentation/docs/`. Paths are
 - `ROOT` is identified by its type, not by having no contest: member lookups that also accept `ROOT`
   (`MemberRepository.findByIdAndContestIdOrRoot` and similar) match `contest_id = :contestId OR type = 'ROOT'`.
 - **Force start** sets `startAt = now` (only before the start). **Force end** sets `endAt = now` (only while active).
-- Before the start, only `ROOT`, `ADMIN` and `JUDGE` can access the contest; contestants see a waiting page and
+- Before the start, only `ROOT`, `ADMIN`, `JUDGE` and `AUDITOR` can access the contest; contestants see a waiting page and
   spectators are refused (`requireMemberCanAccessNotStartedContest`, dashboard services).
 - Limits: up to 500 members, 20 problems, 100 test cases per problem; time limit 1–10,000 ms; memory limit 1–1,024 MB;
   problem letters and member logins unique within a contest (`domain/Params.kt`, `UpdateContestUseCase`).
@@ -52,7 +56,7 @@ tests that pin the rule, and the user guides in `documentation/docs/`. Paths are
   - new submissions are still copied, so others see them as **pending** (`JUDGING`);
   - verdict changes (autojudge, manual answer, re-judge, failure) are **not** copied, so verdicts stay hidden.
 - Contestants and spectators see the frozen leaderboard and frozen submission list; each contestant always sees their own
-  submissions live. `ADMIN`, `JUDGE` and `STAFF` see both leaderboards.
+  submissions live. `ADMIN`, `JUDGE`, `STAFF` and `AUDITOR` see both leaderboards.
 - **Unfreeze** copies every submission with `updatedAt` after `frozenAt` into the frozen table, clears `frozenAt` and
   evicts the frozen leaderboard cache (`UnfreezeContestService`). This depends on `updatedAt` being refreshed on every
   save (`domain/entity/BaseEntityListener.kt`).
@@ -128,6 +132,8 @@ Implemented in `application/helper/leaderboard/` and mirrored for live updates i
 - Problem statements are PDF, test cases and execution outputs zip, submission code `text/*` (`domain/Params.kt`).
 - Statements: contestants and spectators download only after the start (spectators only when `isSpectatorEnabled`).
 - Test cases and execution outputs: never downloadable by contestants, staff or spectators.
+- `AUDITOR` downloads statements, test cases, execution outputs and submission code at any time, and never uploads
+  (`authorizeAuditorDownload` in each attachment authorization config).
 - Submission code: a contestant downloads only their own; spectators never.
 - Attachments are limited to 10 MiB, enforced by S3 itself:
   - the upload request declares the exact `size`, which the core validates (0 to 10 MiB) in `SignedUploadAttachmentUseCase`;

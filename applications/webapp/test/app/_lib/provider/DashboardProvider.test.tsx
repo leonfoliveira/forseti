@@ -30,6 +30,11 @@ jest.mock("@/app/_lib/provider/dashboard/StaffDashboardProvider", () => ({
     <div data-testid="staff-provider">{children}</div>
   ),
 }));
+jest.mock("@/app/_lib/provider/dashboard/AuditorDashboardProvider", () => ({
+  AuditorDashboardProvider: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="auditor-provider">{children}</div>
+  ),
+}));
 jest.mock("@/app/_lib/provider/dashboard/ContestantDashboardProvider", () => ({
   ContestantDashboardProvider: ({
     children,
@@ -53,6 +58,7 @@ describe("DashboardProvider", () => {
     [MemberType.ADMIN, "admin-provider"],
     [MemberType.JUDGE, "judge-provider"],
     [MemberType.STAFF, "staff-provider"],
+    [MemberType.AUDITOR, "auditor-provider"],
     [MemberType.CONTESTANT, "contestant-provider"],
   ])("selects the provider for member type %s", async (type, testId) => {
     status.mockReturnValue(ContestStatus.IN_PROGRESS);

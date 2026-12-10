@@ -12,6 +12,7 @@ describe("makeStore", () => {
     expect(store.getState().adminDashboard).toEqual({});
     expect(store.getState().judgeDashboard).toEqual({});
     expect(store.getState().staffDashboard).toEqual({});
+    expect(store.getState().auditorDashboard).toEqual({});
     expect(store.getState().contestantDashboard).toEqual({});
     expect(store.getState().spectatorDashboard).toEqual({});
   });

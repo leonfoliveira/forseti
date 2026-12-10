@@ -23,6 +23,7 @@ import com.forsetijudge.core.domain.entity.PrintRequest
 import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.model.dashboard.AdminDashboard
+import com.forsetijudge.core.domain.model.dashboard.AuditorDashboard
 import com.forsetijudge.core.domain.model.dashboard.ContestantDashboard
 import com.forsetijudge.core.domain.model.dashboard.JudgeDashboard
 import com.forsetijudge.core.domain.model.dashboard.SpectatorDashboard
@@ -181,6 +182,7 @@ class ApiContractTest {
                 SSERoomBuilder.buildAdminDashboardRoom(id),
                 SSERoomBuilder.buildJudgeDashboardRoom(id),
                 SSERoomBuilder.buildStaffDashboardRoom(id),
+                SSERoomBuilder.buildAuditorDashboardRoom(id),
                 SSERoomBuilder.buildContestantDashboardRoom(id),
                 SSERoomBuilder.buildSpectatorDashboardRoom(id),
                 SSERoomBuilder.buildMemberPrivateRoom(id),
@@ -421,6 +423,21 @@ class ApiContractTest {
                     ).toResponseDTO(),
                 ),
                 args(
+                    r + "auditor-dashboard.schema.json",
+                    AuditorDashboard(
+                        contest,
+                        frozenLeaderboard,
+                        leaderboard,
+                        members,
+                        problems,
+                        submissions,
+                        executions,
+                        announcements,
+                        clarifications,
+                        printRequests,
+                    ).toResponseDTO(),
+                ),
+                args(
                     r + "judge-dashboard.schema.json",
                     JudgeDashboard(
                         contest,
@@ -471,6 +488,14 @@ class ApiContractTest {
                     "sse/contest-unfrozen-admin.schema.json",
                     mapOf(
                         "contest" to contest.toWithMembersAndProblemsResponseDTO(contestMembers, problems),
+                        "leaderboard" to leaderboard.toResponseDTO(),
+                        "submissions" to submissions.toWithCodeAndExecutionResponseDTOs(executions),
+                    ),
+                ),
+                args(
+                    "sse/contest-unfrozen-judge.schema.json",
+                    mapOf(
+                        "contest" to contest.toResponseDTO(),
                         "leaderboard" to leaderboard.toResponseDTO(),
                         "submissions" to submissions.toWithCodeAndExecutionResponseDTOs(executions),
                     ),

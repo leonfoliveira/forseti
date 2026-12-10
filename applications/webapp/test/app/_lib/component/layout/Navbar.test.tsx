@@ -27,6 +27,24 @@ describe("Navbar", () => {
     expect(screen.getByTestId("tab-about")).toBeInTheDocument();
   });
 
+  it("renders every tab but settings for auditor user", async () => {
+    await renderWithProviders(<Navbar />, {
+      session: MockSessionResponseDTO({
+        member: { id: "member-1", name: "Auditor", type: MemberType.AUDITOR },
+      }),
+      contest: MockContestResponseDTO(),
+    });
+
+    expect(screen.getByTestId("tab-leaderboard")).toBeInTheDocument();
+    expect(screen.getByTestId("tab-problems")).toBeInTheDocument();
+    expect(screen.getByTestId("tab-submissions")).toBeInTheDocument();
+    expect(screen.getByTestId("tab-announcements")).toBeInTheDocument();
+    expect(screen.getByTestId("tab-clarifications")).toBeInTheDocument();
+    expect(screen.getByTestId("tab-print-requests")).toBeInTheDocument();
+    expect(screen.queryByTestId("tab-settings")).not.toBeInTheDocument();
+    expect(screen.getByTestId("tab-about")).toBeInTheDocument();
+  });
+
   it("hides clarifications tab if not enabled", async () => {
     await renderWithProviders(<Navbar />, {
       session: MockSessionResponseDTO({

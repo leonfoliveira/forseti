@@ -8,6 +8,7 @@ import com.forsetijudge.core.port.dto.response.attachment.AttachmentResponseDTO
 import com.forsetijudge.core.port.dto.response.contest.ContestResponseDTO
 import com.forsetijudge.core.port.dto.response.contest.ContestWithMembersAndProblemsResponseDTO
 import com.forsetijudge.core.port.dto.response.dashboard.AdminDashboardResponseDTO
+import com.forsetijudge.core.port.dto.response.dashboard.AuditorDashboardResponseDTO
 import com.forsetijudge.core.port.dto.response.dashboard.ContestantDashboardResponseDTO
 import com.forsetijudge.core.port.dto.response.dashboard.JudgeDashboardResponseDTO
 import com.forsetijudge.core.port.dto.response.dashboard.SpectatorDashboardResponseDTO
@@ -97,6 +98,19 @@ internal object MockMvcTestSupport {
 
     fun adminDashboardResponse(id: UUID = UUID.randomUUID()) =
         AdminDashboardResponseDTO(
+            contest = contestResponse(id),
+            frozenLeaderboard = leaderboardResponse(),
+            leaderboard = leaderboardResponse(),
+            members = emptyList(),
+            problems = emptyList(),
+            submissions = emptyList(),
+            announcements = emptyList(),
+            clarifications = emptyList(),
+            printRequests = emptyList(),
+        )
+
+    fun auditorDashboardResponse(id: UUID = UUID.randomUUID()) =
+        AuditorDashboardResponseDTO(
             contest = contestResponse(id),
             frozenLeaderboard = leaderboardResponse(),
             leaderboard = leaderboardResponse(),

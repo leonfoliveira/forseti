@@ -21,4 +21,19 @@ describe("SettingsPage", () => {
       expect(screen.getByTestId("admin-settings")).toBeInTheDocument();
     },
   );
+
+  it.each([
+    MemberType.AUDITOR,
+    MemberType.JUDGE,
+    MemberType.STAFF,
+    MemberType.CONTESTANT,
+  ])("forbids %s from viewing settings", async (type) => {
+    await renderWithProviders(<SettingsPage />, {
+      session: MockSessionResponseDTO({
+        member: { id: "member-1", name: "Member", type },
+      }),
+    });
+    expect(screen.queryByTestId("admin-settings")).not.toBeInTheDocument();
+    expect(screen.getByTestId("navigate")).toBeInTheDocument();
+  });
 });

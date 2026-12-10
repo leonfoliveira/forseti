@@ -12,6 +12,7 @@ import { AxiosSubmissionRepository } from "@/adapter/axios/repository/AxiosSubmi
 import { ConsoleLogger } from "@/adapter/console/ConsoleLogger";
 import { LocalStorageKeyValueRepository } from "@/adapter/localstorage/LocalStorageKeyValueRepository";
 import { SSEAdminDashboardRoomListener } from "@/adapter/sse/SSEAdminDashboardRoomListener";
+import { SSEAuditorDashboardRoomListener } from "@/adapter/sse/SSEAuditorDashboardRoomListener";
 import { SSEContestantDashboardRoomListener } from "@/adapter/sse/SSEContestantDashboardRoomListener";
 import { SSEJudgeDashboardRoomListener } from "@/adapter/sse/SSEJudgeDashboardRoomListener";
 import { SSEMemberPrivateRoomListener } from "@/adapter/sse/SSEMemberPrivateRoomListener";
@@ -32,6 +33,7 @@ import { SubmissionWriter } from "@/port/input/usecase/submission/SubmissionWrit
 import { Logger } from "@/port/output/logger/Logger";
 import { KeyValueRepository } from "@/port/output/repository/KeyValueRepository";
 import { AdminDashboardRoomListener } from "@/port/output/sse/AdminDashboardRoomListener";
+import { AuditorDashboardRoomListener } from "@/port/output/sse/AuditorDashboardRoomListener";
 import { ContestantDashboardRoomListener } from "@/port/output/sse/ContestantDashboardRoomListener";
 import { JudgeDashboardRoomListener } from "@/port/output/sse/JudgeDashboardRoomListener";
 import { MemberPrivateRoomListener } from "@/port/output/sse/MemberPrivateRoomListener";
@@ -99,6 +101,10 @@ const staffDashboardRoomListener = new SSEStaffDashboardRoomListener(
   env.apiUrl,
   logger,
 );
+const auditorDashboardRoomListener = new SSEAuditorDashboardRoomListener(
+  env.apiUrl,
+  logger,
+);
 const contestantDashboardRoomListener = new SSEContestantDashboardRoomListener(
   env.apiUrl,
   logger,
@@ -129,6 +135,7 @@ const Composition: {
   adminDashboardRoomListener: AdminDashboardRoomListener;
   judgeDashboardRoomListener: JudgeDashboardRoomListener;
   staffDashboardRoomListener: StaffDashboardRoomListener;
+  auditorDashboardRoomListener: AuditorDashboardRoomListener;
   contestantDashboardRoomListener: ContestantDashboardRoomListener;
   spectatorDashboardRoomListener: SpectatorDashboardRoomListener;
   memberPrivateRoomListener: MemberPrivateRoomListener;
@@ -150,6 +157,7 @@ const Composition: {
   adminDashboardRoomListener: adminDashboardRoomListener,
   judgeDashboardRoomListener: judgeDashboardRoomListener,
   staffDashboardRoomListener: staffDashboardRoomListener,
+  auditorDashboardRoomListener: auditorDashboardRoomListener,
   contestantDashboardRoomListener: contestantDashboardRoomListener,
   spectatorDashboardRoomListener: spectatorDashboardRoomListener,
   memberPrivateRoomListener: memberPrivateRoomListener,

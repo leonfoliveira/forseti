@@ -13,7 +13,9 @@ describe("SSEMemberPrivateRoomListener", () => {
   it("should subscribe to SSE", async () => {
     const contestId = "contest-1";
     const listeners = {
+      SUBMISSION_CREATED: jest.fn(),
       SUBMISSION_UPDATED: jest.fn(),
+      CLARIFICATION_CREATED: jest.fn(),
       CLARIFICATION_ANSWERED: jest.fn(),
       PRINT_REQUEST_CREATED: jest.fn(),
       PRINT_REQUEST_UPDATED: jest.fn(),

@@ -27,6 +27,7 @@ describe("I18nEnum", () => {
     [MemberType.ADMIN, "Admin"],
     [MemberType.JUDGE, "Judge"],
     [MemberType.STAFF, "Staff"],
+    [MemberType.AUDITOR, "Auditor"],
     [MemberType.CONTESTANT, "Contestant"],
     [MemberType.UNOFFICIAL_CONTESTANT, "Unofficial Contestant"],
   ])("should render MemberType correctly", async (value, expected) => {

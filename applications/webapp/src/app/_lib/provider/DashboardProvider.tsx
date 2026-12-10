@@ -1,5 +1,6 @@
 import { useContestStatusWatcher } from "@/app/_lib/hook/useContestStatusWatcher";
 import { AdminDashboardProvider } from "@/app/_lib/provider/dashboard/AdminDashboardProvider";
+import { AuditorDashboardProvider } from "@/app/_lib/provider/dashboard/AuditorDashboardProvider";
 import { ContestantDashboardProvider } from "@/app/_lib/provider/dashboard/ContestantDashboardProvider";
 import { JudgeDashboardProvider } from "@/app/_lib/provider/dashboard/JudgeDashboardProvider";
 import { SpectatorDashboardProvider } from "@/app/_lib/provider/dashboard/SpectatorDashboardProvider";
@@ -25,6 +26,8 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
       return <JudgeDashboardProvider>{children}</JudgeDashboardProvider>;
     case MemberType.STAFF:
       return <StaffDashboardProvider>{children}</StaffDashboardProvider>;
+    case MemberType.AUDITOR:
+      return <AuditorDashboardProvider>{children}</AuditorDashboardProvider>;
     case MemberType.CONTESTANT:
       if (contestStatus === ContestStatus.NOT_STARTED) {
         return <WaitPage />;

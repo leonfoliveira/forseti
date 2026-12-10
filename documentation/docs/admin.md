@@ -94,7 +94,9 @@ changes after editing; reset discards unsaved changes.
   other tokens must still match exactly. Changing the checker does not re-judge
   existing submissions.
 - **Members:** add, edit, or remove up to 500 contest members and set their
-  role, name, login, password, and optional IP restriction. CSV import
+  role, name, login, password, and optional IP restriction. The roles are
+  administrator, judge, staff, [auditor](auditor.md) (read-only access to
+  everything but the settings), contestant, and unofficial contestant. CSV import
   replaces the members currently in the form; review the resulting list
   before saving. Distribute credentials privately.
 

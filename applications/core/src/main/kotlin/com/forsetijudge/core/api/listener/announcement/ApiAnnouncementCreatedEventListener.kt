@@ -41,6 +41,13 @@ class ApiAnnouncementCreatedEventListener(
         )
         sseFanoutRedisMessageProducer.produce(
             SSEFanoutMessage(
+                room = SSERoomBuilder.buildAuditorDashboardRoom(contest.id),
+                eventName = SSE.ANNOUNCEMENT_CREATED.name,
+                data = announcement.toResponseDTO(),
+            ),
+        )
+        sseFanoutRedisMessageProducer.produce(
+            SSEFanoutMessage(
                 room = SSERoomBuilder.buildJudgeDashboardRoom(contest.id),
                 eventName = SSE.ANNOUNCEMENT_CREATED.name,
                 data = announcement.toResponseDTO(),

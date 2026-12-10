@@ -2,6 +2,18 @@ import { ClarificationResponseDTO } from "@/port/dto/response/clarification/Clar
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
 import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeResponseDTO";
 
+/**
+ * Handlers for each event streamed by the room, keyed by event name.
+ */
+export type MemberPrivateRoomEvents = {
+  SUBMISSION_CREATED: (submission: SubmissionWithCodeResponseDTO) => void;
+  SUBMISSION_UPDATED: (submission: SubmissionWithCodeResponseDTO) => void;
+  CLARIFICATION_CREATED: (clarification: ClarificationResponseDTO) => void;
+  CLARIFICATION_ANSWERED: (clarification: ClarificationResponseDTO) => void;
+  PRINT_REQUEST_CREATED: (printRequest: PrintRequestResponseDTO) => void;
+  PRINT_REQUEST_UPDATED: (printRequest: PrintRequestResponseDTO) => void;
+};
+
 export interface MemberPrivateRoomListener {
   /**
    * Subscribes to the member private room for the specified contest.
@@ -14,12 +26,7 @@ export interface MemberPrivateRoomListener {
    */
   subscribe(
     contestId: string,
-    listeners: {
-      SUBMISSION_UPDATED: (submission: SubmissionWithCodeResponseDTO) => void;
-      CLARIFICATION_ANSWERED: (clarification: ClarificationResponseDTO) => void;
-      PRINT_REQUEST_CREATED: (printRequest: PrintRequestResponseDTO) => void;
-      PRINT_REQUEST_UPDATED: (printRequest: PrintRequestResponseDTO) => void;
-    },
+    listeners: MemberPrivateRoomEvents,
     onDisconnect?: () => void,
     onReconnect?: () => void,
   ): Promise<void>;

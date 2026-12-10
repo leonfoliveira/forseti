@@ -205,6 +205,7 @@ describe("AdminDashboardSlice", () => {
 
     expectContestApplied(state, contest);
     expect(state.leaderboard).toEqual(leaderboard);
+    expect(state.frozenLeaderboard).toEqual(leaderboard);
     expect(state.submissions).toEqual(expect.arrayContaining(submissions));
   });
 });

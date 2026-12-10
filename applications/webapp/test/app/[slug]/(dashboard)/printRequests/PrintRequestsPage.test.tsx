@@ -25,6 +25,14 @@ jest.mock(
   }),
 );
 jest.mock(
+  "@/app/[slug]/(dashboard)/printRequests/AuditorPrintRequestsPage",
+  () => ({
+    AuditorPrintRequestsPage: () => (
+      <div data-testid="auditor-print-requests-page" />
+    ),
+  }),
+);
+jest.mock(
   "@/app/[slug]/(dashboard)/printRequests/ContestantPrintRequestsPage",
   () => ({
     ContestantPrintRequestsPage: () => (
@@ -62,6 +70,21 @@ describe("PrintRequestsPage", () => {
     });
 
     expect(screen.getByTestId("staff-print-requests-page")).toBeInTheDocument();
+  });
+
+  it("should render auditor page when member is auditor", async () => {
+    const session = MockSessionResponseDTO({
+      member: { type: MemberType.AUDITOR },
+    } as never);
+
+    await renderWithProviders(<PrintRequestsPage />, {
+      session,
+      contest: MockContestResponseDTO(),
+    });
+
+    expect(
+      screen.getByTestId("auditor-print-requests-page"),
+    ).toBeInTheDocument();
   });
 
   it("should render contestant page when member is contestant", async () => {

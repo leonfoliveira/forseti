@@ -17,7 +17,6 @@ import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
 import { ContestResponseDTO } from "@/port/dto/response/contest/ContestResponseDTO";
-import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
 import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardCellResponseDTO";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { SubmissionWithCodeAndExecutionsResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeAndExecutionsResponseDTO";
@@ -196,21 +195,21 @@ export function JudgeDashboardProvider({
     dispatch(ContestSlice.actions.set(contest));
   }
 
-  function receiveContestFrozen(
-    contest: ContestWithMembersAndProblemsResponseDTO,
-  ) {
+  function receiveContestFrozen(contest: ContestResponseDTO) {
     Composition.logger.debug(`Received contest frozen: ${contest.id}`);
     dispatch(JudgeDashboardSlice.actions.freeze(contest));
+    dispatch(ContestSlice.actions.set(contest));
     toast.info("_lib.provider.dashboard.JudgeDashboardProvider.contestFrozen");
   }
 
   function receiveContestUnfrozen(data: {
-    contest: ContestWithMembersAndProblemsResponseDTO;
+    contest: ContestResponseDTO;
     leaderboard: LeaderboardResponseDTO;
     submissions: SubmissionWithCodeAndExecutionsResponseDTO[];
   }) {
     Composition.logger.debug("Received contest unfrozen");
     dispatch(JudgeDashboardSlice.actions.unfreeze(data));
+    dispatch(ContestSlice.actions.set(data.contest));
     toast.info(
       "_lib.provider.dashboard.JudgeDashboardProvider.contestUnfrozen",
     );

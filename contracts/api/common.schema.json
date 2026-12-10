@@ -24,6 +24,7 @@
         "ADMIN",
         "JUDGE",
         "STAFF",
+        "AUDITOR",
         "CONTESTANT",
         "UNOFFICIAL_CONTESTANT"
       ]

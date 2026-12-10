@@ -60,11 +60,12 @@ class ApiSubmissionUpdatedEventListenerTest {
         listener.handle(SubmissionEvent.Updated(submission.id))
 
         val messages = argumentCaptor<SSEFanoutMessage>()
-        verify(producer, times(6)).produce(messages.capture())
+        verify(producer, times(7)).produce(messages.capture())
         messages.allValues.forEach(ApiContract::assertSseMessage)
         val expectedRooms =
             listOf(
                 "admin-dashboard-${contest.id}",
+                "auditor-dashboard-${contest.id}",
                 "judge-dashboard-${contest.id}",
                 "staff-dashboard-${contest.id}",
                 "contestant-dashboard-${contest.id}",
@@ -80,15 +81,17 @@ class ApiSubmissionUpdatedEventListenerTest {
                 "SUBMISSION_UPDATED",
                 "SUBMISSION_UPDATED",
                 "SUBMISSION_UPDATED",
+                "SUBMISSION_UPDATED",
             ),
             messages.allValues.map(SSEFanoutMessage::eventName),
         )
         assertTrue(messages.allValues[0].data is SubmissionWithCodeAndExecutionsResponseDTO)
         assertTrue(messages.allValues[1].data is SubmissionWithCodeAndExecutionsResponseDTO)
-        assertTrue(messages.allValues[2].data is SubmissionWithCodeResponseDTO)
-        assertTrue(messages.allValues[3].data is SubmissionResponseDTO)
+        assertTrue(messages.allValues[2].data is SubmissionWithCodeAndExecutionsResponseDTO)
+        assertTrue(messages.allValues[3].data is SubmissionWithCodeResponseDTO)
         assertTrue(messages.allValues[4].data is SubmissionResponseDTO)
-        assertTrue(messages.allValues[5].data is SubmissionWithCodeResponseDTO)
+        assertTrue(messages.allValues[5].data is SubmissionResponseDTO)
+        assertTrue(messages.allValues[6].data is SubmissionWithCodeResponseDTO)
         assertEquals(
             listOf(execution.id.toString()),
             (messages.allValues[0].data as SubmissionWithCodeAndExecutionsResponseDTO).executions.map { it.id },

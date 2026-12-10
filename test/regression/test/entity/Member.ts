@@ -10,5 +10,6 @@ export enum MemberType {
   ADMIN = "Admin",
   JUDGE = "Judge",
   STAFF = "Staff",
+  AUDITOR = "Auditor",
   CONTESTANT = "Contestant",
 }

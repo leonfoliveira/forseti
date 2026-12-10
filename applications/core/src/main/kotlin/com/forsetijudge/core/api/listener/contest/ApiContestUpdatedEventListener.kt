@@ -52,6 +52,13 @@ class ApiContestUpdatedEventListener(
         )
         sseFanoutRedisMessageProducer.produce(
             SSEFanoutMessage(
+                room = SSERoomBuilder.buildAuditorDashboardRoom(event.contestId),
+                eventName = SSE.CONTEST_UPDATED.name,
+                data = contest.toResponseDTO(),
+            ),
+        )
+        sseFanoutRedisMessageProducer.produce(
+            SSEFanoutMessage(
                 room = SSERoomBuilder.buildJudgeDashboardRoom(event.contestId),
                 eventName = SSE.CONTEST_UPDATED.name,
                 data = contest.toResponseDTO(),

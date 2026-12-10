@@ -44,11 +44,12 @@ class ApiPrintRequestUpdatedEventListenerTest {
         listener.handle(event)
 
         val produceCaptor = argumentCaptor<SSEFanoutMessage>()
-        verify(sseFanoutRedisMessageProducer, times(3)).produce(produceCaptor.capture())
+        verify(sseFanoutRedisMessageProducer, times(4)).produce(produceCaptor.capture())
         produceCaptor.allValues.forEach(ApiContract::assertSseMessage)
         val expected =
             listOf(
                 SSERoomBuilder.buildAdminDashboardRoom(printRequest.contest.id),
+                SSERoomBuilder.buildAuditorDashboardRoom(printRequest.contest.id),
                 SSERoomBuilder.buildStaffDashboardRoom(printRequest.contest.id),
                 SSERoomBuilder.buildMemberPrivateRoom(printRequest.member.id),
             )

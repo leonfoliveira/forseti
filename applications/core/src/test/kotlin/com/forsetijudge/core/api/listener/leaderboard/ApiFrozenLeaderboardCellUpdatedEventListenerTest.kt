@@ -31,11 +31,12 @@ class ApiFrozenLeaderboardCellUpdatedEventListenerTest {
         listener.handle(event)
 
         val messages = argumentCaptor<SSEFanoutMessage>()
-        verify(sseFanoutRedisMessageProducer, times(5)).produce(messages.capture())
+        verify(sseFanoutRedisMessageProducer, times(6)).produce(messages.capture())
         messages.allValues.forEach(ApiContract::assertSseMessage)
         val expectedRooms =
             listOf(
                 "admin-dashboard-${event.contestId}",
+                "auditor-dashboard-${event.contestId}",
                 "judge-dashboard-${event.contestId}",
                 "staff-dashboard-${event.contestId}",
                 "contestant-dashboard-${event.contestId}",
@@ -49,6 +50,7 @@ class ApiFrozenLeaderboardCellUpdatedEventListenerTest {
                 "FROZEN_LEADERBOARD_CELL_UPDATED",
                 "FROZEN_LEADERBOARD_CELL_UPDATED",
                 "FROZEN_LEADERBOARD_CELL_UPDATED",
+                "FROZEN_LEADERBOARD_CELL_UPDATED",
             ),
             messages.allValues.map(SSEFanoutMessage::eventName),
         )
@@ -57,5 +59,6 @@ class ApiFrozenLeaderboardCellUpdatedEventListenerTest {
         assertTrue(messages.allValues[2].data is LeaderboardResponseDTO.Cell)
         assertTrue(messages.allValues[3].data is LeaderboardResponseDTO.Cell)
         assertTrue(messages.allValues[4].data is LeaderboardResponseDTO.Cell)
+        assertTrue(messages.allValues[5].data is LeaderboardResponseDTO.Cell)
     }
 }

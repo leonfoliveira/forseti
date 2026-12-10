@@ -139,6 +139,24 @@ class SubmissionCodeAuthorizationConfigTest {
     }
 
     @Nested
+    inner class AuthorizeAuditorDownload {
+        @Test
+        fun `should throw ForbiddenException when member does not belongs to contest`() {
+            val otherMember = MockEntityFactory.member(contest = MockEntityFactory.contest())
+            assertThrows<ForbiddenException> {
+                config.authorizeAuditorDownload(contest, otherMember, attachment)
+            }
+        }
+
+        @Test
+        fun `should not throw ForbiddenException when member belongs to contest`() {
+            assertDoesNotThrow {
+                config.authorizeAuditorDownload(contest, member, attachment)
+            }
+        }
+    }
+
+    @Nested
     inner class AuthorizeContestantDownload {
         @Test
         fun `should throw ForbiddenException when contest has not started`() {

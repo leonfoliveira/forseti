@@ -2,6 +2,7 @@ import { Navigate } from "react-router-dom";
 
 import { useAppSelector } from "@/app/_lib/store/Store";
 import { AdminPrintRequestsPage } from "@/app/[slug]/(dashboard)/printRequests/AdminPrintRequestsPage";
+import { AuditorPrintRequestsPage } from "@/app/[slug]/(dashboard)/printRequests/AuditorPrintRequestsPage";
 import { ContestantPrintRequestsPage } from "@/app/[slug]/(dashboard)/printRequests/ContestantPrintRequestsPage";
 import { StaffPrintRequestsPage } from "@/app/[slug]/(dashboard)/printRequests/StaffPrintRequestsPage";
 import NotFoundPage from "@/app/error/NotFoundPage";
@@ -20,6 +21,8 @@ export default function PrintRequestsPage() {
     case MemberType.ROOT:
     case MemberType.ADMIN:
       return <AdminPrintRequestsPage />;
+    case MemberType.AUDITOR:
+      return <AuditorPrintRequestsPage />;
     case MemberType.STAFF:
       return <StaffPrintRequestsPage />;
     case MemberType.CONTESTANT:

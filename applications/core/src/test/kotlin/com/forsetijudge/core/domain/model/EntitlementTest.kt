@@ -15,6 +15,7 @@ import com.forsetijudge.core.domain.model.Entitlement.CONTEST_LIST
 import com.forsetijudge.core.domain.model.Entitlement.CONTEST_UNFREEZE
 import com.forsetijudge.core.domain.model.Entitlement.CONTEST_UPDATE
 import com.forsetijudge.core.domain.model.Entitlement.DASHBOARD_ADMIN_READ
+import com.forsetijudge.core.domain.model.Entitlement.DASHBOARD_AUDITOR_READ
 import com.forsetijudge.core.domain.model.Entitlement.DASHBOARD_CONTESTANT_READ
 import com.forsetijudge.core.domain.model.Entitlement.DASHBOARD_JUDGE_READ
 import com.forsetijudge.core.domain.model.Entitlement.DASHBOARD_STAFF_READ
@@ -120,6 +121,19 @@ class EntitlementTest {
                 SESSION_DELETE,
             ),
             staffEntitlements,
+        )
+    }
+
+    @Test
+    fun `should have entitlements for AUDITOR`() {
+        val auditorEntitlements = Entitlement.forType(Member.Type.AUDITOR)
+        assertEquals(
+            setOf(
+                DASHBOARD_AUDITOR_READ,
+                SESSION_READ,
+                SESSION_DELETE,
+            ),
+            auditorEntitlements,
         )
     }
 

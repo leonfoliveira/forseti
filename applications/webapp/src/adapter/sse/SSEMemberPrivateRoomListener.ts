@@ -1,9 +1,9 @@
 import { SSERoomListener } from "@/adapter/sse/SSERoomListener";
-import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
-import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
-import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeResponseDTO";
 import { Logger } from "@/port/output/logger/Logger";
-import { MemberPrivateRoomListener } from "@/port/output/sse/MemberPrivateRoomListener";
+import {
+  MemberPrivateRoomEvents,
+  MemberPrivateRoomListener,
+} from "@/port/output/sse/MemberPrivateRoomListener";
 
 export class SSEMemberPrivateRoomListener
   extends SSERoomListener
@@ -17,12 +17,7 @@ export class SSEMemberPrivateRoomListener
 
   async subscribe(
     memberId: string,
-    listeners: {
-      SUBMISSION_UPDATED: (submission: SubmissionWithCodeResponseDTO) => void;
-      CLARIFICATION_ANSWERED: (clarification: ClarificationResponseDTO) => void;
-      PRINT_REQUEST_CREATED: (printRequest: PrintRequestResponseDTO) => void;
-      PRINT_REQUEST_UPDATED: (printRequest: PrintRequestResponseDTO) => void;
-    },
+    listeners: MemberPrivateRoomEvents,
     onDisconnect?: () => void,
     onReconnect?: () => void,
   ): Promise<void> {

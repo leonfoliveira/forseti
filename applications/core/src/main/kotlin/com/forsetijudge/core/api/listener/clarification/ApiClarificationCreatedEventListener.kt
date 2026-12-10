@@ -42,6 +42,13 @@ class ApiClarificationCreatedEventListener(
         )
         sseFanoutRedisMessageProducer.produce(
             SSEFanoutMessage(
+                room = SSERoomBuilder.buildAuditorDashboardRoom(contest.id),
+                eventName = SSE.CLARIFICATION_CREATED.name,
+                data = clarification.toResponseDTO(),
+            ),
+        )
+        sseFanoutRedisMessageProducer.produce(
+            SSEFanoutMessage(
                 room = SSERoomBuilder.buildJudgeDashboardRoom(contest.id),
                 eventName = SSE.CLARIFICATION_CREATED.name,
                 data = clarification.toResponseDTO(),

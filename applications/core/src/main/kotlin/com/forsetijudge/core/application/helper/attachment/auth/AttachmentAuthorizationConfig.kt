@@ -26,6 +26,8 @@ abstract class AttachmentAuthorizationConfig {
 
             Member.Type.STAFF -> authorizeStaffUpload(contest, member)
 
+            Member.Type.AUDITOR -> throw ForbiddenException("Auditors cannot upload attachments")
+
             Member.Type.CONTESTANT,
             Member.Type.UNOFFICIAL_CONTESTANT,
             -> authorizeContestantUpload(contest, member)
@@ -56,6 +58,8 @@ abstract class AttachmentAuthorizationConfig {
             Member.Type.JUDGE -> authorizeJudgeDownload(contest, member, attachment)
 
             Member.Type.STAFF -> authorizeStaffDownload(contest, member, attachment)
+
+            Member.Type.AUDITOR -> authorizeAuditorDownload(contest, member, attachment)
 
             Member.Type.CONTESTANT,
             Member.Type.UNOFFICIAL_CONTESTANT,
@@ -154,6 +158,20 @@ abstract class AttachmentAuthorizationConfig {
      * @throws ForbiddenException if the download is not authorized.
      */
     abstract fun authorizeStaffDownload(
+        contest: Contest,
+        member: Member,
+        attachment: Attachment,
+    )
+
+    /**
+     * Authorizes the download of an attachment in a contest by an auditor member.
+     *
+     * @param contest The contest where the attachment is being downloaded.
+     * @param member The auditor member attempting the download.
+     * @param attachment The attachment being downloaded.
+     * @throws ForbiddenException if the download is not authorized.
+     */
+    abstract fun authorizeAuditorDownload(
         contest: Contest,
         member: Member,
         attachment: Attachment,

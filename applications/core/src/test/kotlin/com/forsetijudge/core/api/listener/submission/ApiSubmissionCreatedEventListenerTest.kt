@@ -24,14 +24,14 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.util.UUID
 
-class ApiFrozenSubmissionCreatedEventListenerTest {
+class ApiSubmissionCreatedEventListenerTest {
     private val submissions = mock<SubmissionRepository>()
     private val executions = mock<ExecutionRepository>()
     private val producer = mock<SSEFanoutRedisMessageProducer>()
     private val listener = ApiSubmissionCreatedEventListener(submissions, executions, producer)
 
     @Test
-    fun `fans out submission created event to all dashboard rooms`() {
+    fun `fans out submission created event to all dashboard rooms and the member private room`() {
         val contest = MockEntityFactory.contest()
         val member = MockEntityFactory.member(contest = contest)
         val submission =
@@ -44,24 +44,28 @@ class ApiFrozenSubmissionCreatedEventListenerTest {
         listener.handle(SubmissionEvent.Created(submission.id))
 
         val messages = argumentCaptor<SSEFanoutMessage>()
-        verify(producer, times(5)).produce(messages.capture())
+        verify(producer, times(7)).produce(messages.capture())
         messages.allValues.forEach(ApiContract::assertSseMessage)
         assertEquals(
             listOf(
                 "admin-dashboard-${contest.id}",
+                "auditor-dashboard-${contest.id}",
                 "judge-dashboard-${contest.id}",
                 "staff-dashboard-${contest.id}",
                 "contestant-dashboard-${contest.id}",
                 "spectator-dashboard-${contest.id}",
+                "member-private-${member.id}",
             ),
             messages.allValues.map(SSEFanoutMessage::room),
         )
-        assertEquals(List(5) { "SUBMISSION_CREATED" }, messages.allValues.map(SSEFanoutMessage::eventName))
+        assertEquals(List(7) { "SUBMISSION_CREATED" }, messages.allValues.map(SSEFanoutMessage::eventName))
         assertTrue(messages.allValues[0].data is SubmissionWithCodeAndExecutionsResponseDTO)
         assertTrue(messages.allValues[1].data is SubmissionWithCodeAndExecutionsResponseDTO)
-        assertTrue(messages.allValues[2].data is SubmissionWithCodeResponseDTO)
-        assertTrue(messages.allValues[3].data is SubmissionResponseDTO)
+        assertTrue(messages.allValues[2].data is SubmissionWithCodeAndExecutionsResponseDTO)
+        assertTrue(messages.allValues[3].data is SubmissionWithCodeResponseDTO)
         assertTrue(messages.allValues[4].data is SubmissionResponseDTO)
+        assertTrue(messages.allValues[5].data is SubmissionResponseDTO)
+        assertTrue(messages.allValues[6].data is SubmissionWithCodeResponseDTO)
     }
 
     @Test
