@@ -21,7 +21,7 @@ ENV VITE_RUM_REGION=$RUM_REGION
 ENV VITE_API_URL=$API_URL
 ENV VITE_VERSION=$VERSION
 
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json .npmrc ./
 RUN npm ci --include=dev
 
 COPY . .
