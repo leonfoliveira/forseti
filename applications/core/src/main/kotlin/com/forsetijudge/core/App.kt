@@ -14,6 +14,7 @@ import org.springframework.scheduling.annotation.EnableScheduling
 @EntityScan(
     basePackages = [
         "com.forsetijudge.core.domain.entity",
+        "com.forsetijudge.core.adapter.jpa.aud",
     ],
 )
 @EnableJpaRepositories(

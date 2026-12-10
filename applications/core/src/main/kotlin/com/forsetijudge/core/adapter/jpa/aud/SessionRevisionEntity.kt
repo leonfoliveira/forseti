@@ -1,4 +1,4 @@
-package com.forsetijudge.core.domain.entity.aud
+package com.forsetijudge.core.adapter.jpa.aud
 
 import jakarta.persistence.Column
 import jakarta.persistence.Entity

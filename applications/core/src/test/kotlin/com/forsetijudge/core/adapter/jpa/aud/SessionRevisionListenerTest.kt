@@ -1,4 +1,4 @@
-package com.forsetijudge.core.domain.entity.aud
+package com.forsetijudge.core.adapter.jpa.aud
 
 import com.forsetijudge.core.domain.model.SessionAuthentication
 import com.forsetijudge.core.factory.MockModelFactory
