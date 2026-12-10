@@ -154,18 +154,19 @@ class UpdateContestService(
         val problemsToCreate = command.problems.filter { it.id == null }
         val membersToUpdate = command.members.filter { it.id != null }
         val problemsToUpdate = command.problems.filter { it.id != null }
-        val membersHash = contest.members.associateBy { it.id }
-        val problemsHash = contest.problems.associateBy { it.id }
+        val existingMembers = memberRepository.findAllByContestId(contest.id)
+        val existingProblems = problemRepository.findAllByContestId(contest.id)
+        val membersHash = existingMembers.associateBy { it.id }
+        val problemsHash = existingProblems.associateBy { it.id }
 
         val committedAttachments = commitAttachments(contest, problemsToCreate, problemsToUpdate, problemsHash)
 
         val membersToUpdateIds = membersToUpdate.map { it.id }.toSet()
-        val membersToDelete = contest.members.filter { it.id !in membersToUpdateIds }
+        val membersToDelete = existingMembers.filter { it.id !in membersToUpdateIds }
         deleteMembers(membersToDelete)
 
         val createdMembers = membersToCreate.map { createMember(contest, it) }
         val createdProblems = problemsToCreate.map { createProblem(contest, it, committedAttachments) }
-        // Persisting the new entities up front avoids a SELECT per entity when the contest merge cascades to them
         memberRepository.saveAll(createdMembers)
         problemRepository.saveAll(createdProblems)
 
@@ -173,16 +174,19 @@ class UpdateContestService(
         val updatedProblems = problemsToUpdate.map { updateProblem(problemsHash, it, committedAttachments) }
 
         val problemsToUpdateIds = problemsToUpdate.map { it.id }.toSet()
-        val problemsToDelete = contest.problems.filter { it.id !in problemsToUpdateIds }
+        val problemsToDelete = existingProblems.filter { it.id !in problemsToUpdateIds }
         deleteProblems(problemsToDelete)
 
-        contest.members = createdMembers + updatedMembers
-        contest.problems = createdProblems + updatedProblems
+        memberRepository.saveAll(updatedMembers)
+        problemRepository.saveAll(updatedProblems)
         contestRepository.save(contest)
         businessEventPublisher.publish(ContestEvent.Updated(contest.id))
 
         logger.info("Contest updated successfully with id: ${contest.id}")
-        return contest.toWithMembersAndProblemsResponseDTO()
+        return contest.toWithMembersAndProblemsResponseDTO(
+            members = (createdMembers + updatedMembers).sortedBy { it.createdAt },
+            problems = (createdProblems + updatedProblems).sortedBy { it.letter },
+        )
     }
 
     /**

@@ -32,11 +32,12 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
-import org.mockito.kotlin.check
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.time.OffsetDateTime
@@ -115,7 +116,6 @@ class UpdateContestServiceTest {
         val endAt = startAt.plusHours(1)
         val contest = MockEntityFactory.contest(startAt = startAt, endAt = endAt)
         val existing = MockEntityFactory.problem(contest = contest, letter = 'A')
-        contest.problems = listOf(existing)
         val description = MockEntityFactory.attachment(contest = contest)
         val testCases =
             MockEntityFactory.attachment(
@@ -127,6 +127,7 @@ class UpdateContestServiceTest {
         whenever(contests.findById(contest.id)).thenReturn(contest)
         whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
         whenever(contests.existsBySlugAndIdNot(contest.slug, contest.id)).thenReturn(false)
+        whenever(problems.findAllByContestId(contest.id)).thenReturn(listOf(existing))
         whenever(committer.commitAll(eq(contest.id), any()))
             .thenReturn(mapOf(description.id to description, testCases.id to testCases))
         val command =
@@ -175,13 +176,18 @@ class UpdateContestServiceTest {
                     ),
             )
 
-        service.execute(command)
+        val response = service.execute(command)
 
         assertEquals(Problem.CheckerType.FLOAT, existing.checkerType)
         assertEquals(1e-6, existing.floatTolerance)
-        val created = contest.problems.single { it.letter == 'B' }
+        val saved = argumentCaptor<List<Problem>>()
+        verify(problems, times(2)).saveAll(saved.capture())
+        val created = saved.firstValue.single()
+        assertEquals('B', created.letter)
         assertEquals(Problem.CheckerType.FLOAT, created.checkerType)
         assertEquals(1e-4, created.floatTolerance)
+        assertEquals(listOf(existing), saved.secondValue)
+        assertEquals(listOf(existing.id, created.id), response.problems.map { it.id })
     }
 
     @Test
@@ -189,13 +195,13 @@ class UpdateContestServiceTest {
         val startAt = OffsetDateTime.now().plusHours(1).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
         val contest = MockEntityFactory.contest(startAt = startAt, endAt = startAt.plusHours(1))
         val removed = MockEntityFactory.member(contest = contest, login = "alice")
-        contest.members = listOf(removed)
         val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
         TestAuthentication.setMember(admin)
         whenever(contests.findById(contest.id)).thenReturn(contest)
         whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
         whenever(contests.existsBySlugAndIdNot(contest.slug, contest.id)).thenReturn(false)
         whenever(hasher.hash("password")).thenReturn("hashed")
+        whenever(members.findAllByContestId(contest.id)).thenReturn(listOf(removed))
         val command =
             UpdateContestUseCase.Command(
                 contestId = contest.id,
@@ -225,13 +231,16 @@ class UpdateContestServiceTest {
                 problems = emptyList(),
             )
 
-        service.execute(command)
+        val response = service.execute(command)
 
+        val saved = argumentCaptor<List<Member>>()
         val order = inOrder(members)
         order.verify(members).deleteAll(listOf(removed))
-        order.verify(members).saveAll(check { assertEquals(listOf("alice"), it.map { member -> member.login }) })
-        assertEquals(listOf("alice"), contest.members.map { it.login })
-        assertTrue(contest.members.none { it.id == removed.id })
+        order.verify(members, times(2)).saveAll(saved.capture())
+        assertEquals(listOf("alice"), saved.firstValue.map { it.login })
+        assertTrue(saved.secondValue.isEmpty())
+        assertEquals(listOf("alice"), response.members.map { it.login })
+        assertTrue(response.members.none { it.id == removed.id })
     }
 
     @Test

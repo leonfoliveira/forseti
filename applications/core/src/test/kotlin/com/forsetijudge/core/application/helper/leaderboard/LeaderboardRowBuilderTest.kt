@@ -5,6 +5,7 @@ import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.model.Leaderboard
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.factory.MockModelFactory
+import com.forsetijudge.core.port.output.repository.ProblemRepository
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Nested
@@ -16,19 +17,22 @@ import java.time.OffsetDateTime
 
 class LeaderboardRowBuilderTest {
     private val leaderboardCellBuilder = mock<LeaderboardCellBuilder>()
-    private val leaderboardRowBuilder = LeaderboardRowBuilder(leaderboardCellBuilder)
+    private val problemRepository = mock<ProblemRepository>()
+    private val leaderboardRowBuilder = LeaderboardRowBuilder(leaderboardCellBuilder, problemRepository)
 
-    private val problem1 = MockEntityFactory.problem()
-    private val problem2 = MockEntityFactory.problem()
-    private val contest =
-        MockEntityFactory.contest(
-            startAt = OffsetDateTime.now().minusHours(3),
-            problems = listOf(problem1, problem2),
-        )
+    private val contest = MockEntityFactory.contest(startAt = OffsetDateTime.now().minusHours(3))
+    private val problem1 = MockEntityFactory.problem(contest = contest)
+    private val problem2 = MockEntityFactory.problem(contest = contest)
+    private val problems = listOf(problem1, problem2)
+
+    init {
+        whenever(problemRepository.findAllByContestId(contest.id)).thenReturn(problems)
+    }
+
     private val member1 = MockEntityFactory.member(contest = contest, name = "Member 1")
     private val member2 = MockEntityFactory.member(contest = contest, name = "Member 2")
     private val members = listOf(member1, member2)
-    private val pairs: List<Pair<Member, Problem>> = members.flatMap { member -> contest.problems.map { member to it } }
+    private val pairs: List<Pair<Member, Problem>> = members.flatMap { member -> problems.map { member to it } }
 
     private val acceptedMinute = 30
     private val acceptedPenalty = 30
@@ -47,7 +51,7 @@ class LeaderboardRowBuilderTest {
             }
         }
 
-    private fun cellsOf(member: Member) = contest.problems.map { cells.getValue(member to it) }
+    private fun cellsOf(member: Member) = problems.map { cells.getValue(member to it) }
 
     private fun assertRow(
         row: Leaderboard.Row,
@@ -81,7 +85,7 @@ class LeaderboardRowBuilderTest {
         @ParameterizedTest
         @ValueSource(booleans = [true, false])
         fun `should get leaderboard row correctly`(isFrozen: Boolean) {
-            contest.problems.forEach {
+            problems.forEach {
                 whenever(leaderboardCellBuilder.get(contest, member1, it, isFrozen)).thenReturn(cells.getValue(member1 to it))
             }
 
@@ -129,7 +133,7 @@ class LeaderboardRowBuilderTest {
         @ParameterizedTest
         @ValueSource(booleans = [true, false])
         fun `should build leaderboard row correctly`(isFrozen: Boolean) {
-            contest.problems.forEach {
+            problems.forEach {
                 whenever(leaderboardCellBuilder.refresh(contest, member1, it, isFrozen)).thenReturn(cells.getValue(member1 to it))
             }
 

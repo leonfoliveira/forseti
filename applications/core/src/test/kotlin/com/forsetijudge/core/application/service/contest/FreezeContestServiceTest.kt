@@ -11,6 +11,7 @@ import com.forsetijudge.core.port.input.usecase.contest.FreezeContestUseCase
 import com.forsetijudge.core.port.output.queue.AutoFreezeQueueProducer
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -23,6 +24,7 @@ import java.time.OffsetDateTime
 class FreezeContestServiceTest {
     private val contestRepository = mock<ContestRepository>()
     private val memberRepository = mock<MemberRepository>()
+    private val problemRepository = mock<ProblemRepository>()
     private val autoFreezeQueueProducer = mock<AutoFreezeQueueProducer>()
     private val businessEventPublisher = mock<BusinessEventPublisher>()
     private val now = OffsetDateTime.now()
@@ -30,6 +32,7 @@ class FreezeContestServiceTest {
         FreezeContestService(
             contestRepository,
             memberRepository,
+            problemRepository,
             autoFreezeQueueProducer,
             businessEventPublisher,
             dateTimeUtil = TestDateTimeUtil.fixed(now),

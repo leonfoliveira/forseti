@@ -52,6 +52,15 @@ interface MemberRepository : BaseRepository<Member> {
     ): Member?
 
     /**
+     * Finds all members of a contest, ordered by creation time. Global members (those without a contest, such as ROOT)
+     * are not included.
+     *
+     * @param contestId The ID of the contest.
+     * @return The members of the contest, ordered by creation time.
+     */
+    fun findAllByContestId(contestId: UUID): List<Member>
+
+    /**
      * Finds all active members of a contest together with the global members (those without a contest, such as ROOT),
      * which can also author contest content.
      *

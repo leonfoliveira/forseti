@@ -8,9 +8,12 @@ import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.factory.MockModelFactory
 import com.forsetijudge.core.port.input.usecase.dashboard.BuildJudgeDashboardUseCase
+import com.forsetijudge.core.port.output.repository.AnnouncementRepository
 import com.forsetijudge.core.port.output.repository.ClarificationRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
+import com.forsetijudge.core.port.output.repository.ExecutionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -26,6 +29,9 @@ import org.mockito.kotlin.whenever
 class BuildJudgeDashboardServiceTest {
     private val contestRepository = mock<ContestRepository>()
     private val memberRepository = mock<MemberRepository>()
+    private val problemRepository = mock<ProblemRepository>()
+    private val announcementRepository = mock<AnnouncementRepository>()
+    private val executionRepository = mock<ExecutionRepository>()
     private val submissionRepository = mock<SubmissionRepository>()
     private val clarificationRepository = mock<ClarificationRepository>()
     private val leaderboardBuilder = mock<LeaderboardBuilder>()
@@ -33,6 +39,9 @@ class BuildJudgeDashboardServiceTest {
         BuildJudgeDashboardService(
             contestRepository,
             memberRepository,
+            problemRepository,
+            announcementRepository,
+            executionRepository,
             submissionRepository,
             clarificationRepository,
             leaderboardBuilder,

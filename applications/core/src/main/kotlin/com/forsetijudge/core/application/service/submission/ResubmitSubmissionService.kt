@@ -12,6 +12,7 @@ import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeAndExecutionsResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.toWithCodeAndExecutionResponseDTO
 import com.forsetijudge.core.port.input.usecase.submission.ResubmitSubmissionUseCase
+import com.forsetijudge.core.port.output.repository.ExecutionRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
@@ -23,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class ResubmitSubmissionService(
     private val submissionRepository: SubmissionRepository,
+    private val executionRepository: ExecutionRepository,
     private val frozenSubmissionRepository: FrozenSubmissionRepository,
     private val memberRepository: MemberRepository,
     private val businessEventPublisher: BusinessEventPublisher,
@@ -65,6 +67,6 @@ class ResubmitSubmissionService(
         }
 
         logger.info("Submission reset successfully")
-        return submission.toWithCodeAndExecutionResponseDTO()
+        return submission.toWithCodeAndExecutionResponseDTO(executionRepository.findAllBySubmissionId(submission.id))
     }
 }

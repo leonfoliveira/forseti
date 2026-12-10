@@ -1,5 +1,6 @@
 package com.forsetijudge.core.port.dto.response.submission
 
+import com.forsetijudge.core.domain.entity.Execution
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.dto.response.attachment.AttachmentResponseDTO
 import com.forsetijudge.core.port.dto.response.attachment.toResponseDTO
@@ -23,7 +24,10 @@ data class SubmissionWithCodeAndExecutionsResponseDTO(
     val version: Long,
 ) : Serializable
 
-fun Submission.toWithCodeAndExecutionResponseDTO(): SubmissionWithCodeAndExecutionsResponseDTO =
+/**
+ * @param executions The executions of this submission, in the order they must be listed.
+ */
+fun Submission.toWithCodeAndExecutionResponseDTO(executions: List<Execution>): SubmissionWithCodeAndExecutionsResponseDTO =
     SubmissionWithCodeAndExecutionsResponseDTO(
         id = id,
         createdAt = createdAt,
@@ -37,3 +41,13 @@ fun Submission.toWithCodeAndExecutionResponseDTO(): SubmissionWithCodeAndExecuti
         executions = executions.map { it.toResponseDTO() },
         version = version,
     )
+
+/**
+ * Maps each submission with its own executions, taken from [executions] keeping their order.
+ *
+ * @param executions The executions of the submissions, as loaded together.
+ */
+fun List<Submission>.toWithCodeAndExecutionResponseDTOs(executions: List<Execution>): List<SubmissionWithCodeAndExecutionsResponseDTO> {
+    val executionsBySubmissionId = executions.groupBy { it.submission.id }
+    return map { it.toWithCodeAndExecutionResponseDTO(executionsBySubmissionId[it.id] ?: emptyList()) }
+}

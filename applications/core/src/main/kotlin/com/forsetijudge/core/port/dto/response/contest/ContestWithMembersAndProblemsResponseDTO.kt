@@ -1,6 +1,8 @@
 package com.forsetijudge.core.port.dto.response.contest
 
 import com.forsetijudge.core.domain.entity.Contest
+import com.forsetijudge.core.domain.entity.Member
+import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.dto.response.member.MemberWithLoginResponseDTO
 import com.forsetijudge.core.port.dto.response.member.toWithLoginResponseDTO
@@ -28,7 +30,14 @@ data class ContestWithMembersAndProblemsResponseDTO(
     val version: Long,
 ) : Serializable
 
-fun Contest.toWithMembersAndProblemsResponseDTO(): ContestWithMembersAndProblemsResponseDTO =
+/**
+ * @param members The members of the contest, in the order they must be listed.
+ * @param problems The problems of the contest, in the order they must be listed.
+ */
+fun Contest.toWithMembersAndProblemsResponseDTO(
+    members: List<Member>,
+    problems: List<Problem>,
+): ContestWithMembersAndProblemsResponseDTO =
     ContestWithMembersAndProblemsResponseDTO(
         id = this.id,
         createdAt = this.createdAt,
@@ -42,7 +51,7 @@ fun Contest.toWithMembersAndProblemsResponseDTO(): ContestWithMembersAndProblems
         frozenAt = this.frozenAt,
         ipCIDRs = this.ipCIDRs,
         settings = this.settings,
-        members = this.members.map { it.toWithLoginResponseDTO() },
-        problems = this.problems.map { it.toWithTestCasesResponseDTO() },
+        members = members.map { it.toWithLoginResponseDTO() },
+        problems = problems.map { it.toWithTestCasesResponseDTO() },
         version = this.version,
     )

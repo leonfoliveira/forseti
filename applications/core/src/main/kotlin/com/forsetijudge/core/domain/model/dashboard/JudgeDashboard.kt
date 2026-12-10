@@ -3,6 +3,7 @@ package com.forsetijudge.core.domain.model.dashboard
 import com.forsetijudge.core.domain.entity.Announcement
 import com.forsetijudge.core.domain.entity.Clarification
 import com.forsetijudge.core.domain.entity.Contest
+import com.forsetijudge.core.domain.entity.Execution
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.entity.Submission
@@ -17,6 +18,7 @@ import com.forsetijudge.core.domain.model.Leaderboard
  * @property members The members of the contest plus the global members (such as ROOT), which can author contest content.
  * @property problems The list of problems in the contest.
  * @property submissions The list of submissions in the contest.
+ * @property executions The executions of the submissions.
  * @property announcements The list of announcements related to the contest.
  * @property clarifications The list of clarifications related to the contest.
  */
@@ -27,6 +29,7 @@ data class JudgeDashboard(
     val members: List<Member>,
     val problems: List<Problem>,
     val submissions: List<Submission>,
+    val executions: List<Execution>,
     val announcements: List<Announcement>,
     val clarifications: List<Clarification>,
 )

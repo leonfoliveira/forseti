@@ -10,6 +10,7 @@ import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.dto.response.submission.SubmissionResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeAndExecutionsResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeResponseDTO
+import com.forsetijudge.core.port.output.repository.ExecutionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -28,8 +29,9 @@ import java.util.UUID
 
 class ApiSubmissionUpdatedEventListenerTest {
     private val submissions = mock<SubmissionRepository>()
+    private val executions = mock<ExecutionRepository>()
     private val producer = mock<SSEFanoutRedisMessageProducer>()
-    private val listener = ApiSubmissionUpdatedEventListener(submissions, producer, dateTimeUtil = TestDateTimeUtil.system())
+    private val listener = ApiSubmissionUpdatedEventListener(submissions, executions, producer, dateTimeUtil = TestDateTimeUtil.system())
 
     @Test
     fun `fans out submission and leaderboard update and caches recomputed cell`() {
@@ -52,6 +54,8 @@ class ApiSubmissionUpdatedEventListenerTest {
                 problemId = problem.id,
             ),
         ).thenReturn(memberSubmissions)
+        val execution = MockEntityFactory.execution(submission = submission)
+        whenever(executions.findAllBySubmissionId(submission.id)).thenReturn(listOf(execution))
 
         listener.handle(SubmissionEvent.Updated(submission.id))
 
@@ -85,6 +89,10 @@ class ApiSubmissionUpdatedEventListenerTest {
         assertTrue(messages.allValues[3].data is SubmissionResponseDTO)
         assertTrue(messages.allValues[4].data is SubmissionResponseDTO)
         assertTrue(messages.allValues[5].data is SubmissionWithCodeResponseDTO)
+        assertEquals(
+            listOf(execution.id.toString()),
+            (messages.allValues[0].data as SubmissionWithCodeAndExecutionsResponseDTO).executions.map { it.id },
+        )
     }
 
     @Test

@@ -9,10 +9,12 @@ import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.factory.MockModelFactory
 import com.forsetijudge.core.port.input.usecase.dashboard.BuildSpectatorDashboardUseCase
+import com.forsetijudge.core.port.output.repository.AnnouncementRepository
 import com.forsetijudge.core.port.output.repository.ClarificationRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -26,6 +28,8 @@ import java.time.OffsetDateTime
 class BuildSpectatorDashboardServiceTest {
     private val contestRepository = mock<ContestRepository>()
     private val memberRepository = mock<MemberRepository>()
+    private val problemRepository = mock<ProblemRepository>()
+    private val announcementRepository = mock<AnnouncementRepository>()
     private val submissionRepository = mock<SubmissionRepository>()
     private val frozenSubmissionRepository = mock<FrozenSubmissionRepository>()
     private val clarificationRepository = mock<ClarificationRepository>()
@@ -34,6 +38,8 @@ class BuildSpectatorDashboardServiceTest {
         BuildSpectatorDashboardService(
             contestRepository,
             memberRepository,
+            problemRepository,
+            announcementRepository,
             submissionRepository,
             frozenSubmissionRepository,
             clarificationRepository,

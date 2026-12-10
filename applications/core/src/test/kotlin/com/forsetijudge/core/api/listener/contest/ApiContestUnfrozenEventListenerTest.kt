@@ -17,6 +17,9 @@ import com.forsetijudge.core.port.dto.response.submission.toResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.toWithCodeAndExecutionResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.toWithCodeResponseDTO
 import com.forsetijudge.core.port.output.repository.ContestRepository
+import com.forsetijudge.core.port.output.repository.ExecutionRepository
+import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.IdGenerator
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -32,12 +35,18 @@ import java.time.OffsetDateTime
 class ApiContestUnfrozenEventListenerTest {
     private val contestRepository = mock<ContestRepository>()
     private val submissionRepository = mock<SubmissionRepository>()
+    private val executionRepository = mock<ExecutionRepository>()
+    private val memberRepository = mock<MemberRepository>()
+    private val problemRepository = mock<ProblemRepository>()
     private val leaderboardBuilder = mock<LeaderboardBuilder>()
     private val sseFanoutRedisMessageProducer = mock<SSEFanoutRedisMessageProducer>()
     private val listener =
         ApiContestUnfrozenEventListener(
             contestRepository = contestRepository,
             submissionRepository = submissionRepository,
+            executionRepository = executionRepository,
+            memberRepository = memberRepository,
+            problemRepository = problemRepository,
             leaderboardBuilder = leaderboardBuilder,
             sseFanoutRedisMessageProducer = sseFanoutRedisMessageProducer,
         )
@@ -64,6 +73,12 @@ class ApiContestUnfrozenEventListenerTest {
         whenever(submissionRepository.findAllByContestAndUpdatedAtAfter(contest.id, freezeAt)).thenReturn(
             frozenSubmissions,
         )
+        val contestMembers = listOf(MockEntityFactory.member(contest = contest))
+        val contestProblems = listOf(MockEntityFactory.problem(contest = contest))
+        whenever(memberRepository.findAllByContestId(contest.id)).thenReturn(contestMembers)
+        whenever(problemRepository.findAllByContestId(contest.id)).thenReturn(contestProblems)
+        val executions = listOf(MockEntityFactory.execution(submission = frozenSubmissions.first()))
+        whenever(executionRepository.findAllBySubmissionIdIn(frozenSubmissions.map { it.id })).thenReturn(executions)
 
         listener.handle(event)
 
@@ -75,17 +90,17 @@ class ApiContestUnfrozenEventListenerTest {
                 listOf(
                     SSERoomBuilder.buildAdminDashboardRoom(event.contestId),
                     mapOf(
-                        "contest" to contest.toWithMembersAndProblemsResponseDTO(),
+                        "contest" to contest.toWithMembersAndProblemsResponseDTO(contestMembers, contestProblems),
                         "leaderboard" to leaderboard.toResponseDTO(),
-                        "submissions" to frozenSubmissions.map { it.toWithCodeAndExecutionResponseDTO() },
+                        "submissions" to frozenSubmissions.map { it.toWithCodeAndExecutionResponseDTO(executions) },
                     ),
                 ),
                 listOf(
                     SSERoomBuilder.buildJudgeDashboardRoom(event.contestId),
                     mapOf(
-                        "contest" to contest.toWithMembersAndProblemsResponseDTO(),
+                        "contest" to contest.toWithMembersAndProblemsResponseDTO(contestMembers, contestProblems),
                         "leaderboard" to leaderboard.toResponseDTO(),
-                        "submissions" to frozenSubmissions.map { it.toWithCodeAndExecutionResponseDTO() },
+                        "submissions" to frozenSubmissions.map { it.toWithCodeAndExecutionResponseDTO(executions) },
                     ),
                 ),
                 listOf(

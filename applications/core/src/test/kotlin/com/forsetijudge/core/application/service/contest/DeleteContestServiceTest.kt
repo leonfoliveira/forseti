@@ -45,16 +45,17 @@ class DeleteContestServiceTest {
     @Test
     fun `deletes contest and publishes event for root`() {
         val contest = MockEntityFactory.contest(startAt = OffsetDateTime.now().plusHours(1))
-        contest.members = listOf(MockEntityFactory.member(contest = contest), MockEntityFactory.member(contest = contest))
+        val contestMembers = listOf(MockEntityFactory.member(contest = contest), MockEntityFactory.member(contest = contest))
         val root = MockEntityFactory.member(type = Member.Type.ROOT)
         TestAuthentication.setMember(root)
         whenever(contests.findById(contest.id)).thenReturn(contest)
         whenever(members.findByIdAndContestIdOrContestIsNull(root.id, contest.id)).thenReturn(root)
+        whenever(members.findAllByContestId(contest.id)).thenReturn(contestMembers)
 
         service.execute(DeleteContestUseCase.Command(contest.id))
 
         val order = inOrder(members, contests)
-        order.verify(members).deleteAll(contest.members)
+        order.verify(members).deleteAll(contestMembers)
         order.verify(contests).delete(contest)
         verify(events).publish(ContestEvent.Deleted(contest.id))
     }

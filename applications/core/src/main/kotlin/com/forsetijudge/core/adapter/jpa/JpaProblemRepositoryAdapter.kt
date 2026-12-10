@@ -3,6 +3,7 @@ package com.forsetijudge.core.adapter.jpa
 import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.util.DateTimeUtil
+import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
 import java.util.UUID
@@ -13,6 +14,10 @@ interface JpaProblemRepository : JpaBaseRepository<Problem> {
         id: UUID,
         contestId: UUID,
     ): Problem?
+
+    @Query("SELECT p FROM Problem p WHERE p.contest.id = ?1 AND p.deletedAt IS NULL ORDER BY p.letter ASC")
+    @EntityGraph(attributePaths = ["description", "testCases"])
+    fun findAllByContestId(contestId: UUID): List<Problem>
 }
 
 @Repository
@@ -25,4 +30,6 @@ class JpaProblemRepositoryAdapter(
         id: UUID,
         contestId: UUID,
     ): Problem? = jpaProblemRepository.findByIdAndContestId(id, contestId)
+
+    override fun findAllByContestId(contestId: UUID): List<Problem> = jpaProblemRepository.findAllByContestId(contestId)
 }

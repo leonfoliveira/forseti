@@ -8,10 +8,12 @@ import com.forsetijudge.core.domain.model.dashboard.SpectatorDashboard
 import com.forsetijudge.core.port.dto.response.dashboard.SpectatorDashboardResponseDTO
 import com.forsetijudge.core.port.dto.response.dashboard.toResponseDTO
 import com.forsetijudge.core.port.input.usecase.dashboard.BuildSpectatorDashboardUseCase
+import com.forsetijudge.core.port.output.repository.AnnouncementRepository
 import com.forsetijudge.core.port.output.repository.ClarificationRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
@@ -22,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional
 class BuildSpectatorDashboardService(
     private val contestRepository: ContestRepository,
     private val memberRepository: MemberRepository,
+    private val problemRepository: ProblemRepository,
+    private val announcementRepository: AnnouncementRepository,
     private val submissionRepository: SubmissionRepository,
     private val frozenSubmissionRepository: FrozenSubmissionRepository,
     private val clarificationRepository: ClarificationRepository,
@@ -67,9 +71,9 @@ class BuildSpectatorDashboardService(
                 contest = contest,
                 leaderboard = leaderboard,
                 members = memberRepository.findAllByContestIdOrContestIsNull(contest.id),
-                problems = contest.problems,
+                problems = problemRepository.findAllByContestId(contest.id),
                 submissions = submissions,
-                announcements = contest.announcements,
+                announcements = announcementRepository.findAllByContestId(contest.id),
                 clarifications = clarifications,
             )
 

@@ -8,10 +8,13 @@ import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.factory.MockModelFactory
 import com.forsetijudge.core.port.input.usecase.dashboard.BuildAdminDashboardUseCase
+import com.forsetijudge.core.port.output.repository.AnnouncementRepository
 import com.forsetijudge.core.port.output.repository.ClarificationRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
+import com.forsetijudge.core.port.output.repository.ExecutionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.PrintRequestRepository
+import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -27,6 +30,9 @@ import org.mockito.kotlin.whenever
 class BuildAdminDashboardServiceTest {
     private val contestRepository = mock<ContestRepository>()
     private val memberRepository = mock<MemberRepository>()
+    private val problemRepository = mock<ProblemRepository>()
+    private val announcementRepository = mock<AnnouncementRepository>()
+    private val executionRepository = mock<ExecutionRepository>()
     private val submissionRepository = mock<SubmissionRepository>()
     private val clarificationRepository = mock<ClarificationRepository>()
     private val printRequestRepository = mock<PrintRequestRepository>()
@@ -35,6 +41,9 @@ class BuildAdminDashboardServiceTest {
         BuildAdminDashboardService(
             contestRepository,
             memberRepository,
+            problemRepository,
+            announcementRepository,
+            executionRepository,
             submissionRepository,
             clarificationRepository,
             printRequestRepository,
@@ -57,16 +66,27 @@ class BuildAdminDashboardServiceTest {
                 any(),
             ),
         ).thenReturn(MockModelFactory.leaderboard(contestId = contest.id))
-        whenever(submissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
+        val contestant = MockEntityFactory.member(contest = contest)
+        val problem = MockEntityFactory.problem(contest = contest)
+        val announcement = MockEntityFactory.announcement(contest = contest, member = root)
+        val submission = MockEntityFactory.submission(member = contestant, problem = problem)
+        val otherSubmission = MockEntityFactory.submission(member = contestant, problem = problem)
+        val execution = MockEntityFactory.execution(submission = submission)
+        whenever(submissionRepository.findAllByContestId(contest.id)).thenReturn(listOf(submission, otherSubmission))
+        whenever(executionRepository.findAllBySubmissionIdIn(listOf(submission.id, otherSubmission.id))).thenReturn(listOf(execution))
+        whenever(problemRepository.findAllByContestId(contest.id)).thenReturn(listOf(problem))
+        whenever(announcementRepository.findAllByContestId(contest.id)).thenReturn(listOf(announcement))
         whenever(clarificationRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
         whenever(printRequestRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
-        val contestant = MockEntityFactory.member(contest = contest)
         whenever(memberRepository.findAllByContestIdOrContestIsNull(contest.id)).thenReturn(listOf(root, contestant))
 
         val result = service.execute(BuildAdminDashboardUseCase.Command(contest.id))
 
         assertEquals(contest.id, result.contest.id)
         assertEquals(listOf(root.id, contestant.id), result.members.map { it.id })
+        assertEquals(listOf(problem.id), result.problems.map { it.id })
+        assertEquals(listOf(announcement.id), result.announcements.map { it.id })
+        assertEquals(listOf(listOf(execution.id.toString()), emptyList()), result.submissions.map { it.executions.map { e -> e.id } })
         verify(leaderboardBuilder).get(contest, false)
         verify(leaderboardBuilder).get(contest, true)
         verify(submissionRepository).findAllByContestId(contest.id)

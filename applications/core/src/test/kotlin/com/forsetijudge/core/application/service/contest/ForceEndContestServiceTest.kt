@@ -10,6 +10,7 @@ import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.input.usecase.contest.ForceEndContestUseCase
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.util.IdGenerator
 import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.AfterEach
@@ -26,9 +27,10 @@ import java.time.OffsetDateTime
 class ForceEndContestServiceTest {
     private val contests = mock<ContestRepository>()
     private val members = mock<MemberRepository>()
+    private val problems = mock<ProblemRepository>()
     private val events = mock<BusinessEventPublisher>()
     private val now = OffsetDateTime.now()
-    private val service = ForceEndContestService(contests, members, events, dateTimeUtil = TestDateTimeUtil.fixed(now))
+    private val service = ForceEndContestService(contests, members, problems, events, dateTimeUtil = TestDateTimeUtil.fixed(now))
 
     @AfterEach
     fun clearAuthentication() = TestAuthentication.clear()
@@ -40,10 +42,16 @@ class ForceEndContestServiceTest {
         TestAuthentication.setMember(admin)
         whenever(contests.findById(contest.id)).thenReturn(contest)
         whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
+        val contestant = MockEntityFactory.member(contest = contest)
+        val problem = MockEntityFactory.problem(contest = contest)
+        whenever(members.findAllByContestId(contest.id)).thenReturn(listOf(contestant))
+        whenever(problems.findAllByContestId(contest.id)).thenReturn(listOf(problem))
 
         val response = service.execute(ForceEndContestUseCase.Command(contest.id))
 
         assertEquals(contest.id, response.id)
+        assertEquals(listOf(contestant.id), response.members.map { it.id })
+        assertEquals(listOf(problem.id), response.problems.map { it.id })
         assertEquals(now, contest.endAt)
         verify(contests).save(contest)
         verify(events).publish(ContestEvent.Updated(contest.id))

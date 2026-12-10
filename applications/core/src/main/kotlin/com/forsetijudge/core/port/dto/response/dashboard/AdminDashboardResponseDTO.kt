@@ -16,7 +16,7 @@ import com.forsetijudge.core.port.dto.response.printrequest.toResponseDTO
 import com.forsetijudge.core.port.dto.response.problem.ProblemWithTestCasesResponseDTO
 import com.forsetijudge.core.port.dto.response.problem.toWithTestCasesResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeAndExecutionsResponseDTO
-import com.forsetijudge.core.port.dto.response.submission.toWithCodeAndExecutionResponseDTO
+import com.forsetijudge.core.port.dto.response.submission.toWithCodeAndExecutionResponseDTOs
 
 data class AdminDashboardResponseDTO(
     val contest: ContestResponseDTO,
@@ -37,7 +37,7 @@ fun AdminDashboard.toResponseDTO(): AdminDashboardResponseDTO =
         leaderboard = leaderboard.toResponseDTO(),
         members = members.map { it.toWithLoginResponseDTO() },
         problems = problems.map { it.toWithTestCasesResponseDTO() },
-        submissions = submissions.map { it.toWithCodeAndExecutionResponseDTO() },
+        submissions = submissions.toWithCodeAndExecutionResponseDTOs(executions),
         announcements = announcements.map { it.toResponseDTO() },
         clarifications = clarifications.map { it.toResponseDTO() },
         printRequests = printRequests.map { it.toResponseDTO() },

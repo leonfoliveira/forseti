@@ -13,6 +13,7 @@ import com.forsetijudge.core.port.input.usecase.contest.FreezeContestUseCase
 import com.forsetijudge.core.port.output.queue.AutoFreezeQueueProducer
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
+import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Service
@@ -22,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional
 class FreezeContestService(
     private val contestRepository: ContestRepository,
     private val memberRepository: MemberRepository,
+    private val problemRepository: ProblemRepository,
     private val autoFreezeQueueProducer: AutoFreezeQueueProducer,
     private val businessEventPublisher: BusinessEventPublisher,
     private val dateTimeUtil: DateTimeUtil,
@@ -64,6 +66,9 @@ class FreezeContestService(
         businessEventPublisher.publish(ContestEvent.Frozen(contestId = contest.id))
 
         logger.info("Frozen contest with id: ${command.contestId}")
-        return contest.toWithMembersAndProblemsResponseDTO()
+        return contest.toWithMembersAndProblemsResponseDTO(
+            members = memberRepository.findAllByContestId(contest.id),
+            problems = problemRepository.findAllByContestId(contest.id),
+        )
     }
 }

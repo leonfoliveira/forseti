@@ -3,6 +3,7 @@ package com.forsetijudge.core.application.helper.leaderboard
 import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.model.Leaderboard
+import com.forsetijudge.core.port.output.repository.ProblemRepository
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Service
 import java.time.Duration
@@ -10,6 +11,7 @@ import java.time.Duration
 @Service
 class LeaderboardRowBuilder(
     private val leaderboardCellBuilder: LeaderboardCellBuilder,
+    private val problemRepository: ProblemRepository,
 ) {
     private val logger = SafeLogger(this::class)
 
@@ -29,7 +31,7 @@ class LeaderboardRowBuilder(
         logger.info("Getting leaderboard row for member with id: ${member.id} and contest id: ${contest.id}")
 
         val cells =
-            contest.problems.map { problem ->
+            problemRepository.findAllByContestId(contest.id).map { problem ->
                 leaderboardCellBuilder.get(
                     contest,
                     member,
@@ -56,10 +58,11 @@ class LeaderboardRowBuilder(
     ): List<Leaderboard.Row> {
         logger.info("Getting leaderboard rows for all members in contest with id: ${contest.id}")
 
+        val problems = problemRepository.findAllByContestId(contest.id)
         val cells =
             leaderboardCellBuilder.getAll(
                 contest = contest,
-                pairs = members.flatMap { member -> contest.problems.map { problem -> member to problem } },
+                pairs = members.flatMap { member -> problems.map { problem -> member to problem } },
                 isFrozen = isFrozen,
             )
         val cellsByMember = cells.groupBy { it.memberId }
@@ -89,7 +92,7 @@ class LeaderboardRowBuilder(
         logger.info("Building leaderboard row for member with id: ${member.id} and contest id: ${contest.id}")
 
         val cells =
-            contest.problems.map { problem ->
+            problemRepository.findAllByContestId(contest.id).map { problem ->
                 leaderboardCellBuilder.refresh(
                     contest,
                     member,
@@ -116,10 +119,11 @@ class LeaderboardRowBuilder(
     ): List<Leaderboard.Row> {
         logger.info("Building leaderboard rows for all members in contest with id: ${contest.id}")
 
+        val problems = problemRepository.findAllByContestId(contest.id)
         val cells =
             leaderboardCellBuilder.refreshBatch(
                 contest = contest,
-                pairs = members.flatMap { member -> contest.problems.map { problem -> member to problem } },
+                pairs = members.flatMap { member -> problems.map { problem -> member to problem } },
                 isFrozen = isFrozen,
             )
         val cellsByMember = cells.groupBy { it.memberId }

@@ -13,6 +13,18 @@ class JpaMemberRepositoryAdapterTest(
     private val contestAdapter: JpaContestRepositoryAdapter,
 ) : JpaAdapterTest() {
     @Test
+    fun `findAllByContestId returns the contest members ordered by creation without global or deleted ones`() {
+        val contest = persistContest()
+        val first = persistMember(contest)
+        val second = persistMember(contest, Member.Type.JUDGE)
+        persistMember(contest).also { adapter.delete(it) }
+        persistMember(null, Member.Type.ROOT)
+        persistMember(persistContest())
+
+        assertEquals(listOf(first.id, second.id), adapter.findAllByContestId(contest.id).map { it.id })
+    }
+
+    @Test
     fun `findByIdAndContestIdOrContestIsNull does not treat members of deleted contests as global members`() {
         val deletedContest = persistContest()
         val orphan = persistMember(deletedContest)

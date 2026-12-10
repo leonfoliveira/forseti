@@ -11,6 +11,7 @@ import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.input.usecase.submission.ResubmitSubmissionUseCase
+import com.forsetijudge.core.port.output.repository.ExecutionRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
@@ -32,12 +33,14 @@ import java.time.OffsetDateTime
 
 class ResubmitSubmissionServiceTest {
     private val submissionRepository = mock<SubmissionRepository>()
+    private val executionRepository = mock<ExecutionRepository>()
     private val frozenSubmissionRepository = mock<FrozenSubmissionRepository>()
     private val memberRepository = mock<MemberRepository>()
     private val businessEventPublisher = mock<BusinessEventPublisher>()
     private val service =
         ResubmitSubmissionService(
             submissionRepository,
+            executionRepository,
             frozenSubmissionRepository,
             memberRepository,
             businessEventPublisher,
