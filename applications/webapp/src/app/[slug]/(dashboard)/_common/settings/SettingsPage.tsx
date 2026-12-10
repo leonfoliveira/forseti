@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { AlertCircleIcon, SaveIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 
 import { ConfirmationDialog } from "@/app/_lib/component/feedback/ConfirmationDialog";
@@ -28,6 +28,11 @@ import { ContestSlice } from "@/app/_lib/store/slice/ContestSlice";
 import { AdminDashboardSlice } from "@/app/_lib/store/slice/dashboard/AdminDashboardSlice";
 import { useAppDispatch } from "@/app/_lib/store/Store";
 import {
+  CONTEST_MEMBERS_MAX_COUNT,
+  CONTEST_PROBLEMS_MAX_COUNT,
+  MEMBER_LOGIN_MAX_LENGTH,
+  MEMBER_NAME_MAX_LENGTH,
+  MEMBER_PASSWORD_MAX_LENGTH,
   SettingsForm,
   SettingsFormType,
 } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
@@ -65,6 +70,11 @@ export function SettingsPage({ contest, leaderboard }: Props) {
     resolver: SettingsForm.resolver(contestStatus),
     defaultValues: SettingsForm.fromResponseDTO(contest),
   });
+
+  const problemsCount =
+    useWatch({ control: form.control, name: "problems" })?.length ?? 0;
+  const membersCount =
+    useWatch({ control: form.control, name: "members" })?.length ?? 0;
 
   function reset() {
     form.reset(SettingsForm.fromResponseDTO(contest));
@@ -242,6 +252,43 @@ export function SettingsPage({ contest, leaderboard }: Props) {
             </CardFooter>
           </Card>
         </Form>
+
+        {selectedTab === TabKey.PROBLEMS && (
+          <Alert
+            className="bg-muted/50 mt-4 w-full py-2"
+            data-testid="problems-help"
+          >
+            <AlertDescription className="text-xs">
+              <FormattedMessage
+                id="[slug].(dashboard)._common.settings.SettingsPage.problemsHelp"
+                values={{
+                  count: problemsCount,
+                  max: CONTEST_PROBLEMS_MAX_COUNT,
+                }}
+              />
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {selectedTab === TabKey.MEMBERS && (
+          <Alert
+            className="bg-muted/50 mt-4 w-full py-2"
+            data-testid="members-help"
+          >
+            <AlertDescription className="text-xs">
+              <FormattedMessage
+                id="[slug].(dashboard)._common.settings.SettingsPage.membersHelp"
+                values={{
+                  count: membersCount,
+                  max: CONTEST_MEMBERS_MAX_COUNT,
+                  nameMax: MEMBER_NAME_MAX_LENGTH,
+                  loginMax: MEMBER_LOGIN_MAX_LENGTH,
+                  passwordMax: MEMBER_PASSWORD_MAX_LENGTH,
+                }}
+              />
+            </AlertDescription>
+          </Alert>
+        )}
       </div>
     </Page>
   );

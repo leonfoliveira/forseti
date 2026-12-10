@@ -98,9 +98,23 @@ changes after editing; reset discards unsaved changes.
 - **Members:** add, edit, or remove up to 500 contest members and set their
   role, name, login, password, and optional IP restriction. The roles are
   administrator, judge, staff, [auditor](auditor.md) (read-only access to
-  everything but the settings), contestant, and unofficial contestant. CSV import
-  replaces the members currently in the form; review the resulting list
-  before saving. Distribute credentials privately.
+  everything but the settings), contestant, and unofficial contestant. Names
+  have up to 50 characters, and logins and passwords up to 30. Members can be
+  loaded from a CSV file, with one member per line as
+  `name,type,login,password,ip`, or from a JSON file, an array of objects with
+  those keys:
+
+  ```json
+  [
+    { "name": "Team 1", "type": "CONTESTANT", "login": "team1", "password": "secret" },
+    { "name": "Alice", "type": "JUDGE", "login": "alice", "password": "secret", "ip": "10.0.0.5" }
+  ]
+  ```
+
+  The type is `ADMIN`, `JUDGE`, `STAFF`, `AUDITOR`, `CONTESTANT`, or
+  `UNOFFICIAL_CONTESTANT`, and the IP is optional. Loading a file replaces the
+  members currently in the form; review the resulting list before saving.
+  Distribute credentials privately.
 
 ![Administrator view of the Settings page, Problems tab](img/screens/admin-settings-problems.jpg)
 

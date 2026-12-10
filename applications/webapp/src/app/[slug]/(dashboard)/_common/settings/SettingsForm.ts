@@ -19,8 +19,11 @@ import {
   TestCasesZipValidator,
 } from "@/util/TestCasesZipValidator";
 
+export const CONTEST_SLUG_MAX_LENGTH = 30;
+export const CONTEST_TITLE_MAX_LENGTH = 200;
 export const CONTEST_MEMBERS_MAX_COUNT = 500;
 export const CONTEST_PROBLEMS_MAX_COUNT = 20;
+export const PROBLEM_TITLE_MAX_LENGTH = 200;
 export const PROBLEM_TIME_LIMIT_MAX_MS = 10_000;
 export const PROBLEM_MEMORY_LIMIT_MAX_MB = 1024;
 export const PROBLEM_TEST_CASES_MAX_COUNT = 100;
@@ -28,6 +31,9 @@ export const PROBLEM_FLOAT_TOLERANCE_MAX = 1;
 // Smallest tolerance reached with the arrow keys; smaller values can be typed.
 export const PROBLEM_FLOAT_TOLERANCE_STEP_FLOOR = 1e-12;
 export const PROBLEM_FLOAT_TOLERANCE_DEFAULT = "0.000001";
+export const MEMBER_NAME_MAX_LENGTH = 50;
+export const MEMBER_LOGIN_MAX_LENGTH = 30;
+export const MEMBER_PASSWORD_MAX_LENGTH = 30;
 export const ATTACHMENT_MAX_SIZE_BYTES = 10 * 1024 * 1024;
 const TEST_CASES_LISTED_NAMES_MAX = 5;
 
@@ -105,7 +111,7 @@ export class SettingsForm {
       contest: Joi.object({
         slug: Joi.string()
           .min(1)
-          .max(30)
+          .max(CONTEST_SLUG_MAX_LENGTH)
           .pattern(/^[a-zA-Z0-9-]+$/)
           .invalid(...SettingsForm.FORBIDDEN_SLUGS)
           .insensitive()
@@ -126,7 +132,7 @@ export class SettingsForm {
           } as Record<string, ParseKeys>),
         title: Joi.string()
           .min(1)
-          .max(200)
+          .max(CONTEST_TITLE_MAX_LENGTH)
           .required()
           .messages({
             "any.required":
@@ -318,7 +324,7 @@ export class SettingsForm {
               } as Record<string, ParseKeys>),
             title: Joi.string()
               .min(1)
-              .max(200)
+              .max(PROBLEM_TITLE_MAX_LENGTH)
               .required()
               .messages({
                 "any.required":
@@ -475,7 +481,7 @@ export class SettingsForm {
               } as Record<string, ParseKeys>),
             name: Joi.string()
               .min(1)
-              .max(50)
+              .max(MEMBER_NAME_MAX_LENGTH)
               .required()
               .messages({
                 "any.required":
@@ -489,7 +495,7 @@ export class SettingsForm {
               } as Record<string, ParseKeys>),
             login: Joi.string()
               .min(1)
-              .max(30)
+              .max(MEMBER_LOGIN_MAX_LENGTH)
               .required()
               .messages({
                 "any.required":
@@ -503,7 +509,7 @@ export class SettingsForm {
               } as Record<string, ParseKeys>),
             password: Joi.string()
               .min(1)
-              .max(30)
+              .max(MEMBER_PASSWORD_MAX_LENGTH)
               .when("_id", {
                 is: Joi.exist(),
                 then: Joi.allow("").optional(),

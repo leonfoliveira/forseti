@@ -36,12 +36,15 @@ import { useErrorHandler } from "@/app/_lib/hook/useErrorHandler";
 import { useToast } from "@/app/_lib/hook/useToast";
 import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import {
+  ATTACHMENT_MAX_SIZE_BYTES,
   CONTEST_PROBLEMS_MAX_COUNT,
   PROBLEM_FLOAT_TOLERANCE_DEFAULT,
   PROBLEM_FLOAT_TOLERANCE_MAX,
   PROBLEM_FLOAT_TOLERANCE_STEP_FLOOR,
   PROBLEM_MEMORY_LIMIT_MAX_MB,
+  PROBLEM_TEST_CASES_MAX_COUNT,
   PROBLEM_TIME_LIMIT_MAX_MS,
+  PROBLEM_TITLE_MAX_LENGTH,
   SettingsFormType,
 } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
 import { Composition } from "@/config/composition";
@@ -51,6 +54,12 @@ import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
 import { AttachmentResponseDTO } from "@/port/dto/response/attachment/AttachmentResponseDTO";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
 import { ColorUtil } from "@/util/ColorUtil";
+import { TEST_CASES_MAX_UNCOMPRESSED_BYTES } from "@/util/TestCasesZipValidator";
+
+const BYTES_PER_MB = 1024 * 1024;
+const ATTACHMENT_MAX_SIZE_MB = ATTACHMENT_MAX_SIZE_BYTES / BYTES_PER_MB;
+const TEST_CASES_MAX_UNCOMPRESSED_MB =
+  TEST_CASES_MAX_UNCOMPRESSED_BYTES / BYTES_PER_MB;
 
 type Props = {
   contest: ContestWithMembersAndProblemsResponseDTO;
@@ -137,6 +146,7 @@ export function SettingsPageProblemsTab({
                   label="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.labelTitle"
                   field={<Input data-testid="problem-title" />}
                   description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionTitle"
+                  descriptionValues={{ max: PROBLEM_TITLE_MAX_LENGTH }}
                 />
 
                 <ControlledField
@@ -152,6 +162,7 @@ export function SettingsPageProblemsTab({
                     />
                   }
                   description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionTimeLimit"
+                  descriptionValues={{ max: PROBLEM_TIME_LIMIT_MAX_MS }}
                 />
 
                 <ControlledField
@@ -167,6 +178,7 @@ export function SettingsPageProblemsTab({
                     />
                   }
                   description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionMemoryLimit"
+                  descriptionValues={{ max: PROBLEM_MEMORY_LIMIT_MAX_MB }}
                 />
 
                 <ControlledField
@@ -205,6 +217,7 @@ export function SettingsPageProblemsTab({
                       />
                     }
                     description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionFloatTolerance"
+                    descriptionValues={{ max: PROBLEM_FLOAT_TOLERANCE_MAX }}
                   />
                 ) : problemValues?.[index]?.checkerType ===
                   ProblemCheckerType.CUSTOM ? (
@@ -243,6 +256,7 @@ export function SettingsPageProblemsTab({
                       />
                     }
                     description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionDescription"
+                    descriptionValues={{ maxMb: ATTACHMENT_MAX_SIZE_MB }}
                   />
 
                   {field.description && (
@@ -275,6 +289,11 @@ export function SettingsPageProblemsTab({
                       />
                     }
                     description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionTestCases"
+                    descriptionValues={{
+                      max: PROBLEM_TEST_CASES_MAX_COUNT,
+                      maxMb: ATTACHMENT_MAX_SIZE_MB,
+                      maxUncompressedMb: TEST_CASES_MAX_UNCOMPRESSED_MB,
+                    }}
                   />
 
                   {field.testCases && (
@@ -305,6 +324,7 @@ export function SettingsPageProblemsTab({
                         <Input type="file" data-testid="problem-checker-code" />
                       }
                       description="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.descriptionCheckerCode"
+                      descriptionValues={{ maxMb: ATTACHMENT_MAX_SIZE_MB }}
                     />
 
                     {field.checker && (
