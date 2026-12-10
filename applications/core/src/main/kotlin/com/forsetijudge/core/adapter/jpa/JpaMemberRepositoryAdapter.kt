@@ -8,41 +8,41 @@ import org.springframework.stereotype.Repository
 import java.util.UUID
 
 interface JpaMemberRepository : JpaBaseRepository<Member> {
+    // The OR ROOT queries compare fk(m.contest) because m.contest.id joins contest, which drops ROOT (no contest)
     @Query("SELECT m FROM Member m WHERE m.id = ?1 AND m.contest.id = ?2 AND m.deletedAt IS NULL")
     fun findByIdAndContestId(
         id: UUID,
         contestId: UUID,
     ): Member?
 
-    @Query(
-        "SELECT m FROM Member m " +
-            "WHERE m.id = ?1 AND (fk(m.contest) IS NULL OR fk(m.contest) = ?2) AND m.deletedAt IS NULL",
-    )
-    fun findByIdAndContestIdOrContestIsNull(
+    @Query("SELECT m FROM Member m WHERE m.id = ?1 AND (fk(m.contest) = ?2 OR m.type = ?3) AND m.deletedAt IS NULL")
+    fun findByIdAndContestIdOrType(
         id: UUID,
         contestId: UUID,
+        type: Member.Type,
     ): Member?
 
-    @Query("SELECT m FROM Member m WHERE m.login = ?1 AND m.contest IS NULL AND m.deletedAt IS NULL")
-    fun findByLoginAndContestIsNull(login: String): Member?
+    @Query("SELECT m FROM Member m WHERE m.login = ?1 AND m.type = ?2 AND m.deletedAt IS NULL")
+    fun findByLoginAndType(
+        login: String,
+        type: Member.Type,
+    ): Member?
 
-    @Query(
-        "SELECT m FROM Member m " +
-            "WHERE m.login = ?1 AND (fk(m.contest) IS NULL OR fk(m.contest) = ?2) AND m.deletedAt IS NULL",
-    )
-    fun findByLoginAndContestIdOrContestIsNull(
+    @Query("SELECT m FROM Member m WHERE m.login = ?1 AND (fk(m.contest) = ?2 OR m.type = ?3) AND m.deletedAt IS NULL")
+    fun findByLoginAndContestIdOrType(
         login: String,
         contestId: UUID,
+        type: Member.Type,
     ): Member?
 
     @Query("SELECT m FROM Member m WHERE m.contest.id = ?1 AND m.deletedAt IS NULL ORDER BY m.createdAt ASC")
     fun findAllByContestId(contestId: UUID): List<Member>
 
-    @Query(
-        "SELECT m FROM Member m " +
-            "WHERE (fk(m.contest) IS NULL OR fk(m.contest) = ?1) AND m.deletedAt IS NULL",
-    )
-    fun findAllByContestIdOrContestIsNull(contestId: UUID): List<Member>
+    @Query("SELECT m FROM Member m WHERE (fk(m.contest) = ?1 OR m.type = ?2) AND m.deletedAt IS NULL")
+    fun findAllByContestIdOrType(
+        contestId: UUID,
+        type: Member.Type,
+    ): List<Member>
 
     @Query("SELECT m FROM Member m WHERE m.contest.id = ?1 AND m.type IN ?2 AND m.deletedAt IS NULL")
     fun findAllByContestIdAndTypeIn(
@@ -62,22 +62,22 @@ class JpaMemberRepositoryAdapter(
         contestId: UUID,
     ): Member? = jpaMemberRepository.findByIdAndContestId(id, contestId)
 
-    override fun findByIdAndContestIdOrContestIsNull(
+    override fun findByIdAndContestIdOrRoot(
         id: UUID,
         contestId: UUID,
-    ): Member? = jpaMemberRepository.findByIdAndContestIdOrContestIsNull(id, contestId)
+    ): Member? = jpaMemberRepository.findByIdAndContestIdOrType(id, contestId, Member.Type.ROOT)
 
-    override fun findByLoginAndContestIsNull(login: String): Member? = jpaMemberRepository.findByLoginAndContestIsNull(login)
+    override fun findRootByLogin(login: String): Member? = jpaMemberRepository.findByLoginAndType(login, Member.Type.ROOT)
 
-    override fun findByLoginAndContestIdOrContestIsNull(
+    override fun findByLoginAndContestIdOrRoot(
         login: String,
         contestId: UUID,
-    ): Member? = jpaMemberRepository.findByLoginAndContestIdOrContestIsNull(login, contestId)
+    ): Member? = jpaMemberRepository.findByLoginAndContestIdOrType(login, contestId, Member.Type.ROOT)
 
     override fun findAllByContestId(contestId: UUID): List<Member> = jpaMemberRepository.findAllByContestId(contestId)
 
-    override fun findAllByContestIdOrContestIsNull(contestId: UUID): List<Member> =
-        jpaMemberRepository.findAllByContestIdOrContestIsNull(contestId)
+    override fun findAllByContestIdOrRoot(contestId: UUID): List<Member> =
+        jpaMemberRepository.findAllByContestIdOrType(contestId, Member.Type.ROOT)
 
     override fun findAllByContestIdAndTypeIn(
         contestId: UUID,

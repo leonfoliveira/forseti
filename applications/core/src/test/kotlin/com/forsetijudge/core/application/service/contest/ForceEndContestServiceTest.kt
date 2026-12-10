@@ -41,7 +41,7 @@ class ForceEndContestServiceTest {
         val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
         TestAuthentication.setMember(admin)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
         val contestant = MockEntityFactory.member(contest = contest)
         val problem = MockEntityFactory.problem(contest = contest)
         whenever(members.findAllByContestId(contest.id)).thenReturn(listOf(contestant))
@@ -76,7 +76,7 @@ class ForceEndContestServiceTest {
         val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
         TestAuthentication.setMember(admin)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(null)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(ForceEndContestUseCase.Command(contest.id))
@@ -90,7 +90,7 @@ class ForceEndContestServiceTest {
         val admin = MockEntityFactory.member(type = Member.Type.ADMIN, contest = MockEntityFactory.contest())
         TestAuthentication.setMember(admin)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(ForceEndContestUseCase.Command(contest.id))
@@ -104,7 +104,7 @@ class ForceEndContestServiceTest {
         val contestant = MockEntityFactory.member(contest = contest, type = Member.Type.CONTESTANT)
         TestAuthentication.setMember(contestant)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
+        whenever(members.findByIdAndContestIdOrRoot(contestant.id, contest.id)).thenReturn(contestant)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(ForceEndContestUseCase.Command(contest.id))
@@ -122,7 +122,7 @@ class ForceEndContestServiceTest {
         val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
         TestAuthentication.setMember(admin)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(ForceEndContestUseCase.Command(contest.id))

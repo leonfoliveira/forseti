@@ -78,7 +78,7 @@ class CreateSubmissionServiceTest {
             )
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
         whenever(problemRepository.findByIdAndContestId(problem.id, contest.id)).thenReturn(problem)
         whenever(attachmentCommiter.commit(code.id, contest.id, Attachment.Context.SUBMISSION_CODE)).thenReturn(code)
 
@@ -119,7 +119,7 @@ class CreateSubmissionServiceTest {
         val member = MockEntityFactory.member(contest = contest)
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(null)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(
@@ -139,7 +139,7 @@ class CreateSubmissionServiceTest {
         val member = MockEntityFactory.member(contest = MockEntityFactory.contest())
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(
@@ -159,7 +159,7 @@ class CreateSubmissionServiceTest {
         val member = MockEntityFactory.member(contest = contest, type = Member.Type.STAFF)
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(
@@ -183,7 +183,7 @@ class CreateSubmissionServiceTest {
         val member = MockEntityFactory.member(contest = contest)
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(
@@ -203,7 +203,7 @@ class CreateSubmissionServiceTest {
         val member = MockEntityFactory.member(contest = contest)
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
         whenever(problemRepository.findByIdAndContestId(IdGenerator.getUUID(), contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
@@ -225,7 +225,7 @@ class CreateSubmissionServiceTest {
         val problem = MockEntityFactory.problem(contest = contest)
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
         whenever(problemRepository.findByIdAndContestId(problem.id, contest.id)).thenReturn(problem)
 
         assertThrows(ForbiddenException::class.java) {

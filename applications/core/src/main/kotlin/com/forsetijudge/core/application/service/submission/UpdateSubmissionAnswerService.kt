@@ -50,7 +50,7 @@ class UpdateSubmissionAnswerService(
             submissionRepository.findByIdAndContestId(command.submissionId, command.contestId)
                 ?: throw NotFoundException("Could not find submission with id: ${command.submissionId} in this contest")
         val member =
-            memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
+            memberRepository.findByIdAndContestIdOrRoot(contextMemberId, command.contestId)
                 ?: throw NotFoundException("Could not find member with id: ${command.contestId} in this contest")
 
         ContestAuthorizer(submission.contest, member)

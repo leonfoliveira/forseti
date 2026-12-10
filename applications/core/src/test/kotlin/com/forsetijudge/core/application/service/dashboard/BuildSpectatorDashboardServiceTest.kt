@@ -61,7 +61,7 @@ class BuildSpectatorDashboardServiceTest {
         whenever(frozenSubmissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
         whenever(clarificationRepository.findAllByContestIdAndIsPublic(contest.id)).thenReturn(emptyList())
         val root = MockEntityFactory.member(type = Member.Type.ROOT)
-        whenever(memberRepository.findAllByContestIdOrContestIsNull(contest.id)).thenReturn(listOf(root))
+        whenever(memberRepository.findAllByContestIdOrRoot(contest.id)).thenReturn(listOf(root))
 
         val result = service.execute(BuildSpectatorDashboardUseCase.Command(contest.id))
 

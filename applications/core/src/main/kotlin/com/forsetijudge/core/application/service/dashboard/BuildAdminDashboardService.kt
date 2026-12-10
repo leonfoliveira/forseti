@@ -52,7 +52,7 @@ class BuildAdminDashboardService(
             contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id ${command.contestId}")
         val member =
-            memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
+            memberRepository.findByIdAndContestIdOrRoot(contextMemberId, command.contestId)
                 ?: throw NotFoundException("Could not find member with id $contextMemberId in this contest")
 
         ContestAuthorizer(contest, member)
@@ -71,7 +71,7 @@ class BuildAdminDashboardService(
                 contest = contest,
                 frozenLeaderboard = frozenLeaderboard,
                 leaderboard = leaderboard,
-                members = memberRepository.findAllByContestIdOrContestIsNull(contest.id),
+                members = memberRepository.findAllByContestIdOrRoot(contest.id),
                 problems = problemRepository.findAllByContestId(contest.id),
                 submissions = submissions,
                 executions = executionRepository.findAllBySubmissionIdIn(submissions.map { it.id }),

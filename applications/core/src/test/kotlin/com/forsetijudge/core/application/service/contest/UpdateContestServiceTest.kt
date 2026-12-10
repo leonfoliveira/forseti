@@ -77,7 +77,7 @@ class UpdateContestServiceTest {
         val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
         TestAuthentication.setMember(admin)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
         whenever(contests.existsBySlugAndIdNot("updated", contest.id)).thenReturn(false)
         val command =
             UpdateContestUseCase.Command(
@@ -125,7 +125,7 @@ class UpdateContestServiceTest {
         val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
         TestAuthentication.setMember(admin)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
         whenever(contests.existsBySlugAndIdNot(contest.slug, contest.id)).thenReturn(false)
         whenever(problems.findAllByContestId(contest.id)).thenReturn(listOf(existing))
         whenever(committer.commitAll(eq(contest.id), any()))
@@ -198,7 +198,7 @@ class UpdateContestServiceTest {
         val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
         TestAuthentication.setMember(admin)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
         whenever(contests.existsBySlugAndIdNot(contest.slug, contest.id)).thenReturn(false)
         whenever(hasher.hash("password")).thenReturn("hashed")
         whenever(members.findAllByContestId(contest.id)).thenReturn(listOf(removed))
@@ -249,7 +249,7 @@ class UpdateContestServiceTest {
         val root = MockEntityFactory.member(type = Member.Type.ROOT)
         TestAuthentication.setMember(root)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(root.id, contest.id)).thenReturn(root)
+        whenever(members.findByIdAndContestIdOrRoot(root.id, contest.id)).thenReturn(root)
         val command =
             UpdateContestUseCase.Command(
                 contestId = contest.id,
@@ -315,7 +315,7 @@ class UpdateContestServiceTest {
             val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
             TestAuthentication.setMember(admin)
             whenever(contests.findById(contest.id)).thenReturn(contest)
-            whenever(members.findByIdAndContestIdOrContestIsNull(admin.id, contest.id)).thenReturn(admin)
+            whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
             whenever(contests.existsBySlugAndIdNot(contest.slug, contest.id)).thenReturn(false)
             fixedService.execute(
                 UpdateContestUseCase.Command(

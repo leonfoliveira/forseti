@@ -56,7 +56,7 @@ class BuildJudgeDashboardServiceTest {
         val judge = MockEntityFactory.member(contest = contest, type = Member.Type.JUDGE)
         TestAuthentication.setMember(judge)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(judge.id, contest.id)).thenReturn(judge)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(judge.id, contest.id)).thenReturn(judge)
         whenever(
             leaderboardBuilder.get(
                 eq(contest),
@@ -89,7 +89,7 @@ class BuildJudgeDashboardServiceTest {
         val judge = MockEntityFactory.member(type = Member.Type.JUDGE)
         TestAuthentication.setMember(judge)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(judge.id, contest.id)).thenReturn(null)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(judge.id, contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(BuildJudgeDashboardUseCase.Command(contest.id))
@@ -103,7 +103,7 @@ class BuildJudgeDashboardServiceTest {
         val judge = MockEntityFactory.member(type = Member.Type.JUDGE, contest = MockEntityFactory.contest())
         TestAuthentication.setMember(judge)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(judge.id, contest.id)).thenReturn(judge)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(judge.id, contest.id)).thenReturn(judge)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(BuildJudgeDashboardUseCase.Command(contest.id))
@@ -116,7 +116,7 @@ class BuildJudgeDashboardServiceTest {
         val contestant = MockEntityFactory.member(contest = contest, type = Member.Type.CONTESTANT)
         TestAuthentication.setMember(contestant)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(contestant.id, contest.id)).thenReturn(contestant)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(BuildJudgeDashboardUseCase.Command(contest.id))

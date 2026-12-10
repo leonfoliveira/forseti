@@ -40,7 +40,7 @@ class SignInServiceTest {
         val member = MockEntityFactory.member(contest = contest)
         val command = SignInUseCase.Command(contest.id, member.login, "password")
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByLoginAndContestIdOrContestIsNull(member.login, contest.id)).thenReturn(null)
+        whenever(members.findByLoginAndContestIdOrRoot(member.login, contest.id)).thenReturn(null)
 
         assertThrows(UnauthorizedException::class.java) {
             service.execute(command)
@@ -53,7 +53,7 @@ class SignInServiceTest {
         val member = MockEntityFactory.member(contest = contest, type = Member.Type.ROOT)
         val command = SignInUseCase.Command(contest.id, member.login, "bad-password")
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByLoginAndContestIdOrContestIsNull(member.login, contest.id)).thenReturn(member)
+        whenever(members.findByLoginAndContestIdOrRoot(member.login, contest.id)).thenReturn(member)
         whenever(vault.getSecret(rootPasswordSecretName)).thenReturn("correct-password")
 
         assertThrows(UnauthorizedException::class.java) {
@@ -68,7 +68,7 @@ class SignInServiceTest {
         val session = MockModelFactory.session()
         val command = SignInUseCase.Command(contest.id, member.login, "password")
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByLoginAndContestIdOrContestIsNull(member.login, contest.id)).thenReturn(member)
+        whenever(members.findByLoginAndContestIdOrRoot(member.login, contest.id)).thenReturn(member)
         whenever(hasher.verify("password", member.password)).thenReturn(true)
         whenever(sessionCreator.create(contest.id, member)).thenReturn(session)
 
@@ -82,7 +82,7 @@ class SignInServiceTest {
     fun `authenticates root using vault secret and contestless lookup`() {
         val root = MockEntityFactory.member(type = Member.Type.ROOT)
         val session = MockModelFactory.session(contestId = null)
-        whenever(members.findByLoginAndContestIsNull(root.login)).thenReturn(root)
+        whenever(members.findRootByLogin(root.login)).thenReturn(root)
         whenever(vault.getSecret(rootPasswordSecretName)).thenReturn("root-secret")
         whenever(sessionCreator.create(null, root)).thenReturn(session)
 
@@ -94,7 +94,7 @@ class SignInServiceTest {
     @Test
     fun `rejects invalid credentials and unknown contest`() {
         val member = MockEntityFactory.member()
-        whenever(members.findByLoginAndContestIsNull(member.login)).thenReturn(member)
+        whenever(members.findRootByLogin(member.login)).thenReturn(member)
         whenever(hasher.verify(any(), eq(member.password))).thenReturn(false)
         assertThrows(UnauthorizedException::class.java) {
             service.execute(SignInUseCase.Command(null, member.login, "bad-password"))

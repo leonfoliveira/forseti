@@ -48,7 +48,7 @@ class CreateAnnouncementServiceTest {
         val member = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
 
         val response = service.execute(command)
 
@@ -81,7 +81,7 @@ class CreateAnnouncementServiceTest {
         val member = MockEntityFactory.member(type = Member.Type.ADMIN)
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(null)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(null)
 
         val exception =
             assertThrows<NotFoundException> {
@@ -97,7 +97,7 @@ class CreateAnnouncementServiceTest {
         val member = MockEntityFactory.member(type = Member.Type.ADMIN)
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(null)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(null)
 
         val exception =
             assertThrows<NotFoundException> {
@@ -116,7 +116,7 @@ class CreateAnnouncementServiceTest {
         val member = MockEntityFactory.member(contest = contest, type = Member.Type.CONTESTANT)
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
 
         val exception =
             assertThrows<ForbiddenException> {

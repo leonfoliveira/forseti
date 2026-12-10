@@ -54,7 +54,7 @@ class BuildStaffDashboardServiceTest {
         val staff = MockEntityFactory.member(contest = contest, type = Member.Type.STAFF)
         TestAuthentication.setMember(staff)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(staff.id, contest.id)).thenReturn(staff)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(staff.id, contest.id)).thenReturn(staff)
         whenever(leaderboardBuilder.get(eq(contest), any())).thenReturn(
             MockModelFactory.leaderboard(
                 contestId = contest.id,
@@ -90,7 +90,7 @@ class BuildStaffDashboardServiceTest {
         val staff = MockEntityFactory.member(type = Member.Type.STAFF)
         TestAuthentication.setMember(staff)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(staff.id, contest.id)).thenReturn(null)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(staff.id, contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(BuildStaffDashboardUseCase.Command(contest.id))
@@ -103,7 +103,7 @@ class BuildStaffDashboardServiceTest {
         val staff = MockEntityFactory.member(type = Member.Type.STAFF, contest = MockEntityFactory.contest())
         TestAuthentication.setMember(staff)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(staff.id, contest.id)).thenReturn(staff)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(staff.id, contest.id)).thenReturn(staff)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(BuildStaffDashboardUseCase.Command(contest.id))
@@ -116,7 +116,7 @@ class BuildStaffDashboardServiceTest {
         val contestant = MockEntityFactory.member(contest = contest, type = Member.Type.CONTESTANT)
         TestAuthentication.setMember(contestant)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(contestant.id, contest.id)).thenReturn(contestant)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(BuildStaffDashboardUseCase.Command(contest.id))

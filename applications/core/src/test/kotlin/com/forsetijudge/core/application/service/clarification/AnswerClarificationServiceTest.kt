@@ -68,7 +68,7 @@ class AnswerClarificationServiceTest {
         TestAuthentication.setMember(member)
         val contest = MockEntityFactory.contest(id = command.contestId)
         whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(null)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(null)
 
         val exception =
             assertThrows<NotFoundException> {
@@ -84,7 +84,7 @@ class AnswerClarificationServiceTest {
         TestAuthentication.setMember(member)
         val contest = MockEntityFactory.contest(id = command.contestId)
         whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
         whenever(clarificationRepository.findByIdAndContestId(command.clarificationId, contest.id)).thenReturn(null)
 
         val exception =
@@ -104,7 +104,7 @@ class AnswerClarificationServiceTest {
         val member = MockEntityFactory.member(type = Member.Type.CONTESTANT, contest = contest)
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
         whenever(clarificationRepository.findByIdAndContestId(command.clarificationId, contest.id)).thenReturn(
             MockEntityFactory.clarification(contest = contest),
         )
@@ -127,7 +127,7 @@ class AnswerClarificationServiceTest {
         val member = MockEntityFactory.member(type = Member.Type.ADMIN, contest = contest)
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
         whenever(clarificationRepository.findByIdAndContestId(command.clarificationId, contest.id)).thenReturn(
             MockEntityFactory.clarification(contest = contest),
         )
@@ -154,7 +154,7 @@ class AnswerClarificationServiceTest {
             )
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
         whenever(clarificationRepository.findByIdAndContestId(command.clarificationId, contest.id)).thenReturn(
             clarification,
         )
@@ -177,7 +177,7 @@ class AnswerClarificationServiceTest {
         val clarification = MockEntityFactory.clarification(contest = contest, answer = null)
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
         whenever(clarificationRepository.findByIdAndContestId(command.clarificationId, contest.id)).thenReturn(
             clarification,
         )

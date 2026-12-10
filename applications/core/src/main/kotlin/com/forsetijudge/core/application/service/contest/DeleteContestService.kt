@@ -40,7 +40,7 @@ class DeleteContestService(
             contestRepository.findById(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id = $contextMemberId")
         val member =
-            memberRepository.findByIdAndContestIdOrContestIsNull(contextMemberId, command.contestId)
+            memberRepository.findByIdAndContestIdOrRoot(contextMemberId, command.contestId)
                 ?: throw NotFoundException("Could not find member with id '$contextMemberId' in this contest")
 
         ContestAuthorizer(contest, member)
@@ -48,7 +48,6 @@ class DeleteContestService(
             .requireContestNotStarted(dateTimeUtil.now())
             .throwIfErrors()
 
-        memberRepository.deleteAll(memberRepository.findAllByContestId(contest.id))
         contestRepository.delete(contest)
         // Otherwise the scheduled auto freeze would fire for a contest that no longer exists
         if (contest.autoFreezeAt != null) {

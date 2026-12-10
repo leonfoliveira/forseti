@@ -58,7 +58,7 @@ class UpdateSubmissionAnswerServiceTest {
         val judge = MockEntityFactory.member(contest = contest, type = Member.Type.JUDGE)
         TestAuthentication.setMember(judge)
         whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(judge.id, contest.id)).thenReturn(judge)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(judge.id, contest.id)).thenReturn(judge)
 
         val response =
             service.execute(
@@ -105,7 +105,7 @@ class UpdateSubmissionAnswerServiceTest {
         val judge = MockEntityFactory.member(contest = contest, type = Member.Type.JUDGE)
         TestAuthentication.setMember(judge)
         whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(judge.id, contest.id)).thenReturn(null)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(judge.id, contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(
@@ -132,7 +132,7 @@ class UpdateSubmissionAnswerServiceTest {
         val contestant = MockEntityFactory.member(contest = contest, type = Member.Type.CONTESTANT)
         TestAuthentication.setMember(contestant)
         whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(contestant.id, contest.id)).thenReturn(contestant)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(
@@ -159,7 +159,7 @@ class UpdateSubmissionAnswerServiceTest {
         val judge = MockEntityFactory.member(type = Member.Type.JUDGE, contest = MockEntityFactory.contest())
         TestAuthentication.setMember(judge)
         whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(judge.id, contest.id)).thenReturn(judge)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(judge.id, contest.id)).thenReturn(judge)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(
@@ -186,7 +186,7 @@ class UpdateSubmissionAnswerServiceTest {
         val staff = MockEntityFactory.member(contest = contest, type = Member.Type.STAFF)
         TestAuthentication.setMember(staff)
         whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(staff.id, contest.id)).thenReturn(staff)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(staff.id, contest.id)).thenReturn(staff)
 
         assertThrows(ForbiddenException::class.java) {
             service.execute(

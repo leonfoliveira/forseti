@@ -70,7 +70,7 @@ class BuildSpectatorDashboardService(
             SpectatorDashboard(
                 contest = contest,
                 leaderboard = leaderboard,
-                members = memberRepository.findAllByContestIdOrContestIsNull(contest.id),
+                members = memberRepository.findAllByContestIdOrRoot(contest.id),
                 problems = problemRepository.findAllByContestId(contest.id),
                 submissions = submissions,
                 announcements = announcementRepository.findAllByContestId(contest.id),

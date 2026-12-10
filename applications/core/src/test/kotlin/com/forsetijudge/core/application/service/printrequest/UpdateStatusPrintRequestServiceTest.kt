@@ -59,7 +59,7 @@ class UpdateStatusPrintRequestServiceTest {
     fun `should throw NotFoundException when member does not exist`() {
         TestAuthentication.setMember(adminMember)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(adminMember.id, contest.id)).thenReturn(null)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(adminMember.id, contest.id)).thenReturn(null)
 
         assertThrows<NotFoundException> {
             service.execute(
@@ -76,7 +76,7 @@ class UpdateStatusPrintRequestServiceTest {
     fun `should throw NotFoundException when print request does not exist`() {
         TestAuthentication.setMember(adminMember)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(adminMember.id, contest.id)).thenReturn(
+        whenever(memberRepository.findByIdAndContestIdOrRoot(adminMember.id, contest.id)).thenReturn(
             adminMember,
         )
         whenever(printRequestRepository.findByIdAndContestId(printRequest.id, contest.id)).thenReturn(null)
@@ -98,7 +98,7 @@ class UpdateStatusPrintRequestServiceTest {
         val contestantMember = MockEntityFactory.member(contest = contest, type = Member.Type.CONTESTANT)
 
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(adminMember.id, contest.id)).thenReturn(
+        whenever(memberRepository.findByIdAndContestIdOrRoot(adminMember.id, contest.id)).thenReturn(
             contestantMember,
         )
         whenever(printRequestRepository.findByIdAndContestId(printRequest.id, contest.id)).thenReturn(printRequest)
@@ -129,7 +129,7 @@ class UpdateStatusPrintRequestServiceTest {
             contestWithPrintRequestsDisabled,
         )
         whenever(
-            memberRepository.findByIdAndContestIdOrContestIsNull(
+            memberRepository.findByIdAndContestIdOrRoot(
                 adminMember.id,
                 contestWithPrintRequestsDisabled.id,
             ),
@@ -160,7 +160,7 @@ class UpdateStatusPrintRequestServiceTest {
     fun `should throw ForbiddenException when trying to change status to PENDING`() {
         TestAuthentication.setMember(adminMember)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(adminMember.id, contest.id)).thenReturn(
+        whenever(memberRepository.findByIdAndContestIdOrRoot(adminMember.id, contest.id)).thenReturn(
             adminMember,
         )
         whenever(printRequestRepository.findByIdAndContestId(printRequest.id, contest.id)).thenReturn(printRequest)
@@ -181,7 +181,7 @@ class UpdateStatusPrintRequestServiceTest {
         TestAuthentication.setMember(adminMember)
         val completedPrintRequest = MockEntityFactory.printRequest(status = PrintRequest.Status.COMPLETED)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(adminMember.id, contest.id)).thenReturn(
+        whenever(memberRepository.findByIdAndContestIdOrRoot(adminMember.id, contest.id)).thenReturn(
             adminMember,
         )
         whenever(printRequestRepository.findByIdAndContestId(completedPrintRequest.id, contest.id)).thenReturn(
@@ -203,7 +203,7 @@ class UpdateStatusPrintRequestServiceTest {
     fun `should update print request status successfully`() {
         TestAuthentication.setMember(adminMember)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(adminMember.id, contest.id)).thenReturn(
+        whenever(memberRepository.findByIdAndContestIdOrRoot(adminMember.id, contest.id)).thenReturn(
             adminMember,
         )
         whenever(printRequestRepository.findByIdAndContestId(printRequest.id, contest.id)).thenReturn(printRequest)

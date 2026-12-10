@@ -20,40 +20,39 @@ interface MemberRepository : BaseRepository<Member> {
     ): Member?
 
     /**
-     * Finds a member by its ID and contest ID or if the contest is null.
+     * Finds a member by its ID if it belongs to the contest or is ROOT, which can act in every contest.
      *
      * @param id The ID of the member.
      * @param contestId The ID of the contest.
      * @return The member if found, or null if not found.
      */
-    fun findByIdAndContestIdOrContestIsNull(
+    fun findByIdAndContestIdOrRoot(
         id: UUID,
         contestId: UUID,
     ): Member?
 
     /**
-     * Finds a member by its login and contest ID or if the contest is null.
+     * Finds the ROOT member by its login.
      *
      * @param login The login of the member.
-     * @return The member if found, or null if not found.
+     * @return The ROOT member if found, or null if not found.
      */
-    fun findByLoginAndContestIsNull(login: String): Member?
+    fun findRootByLogin(login: String): Member?
 
     /**
-     * Finds a member by its login and contest ID or if the contest is null.
+     * Finds a member by its login if it belongs to the contest or is ROOT, which can sign in to every contest.
      *
      * @param login The login of the member.
      * @param contestId The ID of the contest.
      * @return The member if found, or null if not found.
      */
-    fun findByLoginAndContestIdOrContestIsNull(
+    fun findByLoginAndContestIdOrRoot(
         login: String,
         contestId: UUID,
     ): Member?
 
     /**
-     * Finds all members of a contest, ordered by creation time. Global members (those without a contest, such as ROOT)
-     * are not included.
+     * Finds all members of a contest, ordered by creation time. ROOT is not included.
      *
      * @param contestId The ID of the contest.
      * @return The members of the contest, ordered by creation time.
@@ -61,13 +60,12 @@ interface MemberRepository : BaseRepository<Member> {
     fun findAllByContestId(contestId: UUID): List<Member>
 
     /**
-     * Finds all active members of a contest together with the global members (those without a contest, such as ROOT),
-     * which can also author contest content.
+     * Finds all active members of a contest together with ROOT, which can also author contest content.
      *
      * @param contestId The ID of the contest.
-     * @return A list of the contest members and the global members.
+     * @return A list of the contest members and ROOT.
      */
-    fun findAllByContestIdOrContestIsNull(contestId: UUID): List<Member>
+    fun findAllByContestIdOrRoot(contestId: UUID): List<Member>
 
     /**
      * Finds all members by contest ID and type in the given set of types.

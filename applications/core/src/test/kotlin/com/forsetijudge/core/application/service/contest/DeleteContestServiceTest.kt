@@ -16,7 +16,6 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
-import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -39,7 +38,7 @@ class DeleteContestServiceTest {
         val root = MockEntityFactory.member(type = Member.Type.ROOT)
         TestAuthentication.setMember(root)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(root.id, contest.id)).thenReturn(null)
+        whenever(members.findByIdAndContestIdOrRoot(root.id, contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) { service.execute(DeleteContestUseCase.Command(contest.id)) }
     }
@@ -47,18 +46,16 @@ class DeleteContestServiceTest {
     @Test
     fun `deletes contest and publishes event for root`() {
         val contest = MockEntityFactory.contest(startAt = OffsetDateTime.now().plusHours(1))
-        val contestMembers = listOf(MockEntityFactory.member(contest = contest), MockEntityFactory.member(contest = contest))
         val root = MockEntityFactory.member(type = Member.Type.ROOT)
         TestAuthentication.setMember(root)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(root.id, contest.id)).thenReturn(root)
-        whenever(members.findAllByContestId(contest.id)).thenReturn(contestMembers)
+        whenever(members.findByIdAndContestIdOrRoot(root.id, contest.id)).thenReturn(root)
 
         service.execute(DeleteContestUseCase.Command(contest.id))
 
-        val order = inOrder(members, contests)
-        order.verify(members).deleteAll(contestMembers)
-        order.verify(contests).delete(contest)
+        verify(contests).delete(contest)
+        // Members are kept: they are only reachable through the contest, and ROOT is identified by its type
+        verify(members, never()).deleteAll(any())
         verify(events).publish(ContestEvent.Deleted(contest.id))
         verify(autoFreezeQueueProducer, never()).cancel(any())
     }
@@ -70,7 +67,7 @@ class DeleteContestServiceTest {
         val root = MockEntityFactory.member(type = Member.Type.ROOT)
         TestAuthentication.setMember(root)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(root.id, contest.id)).thenReturn(root)
+        whenever(members.findByIdAndContestIdOrRoot(root.id, contest.id)).thenReturn(root)
 
         service.execute(DeleteContestUseCase.Command(contest.id))
 
@@ -84,7 +81,7 @@ class DeleteContestServiceTest {
         val contestant = MockEntityFactory.member(contest = contest)
         TestAuthentication.setMember(contestant)
         whenever(contests.findById(contest.id)).thenReturn(contest)
-        whenever(members.findByIdAndContestIdOrContestIsNull(contestant.id, contest.id)).thenReturn(contestant)
+        whenever(members.findByIdAndContestIdOrRoot(contestant.id, contest.id)).thenReturn(contestant)
         assertThrows(ForbiddenException::class.java) { service.execute(DeleteContestUseCase.Command(contest.id)) }
         verify(contests, never()).save(any())
         verify(members, never()).deleteAll(any())

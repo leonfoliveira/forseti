@@ -68,7 +68,7 @@ class UnfreezeContestServiceTest {
     fun `should throw NotFoundException when member does not exist`() {
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(null)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(null)
 
         assertThrows<NotFoundException> {
             service.execute(UnfreezeContestUseCase.Command(contestId = contest.id))
@@ -79,7 +79,7 @@ class UnfreezeContestServiceTest {
     fun `should throw ForbiddenException when member does not belongs to contest`() {
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(
             MockEntityFactory.member(type = Member.Type.ADMIN, contest = MockEntityFactory.contest()),
         )
 
@@ -92,7 +92,7 @@ class UnfreezeContestServiceTest {
     fun `should throw ForbiddenException when member is not admin or root`() {
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(
             MockEntityFactory.member(type = Member.Type.CONTESTANT, contest = contest),
         )
 
@@ -106,7 +106,7 @@ class UnfreezeContestServiceTest {
         TestAuthentication.setMember(member)
         val unfrozenContest = MockEntityFactory.contest(frozenAt = null)
         whenever(contestRepository.findById(unfrozenContest.id)).thenReturn(unfrozenContest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, unfrozenContest.id)).thenReturn(
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, unfrozenContest.id)).thenReturn(
             MockEntityFactory.member(type = Member.Type.ADMIN, contest = unfrozenContest),
         )
 
@@ -119,7 +119,7 @@ class UnfreezeContestServiceTest {
     fun `should unfreeze contest successfully`() {
         TestAuthentication.setMember(member)
         whenever(contestRepository.findById(contest.id)).thenReturn(contest)
-        whenever(memberRepository.findByIdAndContestIdOrContestIsNull(member.id, contest.id)).thenReturn(member)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
         val updatedSubmissions = listOf(MockEntityFactory.submission())
         whenever(submissionRepository.findAllByContestAndUpdatedAtAfter(contest.id, contest.frozenAt!!)).thenReturn(
             updatedSubmissions,
