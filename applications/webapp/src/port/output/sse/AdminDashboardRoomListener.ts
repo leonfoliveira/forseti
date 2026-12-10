@@ -25,15 +25,9 @@ export type AdminDashboardRoomEvents = {
   ANNOUNCEMENT_CREATED: (announcement: AnnouncementResponseDTO) => void;
   CLARIFICATION_CREATED: (clarification: ClarificationResponseDTO) => void;
   CLARIFICATION_ANSWERED: (clarification: ClarificationResponseDTO) => void;
-  CLARIFICATION_PUBLISHED: (
-    clarification: ClarificationResponseDTO,
-  ) => void;
-  CONTEST_UPDATED: (
-    contest: ContestWithMembersAndProblemsResponseDTO,
-  ) => void;
-  CONTEST_FROZEN: (
-    contest: ContestWithMembersAndProblemsResponseDTO,
-  ) => void;
+  CLARIFICATION_PUBLISHED: (clarification: ClarificationResponseDTO) => void;
+  CONTEST_UPDATED: (contest: ContestWithMembersAndProblemsResponseDTO) => void;
+  CONTEST_FROZEN: (contest: ContestWithMembersAndProblemsResponseDTO) => void;
   CONTEST_UNFROZEN: (data: {
     contest: ContestWithMembersAndProblemsResponseDTO;
     leaderboard: LeaderboardResponseDTO;

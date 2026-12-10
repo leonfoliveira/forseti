@@ -116,9 +116,9 @@ describe("SubmissionsPageResubmitAll", () => {
 
   it("disables the filters while resubmitting", async () => {
     let resolve: (value: unknown) => void = () => {};
-    (
-      Composition.submissionWriter.resubmitAll as jest.Mock
-    ).mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    (Composition.submissionWriter.resubmitAll as jest.Mock).mockReturnValueOnce(
+      new Promise((r) => (resolve = r)),
+    );
     await render();
 
     await confirm();

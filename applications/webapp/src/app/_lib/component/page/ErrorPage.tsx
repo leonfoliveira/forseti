@@ -12,10 +12,16 @@ export function ErrorPage() {
 
   return (
     <div className="flex h-dvh flex-col items-center justify-center">
-      <h1 className="text-primary font-mono text-7xl font-bold tracking-tight" data-testid="code">
+      <h1
+        className="text-primary font-mono text-7xl font-bold tracking-tight"
+        data-testid="code"
+      >
         500
       </h1>
-      <h2 className="text-muted-foreground mt-4 text-base" data-testid="description">
+      <h2
+        className="text-muted-foreground mt-4 text-base"
+        data-testid="description"
+      >
         <FormattedMessage id="_lib.component.page.ErrorPage.message" />
       </h2>
       <Button

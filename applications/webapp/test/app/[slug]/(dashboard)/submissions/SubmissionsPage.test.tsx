@@ -30,9 +30,12 @@ jest.mock("@/app/[slug]/(dashboard)/submissions/JudgeSubmissionsPage", () => ({
 jest.mock("@/app/[slug]/(dashboard)/submissions/StaffSubmissionsPage", () => ({
   StaffSubmissionsPage: () => <div data-testid="role-page">staff</div>,
 }));
-jest.mock("@/app/[slug]/(dashboard)/submissions/AuditorSubmissionsPage", () => ({
-  AuditorSubmissionsPage: () => <div data-testid="role-page">auditor</div>,
-}));
+jest.mock(
+  "@/app/[slug]/(dashboard)/submissions/AuditorSubmissionsPage",
+  () => ({
+    AuditorSubmissionsPage: () => <div data-testid="role-page">auditor</div>,
+  }),
+);
 
 describe("SubmissionsPage", () => {
   it.each([

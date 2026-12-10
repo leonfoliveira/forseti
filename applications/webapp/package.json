@@ -7,7 +7,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "lint": "eslint 'src/**/*.{ts,tsx}' 'test/**/*.{ts,tsx}'",
-    "format": "eslint 'src/**/*.{ts,tsx}' 'test/**/*.{ts,tsx}' --fix",
+    "format": "eslint 'src/**/*.{ts,tsx}' 'test/**/*.{ts,tsx}' --fix && prettier --write 'src/**/*.{ts,tsx}' 'test/**/*.{ts,tsx}'",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",

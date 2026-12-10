@@ -121,7 +121,9 @@ describe("ContestService", () => {
       });
       const uploadedChecker = MockAttachmentResponseDTO({ id: "new-checker" });
       attachmentService.upload.mockResolvedValue(uploadedChecker);
-      repository.update.mockResolvedValue(MockContestWithMembersAndProblemsDTO());
+      repository.update.mockResolvedValue(
+        MockContestWithMembersAndProblemsDTO(),
+      );
       const input = MockUpdateContestRequestDTO();
 
       await service.update("contest-42", {

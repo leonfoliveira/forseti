@@ -17,10 +17,16 @@ export default function ServiceUnavailablePage() {
 
   return (
     <div className="flex h-screen flex-col items-center justify-center">
-      <h1 className="text-primary font-mono text-7xl font-bold tracking-tight" data-testid="code">
+      <h1
+        className="text-primary font-mono text-7xl font-bold tracking-tight"
+        data-testid="code"
+      >
         503
       </h1>
-      <h2 className="text-muted-foreground mt-4 text-base" data-testid="description">
+      <h2
+        className="text-muted-foreground mt-4 text-base"
+        data-testid="description"
+      >
         <FormattedMessage id="error.ServiceUnavailablePage.text" />
       </h2>
       {previousPath && (

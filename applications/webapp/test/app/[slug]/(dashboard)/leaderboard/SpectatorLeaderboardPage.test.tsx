@@ -1,4 +1,3 @@
-
 import { LeaderboardPage } from "@/app/[slug]/(dashboard)/_common/leaderboard/LeaderboardPage";
 import { SpectatorLeaderboardPage } from "@/app/[slug]/(dashboard)/leaderboard/SpectatorLeaderboardPage";
 import { MockSpectatorDashboardResponseDTO } from "@/test/mock/response/MockDTOs";

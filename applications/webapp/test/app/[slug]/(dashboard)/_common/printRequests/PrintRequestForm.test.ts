@@ -15,7 +15,9 @@ describe("PrintRequestForm", () => {
     ).toContain(
       "[slug].(dashboard)._common.printRequests.PrintRequestForm.fileRequired",
     );
-    expect(PrintRequestForm.schema.validate({ file: [] }).error?.message).toContain(
+    expect(
+      PrintRequestForm.schema.validate({ file: [] }).error?.message,
+    ).toContain(
       "[slug].(dashboard)._common.printRequests.PrintRequestForm.fileRequired",
     );
   });

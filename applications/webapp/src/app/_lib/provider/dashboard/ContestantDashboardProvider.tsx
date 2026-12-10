@@ -183,7 +183,9 @@ export function ContestantDashboardProvider({
     // Read from the store, since this listener is registered once and would otherwise see stale props
     const problem = store
       .getState()
-      .contestantDashboard.problems?.find((it) => it.id === submission.problemId);
+      .contestantDashboard.problems?.find(
+        (it) => it.id === submission.problemId,
+      );
     const letter = problem?.letter ?? "";
 
     switch (submission.answer) {

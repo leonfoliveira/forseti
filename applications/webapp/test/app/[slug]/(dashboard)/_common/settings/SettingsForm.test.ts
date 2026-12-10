@@ -568,7 +568,10 @@ describe("SettingsForm", () => {
         const large = new File(["x"], "Checker.java");
         Object.defineProperty(large, "size", { value: 10 * 1024 * 1024 + 1 });
         expect(
-          validate({ ...validData, problems: [{ ...custom, newChecker: [large] }] }),
+          validate({
+            ...validData,
+            problems: [{ ...custom, newChecker: [large] }],
+          }),
         ).toBe(
           "[slug].(dashboard)._common.settings.SettingsForm.problemCheckerTooLarge",
         );

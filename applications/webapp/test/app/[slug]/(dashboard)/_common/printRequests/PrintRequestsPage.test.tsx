@@ -38,7 +38,9 @@ describe("PrintRequestsPage", () => {
   });
 
   it("should not show the create button without onCreate", async () => {
-    await renderWithProviders(<PrintRequestsPage members={[]} printRequests={[]} />);
+    await renderWithProviders(
+      <PrintRequestsPage members={[]} printRequests={[]} />,
+    );
 
     expect(
       screen.queryByTestId("open-create-print-request-form-button"),
@@ -47,7 +49,11 @@ describe("PrintRequestsPage", () => {
 
   it("should open the create form when onCreate is given and the contest is in progress", async () => {
     await renderWithProviders(
-      <PrintRequestsPage members={[]} printRequests={[]} onCreate={jest.fn()} />,
+      <PrintRequestsPage
+        members={[]}
+        printRequests={[]}
+        onCreate={jest.fn()}
+      />,
     );
 
     fireEvent.click(
@@ -61,7 +67,11 @@ describe("PrintRequestsPage", () => {
     mockContestStatus = ContestStatus.ENDED;
 
     await renderWithProviders(
-      <PrintRequestsPage members={[]} printRequests={[]} onCreate={jest.fn()} />,
+      <PrintRequestsPage
+        members={[]}
+        printRequests={[]}
+        onCreate={jest.fn()}
+      />,
     );
 
     expect(
@@ -71,12 +81,16 @@ describe("PrintRequestsPage", () => {
 
   it("should render correctly with canUpdate = false", async () => {
     const member = MockMemberResponseDTO();
-    const printRequests = [MockPrintRequestResponseDTO({ memberId: member.id })];
+    const printRequests = [
+      MockPrintRequestResponseDTO({ memberId: member.id }),
+    ];
 
     await renderWithProviders(
       <PrintRequestsPage
         members={[member]}
-        printRequests={printRequests} canUpdate={false} />,
+        printRequests={printRequests}
+        canUpdate={false}
+      />,
     );
 
     expect(screen.getByTestId("print-requests-table")).toBeInTheDocument();
@@ -102,7 +116,9 @@ describe("PrintRequestsPage", () => {
 
   it("should render correctly with canUpdate = true", async () => {
     const member = MockMemberResponseDTO();
-    const printRequests = [MockPrintRequestResponseDTO({ memberId: member.id })];
+    const printRequests = [
+      MockPrintRequestResponseDTO({ memberId: member.id }),
+    ];
 
     await renderWithProviders(
       <PrintRequestsPage

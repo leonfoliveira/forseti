@@ -24,7 +24,11 @@ describe("ClarificationsPage", () => {
 
   it("should render variant with no clarification", async () => {
     await renderWithProviders(
-      <ClarificationsPage members={[]} problems={problems} clarifications={[]} />,
+      <ClarificationsPage
+        members={[]}
+        problems={problems}
+        clarifications={[]}
+      />,
       { contest },
     );
 

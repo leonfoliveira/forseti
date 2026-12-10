@@ -120,7 +120,13 @@ export const LeaderboardPageResolver = ({
       selectedMemberId,
       seenMemberIds,
     };
-  }, [currentOperationIndex, frozenLeaderboard, leaderboard, members, operations]);
+  }, [
+    currentOperationIndex,
+    frozenLeaderboard,
+    leaderboard,
+    members,
+    operations,
+  ]);
 
   const canGoUp = currentOperationIndex < operations.length;
   const canGoDown = currentOperationIndex > 0;
@@ -229,11 +235,11 @@ export const LeaderboardPageResolver = ({
       >
         <DialogHeader>
           <div className="flex w-full items-center justify-center gap-2">
-            <TrophyIcon className="text-yellow-500 mr-2" />
+            <TrophyIcon className="mr-2 text-yellow-500" />
             <DialogTitle>
               <FormattedMessage id="[slug].(dashboard)._common.leaderboard.LeaderboardPageResolver.finalStandings" />
             </DialogTitle>
-            <TrophyIcon className="text-yellow-500 ml-2" />
+            <TrophyIcon className="ml-2 text-yellow-500" />
           </div>
         </DialogHeader>
 
@@ -294,8 +300,7 @@ export const LeaderboardPageResolver = ({
                     selectedMemberId === row.memberId &&
                       !seenMemberIds.has(row.memberId) &&
                       "bg-warning/15",
-                    seenMemberIds.has(row.memberId) &&
-                      "bg-success/15",
+                    seenMemberIds.has(row.memberId) && "bg-success/15",
                   )}
                   data-testid="revealer-member-row"
                 >

@@ -21,7 +21,7 @@ export function ContestStatusBadge({ status, ...props }: Props) {
         <Badge data-testid="badge-in-progress" {...props} variant="success">
           <span
             aria-hidden="true"
-            className="bg-success size-1.5 rounded-full [animation:live-pulse_2s_ease-out_infinite]"
+            className="bg-success size-1.5 [animation:live-pulse_2s_ease-out_infinite] rounded-full"
           />
           {text}
         </Badge>

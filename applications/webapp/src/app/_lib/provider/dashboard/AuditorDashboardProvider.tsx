@@ -202,7 +202,9 @@ export function AuditorDashboardProvider({
     Composition.logger.debug(`Received contest frozen: ${contest.id}`);
     dispatch(AuditorDashboardSlice.actions.freeze(contest));
     dispatch(ContestSlice.actions.set(contest));
-    toast.info("_lib.provider.dashboard.AuditorDashboardProvider.contestFrozen");
+    toast.info(
+      "_lib.provider.dashboard.AuditorDashboardProvider.contestFrozen",
+    );
   }
 
   function receiveContestUnfrozen(data: {

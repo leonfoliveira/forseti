@@ -1,4 +1,3 @@
-
 import { SubmissionsPage } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPage";
 import { ContestantSubmissionsPage } from "@/app/[slug]/(dashboard)/submissions/ContestantSubmissionsPage";
 import { MockContestantDashboardResponseDTO } from "@/test/mock/response/MockDTOs";

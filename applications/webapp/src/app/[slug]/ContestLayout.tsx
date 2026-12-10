@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Outlet, useLocation,useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { Footer } from "@/app/_lib/component/layout/Footer";
 import { Header } from "@/app/_lib/component/layout/Header";

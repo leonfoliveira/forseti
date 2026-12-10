@@ -8,9 +8,7 @@ describe("ConsoleLogger", () => {
 
   beforeEach(() => {
     for (const method of methods) {
-      spies[method] = jest
-        .spyOn(console, method)
-        .mockImplementation(() => {});
+      spies[method] = jest.spyOn(console, method).mockImplementation(() => {});
     }
   });
 

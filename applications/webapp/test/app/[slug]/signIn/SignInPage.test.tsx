@@ -1,4 +1,4 @@
-import { act,fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useToast } from "@/app/_lib/hook/useToast";
@@ -130,7 +130,9 @@ describe("SignInPage", () => {
         screen.getAllByText("Wrong login or password").length,
       ).toBeGreaterThan(0);
     } finally {
-      Object.defineProperty(UnauthorizedException, "name", { value: originalName });
+      Object.defineProperty(UnauthorizedException, "name", {
+        value: originalName,
+      });
     }
   });
 

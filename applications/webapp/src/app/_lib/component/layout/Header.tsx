@@ -177,7 +177,10 @@ export function Header() {
           <>
             <Separator orientation="vertical" className="h-6!" />
             <div className="leading-tight">
-              <p className="text-end text-sm font-medium" data-testid="member-name">
+              <p
+                className="text-end text-sm font-medium"
+                data-testid="member-name"
+              >
                 {session.member.name}
               </p>
               <p

@@ -1,4 +1,3 @@
-
 import { ProblemsPage } from "@/app/[slug]/(dashboard)/_common/problems/ProblemsPage";
 import { AuditorProblemsPage } from "@/app/[slug]/(dashboard)/problems/AuditorProblemsPage";
 import { MockAuditorDashboardResponseDTO } from "@/test/mock/response/MockDTOs";

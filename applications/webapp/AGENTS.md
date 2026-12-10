@@ -68,7 +68,7 @@ npm run build
 # Run ESLint
 npm run lint
 
-# Apply the configured ESLint fixes
+# Apply the configured ESLint fixes, then format with Prettier
 npm run format
 
 # Run all Jest tests
@@ -120,7 +120,7 @@ CI runs `npm ci`, `npm run lint`, `npm run i18n:lint`, `npm run test:coverage`, 
 - Tailwind CSS 4 is configured through Vite.
 - Global styles live in `src/app/globals.css`.
 - Shadcn components are source-owned components under `_lib/component/shadcn/`.
-- Keep Tailwind utility classes readable and let the Tailwind Prettier plugin where used handle class ordering.
+- Keep Tailwind utility classes readable and let `npm run format` order them with the Tailwind Prettier plugin.
 - Use existing theme/provider patterns instead of introducing independent theme state.
 
 ## HTTP, SSE, and state conventions

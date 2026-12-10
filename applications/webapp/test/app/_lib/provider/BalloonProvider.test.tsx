@@ -4,8 +4,16 @@ import { BalloonProvider } from "@/app/_lib/provider/BalloonProvider";
 import { renderWithProviders } from "@/test/render-with-providers";
 
 jest.mock("@/app/_lib/component/display/Balloon", () => ({
-  Balloon: ({ color, onTopReached }: { color: string; onTopReached: () => void }) => (
-    <button data-testid="balloon" style={{ color }} onClick={onTopReached}>Balloon</button>
+  Balloon: ({
+    color,
+    onTopReached,
+  }: {
+    color: string;
+    onTopReached: () => void;
+  }) => (
+    <button data-testid="balloon" style={{ color }} onClick={onTopReached}>
+      Balloon
+    </button>
   ),
 }));
 

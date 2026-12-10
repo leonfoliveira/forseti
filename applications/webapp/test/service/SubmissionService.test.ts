@@ -13,14 +13,19 @@ describe("SubmissionService", () => {
     const file = new File(["source"], "main.cpp", { type: "text/plain" });
     const attachment = MockAttachmentResponseDTO({ id: "code-upload" });
     const submission = MockSubmissionWithCodeResponseDTO();
-    const attachmentService = { upload: jest.fn().mockResolvedValue(attachment) };
+    const attachmentService = {
+      upload: jest.fn().mockResolvedValue(attachment),
+    };
     const repository = {
       create: jest.fn().mockResolvedValue(submission),
       updateAnswer: jest.fn(),
       resubmit: jest.fn(),
       resubmitAll: jest.fn(),
     };
-    const service = new SubmissionService(repository, attachmentService as never);
+    const service = new SubmissionService(
+      repository,
+      attachmentService as never,
+    );
     const input = {
       problemId: "problem-7",
       language: SubmissionLanguage.CPP_17,
@@ -47,7 +52,9 @@ describe("SubmissionService", () => {
       resubmit: jest.fn().mockResolvedValue(submission),
       resubmitAll: jest.fn().mockResolvedValue([submission]),
     };
-    const service = new SubmissionService(repository, { upload: jest.fn() } as never);
+    const service = new SubmissionService(repository, {
+      upload: jest.fn(),
+    } as never);
 
     await expect(
       service.updateAnswer(
@@ -56,9 +63,9 @@ describe("SubmissionService", () => {
         SubmissionAnswer.WRONG_ANSWER,
       ),
     ).resolves.toBe(submission);
-    await expect(
-      service.resubmit("contest-42", "submission-7"),
-    ).resolves.toBe(submission);
+    await expect(service.resubmit("contest-42", "submission-7")).resolves.toBe(
+      submission,
+    );
     expect(repository.updateAnswer).toHaveBeenCalledWith(
       "contest-42",
       "submission-7",
@@ -70,9 +77,9 @@ describe("SubmissionService", () => {
     );
 
     const filters = { memberId: "member-1", status: SubmissionStatus.FAILED };
-    await expect(service.resubmitAll("contest-42", filters)).resolves.toEqual(
-      [submission],
-    );
+    await expect(service.resubmitAll("contest-42", filters)).resolves.toEqual([
+      submission,
+    ]);
     expect(repository.resubmitAll).toHaveBeenCalledWith("contest-42", filters);
   });
 });

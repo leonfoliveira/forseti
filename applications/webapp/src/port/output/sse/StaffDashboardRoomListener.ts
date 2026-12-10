@@ -19,9 +19,7 @@ export type StaffDashboardRoomEvents = {
   SUBMISSION_CREATED: (submission: SubmissionWithCodeResponseDTO) => void;
   SUBMISSION_UPDATED: (submission: SubmissionWithCodeResponseDTO) => void;
   ANNOUNCEMENT_CREATED: (announcement: AnnouncementResponseDTO) => void;
-  CLARIFICATION_PUBLISHED: (
-    clarification: ClarificationResponseDTO,
-  ) => void;
+  CLARIFICATION_PUBLISHED: (clarification: ClarificationResponseDTO) => void;
   CONTEST_UPDATED: (contest: ContestResponseDTO) => void;
   CONTEST_FROZEN: (contest: ContestResponseDTO) => void;
   CONTEST_UNFROZEN: (data: {

@@ -12,5 +12,11 @@ export function ContestantLeaderboardPage() {
     (state) => state.contestantDashboard.leaderboard,
   );
 
-  return <LeaderboardPage members={members} problems={problems} leaderboard={leaderboard} />;
+  return (
+    <LeaderboardPage
+      members={members}
+      problems={problems}
+      leaderboard={leaderboard}
+    />
+  );
 }

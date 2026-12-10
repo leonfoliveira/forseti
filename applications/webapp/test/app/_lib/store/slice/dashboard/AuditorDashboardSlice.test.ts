@@ -85,7 +85,9 @@ describe("AuditorDashboardSlice", () => {
 
     const state = AuditorDashboardSlice.reducer(
       stateWithData,
-      AuditorDashboardSlice.actions.mergeFrozenLeaderboard(frozenLeaderboardCell),
+      AuditorDashboardSlice.actions.mergeFrozenLeaderboard(
+        frozenLeaderboardCell,
+      ),
     );
 
     expect(state.frozenLeaderboard.rows[0].cells[0].isAccepted).toBe(
