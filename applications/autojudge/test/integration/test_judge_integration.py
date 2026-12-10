@@ -1,6 +1,8 @@
+import io
 import json
 import time
 import uuid
+import zipfile
 from pathlib import Path
 from test.integration.conftest import BUCKET, JUDGED_QUEUE
 
@@ -11,7 +13,15 @@ from autojudge.domain.language import Language
 from autojudge.worker.submission_message import SubmissionMessage
 
 CODE_DIR = Path(__file__).parent / "code"
-TEST_CASES = "1,2\n2,4\n"
+
+
+def build_test_cases_zip() -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for name, stdin, answer in [("1", "1\n", "2\n"), ("2", "2\n", "4\n")]:
+            archive.writestr(f"{name}.in", stdin)
+            archive.writestr(f"{name}.ans", answer)
+    return buffer.getvalue()
 
 
 def queue_url(sqs, name):
@@ -151,7 +161,7 @@ def test_judge_publishes_expected_answer(
     s3.put_object(
         Bucket=BUCKET,
         Key=f"attachments/{test_cases_id}",
-        Body=TEST_CASES,
+        Body=build_test_cases_zip(),
     )
 
     submission_id = str(uuid.uuid4())

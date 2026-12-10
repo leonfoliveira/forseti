@@ -17,7 +17,7 @@ data class ExecutionResponseDTO(
     val maxCpuTime: Long?,
     val maxClockTime: Long?,
     val maxPeakMemory: Long?,
-    val details: AttachmentResponseDTO?,
+    val output: AttachmentResponseDTO?,
     val version: Long,
 ) : Serializable
 
@@ -32,6 +32,6 @@ fun Execution.toResponseDTO(): ExecutionResponseDTO =
         maxCpuTime = maxCpuTimeMs,
         maxClockTime = maxClockTimeMs,
         maxPeakMemory = maxPeakMemoryKb,
-        details = details?.toResponseDTO(),
+        output = output?.toResponseDTO(),
         version = version,
     )

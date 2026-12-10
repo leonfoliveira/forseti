@@ -12,9 +12,9 @@ create table if not exists execution
     max_cpu_time_ms     bigint,
     max_clock_time_ms   bigint,
     max_peak_memory_kb  bigint,
-    details_id          uuid,
+    output_id          uuid,
     constraint fk_submission_id foreign key (submission_id) references submission (id),
-    constraint fk_details_id foreign key (details_id) references attachment (id)
+    constraint fk_output_id foreign key (output_id) references attachment (id)
 );
 
 create index if not exists idx_execution_submission_id on execution (submission_id);
@@ -36,9 +36,9 @@ create table if not exists execution_aud
     max_cpu_time_ms     bigint,
     max_clock_time_ms   bigint,
     max_peak_memory_kb  bigint,
-    details_id          uuid,
+    output_id          uuid,
     primary key (rev, id),
     constraint fk_submission_id foreign key (submission_id) references submission (id),
-    constraint fk_details_id foreign key (details_id) references attachment (id),
+    constraint fk_output_id foreign key (output_id) references attachment (id),
     constraint fk_rev foreign key (rev) references revinfo (rev)
 );

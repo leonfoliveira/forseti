@@ -1,4 +1,4 @@
-import { fireEvent,screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 
 import { SubmissionsPageActionExecutions } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageActionExecutions";
 import { Composition } from "@/config/composition";
@@ -46,14 +46,14 @@ describe("SubmissionsPageActionExecutions", () => {
         row.getByTestId("submission-execution-max-peak-memory"),
       ).toHaveTextContent(`${executions[i].maxPeakMemoryKb} KB`);
       expect(
-        row.getByTestId("submission-execution-details"),
+        row.getByTestId("submission-execution-output"),
       ).toBeInTheDocument();
 
-      fireEvent.click(row.getByTestId("submission-execution-details"));
+      fireEvent.click(row.getByTestId("submission-execution-output"));
 
       expect(Composition.attachmentReader.download).toHaveBeenCalledWith(
         expect.any(String),
-        executions[i].details,
+        executions[i].output,
       );
     }
   });

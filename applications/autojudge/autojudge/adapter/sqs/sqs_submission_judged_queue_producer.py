@@ -28,7 +28,7 @@ class SQSSubmissionJudgedQueueProducer(SubmissionJudgedQueueProducer):
                     "maxCpuTimeMs": result.max_cpu_time_ms,
                     "maxClockTimeMs": result.max_clock_time_ms,
                     "maxPeakMemoryKb": result.max_peak_memory_kb,
-                    "detailsId": result.details_id,
+                    "outputId": result.output_id,
                 }
             ),
             MessageAttributes=sqs_trace_context.inject(),

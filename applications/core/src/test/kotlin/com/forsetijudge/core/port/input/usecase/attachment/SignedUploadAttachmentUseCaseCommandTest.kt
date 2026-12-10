@@ -45,9 +45,9 @@ class SignedUploadAttachmentUseCaseCommandTest {
     @ParameterizedTest
     @CsvSource(
         "PROBLEM_DESCRIPTION, application/pdf",
-        "PROBLEM_TEST_CASES, text/csv",
+        "PROBLEM_TEST_CASES, application/zip",
         "SUBMISSION_CODE, text/x-c++src",
-        "EXECUTION_DETAILS, application/json",
+        "EXECUTION_OUTPUT, application/json",
     )
     fun `should accept a valid content type for each context`(
         context: Attachment.Context,
@@ -83,7 +83,7 @@ class SignedUploadAttachmentUseCaseCommandTest {
     @CsvSource("plain", "text/plain/extra", "/plain", "text/")
     fun `should reject content type that is not a valid MIME type`(contentType: String) {
         assertViolations(
-            command(contentType = contentType, context = Attachment.Context.EXECUTION_DETAILS),
+            command(contentType = contentType, context = Attachment.Context.EXECUTION_OUTPUT),
             "'contentType' must be a valid MIME type",
         )
     }
@@ -107,10 +107,10 @@ class SignedUploadAttachmentUseCaseCommandTest {
     }
 
     @Test
-    fun `should reject non csv content type for problem test cases`() {
+    fun `should reject non zip content type for problem test cases`() {
         assertViolations(
-            command(contentType = "text/plain", context = Attachment.Context.PROBLEM_TEST_CASES),
-            "'contentType' must be 'text/csv' for PROBLEM_TEST_CASES attachments",
+            command(contentType = "text/csv", context = Attachment.Context.PROBLEM_TEST_CASES),
+            "'contentType' must be 'application/zip' for PROBLEM_TEST_CASES attachments",
         )
     }
 

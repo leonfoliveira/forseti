@@ -78,7 +78,7 @@ A submission produces a single trace that crosses every service:
 | Autojudge | `download_attachments` | |
 | Autojudge | `sandbox_start` | |
 | Autojudge | `sandbox_compile` | |
-| Autojudge | `sandbox_run`, one per test case | `test_case.index` |
+| Autojudge | `sandbox_run`, one per test case | `test_case.index`, `test_case.name` |
 | Autojudge | `publish_result` | |
 
 Failed spans record the exception and have an error status.

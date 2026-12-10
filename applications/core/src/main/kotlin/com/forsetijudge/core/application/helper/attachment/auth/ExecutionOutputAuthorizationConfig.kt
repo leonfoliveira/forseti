@@ -6,28 +6,28 @@ import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.exception.ForbiddenException
 
-class ExecutionDetailsAuthorizationConfig : AttachmentAuthorizationConfig() {
+class ExecutionOutputAuthorizationConfig : AttachmentAuthorizationConfig() {
     // Upload authorizations
 
     override fun authorizeAdminUpload(
         contest: Contest,
         member: Member,
-    ) = throw ForbiddenException("Admins cannot upload execution details attachments")
+    ) = throw ForbiddenException("Admins cannot upload execution output attachments")
 
     override fun authorizeJudgeUpload(
         contest: Contest,
         member: Member,
-    ) = throw ForbiddenException("Judges cannot upload execution details attachments")
+    ) = throw ForbiddenException("Judges cannot upload execution output attachments")
 
     override fun authorizeStaffUpload(
         contest: Contest,
         member: Member,
-    ) = throw ForbiddenException("Staff cannot upload execution details attachments")
+    ) = throw ForbiddenException("Staff cannot upload execution output attachments")
 
     override fun authorizeContestantUpload(
         contest: Contest,
         member: Member,
-    ) = throw ForbiddenException("Contestants cannot upload execution details attachments")
+    ) = throw ForbiddenException("Contestants cannot upload execution output attachments")
 
     // Download authorizations
 
@@ -51,16 +51,16 @@ class ExecutionDetailsAuthorizationConfig : AttachmentAuthorizationConfig() {
         contest: Contest,
         member: Member,
         attachment: Attachment,
-    ) = throw ForbiddenException("Staff cannot download execution details attachments")
+    ) = throw ForbiddenException("Staff cannot download execution output attachments")
 
     override fun authorizeContestantDownload(
         contest: Contest,
         member: Member,
         attachment: Attachment,
-    ) = throw ForbiddenException("Contestants cannot download execution details attachments")
+    ) = throw ForbiddenException("Contestants cannot download execution output attachments")
 
     override fun authorizeSpectatorDownload(
         contest: Contest,
         attachment: Attachment,
-    ) = throw ForbiddenException("Guest users cannot download execution details attachments")
+    ) = throw ForbiddenException("Guest users cannot download execution output attachments")
 }

@@ -264,7 +264,7 @@
             "headerStatus": "Status",
             "headerTestCases": "Casos de Teste",
             "headerDescription": "Descrição",
-            "downloadCSV": "CSV",
+            "downloadZIP": "ZIP",
             "downloadPDF": "PDF",
             "help": "Aqui você pode visualizar todos os problemas da competição. Clique no botão PDF para baixar os enunciados dos problemas. Os limites de tempo e memória são exibidos para cada problema."
           }
@@ -309,7 +309,15 @@
             "problemFloatToleranceRange": "A tolerância deve ser maior que 0 e no máximo 1",
             "problemTestCasesRequired": "Os casos de teste do problema são obrigatórios",
             "problemTestCasesTooLarge": "Os casos de teste do problema devem ser menores que 10MB",
-            "problemTestCasesCSV": "Os casos de teste do problema devem estar no formato CSV",
+            "problemTestCasesZip": "Os casos de teste do problema devem ser um arquivo .zip",
+            "problemTestCasesInvalidZip": "Os casos de teste do problema não são um .zip válido",
+            "problemTestCasesEmpty": "O .zip de casos de teste do problema está vazio",
+            "problemTestCasesTooLargeUncompressed": "Os casos de teste do problema devem ter no máximo 64MB descompactados",
+            "problemTestCasesInvalidEntries": "Os casos de teste devem ter apenas arquivos .in e .ans na raiz do .zip. Inesperados: {{names}}",
+            "problemTestCasesDuplicateEntries": "Os casos de teste do problema têm arquivos duplicados: {{names}}",
+            "problemTestCasesIncompletePairs": "Todo caso de teste deve ter os arquivos .in e .ans. Incompletos: {{names}}",
+            "problemTestCasesEmptyFiles": "Os arquivos dos casos de teste não podem estar vazios: {{names}}",
+            "problemTestCasesNotText": "Os arquivos dos casos de teste devem ser texto UTF-8: {{names}}",
             "problemTestCasesTooMany": "Os casos de teste do problema devem ter no máximo 100 casos",
             "memberTypeRequired": "O tipo de membro é obrigatório",
             "memberNameRequired": "O nome do membro é obrigatório",
@@ -407,8 +415,8 @@
             "descriptionFloatTolerance": "Erro absoluto ou relativo aceito para números, por exemplo 0.000001",
             "labelDescription": "Descrição (PDF)",
             "descriptionDescription": "A descrição do problema em formato PDF",
-            "labelTestCases": "Casos de Teste (CSV)",
-            "descriptionTestCases": "Os casos de teste para o problema em formato CSV",
+            "labelTestCases": "Casos de Teste (ZIP)",
+            "descriptionTestCases": "Um .zip com um arquivo .in e um .ans de mesmo nome por caso de teste, julgados na ordem do ls -v",
             "tooltipMoveUp": "Mover para Cima",
             "tooltipMoveDown": "Mover para Baixo",
             "tooltipRemove": "Remover",
@@ -458,8 +466,8 @@
             "headerTestCases": "Casos de Teste",
             "headerMaxTime": "Tempo Máx (CPU / Relógio)",
             "headerMaxPeakMemory": "Pico Máx de Memória",
-            "headerDetails": "Detalhes",
-            "buttonDownload": "{{icon} CSV"
+            "headerOutput": "Saída",
+            "buttonDownload": "ZIP"
           },
           "SubmissionsPageActionJudge": {
             "judgeSuccess": "Submissão julgada com sucesso",

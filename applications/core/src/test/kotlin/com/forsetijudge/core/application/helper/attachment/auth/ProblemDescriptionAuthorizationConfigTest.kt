@@ -15,7 +15,7 @@ class ProblemDescriptionAuthorizationConfigTest {
 
     val contest = MockEntityFactory.contest(startAt = OffsetDateTime.now().minusDays(1))
     val member = MockEntityFactory.member(contest = contest)
-    val attachment = MockEntityFactory.attachment(context = Attachment.Context.EXECUTION_DETAILS)
+    val attachment = MockEntityFactory.attachment(context = Attachment.Context.EXECUTION_OUTPUT)
 
     @Nested
     inner class AuthorizeAdminUpload {

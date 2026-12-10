@@ -2,6 +2,8 @@ package com.forsetijudge.core.application.service.submission
 
 import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.application.helper.MetricsCollector
+import com.forsetijudge.core.domain.entity.Attachment
+import com.forsetijudge.core.domain.entity.Execution
 import com.forsetijudge.core.domain.entity.FrozenSubmission
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.event.FrozenSubmissionEvent
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -51,7 +54,7 @@ class JudgeSubmissionAnswerServiceTest {
             maxCpuTimeMs = 1000L,
             maxClockTimeMs = 2000L,
             maxPeakMemoryKb = 3000L,
-            detailsId = MockEntityFactory.attachment().id,
+            outputId = MockEntityFactory.attachment().id,
         )
 
     @ParameterizedTest
@@ -76,7 +79,13 @@ class JudgeSubmissionAnswerServiceTest {
             verify(frozenSubmissionRepository, never()).save(any<FrozenSubmission>())
             verify(businessEventPublisher, never()).publish(any<FrozenSubmissionEvent.Updated>())
         }
-        verify(executionRepository).save(any())
+        val execution = argumentCaptor<Execution>()
+        verify(executionRepository).save(execution.capture())
+        val output = execution.firstValue.output!!
+        assertEquals(command.outputId, output.id)
+        assertEquals("output-${command.outputId}.zip", output.filename)
+        assertEquals("application/zip", output.contentType)
+        assertEquals(Attachment.Context.EXECUTION_OUTPUT, output.context)
     }
 
     @Test

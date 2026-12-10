@@ -7,7 +7,7 @@ import {
 } from "./client.js";
 
 const description = open("../../files/problem_description.pdf", "b");
-const testCases = open("../../files/problem_test_cases.csv", "b");
+const testCases = open("../../files/problem_test_cases.zip", "b");
 const submissionCode = open("../../files/submission_code.py", "b");
 
 export const PROBLEM_LETTERS = ["A", "B", "C"];
@@ -68,9 +68,9 @@ export function setupContest({ contestants, judges = 0, problems = PROBLEM_LETTE
     memoryLimitMb: 256,
     testCases: {
       id: uploadAttachment(root, created.id, {
-        filename: "problem_test_cases.csv",
+        filename: "problem_test_cases.zip",
         context: "PROBLEM_TEST_CASES",
-        contentType: "text/csv",
+        contentType: "application/zip",
         content: testCases,
       }),
     },

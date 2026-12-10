@@ -181,9 +181,9 @@ class SqsContractTest {
                     maxCpuTimeMs = example.get("maxCpuTimeMs").takeUnless { it.isNull }?.asLong(),
                     maxClockTimeMs = example.get("maxClockTimeMs").takeUnless { it.isNull }?.asLong(),
                     maxPeakMemoryKb = example.get("maxPeakMemoryKb").takeUnless { it.isNull }?.asLong(),
-                    detailsId =
+                    outputId =
                         example
-                            .get("detailsId")
+                            .get("outputId")
                             .takeUnless { it.isNull }
                             ?.asString()
                             ?.let(UUID::fromString),

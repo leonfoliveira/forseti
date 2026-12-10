@@ -243,7 +243,7 @@ export function SettingsPageProblemsTab({
                     field={
                       <Input
                         type="file"
-                        accept="text/csv"
+                        accept=".zip,application/zip,application/x-zip-compressed"
                         data-testid="problem-test-cases"
                       />
                     }

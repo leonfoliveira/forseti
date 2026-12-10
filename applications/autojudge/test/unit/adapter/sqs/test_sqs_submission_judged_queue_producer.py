@@ -17,7 +17,7 @@ def test_publish_sends_the_judged_message():
     sqs = MagicMock()
 
     SQSSubmissionJudgedQueueProducer(sqs, "judged-queue").publish(
-        "sub-1", judge_result(answer=Answer.WRONG_ANSWER, details_id="d-1")
+        "sub-1", judge_result(answer=Answer.WRONG_ANSWER, output_id="d-1")
     )
 
     sent = sqs.send_message.call_args.kwargs
@@ -30,7 +30,7 @@ def test_publish_sends_the_judged_message():
         "maxCpuTimeMs": 1,
         "maxClockTimeMs": 1,
         "maxPeakMemoryKb": 1,
-        "detailsId": "d-1",
+        "outputId": "d-1",
     }
 
 

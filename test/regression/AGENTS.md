@@ -129,7 +129,7 @@ The default web base URL is `http://localhost:5173`. The default API base URL is
   `createStartedContest` for scenarios whose setup is not under test.
 - `test/util/DateUtil.ts`: date formatting helpers.
 - `test/util/FileUtil.ts`: fixture file loading helpers.
-- `test/files/`: uploaded PDFs, CSV test cases, member fixtures, and submission source programs.
+- `test/files/`: uploaded PDFs, zipped test cases (`.in`/`.ans` pairs), member fixtures, and submission source programs.
 - `test/config.ts`: API URL and development root password configuration.
 - `playwright.config.ts`: Playwright environment and runner settings.
 

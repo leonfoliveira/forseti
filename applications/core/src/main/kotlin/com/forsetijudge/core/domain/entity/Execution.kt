@@ -71,10 +71,10 @@ class Execution(
     @Audited(withModifiedFlag = false)
     val maxPeakMemoryKb: Long? = null,
     /**
-     * The details of the execution, such as the output of each test case.
+     * The output of the execution: a zip with the input, answer, output and error of each test case run.
      */
     @OneToOne(fetch = FetchType.LAZY, cascade = [CascadeType.ALL])
     @JoinColumn(nullable = false)
     @Audited(withModifiedFlag = false)
-    val details: Attachment? = null,
+    val output: Attachment? = null,
 ) : BaseEntity(id, createdAt, updatedAt, deletedAt, version)

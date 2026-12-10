@@ -108,7 +108,7 @@ script:pre-request {
   }
   
   const descriptionAttachmentId = await upload("problem_description.pdf", "PROBLEM_DESCRIPTION", "application/pdf")
-  const testCasesAttachmentId = await upload("problem_test_cases.csv", "PROBLEM_TEST_CASES", "text/csv")
+  const testCasesAttachmentId = await upload("problem_test_cases.zip", "PROBLEM_TEST_CASES", "application/zip")
   
   bru.setVar("description_attachment_id", descriptionAttachmentId)
   bru.setVar("test_cases_attachment_id", testCasesAttachmentId)

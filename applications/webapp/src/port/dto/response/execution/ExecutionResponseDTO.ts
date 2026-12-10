@@ -11,6 +11,6 @@ export type ExecutionResponseDTO = {
   maxCpuTimeMs?: number;
   maxClockTimeMs?: number;
   maxPeakMemoryKb?: number;
-  details?: AttachmentResponseDTO;
+  output?: AttachmentResponseDTO;
   version: number;
 };

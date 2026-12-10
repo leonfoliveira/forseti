@@ -65,7 +65,10 @@ tests that pin the rule, and the user guides in `documentation/docs/`. Paths are
 - The autojudge (`applications/autojudge/autojudge/application/service/judge_submission_service.py` and
   `domain/judging.py`):
   - compiles once; a compilation failure is `COMPILATION_ERROR` with no test cases run;
-  - runs test cases in file order and **stops at the first non-accepted one**;
+  - runs test cases in the order of `ls -v` / `sort -V` on their names (GNU coreutils `filevercmp`,
+    `application/helper/version_sort.py`) and **stops at the first non-accepted one**;
+  - stores the output of the runs as a zip with `<name>.in`, `<name>.ans`, `<name>.out`, `<name>.err` per run and a
+    `summary.csv` (`application/helper/test_case_zip.py`);
   - compares output token by token, splitting on any whitespace (extra spaces, blank lines and `\r\n` are ignored;
     case matters), like the default ICPC output validator;
   - with the problem's `FLOAT` checker (`Problem.checkerType`), a token is accepted when the expected token is a
@@ -76,7 +79,9 @@ tests that pin the rule, and the user guides in `documentation/docs/`. Paths are
     else → `RUNTIME_ERROR`;
   - enforces CPU time = problem time limit, wall time = time limit + 1 s, at most 64 processes, no network, read-only
     system (see `adapter/docker/docker_sandbox.py` and the hostile sandbox tests).
-- Test case files are CSV with exactly two columns (input, expected output) per row (`application/helper/problem/TestCasesValidator.kt`).
+- Test case files are zips of non-empty UTF-8 `<name>.in` / `<name>.ans` pairs at the root, with no other entries,
+  at most 100 pairs and 64 MiB uncompressed (`application/helper/problem/TestCasesValidator.kt`; the webapp's
+  `src/util/TestCasesZipValidator.ts` checks the same rules before upload).
 
 ## Leaderboard
 
@@ -110,9 +115,9 @@ Implemented in `application/helper/leaderboard/` and mirrored for live updates i
 
 ## Attachments
 
-- Problem statements are PDF, test cases CSV, submission code `text/*` (`domain/Params.kt`).
+- Problem statements are PDF, test cases and execution outputs zip, submission code `text/*` (`domain/Params.kt`).
 - Statements: contestants and spectators download only after the start (spectators only when `isSpectatorEnabled`).
-- Test cases and execution details: never downloadable by contestants, staff or spectators.
+- Test cases and execution outputs: never downloadable by contestants, staff or spectators.
 - Submission code: a contestant downloads only their own; spectators never.
 - Attachments are limited to 10 MiB, enforced by S3 itself:
   - the upload request declares the exact `size`, which the core validates (0 to 10 MiB) in `SignedUploadAttachmentUseCase`;

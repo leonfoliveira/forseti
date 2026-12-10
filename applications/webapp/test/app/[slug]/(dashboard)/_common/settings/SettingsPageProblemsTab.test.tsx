@@ -52,7 +52,9 @@ describe("SettingsPageProblemsTab", () => {
     });
     fireEvent.change(screen.getByTestId("problem-test-cases"), {
       target: {
-        files: [new File(["1,2"], "test-cases.csv", { type: "text/csv" })],
+        files: [
+          new File(["zip"], "test-cases.zip", { type: "application/zip" }),
+        ],
       },
     });
 

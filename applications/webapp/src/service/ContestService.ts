@@ -11,6 +11,8 @@ import {
 import { ContestRepository } from "@/port/output/repository/ContestRepository";
 import { AttachmentService } from "@/service/AttachmentService";
 
+const PROBLEM_TEST_CASES_CONTENT_TYPE = "application/zip";
+
 export class ContestService implements ContestWriter, ContestReader {
   constructor(
     private readonly contestRepository: ContestRepository,
@@ -78,7 +80,10 @@ export class ContestService implements ContestWriter, ContestReader {
             ? await this.attachmentService.upload(
                 contestId,
                 AttachmentContext.PROBLEM_TEST_CASES,
-                it.newTestCases,
+                // Browsers report zips with different types, but core accepts only application/zip.
+                new File([it.newTestCases], it.newTestCases.name, {
+                  type: PROBLEM_TEST_CASES_CONTENT_TYPE,
+                }),
               )
             : (it.testCases as AttachmentResponseDTO),
         ]);

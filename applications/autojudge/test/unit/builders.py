@@ -47,7 +47,7 @@ def judge_result(**overrides) -> JudgeResult:
         max_cpu_time_ms=1,
         max_clock_time_ms=1,
         max_peak_memory_kb=1,
-        details_id=None,
+        output_id=None,
     )
     data.update(overrides)
     return JudgeResult(**data)

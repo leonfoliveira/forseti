@@ -22,7 +22,7 @@ The package follows the hexagonal architecture used by core, the webapp and the
 functions. Every interface lives in its own file, apart from its implementations:
 
 - `autojudge/domain/`: dataclasses and enums with no dependencies (`Submission`,
-  `Language`, `Answer`, `TestCase`, `RunResult`/`RunStatus`, `JudgeResult`/`TestCaseDetail`)
+  `Language`, `Answer`, `TestCase`, `RunResult`/`RunStatus`, `JudgeResult`/`TestCaseOutput`)
   and the judging rule `judging.evaluate`.
 - `autojudge/port/input/usecase/`: use case interfaces (`JudgeSubmissionUseCase`,
   `CheckHealthUseCase`).
@@ -32,8 +32,8 @@ functions. Every interface lives in its own file, apart from its implementations
   `health/HealthIndicator`. They are `abc.ABC` classes.
 - `autojudge/application/service/`: use case implementations (`JudgeSubmissionService`:
   downloads, sandbox execution, evaluation, detail storage and publishing;
-  `CheckHealthService`). `application/helper/test_case_csv.py` reads test cases and writes
-  run details as CSV.
+  `CheckHealthService`). `application/helper/test_case_zip.py` reads the test cases zip and
+  writes the run output zip; `application/helper/version_sort.py` orders test cases like `ls -v`.
 - `autojudge/adapter/`: output port adapters and their technical helpers:
   `aws/` (boto3 client factories), `s3/` (`S3AttachmentBucket`, `S3BucketHealthIndicator`),
   `sqs/` (`SQSSubmissionJudgedQueueProducer`, `SQSQueueHealthIndicator`, `sqs_trace_context`),
@@ -169,10 +169,12 @@ Do not weaken Docker sandbox isolation casually. Changes to `DockerSandbox` must
 - Trace context extraction and propagation must remain intact across SQS receive/process/send paths.
 - `JudgeSubmissionService.execute()` downloads code and test cases through `AttachmentBucket`
   (`attachments/<id>` in S3) and passes the code to the sandbox as bytes.
-- Test cases are CSV rows containing input and expected output.
+- Test cases are a zip of `<name>.in` / `<name>.ans` pairs at its root, run in the order of
+  `ls -v` / `sort -V` on their names (GNU coreutils 9.x `filevercmp`, ported in `version_sort.py`).
 - Judge only approved test cases until the first failure; preserve this short-circuit behavior.
-- Store run details in S3 as CSV attachments and publish the resulting `detailsId`.
-- Judged messages must retain the existing answer, test-count, resource-max, and details fields.
+- Store the run output in S3 as a zip attachment (`<name>.in/.ans/.out/.err` per run plus
+  `summary.csv`) and publish the resulting `outputId`.
+- Judged messages must retain the existing answer, test-count, resource-max, and output fields.
 - Catch and report judge failures in metrics/logs; do not let a worker crash from a malformed or failed submission.
 
 ## Testing
@@ -186,7 +188,7 @@ The pytest configuration:
 - defines the `integration` marker
 
 Mutation testing: `[tool.mutmut]` in `pyproject.toml` mutates `domain/judging.py`,
-`judge_submission_service.py`, `test_case_csv.py`, `parse_util.py` and `submission_message.py`
+`judge_submission_service.py`, `test_case_zip.py`, `version_sort.py`, `parse_util.py` and `submission_message.py`
 against the unit tests. mutmut is not in `requirements.txt`; install it
 (`pip install mutmut==3.10.0`) and run `mutmut run`, then `mutmut results` / `mutmut show <name>`.
 Its working copy `mutants/` is ignored. It runs weekly in `.github/workflows/mutation-test.yaml` and

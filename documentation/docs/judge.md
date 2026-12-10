@@ -24,7 +24,7 @@ autojudge failed to judge add no penalty and are not counted as attempts.
 ![Judge view of the Problems page](img/screens/judge-problems.jpg)
 
 See problem letters, titles, time limits, and memory limits. Download PDF
-statements and CSV test cases to investigate judging. Keep test cases private.
+statements and test case zips to investigate judging. Keep test cases private.
 
 ## Submissions
 
@@ -32,7 +32,8 @@ statements and CSV test cases to investigate judging. Keep test cases private.
 
 See all submissions with their time, contestant, problem, language, status,
 and verdict. From a submission's action menu, download its source, inspect
-execution history and available details, or manually change its verdict.
+execution history and download each execution's output (the `.in`, `.ans`,
+`.out` and `.err` files of each test case run), or manually change its verdict.
 When automatic judging is enabled, you can resubmit a submission for judging
 if it is not already being judged.
 

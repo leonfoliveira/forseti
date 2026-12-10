@@ -19,6 +19,7 @@ import {
 } from "@/app/_lib/component/shadcn/field";
 import { Input } from "@/app/_lib/component/shadcn/input";
 import { Switch } from "@/app/_lib/component/shadcn/switch";
+import { FormErrorMessage } from "@/util/FormErrorMessage";
 
 type Props<TFieldValues extends FieldValues> = {
   form: UseFormReturn<TFieldValues>;
@@ -45,7 +46,9 @@ export function ControlledField<TFieldValues extends FieldValues>({
       control={form.control}
       name={name}
       render={({ field: fieldProps, fieldState }) => {
-        const error = fieldState.error?.message;
+        const error = fieldState.error?.message
+          ? FormErrorMessage.decode(fieldState.error.message)
+          : undefined;
 
         const newProps = {
           ...fieldProps,
@@ -99,7 +102,7 @@ export function ControlledField<TFieldValues extends FieldValues>({
                 )}
                 {error && (
                   <FieldError>
-                    <FormattedMessage id={error as ParseKeys} />
+                    <FormattedMessage id={error.id} values={error.values} />
                   </FieldError>
                 )}
               </FieldContent>
@@ -126,7 +129,7 @@ export function ControlledField<TFieldValues extends FieldValues>({
               )}
               {error && (
                 <FieldError>
-                  <FormattedMessage id={error as ParseKeys} />
+                  <FormattedMessage id={error.id} values={error.values} />
                 </FieldError>
               )}
             </FieldContent>

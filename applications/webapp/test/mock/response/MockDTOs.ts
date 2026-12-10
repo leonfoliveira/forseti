@@ -182,9 +182,9 @@ export const MockExecutionResponseDTO = (
   maxCpuTimeMs: 1000,
   maxClockTimeMs: 1000,
   maxPeakMemoryKb: 1024,
-  details: MockAttachmentResponseDTO({
+  output: MockAttachmentResponseDTO({
     id: randomUUID(),
-    filename: "details.log",
+    filename: "output.zip",
   }),
   version: 1,
   ...overrides,

@@ -38,7 +38,8 @@ line_length = 88
 paths_to_mutate = [
     "autojudge/domain/judging.py",
     "autojudge/application/service/judge_submission_service.py",
-    "autojudge/application/helper/test_case_csv.py",
+    "autojudge/application/helper/test_case_zip.py",
+    "autojudge/application/helper/version_sort.py",
     "autojudge/util/parse_util.py",
     "autojudge/worker/submission_message.py",
 ]

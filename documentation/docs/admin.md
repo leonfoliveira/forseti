@@ -27,7 +27,7 @@ Unsolved problems add no penalty.
 ![Administrator view of the Problems page](img/screens/admin-problems.jpg)
 
 See problem letters, titles, time limits, and memory limits. Download each PDF
-statement and its CSV test cases. To add or edit problems, use **Settings**.
+statement and its test cases zip. To add or edit problems, use **Settings**.
 
 ## Submissions
 
@@ -35,7 +35,7 @@ statement and its CSV test cases. To add or edit problems, use **Settings**.
 
 See submissions from all contestants, including their time, problem, language,
 status, and verdict. Open a row's action menu to download its source, inspect
-execution history and available details, or manually change the verdict.
+execution history and download each execution's output, or manually change the verdict.
 When automatic judging is enabled, a submission not currently being judged can
 also be resubmitted for judging.
 
@@ -76,9 +76,9 @@ changes after editing; reset discards unsaved changes.
   The automatic freeze time must be in the future and before the end time.
 - **Problems:** add, remove, reorder, and configure up to 20 problems. Supply
   a title, color, time limit in milliseconds (at most 10000), memory limit in
-  megabytes (at most 1024), checker, PDF statement, and CSV test cases (one
-  test case per row with input and output columns, at most 100 test cases).
-  Statements and test case files are limited to 10 MiB each. Problem letters
+  megabytes (at most 1024), checker, PDF statement, and a test cases zip (at
+  most 100 test cases, see below). Statements and test case zips are limited
+  to 10 MiB each. Problem letters
   follow their order. The **Tokens** checker compares the output with the
   expected output token by token, ignoring extra whitespace and line breaks.
   The **Floating point** checker also accepts numbers within a tolerance (an
@@ -94,12 +94,36 @@ changes after editing; reset discards unsaved changes.
 
 ![Administrator view of the Settings page, Members tab](img/screens/admin-settings-members.jpg)
 
-Test-case CSV files require at least one row and exactly two columns per row:
-standard input and expected standard output. There is no header; quote CSV
-values containing commas, quotes, or newlines. For example, `1,2` is a test
-whose input is `1` and expected output is `2`. The webapp currently treats a
-trailing newline as an extra empty row, so remove it if validation rejects an
-otherwise valid file.
+Test cases are uploaded as a `.zip` file. Each test case is a pair of text
+files at the root of the zip with the same name: `<name>.in` holds the standard
+input and `<name>.ans` the expected standard output. For example:
+
+```text
+cases.zip
+├── 01.in
+├── 01.ans
+├── 02.in
+└── 02.ans
+```
+
+The zip is rejected unless:
+
+- every entry is a `.in` or `.ans` file at its root (no folders, and no other
+  files such as `__MACOSX/` or `.DS_Store`, which some zip tools add);
+- every `.in` file has a matching `.ans` file, and every `.ans` file a matching `.in` file;
+- no file is empty, and every file is UTF-8 text;
+- it has at most 100 test cases and at most 64 MiB of uncompressed content.
+
+Names do not have to be numbers. Test cases are judged in the order
+`ls -v` (or `sort -V`) lists their files, which compares the numbers inside
+names by value: `1, 2, 10` and `case-9, case-10`. Padding numbers with zeros
+(`01`, `02`, ..., `10`) gives the same order in every tool.
+
+The output of an execution, downloadable from the submission's execution
+history, is a zip with the `<name>.in`, `<name>.ans`, `<name>.out` (the
+program's standard output) and `<name>.err` (its standard error) files of each
+test case run, in order up to the first failure, plus a `summary.csv` with the
+verdict, status, exit code, time and memory of each one.
 
 The contest tab also offers **Force Start**, **Force End**, and
 **Freeze/Unfreeze**, as appropriate to the contest state. The start time cannot

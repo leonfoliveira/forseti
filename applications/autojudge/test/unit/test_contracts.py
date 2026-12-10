@@ -86,17 +86,17 @@ def test_answers_match_judged_contract():
 
 
 @pytest.mark.parametrize("answer", ANSWERS)
-@pytest.mark.parametrize("with_details", [True, False])
-def test_publishes_messages_valid_against_judged_contract(answer, with_details):
+@pytest.mark.parametrize("with_output", [True, False])
+def test_publishes_messages_valid_against_judged_contract(answer, with_output):
     submission = SubmissionMessage(**SUBMISSION["examples"][0]).to_domain()
     result = JudgeResult(
         answer=answer,
         total_test_cases=3,
         approved_test_cases=1,
-        max_cpu_time_ms=10 if with_details else None,
-        max_clock_time_ms=12 if with_details else None,
-        max_peak_memory_kb=2048 if with_details else None,
-        details_id=str(uuid.uuid4()) if with_details else None,
+        max_cpu_time_ms=10 if with_output else None,
+        max_clock_time_ms=12 if with_output else None,
+        max_peak_memory_kb=2048 if with_output else None,
+        output_id=str(uuid.uuid4()) if with_output else None,
     )
 
     sqs = MagicMock()

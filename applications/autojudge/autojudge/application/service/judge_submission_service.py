@@ -3,9 +3,9 @@ import time
 
 from opentelemetry import trace
 
-from autojudge.application.helper.test_case_csv import parse_test_cases, write_details
+from autojudge.application.helper.test_case_zip import parse_test_cases, write_output
 from autojudge.domain.answer import Answer
-from autojudge.domain.judge_result import JudgeResult, TestCaseDetail
+from autojudge.domain.judge_result import JudgeResult, TestCaseOutput
 from autojudge.domain.judging import evaluate
 from autojudge.domain.submission import Submission
 from autojudge.domain.test_case import TestCase
@@ -156,7 +156,7 @@ class JudgeSubmissionService(JudgeSubmissionUseCase):
                 )
 
             answer = Answer.ACCEPTED
-            details: list[TestCaseDetail] = []
+            outputs: list[TestCaseOutput] = []
             total_test_cases = len(test_cases)
             approved_test_cases = 0
             max_cpu_time_ms = 0
@@ -170,7 +170,11 @@ class JudgeSubmissionService(JudgeSubmissionUseCase):
             for idx, test_case in enumerate(test_cases):
                 run_started_at = time.perf_counter()
                 with tracer.start_as_current_span(
-                    "sandbox_run", attributes={"test_case.index": idx}
+                    "sandbox_run",
+                    attributes={
+                        "test_case.index": idx,
+                        "test_case.name": test_case.name,
+                    },
                 ):
                     result = sandbox.run(test_case.stdin)
                 run_attributes = {
@@ -186,8 +190,9 @@ class JudgeSubmissionService(JudgeSubmissionUseCase):
                 )
                 answer = evaluate(result, test_case.expected_stdout, submission.checker)
 
-                details.append(
-                    TestCaseDetail(
+                outputs.append(
+                    TestCaseOutput(
+                        name=test_case.name,
                         exit_code=result.exit_code,
                         status=result.status,
                         cpu_time_ms=result.cpu_time_ms,
@@ -202,7 +207,8 @@ class JudgeSubmissionService(JudgeSubmissionUseCase):
                 )
 
                 logger.info(
-                    f"Test case {idx} of submission {submission.submission_id} "
+                    f"Test case {idx} ({test_case.name}) "
+                    f"of submission {submission.submission_id} "
                     f"produced answer {answer} (status={result.status}, "
                     f"exit_code={result.exit_code}, cpu_time_ms={result.cpu_time_ms}, "
                     f"clock_time_ms={result.clock_time_ms}, "
@@ -217,7 +223,7 @@ class JudgeSubmissionService(JudgeSubmissionUseCase):
                     break
                 approved_test_cases += 1
 
-            details_id = self._store_details(details) if details else None
+            output_id = self._store_output(outputs) if outputs else None
 
             logger.info(
                 f"{approved_test_cases}/{total_test_cases} test cases passed "
@@ -230,15 +236,15 @@ class JudgeSubmissionService(JudgeSubmissionUseCase):
                 max_cpu_time_ms=max_cpu_time_ms,
                 max_clock_time_ms=max_clock_time_ms,
                 max_peak_memory_kb=max_peak_memory_kb,
-                details_id=details_id,
+                output_id=output_id,
             )
         finally:
             sandbox.kill()
 
-    def _store_details(self, details: list[TestCaseDetail]) -> str:
-        """Store the details of the runs as an attachment and return its ID."""
+    def _store_output(self, outputs: list[TestCaseOutput]) -> str:
+        """Store the output of the runs as an attachment and return its ID."""
 
         attachment_id = generate_id()
-        self.attachment_bucket.upload(attachment_id, write_details(details))
-        logger.info(f"Stored details with attachment ID: {attachment_id}")
+        self.attachment_bucket.upload(attachment_id, write_output(outputs))
+        logger.info(f"Stored output with attachment ID: {attachment_id}")
         return attachment_id

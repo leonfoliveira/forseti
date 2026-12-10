@@ -21,7 +21,7 @@ class JpaExecutionRepositoryAdapterTest(
                 answer = Submission.Answer.ACCEPTED,
                 totalTestCases = 3,
                 acceptedTestCases = 3,
-                details = MockEntityFactory.attachment(contest = contest, member = member, context = Attachment.Context.EXECUTION_DETAILS),
+                output = MockEntityFactory.attachment(contest = contest, member = member, context = Attachment.Context.EXECUTION_OUTPUT),
             )
 
         val saved = adapter.save(execution)

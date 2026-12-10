@@ -60,7 +60,7 @@ export class ActorOnSettingsPage extends Actor {
     const timeLimitInput = lastProblemItem.getByLabel("Time Limit (ms)");
     const memoryLimitInput = lastProblemItem.getByLabel("Memory Limit (MB)");
     const descriptionInput = lastProblemItem.getByLabel("Description (PDF)");
-    const testCasesInput = lastProblemItem.getByLabel("Test Cases (CSV)");
+    const testCasesInput = lastProblemItem.getByLabel("Test Cases (ZIP)");
 
     await titleInput.fill(problem.title);
     await timeLimitInput.fill(problem.timeLimit.toString());

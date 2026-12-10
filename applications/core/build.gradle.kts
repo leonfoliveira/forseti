@@ -35,7 +35,6 @@ dependencies {
     implementation(libs.kotlinxDatetime)
     implementation(libs.kotlinxSerializationJson)
     implementation(libs.kotlinxCoroutines)
-    implementation(libs.opencsv)
     implementation(libs.opentelemetryApi)
     implementation(libs.opentelemetryInstrumentationLogbackMdc)
     implementation(libs.postgresql)

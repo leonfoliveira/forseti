@@ -1,3 +1,4 @@
+import { strToU8, zipSync } from "fflate";
 import type { FieldErrors } from "react-hook-form";
 
 import {
@@ -13,7 +14,7 @@ import { MockDate } from "@/test/mock/MockDate";
 import { MockContestWithMembersAndProblemsDTO } from "@/test/mock/response/MockDTOs";
 import { ArrayUtil } from "@/util/ArrayUtil";
 import { DateTimeUtil } from "@/util/DateTimeUtil";
-import { TestCaseValidator } from "@/util/TestCaseValidator";
+import { TestCasesZipValidator } from "@/util/TestCasesZipValidator";
 
 describe("SettingsForm", () => {
   const validData: SettingsFormType = {
@@ -48,7 +49,7 @@ describe("SettingsForm", () => {
         memoryLimitMb: "256",
         checkerType: ProblemCheckerType.TOKENS,
         floatTolerance: "0.000001",
-        newTestCases: [new File([], "test.csv", { type: "text/csv" })],
+        newTestCases: [new File([], "test.zip", { type: "application/zip" })],
       },
     ],
     members: [
@@ -629,22 +630,22 @@ describe("SettingsForm", () => {
           "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesRequired",
         );
 
-        const largeCsv = new File(
+        const largeZip = new File(
           [new Uint8Array(10 * 1024 * 1024 + 1)],
-          "large.csv",
-          { type: "text/csv" },
+          "large.zip",
+          { type: "application/zip" },
         );
         expect(
           validate({
             ...validData,
-            problems: [{ ...baseProblem, newTestCases: [largeCsv] }],
+            problems: [{ ...baseProblem, newTestCases: [largeZip] }],
           }),
         ).toBe(
           "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesTooLarge",
         );
 
-        const wrongTypeFile = new File([], "test.pdf", {
-          type: "application/pdf",
+        const wrongTypeFile = new File([], "test.csv", {
+          type: "text/csv",
         });
         expect(
           validate({
@@ -652,8 +653,25 @@ describe("SettingsForm", () => {
             problems: [{ ...baseProblem, newTestCases: [wrongTypeFile] }],
           }),
         ).toBe(
-          "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesCSV",
+          "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesZip",
         );
+
+        // The type is checked by extension, whatever the browser reports
+        expect(
+          validate({
+            ...validData,
+            problems: [
+              {
+                ...baseProblem,
+                newTestCases: [
+                  new File([], "CASES.ZIP", {
+                    type: "application/x-zip-compressed",
+                  }),
+                ],
+              },
+            ],
+          }),
+        ).toBeUndefined();
 
         // Optional when _id exists
         expect(
@@ -662,6 +680,36 @@ describe("SettingsForm", () => {
             problems: [{ ...baseProblem, _id: "prob-1", newTestCases: [] }],
           }),
         ).toBeUndefined();
+        expect(
+          validate({
+            ...validData,
+            problems: [
+              { ...baseProblem, _id: "prob-1", newTestCases: undefined },
+            ],
+          }),
+        ).toBeUndefined();
+
+        // A replacement file of an existing problem is still checked
+        expect(
+          validate({
+            ...validData,
+            problems: [
+              { ...baseProblem, _id: "prob-1", newTestCases: [wrongTypeFile] },
+            ],
+          }),
+        ).toBe(
+          "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesZip",
+        );
+        expect(
+          validate({
+            ...validData,
+            problems: [
+              { ...baseProblem, _id: "prob-1", newTestCases: [largeZip] },
+            ],
+          }),
+        ).toBe(
+          "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesTooLarge",
+        );
       });
     });
 
@@ -816,13 +864,29 @@ describe("SettingsForm", () => {
   });
 
   describe("resolver", () => {
-    const csv = (rows: number) =>
+    const zip = (entries: Record<string, string>, name = "cases.zip") =>
       new File(
         [
-          Array.from({ length: rows }, (_, i) => `in${i},out${i}`).join("\n"),
+          zipSync(
+            Object.fromEntries(
+              Object.entries(entries).map(([key, value]) => [
+                key,
+                strToU8(value),
+              ]),
+            ),
+          ) as BlobPart,
         ],
-        "cases.csv",
-        { type: "text/csv" },
+        name,
+        { type: "application/zip" },
+      );
+    const cases = (count: number) =>
+      zip(
+        Object.fromEntries(
+          Array.from({ length: count }, (_, i) => [
+            [`${i}.in`, `in${i}`],
+            [`${i}.ans`, `out${i}`],
+          ]).flat(),
+        ),
       );
 
     const resolve = (data: SettingsFormType) =>
@@ -843,7 +907,7 @@ describe("SettingsForm", () => {
 
     it("accepts test cases files up to the maximum count", async () => {
       const result = await resolve(
-        withTestCases(csv(PROBLEM_TEST_CASES_MAX_COUNT)),
+        withTestCases(cases(PROBLEM_TEST_CASES_MAX_COUNT)),
       );
 
       expect(result.errors).toEqual({});
@@ -851,34 +915,107 @@ describe("SettingsForm", () => {
 
     it("rejects test cases files above the maximum count", async () => {
       const result = await resolve(
-        withTestCases(csv(1), csv(PROBLEM_TEST_CASES_MAX_COUNT + 1)),
+        withTestCases(cases(1), cases(PROBLEM_TEST_CASES_MAX_COUNT + 1)),
       );
 
       const problems = result.errors.problems as FieldErrors[];
       expect(result.values).toEqual({});
       expect(problems[0]).toBeUndefined();
       expect(problems[1].newTestCases).toEqual({
-        type: "file.too-many-test-cases",
+        type: "file.too-many",
         message:
           "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesTooMany",
       });
     });
 
+    it("lists the offending names in the message", async () => {
+      const result = await resolve(
+        withTestCases(zip({ "1.in": "1", "1.ans": "1", "notes.txt": "x" })),
+      );
+
+      const problems = result.errors.problems as FieldErrors[];
+      expect(problems[0].newTestCases).toEqual({
+        type: "file.invalid-entries",
+        message:
+          "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesInvalidEntries?names=notes.txt",
+      });
+    });
+
+    it("lists at most five names", async () => {
+      const extra = Object.fromEntries(
+        Array.from({ length: 6 }, (_, i) => [`${i}.txt`, "x"]),
+      );
+
+      const result = await resolve(withTestCases(zip(extra)));
+
+      const problems = result.errors.problems as FieldErrors[];
+      expect(problems[0].newTestCases?.message).toBe(
+        "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesInvalidEntries?names=" +
+          encodeURIComponent("0.txt, 1.txt, 2.txt, 3.txt, 4.txt, …").replace(
+            /%20/g,
+            "+",
+          ),
+      );
+    });
+
+    it.each([
+      ["invalid-zip", "problemTestCasesInvalidZip"],
+      ["empty", "problemTestCasesEmpty"],
+      ["too-large", "problemTestCasesTooLargeUncompressed"],
+      ["duplicate-entries", "problemTestCasesDuplicateEntries"],
+      ["incomplete-pairs", "problemTestCasesIncompletePairs"],
+      ["empty-files", "problemTestCasesEmptyFiles"],
+      ["not-text", "problemTestCasesNotText"],
+    ] as const)("maps the %s error to its message", async (error, key) => {
+      jest
+        .spyOn(TestCasesZipValidator, "validate")
+        .mockResolvedValue({ error, names: [] });
+
+      const result = await resolve(withTestCases(cases(1)));
+
+      const problems = result.errors.problems as FieldErrors[];
+      expect(problems[0].newTestCases).toEqual({
+        type: `file.${error}`,
+        message: `[slug].(dashboard)._common.settings.SettingsForm.${key}`,
+      });
+    });
+
     it("keeps schema errors of the same problem", async () => {
-      const data = withTestCases(csv(PROBLEM_TEST_CASES_MAX_COUNT + 1));
+      const data = withTestCases(cases(PROBLEM_TEST_CASES_MAX_COUNT + 1));
       data.problems[0].title = "";
 
       const result = await resolve(data);
 
       const problems = result.errors.problems as FieldErrors[];
       expect(problems[0].title).toBeDefined();
-      expect(problems[0].newTestCases?.type).toBe("file.too-many-test-cases");
+      expect(problems[0].newTestCases?.type).toBe("file.too-many");
+    });
+
+    it("keeps the schema error of the test cases field", async () => {
+      jest
+        .spyOn(TestCasesZipValidator, "validate")
+        .mockResolvedValue({ error: "empty", names: [] });
+      const data = withTestCases(cases(1));
+      data.problems.push({ ...data.problems[0] });
+      data.problems[0].timeLimitMs = "";
+      data.problems[1].newTestCases = [
+        new File([new Uint8Array(10 * 1024 * 1024 + 1)], "large.zip"),
+      ];
+
+      const result = await resolve(data);
+
+      const problems = result.errors.problems as FieldErrors[];
+      expect(problems[0].timeLimitMs).toBeDefined();
+      expect(problems[0].newTestCases?.type).toBe("file.empty");
+      expect(problems[1].newTestCases?.message).toBe(
+        "[slug].(dashboard)._common.settings.SettingsForm.problemTestCasesTooLarge",
+      );
     });
 
     it("keeps array-level problem errors", async () => {
       const data = withTestCases(
         ...Array.from({ length: 21 }, () =>
-          csv(PROBLEM_TEST_CASES_MAX_COUNT + 1),
+          cases(PROBLEM_TEST_CASES_MAX_COUNT + 1),
         ),
       );
 
@@ -889,28 +1026,40 @@ describe("SettingsForm", () => {
       );
     });
 
-    it("ignores problems without new test cases and unparseable files", async () => {
-      jest.spyOn(TestCaseValidator, "count").mockResolvedValue(null);
-      const data = withTestCases(csv(PROBLEM_TEST_CASES_MAX_COUNT + 1));
+    it("ignores problems without new test cases and non-zip files", async () => {
+      const validate = jest.spyOn(TestCasesZipValidator, "validate");
+      const data = withTestCases(cases(1));
       data.problems.push({
         ...validData.problems[0],
         _id: "problem-2",
         newTestCases: [],
       });
+      data.problems.push({
+        ...validData.problems[0],
+        newTestCases: [new File(["1,2"], "cases.csv")],
+      });
 
       const result = await resolve(data);
 
-      expect(result.errors).toEqual({});
+      expect(validate).toHaveBeenCalledTimes(1);
+      const problems = result.errors.problems as FieldErrors[];
+      expect(problems[0]).toBeUndefined();
+      expect(problems[1]).toBeUndefined();
+      expect(problems[2].newTestCases?.type).toBe("file.invalid-type");
     });
 
-    it("counts each test cases file once", async () => {
-      const count = jest.spyOn(TestCaseValidator, "count");
-      const data = withTestCases(csv(2));
+    it("validates each test cases file once", async () => {
+      const validate = jest.spyOn(TestCasesZipValidator, "validate");
+      const data = withTestCases(cases(2));
 
       await resolve(data);
       await resolve(data);
 
-      expect(count).toHaveBeenCalledTimes(1);
+      expect(validate).toHaveBeenCalledTimes(1);
+      expect(validate).toHaveBeenCalledWith(
+        data.problems[0].newTestCases![0],
+        PROBLEM_TEST_CASES_MAX_COUNT,
+      );
     });
   });
 
