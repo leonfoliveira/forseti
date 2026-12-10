@@ -96,6 +96,19 @@ jest.mock("@/app/_lib/component/shadcn/dropdown-menu", () => ({
     <div {...props}>{children}</div>
   ),
 }));
+jest.mock("@/app/_lib/component/shadcn/collapsible", () => ({
+  Collapsible: ({ children, ...props }: any) => (
+    <div {...props}>{children}</div>
+  ),
+  CollapsibleTrigger: ({ children, ...props }: any) => (
+    <button type="button" {...props}>
+      {children}
+    </button>
+  ),
+  CollapsibleContent: ({ children, ...props }: any) => (
+    <div {...props}>{children}</div>
+  ),
+}));
 jest.mock("@/app/_lib/component/shadcn/badge", () => ({
   Badge: ({ children, ...props }: any) => <span {...props}>{children}</span>,
 }));

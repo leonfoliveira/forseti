@@ -1,5 +1,4 @@
 import clsx from "clsx";
-import type { ParseKeys } from "i18next";
 import { AlertCircleIcon, SaveIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -29,16 +28,13 @@ import { ContestSlice } from "@/app/_lib/store/slice/ContestSlice";
 import { AdminDashboardSlice } from "@/app/_lib/store/slice/dashboard/AdminDashboardSlice";
 import { useAppDispatch } from "@/app/_lib/store/Store";
 import {
-  CONTEST_MEMBERS_MAX_COUNT,
-  CONTEST_PROBLEMS_MAX_COUNT,
-  MEMBER_LOGIN_MAX_LENGTH,
-  MEMBER_NAME_MAX_LENGTH,
-  MEMBER_PASSWORD_MAX_LENGTH,
   SettingsForm,
   SettingsFormType,
 } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
 import { SettingsPageContestTab } from "@/app/[slug]/(dashboard)/_common/settings/SettingsPageContestTab";
+import { SettingsPageMembersHelp } from "@/app/[slug]/(dashboard)/_common/settings/SettingsPageMembersHelp";
 import { SettingsPageMembersTab } from "@/app/[slug]/(dashboard)/_common/settings/SettingsPageMembersTab";
+import { SettingsPageProblemsHelp } from "@/app/[slug]/(dashboard)/_common/settings/SettingsPageProblemsHelp";
 import { SettingsPageProblemsTab } from "@/app/[slug]/(dashboard)/_common/settings/SettingsPageProblemsTab";
 import { Composition } from "@/config/composition";
 import { routes } from "@/config/routes";
@@ -255,75 +251,13 @@ export function SettingsPage({ contest, leaderboard }: Props) {
         </Form>
 
         {selectedTab === TabKey.PROBLEMS && (
-          <Alert
-            className="bg-muted/50 mt-4 w-full py-2"
-            data-testid="problems-help"
-          >
-            <AlertDescription className="text-xs">
-              <FormattedMessage
-                id="[slug].(dashboard)._common.settings.SettingsPage.problemsHelp"
-                values={{
-                  count: problemsCount,
-                  max: CONTEST_PROBLEMS_MAX_COUNT,
-                }}
-              />
-              <HelpExample
-                label="problems.zip"
-                id="[slug].(dashboard)._common.settings.SettingsPage.problemsHelpZipExample"
-              />
-              <HelpExample
-                label="A/problem.json"
-                id="[slug].(dashboard)._common.settings.SettingsPage.problemsHelpJsonExample"
-              />
-            </AlertDescription>
-          </Alert>
+          <SettingsPageProblemsHelp count={problemsCount} />
         )}
 
         {selectedTab === TabKey.MEMBERS && (
-          <Alert
-            className="bg-muted/50 mt-4 w-full py-2"
-            data-testid="members-help"
-          >
-            <AlertDescription className="text-xs">
-              <FormattedMessage
-                id="[slug].(dashboard)._common.settings.SettingsPage.membersHelp"
-                values={{
-                  count: membersCount,
-                  max: CONTEST_MEMBERS_MAX_COUNT,
-                  nameMax: MEMBER_NAME_MAX_LENGTH,
-                  loginMax: MEMBER_LOGIN_MAX_LENGTH,
-                  passwordMax: MEMBER_PASSWORD_MAX_LENGTH,
-                }}
-              />
-              <HelpExample
-                label="members.csv"
-                id="[slug].(dashboard)._common.settings.SettingsPage.membersHelpCsvExample"
-              />
-              <HelpExample
-                label="members.json"
-                id="[slug].(dashboard)._common.settings.SettingsPage.membersHelpJsonExample"
-              />
-            </AlertDescription>
-          </Alert>
+          <SettingsPageMembersHelp count={membersCount} />
         )}
       </div>
     </Page>
-  );
-}
-
-/**
- * An example file of the settings help, with its lines and tab indentation.
- */
-function HelpExample({ label, id }: { label: string; id: ParseKeys }) {
-  return (
-    <div className="mt-2 w-full min-w-0">
-      <span className="font-mono font-semibold">{label}</span>
-      <pre
-        className="bg-card text-card-foreground mt-1 overflow-x-auto rounded-md border p-2 font-mono whitespace-pre tab-4"
-        data-testid="settings-help-example"
-      >
-        <FormattedMessage id={id} />
-      </pre>
-    </div>
   );
 }

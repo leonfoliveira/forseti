@@ -354,13 +354,7 @@
             "dialogTitle": "Confirmar Alterações",
             "dialogDescription": "Tem certeza de que deseja aplicar estas alterações?",
             "dialogInProgressAlertTitle": "Competição em Andamento",
-            "dialogInProgressAlertDescription": "Esta competição está atualmente em andamento. Alterar as configurações pode afetar a experiência dos participantes. Revise suas alterações com cuidado antes de confirmar.",
-            "problemsHelp": "{{count}} de até {{max}} problemas. Carregar um pacote adiciona os problemas dele ao formulário. Um pacote é um .zip com uma pasta por problema, na ordem em que o ls -v lista as pastas (como os casos de teste). Cada pasta tem um problem.json, os arquivos que ele cita e uma pasta tests com os arquivos .in e .ans dos casos de teste. O problem.json é um objeto com as chaves title, color, timeLimitMs, memoryLimitMb, statement (o caminho do PDF na pasta) e checker, um objeto com as chaves type (TOKENS, FLOAT ou CUSTOM), floatTolerance e, no CUSTOM, language (CPP_17, JAVA_21, PYTHON_312 ou NODE_22) e file (o caminho do código-fonte, cujo nome de arquivo é mantido: um checker Java deve ter o nome da sua classe pública). Cor, limites e checker são opcionais.",
-            "problemsHelpZipExample": "problems.zip\n\tA/\n\t\tproblem.json\n\t\tstatement.pdf\n\t\tChecker.java\n\t\ttests/\n\t\t\t01.in\n\t\t\t02.in\n\tB/\n\t\tproblem.json\n\t\tstatement.pdf\n\t\ttests/\n\t\t\t01.in\n\t\t\t01.ans\n\t\t\t02.in\n\t\t\t02.ans",
-            "problemsHelpJsonExample": "{\n\t\"title\": \"Soma\",\n\t\"color\": \"#ff0000\",\n\t\"timeLimitMs\": 1000,\n\t\"memoryLimitMb\": 256,\n\t\"statement\": \"statement.pdf\",\n\t\"checker\": {\n\t\t\"type\": \"CUSTOM\",\n\t\t\"language\": \"JAVA_21\",\n\t\t\"file\": \"Checker.java\"\n\t}\n}",
-            "membersHelp": "{{count}} de até {{max}} membros. Nomes têm até {{nameMax}} caracteres, logins até {{loginMax}} e senhas até {{passwordMax}}. Carregar um arquivo adiciona os membros dele ao formulário, a menos que algum login já esteja em uso: um CSV tem um membro por linha como name,type,login,password,ip, e um JSON é um array de objetos com essas chaves. O tipo é ADMIN, JUDGE, STAFF, AUDITOR, CONTESTANT ou UNOFFICIAL_CONTESTANT, e o IP é opcional.",
-            "membersHelpCsvExample": "Time 1,CONTESTANT,team1,secret\nTime 2,UNOFFICIAL_CONTESTANT,team2,secret\nAlice,JUDGE,alice,secret,10.0.0.5",
-            "membersHelpJsonExample": "[\n\t{ \"name\": \"Time 1\", \"type\": \"CONTESTANT\", \"login\": \"team1\", \"password\": \"secret\" },\n\t{ \"name\": \"Alice\", \"type\": \"JUDGE\", \"login\": \"alice\", \"password\": \"secret\", \"ip\": \"10.0.0.5\" }\n]"
+            "dialogInProgressAlertDescription": "Esta competição está atualmente em andamento. Alterar as configurações pode afetar a experiência dos participantes. Revise suas alterações com cuidado antes de confirmar."
           },
           "SettingsPageContestTab": {
             "unfrozenSuccess": "A competição foi descongelada com sucesso",
@@ -450,6 +444,25 @@
             "buttonLoadPackage": "Carregar Pacote",
             "buttonClearAll": "Limpar Tudo",
             "loadProblemsFailed": "Falha ao carregar problemas do pacote."
+          },
+          "SettingsPageProblemsHelp": {
+            "count": "{{count}} de até {{max}} problemas.",
+            "load": "Carregar um pacote adiciona os problemas dele à lista.",
+            "format": "Formato do pacote e exemplos",
+            "folders": "Um .zip com uma pasta por problema, na ordem em que o ls -v as lista.",
+            "folderContents": "Cada pasta tem um problem.json, o PDF do enunciado, uma pasta tests com os arquivos .in e .ans e, no checker personalizado, o código dele.",
+            "zipExample": "problems.zip\n\tA/\n\t\tproblem.json\n\t\tstatement.pdf\n\t\tChecker.java\n\t\ttests/\n\t\t\t01.in\n\t\t\t02.in\n\tB/\n\t\tproblem.json\n\t\tstatement.pdf\n\t\ttests/\n\t\t\t01.in\n\t\t\t01.ans\n\t\t\t02.in\n\t\t\t02.ans",
+            "jsonExample": "{\n\t\"title\": \"Soma\",\n\t\"color\": \"#ff0000\",\n\t\"timeLimitMs\": 1000,\n\t\"memoryLimitMb\": 256,\n\t\"statement\": \"statement.pdf\",\n\t\"checker\": {\n\t\t\"type\": \"CUSTOM\",\n\t\t\"language\": \"JAVA_21\",\n\t\t\"file\": \"Checker.java\"\n\t}\n}"
+          },
+          "SettingsPageMembersHelp": {
+            "count": "{{count}} de até {{max}} membros.",
+            "limits": "Nomes têm até {{nameMax}} caracteres, logins até {{loginMax}} e senhas até {{passwordMax}}.",
+            "load": "Carregar um arquivo adiciona os membros dele à lista. Os logins devem ser únicos.",
+            "format": "Formatos dos arquivos e exemplos",
+            "csv": "CSV: um membro por linha, sem cabeçalho, como name,type,login,password,ip.",
+            "json": "JSON: um array de objetos com as chaves name, type, login, password e ip. O IP é opcional.",
+            "csvExample": "Time 1,CONTESTANT,team1,secret\nTime 2,UNOFFICIAL_CONTESTANT,team2,secret\nAlice,JUDGE,alice,secret,10.0.0.5",
+            "jsonExample": "[\n\t{ \"name\": \"Time 1\", \"type\": \"CONTESTANT\", \"login\": \"team1\", \"password\": \"secret\" },\n\t{ \"name\": \"Alice\", \"type\": \"JUDGE\", \"login\": \"alice\", \"password\": \"secret\", \"ip\": \"10.0.0.5\" }\n]"
           }
         },
         "submissions": {
