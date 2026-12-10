@@ -38,8 +38,6 @@ Each application in this repository has its own automated GitHub Actions workflo
 
 - Code Coverage: All PRs must maintain or exceed a minimum code coverage threshold of 90%.
 
-- Mutation Testing: A weekly workflow (`mutation-test.yaml`, also runnable on demand) mutates the critical business rules of core, autojudge and webapp and publishes the reports as artifacts. It does not block PRs, but a score drop should be fixed with stronger assertions.
-
 - Regression Tests on PR:
 
   - Regression tests in CI do not run automatically.

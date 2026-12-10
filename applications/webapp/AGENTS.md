@@ -159,8 +159,6 @@ Test conventions:
 
 Coverage excludes the generated Shadcn components, `src/config`, `src/domain`, and `src/port` by design. Keep 90% line and branch coverage for the remaining collected source.
 
-`npm run test:mutation` runs Stryker (`stryker.config.json`) on `src/util` and `src/app/_lib/store`, writing `reports/mutation/` (ignored), and fails below an 85% mutation score. It runs weekly in `.github/workflows/mutation-test.yaml`, not on pull requests. When changing leaderboard sorting/merging or dashboard slices, run it with `npx stryker run --mutate <file>` and kill new survivors.
-
 ## Adding or changing a feature
 
 1. Search for a similar page/service/repository pair and preserve its package placement.

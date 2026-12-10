@@ -172,8 +172,6 @@ Both workflows:
 7. Preserve Compose diagnostics and Playwright reports/videos.
 8. Tear down the Compose environment and volumes.
 
-Load tests run in separate workflows; see the [load test guide](../load/AGENTS.md).
-
 CI sets `CI=true`, so Playwright forbids `test.only`, enables one retry, and uses a single worker.
 
 ## TypeScript conventions

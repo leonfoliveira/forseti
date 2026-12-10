@@ -187,14 +187,6 @@ The pytest configuration:
 - generates terminal and `htmlcov/` reports
 - defines the `integration` marker
 
-Mutation testing: `[tool.mutmut]` in `pyproject.toml` mutates `domain/judging.py`,
-`judge_submission_service.py`, `test_case_zip.py`, `version_sort.py`, `parse_util.py` and `submission_message.py`
-against the unit tests. mutmut is not in `requirements.txt`; install it
-(`pip install mutmut==3.10.0`) and run `mutmut run`, then `mutmut results` / `mutmut show <name>`.
-Its working copy `mutants/` is ignored. It runs weekly in `.github/workflows/mutation-test.yaml` and
-fails below a 70% score; most survivors are log, span and metric names. Tests must not depend on
-their location in the tree (they also run from `mutants/`).
-
 Unit test conventions:
 
 - Test services with `MagicMock(spec=<Port>)` collaborators passed to their constructors, and

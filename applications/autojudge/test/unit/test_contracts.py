@@ -18,7 +18,6 @@ from autojudge.domain.judge_result import JudgeResult
 from autojudge.domain.language import Language
 from autojudge.worker.submission_message import SubmissionMessage
 
-# Searched upwards so the tests also run from copies of the tree (e.g. mutmut's mutants/)
 CONTRACTS_DIR = next(
     parent / "contracts" / "sqs"
     for parent in Path(__file__).resolve().parents

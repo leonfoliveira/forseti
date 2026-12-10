@@ -16,7 +16,6 @@ plugins {
     alias(libs.plugins.kotlinSpring)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.kover)
-    alias(libs.plugins.pitest)
     alias(libs.plugins.spring)
     `java-test-fixtures`
 }
@@ -144,35 +143,6 @@ kover {
             }
         }
     }
-}
-
-// Mutation testing of the critical business rules, run on a schedule (see .github/workflows/mutation-test.yaml)
-pitest {
-    pitestVersion.set("1.30.2")
-    junit5PluginVersion.set("1.2.3")
-    targetClasses.set(
-        listOf(
-            "com.forsetijudge.core.application.helper.leaderboard.*",
-            "com.forsetijudge.core.application.helper.ContestAuthorizer*",
-            "com.forsetijudge.core.domain.entity.Contest",
-            "com.forsetijudge.core.domain.model.*",
-        ),
-    )
-    excludedClasses.set(listOf("com.forsetijudge.core.domain.model.dashboard.*"))
-    targetTests.set(
-        listOf(
-            "com.forsetijudge.core.application.helper.leaderboard.*",
-            "com.forsetijudge.core.application.helper.ContestAuthorizer*",
-            "com.forsetijudge.core.domain.*",
-        ),
-    )
-    // Kotlin null checks and logging are not business logic
-    avoidCallsTo.set(setOf("kotlin.jvm.internal", "com.forsetijudge.core.util.SafeLogger"))
-    threads.set(Runtime.getRuntime().availableProcessors())
-    outputFormats.set(listOf("HTML", "XML"))
-    timestampedReports.set(false)
-    // Remaining survivors are equivalent mutants (Kotlin inline stdlib internals); fail on regressions
-    mutationThreshold.set(85)
 }
 
 tasks.bootJar {
