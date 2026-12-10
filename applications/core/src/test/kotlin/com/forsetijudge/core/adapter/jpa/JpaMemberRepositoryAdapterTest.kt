@@ -4,6 +4,7 @@ import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.factory.MockEntityFactory
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.UUID
 
@@ -108,5 +109,24 @@ class JpaMemberRepositoryAdapterTest(
         val members = adapter.findAllByContestIdAndTypeIn(contest.id, setOf(Member.Type.CONTESTANT, Member.Type.JUDGE))
 
         assertEquals(setOf(contestant.id, judge.id), members.map { it.id }.toSet())
+    }
+
+    @Test
+    fun `findAllByContestIdOrContestIsNull returns active contest members and global members`() {
+        val contest = persistContest()
+        val member = persistMember(contest)
+        val global = persistMember(null, Member.Type.ROOT)
+        val otherContestMember = persistMember(persistContest())
+        val deleted = persistMember(contest).also { adapter.delete(it) }
+        val deletedGlobal = persistMember(null, Member.Type.ADMIN).also { adapter.delete(it) }
+        val deletedContest = persistContest()
+        val orphan = persistMember(deletedContest)
+        contestAdapter.delete(deletedContest)
+
+        val ids = adapter.findAllByContestIdOrContestIsNull(contest.id).map { it.id }.toSet()
+
+        // The database is shared between tests, so only the members created here are checked.
+        assertTrue(ids.containsAll(setOf(member.id, global.id)))
+        assertTrue(ids.none { it in setOf(otherContestMember.id, deleted.id, deletedGlobal.id, orphan.id) })
     }
 }

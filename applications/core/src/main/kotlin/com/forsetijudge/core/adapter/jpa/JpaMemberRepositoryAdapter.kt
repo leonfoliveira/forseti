@@ -35,6 +35,12 @@ interface JpaMemberRepository : JpaBaseRepository<Member> {
         contestId: UUID,
     ): Member?
 
+    @Query(
+        "SELECT m FROM Member m " +
+            "WHERE (fk(m.contest) IS NULL OR fk(m.contest) = ?1) AND m.deletedAt IS NULL",
+    )
+    fun findAllByContestIdOrContestIsNull(contestId: UUID): List<Member>
+
     @Query("SELECT m FROM Member m WHERE m.contest.id = ?1 AND m.type IN ?2 AND m.deletedAt IS NULL")
     fun findAllByContestIdAndTypeIn(
         contestId: UUID,
@@ -64,6 +70,9 @@ class JpaMemberRepositoryAdapter(
         login: String,
         contestId: UUID,
     ): Member? = jpaMemberRepository.findByLoginAndContestIdOrContestIsNull(login, contestId)
+
+    override fun findAllByContestIdOrContestIsNull(contestId: UUID): List<Member> =
+        jpaMemberRepository.findAllByContestIdOrContestIsNull(contestId)
 
     override fun findAllByContestIdAndTypeIn(
         contestId: UUID,

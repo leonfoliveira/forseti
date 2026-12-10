@@ -7,6 +7,7 @@ import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 import {
   MockContestWithMembersAndProblemsDTO,
   MockMemberResponseDTO,
+  MockProblemResponseDTO,
   MockSessionResponseDTO,
   MockSubmissionWithCodeResponseDTO,
 } from "@/test/mock/response/MockDTOs";
@@ -32,13 +33,21 @@ jest.mock(
 
 describe("SubmissionsPage", () => {
   it("renders submissions table", async () => {
-    const submissions = [MockSubmissionWithCodeResponseDTO()];
+    const member = MockMemberResponseDTO();
+    const problem = MockProblemResponseDTO();
+    const submissions = [
+      MockSubmissionWithCodeResponseDTO({
+        memberId: member.id,
+        problemId: problem.id,
+      }),
+    ];
 
     await renderWithProviders(
       <SubmissionsPage
         submissions={submissions}
         memberSubmissions={[]}
-        problems={[]}
+        members={[member]}
+        problems={[problem]}
         onCreate={jest.fn()}
       />,
       { session: MockSessionResponseDTO() },
@@ -48,10 +57,10 @@ describe("SubmissionsPage", () => {
       screen.getByTestId("submission-timestamp"),
     ).not.toBeEmptyDOMElement();
     expect(screen.getByTestId("submission-member")).toHaveTextContent(
-      submissions[0].member.name,
+      member.name,
     );
     expect(screen.getByTestId("submission-problem")).toHaveTextContent(
-      submissions[0].problem.letter,
+      problem.letter,
     );
     expect(screen.getByTestId("submission-language")).toHaveTextContent(
       "C++ 17",
@@ -66,7 +75,7 @@ describe("SubmissionsPage", () => {
     const session = MockSessionResponseDTO();
     const memberSubmissions = [
       MockSubmissionWithCodeResponseDTO({
-        member: MockMemberResponseDTO({ id: session.member.id }),
+        memberId: session.member.id,
       }),
     ];
     const submissions = [
@@ -78,6 +87,7 @@ describe("SubmissionsPage", () => {
       <SubmissionsPage
         submissions={submissions}
         memberSubmissions={memberSubmissions}
+        members={[]}
         problems={[]}
         onCreate={jest.fn()}
       />,
@@ -96,6 +106,7 @@ describe("SubmissionsPage", () => {
       <SubmissionsPage
         submissions={[]}
         memberSubmissions={[]}
+        members={[]}
         problems={[]}
         onCreate={jest.fn()}
       />,
@@ -114,6 +125,7 @@ describe("SubmissionsPage", () => {
       <SubmissionsPage
         submissions={submissions}
         memberSubmissions={[]}
+        members={[]}
         problems={[]}
         canDownloadAny
         canViewExecutions
@@ -145,6 +157,7 @@ describe("SubmissionsPage", () => {
               updatedAt: sixMinutesAgo,
             }),
           ]}
+          members={[]}
           problems={[]}
           warnPendingJudging
         />,
@@ -169,6 +182,7 @@ describe("SubmissionsPage", () => {
               updatedAt: fourMinutesAgo,
             }),
           ]}
+          members={[]}
           problems={[]}
           warnPendingJudging
         />,
@@ -195,6 +209,7 @@ describe("SubmissionsPage", () => {
           submissions={[
             MockSubmissionWithCodeResponseDTO({ updatedAt: sixMinutesAgo }),
           ]}
+          members={[]}
           problems={[]}
           warnPendingJudging
         />,
@@ -219,6 +234,7 @@ describe("SubmissionsPage", () => {
               updatedAt: sixMinutesAgo,
             }),
           ]}
+          members={[]}
           problems={[]}
         />,
         {
@@ -250,6 +266,7 @@ describe("SubmissionsPage", () => {
             }),
             MockSubmissionWithCodeResponseDTO({ updatedAt: sixMinutesAgo }),
           ]}
+          members={[]}
           problems={[]}
           warnPendingJudging
         />,

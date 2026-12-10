@@ -6,6 +6,7 @@ import { SubmissionsPage } from "@/app/[slug]/(dashboard)/_common/submissions/Su
 import { SubmissionWithCodeAndExecutionsResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeAndExecutionsResponseDTO";
 
 export function JudgeSubmissionsPage() {
+  const members = useAppSelector((state) => state.judgeDashboard.members);
   const submissions = useAppSelector(
     (state) => state.judgeDashboard.submissions,
   );
@@ -14,6 +15,7 @@ export function JudgeSubmissionsPage() {
 
   return (
     <SubmissionsPage
+      members={members}
       submissions={submissions}
       problems={problems}
       canViewExecutions

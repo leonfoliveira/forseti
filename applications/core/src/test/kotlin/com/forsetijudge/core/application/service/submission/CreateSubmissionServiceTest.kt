@@ -84,8 +84,8 @@ class CreateSubmissionServiceTest {
 
         val response = service.execute(command)
 
-        assertEquals(member.id, response.member.id)
-        assertEquals(problem.id, response.problem.id)
+        assertEquals(member.id, response.memberId)
+        assertEquals(problem.id, response.problemId)
         assertEquals(Submission.Status.JUDGING, response.status)
         assertEquals(now, response.createdAt)
         verify(submissionRepository).save(any())

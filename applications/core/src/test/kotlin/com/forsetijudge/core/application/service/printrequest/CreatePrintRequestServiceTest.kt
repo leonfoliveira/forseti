@@ -158,7 +158,7 @@ class CreatePrintRequestServiceTest {
         val result = service.execute(command(committedAttachment))
 
         assertEquals(committedAttachment.id, result.attachment.id)
-        assertEquals(member.id, result.member.id)
+        assertEquals(member.id, result.memberId)
         verify(attachmentCommiter, never()).commit(any(), any(), any())
         val captor = argumentCaptor<PrintRequest>()
         verify(printRequestRepository).save(captor.capture())

@@ -126,7 +126,10 @@ describe("SettingsPageContestTab", () => {
 
     expect(Composition.contestWriter.freeze).toHaveBeenCalledWith(contest.id);
     expect(useToast().success).toHaveBeenCalled();
-    expect(store.getState().adminDashboard.contest).toEqual(updatedContest);
+    const { members, problems, ...contestFields } = updatedContest;
+    expect(store.getState().adminDashboard.contest).toEqual(contestFields);
+    expect(store.getState().adminDashboard.members).toEqual(members);
+    expect(store.getState().adminDashboard.problems).toEqual(problems);
     expect(store.getState().contest).toEqual(updatedContest);
   });
 
@@ -204,7 +207,10 @@ describe("SettingsPageContestTab", () => {
 
     expect(Composition.contestWriter.unfreeze).toHaveBeenCalledWith(contest.id);
     expect(useToast().success).toHaveBeenCalled();
-    expect(store.getState().adminDashboard.contest).toEqual(updatedContest);
+    const { members, problems, ...contestFields } = updatedContest;
+    expect(store.getState().adminDashboard.contest).toEqual(contestFields);
+    expect(store.getState().adminDashboard.members).toEqual(members);
+    expect(store.getState().adminDashboard.problems).toEqual(problems);
     expect(store.getState().contest).toEqual(updatedContest);
   });
 
@@ -320,7 +326,10 @@ describe("SettingsPageContestTab", () => {
       contest.id,
     );
     expect(useToast().success).toHaveBeenCalled();
-    expect(store.getState().adminDashboard.contest).toEqual(updatedContest);
+    const { members, problems, ...contestFields } = updatedContest;
+    expect(store.getState().adminDashboard.contest).toEqual(contestFields);
+    expect(store.getState().adminDashboard.members).toEqual(members);
+    expect(store.getState().adminDashboard.problems).toEqual(problems);
     expect(store.getState().contest).toEqual(updatedContest);
   });
 
@@ -394,7 +403,10 @@ describe("SettingsPageContestTab", () => {
 
     expect(Composition.contestWriter.forceEnd).toHaveBeenCalledWith(contest.id);
     expect(useToast().success).toHaveBeenCalled();
-    expect(store.getState().adminDashboard.contest).toEqual(updatedContest);
+    const { members, problems, ...contestFields } = updatedContest;
+    expect(store.getState().adminDashboard.contest).toEqual(contestFields);
+    expect(store.getState().adminDashboard.members).toEqual(members);
+    expect(store.getState().adminDashboard.problems).toEqual(problems);
     expect(store.getState().contest).toEqual(updatedContest);
   });
 

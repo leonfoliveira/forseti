@@ -11,6 +11,7 @@ import com.forsetijudge.core.port.input.usecase.dashboard.BuildSpectatorDashboar
 import com.forsetijudge.core.port.output.repository.ClarificationRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
+import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class BuildSpectatorDashboardService(
     private val contestRepository: ContestRepository,
+    private val memberRepository: MemberRepository,
     private val submissionRepository: SubmissionRepository,
     private val frozenSubmissionRepository: FrozenSubmissionRepository,
     private val clarificationRepository: ClarificationRepository,
@@ -64,7 +66,7 @@ class BuildSpectatorDashboardService(
             SpectatorDashboard(
                 contest = contest,
                 leaderboard = leaderboard,
-                members = contest.members,
+                members = memberRepository.findAllByContestIdOrContestIsNull(contest.id),
                 problems = contest.problems,
                 submissions = submissions,
                 announcements = contest.announcements,

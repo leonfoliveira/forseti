@@ -6,6 +6,7 @@ import { SubmissionsPage } from "@/app/[slug]/(dashboard)/_common/submissions/Su
 import { SubmissionWithCodeAndExecutionsResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeAndExecutionsResponseDTO";
 
 export function AdminSubmissionsPage() {
+  const members = useAppSelector((state) => state.adminDashboard.members);
   const submissions = useAppSelector(
     (state) => state.adminDashboard.submissions,
   );
@@ -14,6 +15,7 @@ export function AdminSubmissionsPage() {
 
   return (
     <SubmissionsPage
+      members={members}
       submissions={submissions}
       problems={problems}
       canViewExecutions

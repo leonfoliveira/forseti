@@ -2,7 +2,7 @@ package com.forsetijudge.core.application.service.member
 
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
-import com.forsetijudge.core.port.dto.response.member.toResponseDTO
+import com.forsetijudge.core.port.dto.response.member.toWithLoginResponseDTO
 import com.forsetijudge.core.port.input.usecase.member.FindMemberByIdUseCase
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.util.IdGenerator
@@ -33,6 +33,6 @@ class FindMemberByIdServiceTest {
 
         val result = service.execute(FindMemberByIdUseCase.Command(memberId = member.id))
 
-        assertEquals(member.toResponseDTO(), result)
+        assertEquals(member.toWithLoginResponseDTO(), result)
     }
 }

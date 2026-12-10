@@ -3,6 +3,7 @@ import { useAppDispatch, useAppSelector } from "@/app/_lib/store/Store";
 import { PrintRequestsPage } from "@/app/[slug]/(dashboard)/_common/printRequests/PrintRequestsPage";
 
 export function StaffPrintRequestsPage() {
+  const members = useAppSelector((state) => state.staffDashboard.members);
   const printRequests = useAppSelector(
     (state) => state.staffDashboard.printRequests,
   );
@@ -10,6 +11,7 @@ export function StaffPrintRequestsPage() {
 
   return (
     <PrintRequestsPage
+      members={members}
       printRequests={printRequests}
       canUpdate
       onUpdate={(updatedPrintRequest) => {

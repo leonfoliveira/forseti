@@ -21,6 +21,7 @@ describe("ContestantLeaderboardPage", () => {
 
     expect(LeaderboardPage).toHaveBeenCalledWith(
       {
+        members: contestantDashboard.members,
         problems: contestantDashboard.problems,
         leaderboard: contestantDashboard.leaderboard,
       },

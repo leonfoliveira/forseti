@@ -14,9 +14,7 @@ import {
   MockContestResponseDTO,
   MockLeaderboardCellResponseDTO,
   MockLeaderboardResponseDTO,
-  MockMemberResponseDTO,
   MockPrintRequestResponseDTO,
-  MockProblemResponseDTO,
   MockSessionResponseDTO,
   MockSubmissionResponseDTO,
   MockSubmissionWithCodeResponseDTO,
@@ -261,9 +259,9 @@ describe("ContestantDashboardProvider", () => {
       const { store } = await renderDashboardProvider();
 
       const handler = getMemberListener("SUBMISSION_UPDATED");
-      const problem = MockProblemResponseDTO({ letter: "A", color: "#ff0000" });
+      const problem = dashboardData.problems[0];
       const submission = MockSubmissionWithCodeResponseDTO({
-        problem,
+        problemId: problem.id,
         answer: SubmissionAnswer.ACCEPTED,
       });
 
@@ -283,9 +281,9 @@ describe("ContestantDashboardProvider", () => {
       const { store } = await renderDashboardProvider();
 
       const handler = getMemberListener("SUBMISSION_UPDATED");
-      const problem = MockProblemResponseDTO({ letter: "B" });
+      const problem = dashboardData.problems[0];
       const submission = MockSubmissionWithCodeResponseDTO({
-        problem,
+        problemId: problem.id,
         answer: SubmissionAnswer.WRONG_ANSWER,
       });
 
@@ -304,9 +302,9 @@ describe("ContestantDashboardProvider", () => {
       const { store } = await renderDashboardProvider();
 
       const handler = getMemberListener("SUBMISSION_UPDATED");
-      const problem = MockProblemResponseDTO({ letter: "C" });
+      const problem = dashboardData.problems[0];
       const submission = MockSubmissionWithCodeResponseDTO({
-        problem,
+        problemId: problem.id,
         answer,
       });
 
@@ -325,9 +323,9 @@ describe("ContestantDashboardProvider", () => {
       const { store } = await renderDashboardProvider();
 
       const handler = getMemberListener("SUBMISSION_UPDATED");
-      const problem = MockProblemResponseDTO({ letter: "D" });
+      const problem = dashboardData.problems[0];
       const submission = MockSubmissionWithCodeResponseDTO({
-        problem,
+        problemId: problem.id,
         answer,
       });
 
@@ -346,7 +344,7 @@ describe("ContestantDashboardProvider", () => {
 
       const handler = getDashboardListener("ANNOUNCEMENT_CREATED");
       const announcement = MockAnnouncementResponseDTO({
-        member: MockMemberResponseDTO({ id: session.member.id }),
+        memberId: session.member.id,
       });
 
       handler(announcement);

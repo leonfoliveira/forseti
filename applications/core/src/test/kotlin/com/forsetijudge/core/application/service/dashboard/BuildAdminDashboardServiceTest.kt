@@ -60,10 +60,13 @@ class BuildAdminDashboardServiceTest {
         whenever(submissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
         whenever(clarificationRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
         whenever(printRequestRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
+        val contestant = MockEntityFactory.member(contest = contest)
+        whenever(memberRepository.findAllByContestIdOrContestIsNull(contest.id)).thenReturn(listOf(root, contestant))
 
         val result = service.execute(BuildAdminDashboardUseCase.Command(contest.id))
 
         assertEquals(contest.id, result.contest.id)
+        assertEquals(listOf(root.id, contestant.id), result.members.map { it.id })
         verify(leaderboardBuilder).get(contest, false)
         verify(leaderboardBuilder).get(contest, true)
         verify(submissionRepository).findAllByContestId(contest.id)

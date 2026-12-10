@@ -1,5 +1,17 @@
 export class EntityUtil {
   /**
+   * Indexes entities by their ID, so references such as `memberId` or `problemId` can be resolved.
+   *
+   * @param array - The entities to index.
+   * @returns A map from each entity ID to the entity.
+   */
+  public static indexById<T extends { id: string }>(
+    array: T[] | undefined,
+  ): Map<string, T> {
+    return new Map((array ?? []).map((item) => [item.id, item]));
+  }
+
+  /**
    * Merges an entity into an array based on its ID.
    * If an entity with the same ID exists, it is replaced; otherwise, the new entity is added.
    *

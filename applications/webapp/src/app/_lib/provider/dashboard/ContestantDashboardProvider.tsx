@@ -13,7 +13,11 @@ import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import { BalloonSlice } from "@/app/_lib/store/slice/BalloonSlice";
 import { ContestSlice } from "@/app/_lib/store/slice/ContestSlice";
 import { ContestantDashboardSlice } from "@/app/_lib/store/slice/dashboard/ContestantDashboardSlice";
-import { useAppDispatch, useAppSelector } from "@/app/_lib/store/Store";
+import {
+  useAppDispatch,
+  useAppSelector,
+  useAppStore,
+} from "@/app/_lib/store/Store";
 import { Composition } from "@/config/composition";
 import { ListenerStatus } from "@/domain/enumerate/ListenerStatus";
 import { SubmissionAnswer } from "@/domain/enumerate/SubmissionAnswer";
@@ -40,6 +44,7 @@ export function ContestantDashboardProvider({
   const contest = useAppSelector((state) => state.contest);
   const state = useLoadableState({ isLoading: true });
   const dispatch = useAppDispatch();
+  const store = useAppStore();
   const toast = useToast();
   const dashboardReseter = useDashboardReseter();
   const { t } = useTranslation();
@@ -162,25 +167,31 @@ export function ContestantDashboardProvider({
       ContestantDashboardSlice.actions.mergeMemberSubmission(submission),
     );
 
+    // Read from the store, since this listener is registered once and would otherwise see stale props
+    const problem = store
+      .getState()
+      .contestantDashboard.problems?.find((it) => it.id === submission.problemId);
+    const letter = problem?.letter ?? "";
+
     switch (submission.answer) {
       case SubmissionAnswer.ACCEPTED: {
         toast.success(
           "_lib.provider.dashboard.ContestDashboardProvider.memberSubmissionUpdate",
           {
-            letter: submission.problem.letter,
+            letter,
             answer: t(I18nEnum.getSubmissionAnswer(submission.answer)),
           },
         );
-        dispatch(
-          BalloonSlice.actions.addBalloon({ color: submission.problem.color }),
-        );
+        if (problem) {
+          dispatch(BalloonSlice.actions.addBalloon({ color: problem.color }));
+        }
         break;
       }
       case SubmissionAnswer.WRONG_ANSWER: {
         toast.error(
           "_lib.provider.dashboard.ContestDashboardProvider.memberSubmissionUpdate",
           {
-            letter: submission.problem.letter,
+            letter,
             answer: t(I18nEnum.getSubmissionAnswer(submission.answer)),
           },
         );
@@ -191,7 +202,7 @@ export function ContestantDashboardProvider({
         toast.info(
           "_lib.provider.dashboard.ContestDashboardProvider.memberSubmissionUpdate",
           {
-            letter: submission.problem.letter,
+            letter,
             answer: t(I18nEnum.getSubmissionAnswer(submission.answer)),
           },
         );
@@ -202,7 +213,7 @@ export function ContestantDashboardProvider({
         toast.warning(
           "_lib.provider.dashboard.ContestDashboardProvider.memberSubmissionUpdate",
           {
-            letter: submission.problem.letter,
+            letter,
             answer: t(I18nEnum.getSubmissionAnswer(submission.answer)),
           },
         );
@@ -215,7 +226,7 @@ export function ContestantDashboardProvider({
     Composition.logger.debug(`Received announcement: ${announcement.id}`);
     dispatch(ContestantDashboardSlice.actions.mergeAnnouncement(announcement));
 
-    if (announcement.member.id !== session?.member.id) {
+    if (announcement.memberId !== session?.member.id) {
       toast.warning(
         "_lib.provider.dashboard.ContestDashboardProvider.newAnnouncement",
         {

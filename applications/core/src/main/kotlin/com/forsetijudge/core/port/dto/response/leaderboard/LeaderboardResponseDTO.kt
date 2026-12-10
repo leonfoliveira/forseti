@@ -1,14 +1,11 @@
 package com.forsetijudge.core.port.dto.response.leaderboard
 
-import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.model.Leaderboard
 import java.io.Serializable
 import java.time.OffsetDateTime
 import java.util.UUID
 
 data class LeaderboardResponseDTO(
-    val contestId: UUID,
-    val contestStartAt: OffsetDateTime,
     val isFrozen: Boolean,
     val rows: List<Row>,
 ) : Serializable {
@@ -16,8 +13,6 @@ data class LeaderboardResponseDTO(
         val overallRank: Int,
         val rank: Int?,
         val memberId: UUID,
-        val memberName: String,
-        val memberType: Member.Type,
         val score: Int,
         val penalty: Int,
         val latestAcceptedMinute: Int?,
@@ -51,8 +46,6 @@ fun Leaderboard.Row.toResponseDTO(): LeaderboardResponseDTO.Row =
         overallRank = this.overallRank,
         rank = this.rank,
         memberId = this.memberId,
-        memberName = this.memberName,
-        memberType = this.memberType,
         score = this.score,
         penalty = this.penalty,
         latestAcceptedMinute = this.latestAcceptedMinute,
@@ -61,8 +54,6 @@ fun Leaderboard.Row.toResponseDTO(): LeaderboardResponseDTO.Row =
 
 fun Leaderboard.toResponseDTO(): LeaderboardResponseDTO =
     LeaderboardResponseDTO(
-        contestId = this.contestId,
-        contestStartAt = this.contestStartAt,
         isFrozen = this.isFrozen,
         rows = this.rows.map { it.toResponseDTO() },
     )

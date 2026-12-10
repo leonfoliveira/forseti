@@ -9,7 +9,7 @@ import com.forsetijudge.core.domain.model.SessionAuthentication
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.factory.MockModelFactory
 import com.forsetijudge.core.port.dto.response.contest.toResponseDTO
-import com.forsetijudge.core.port.dto.response.member.toResponseDTO
+import com.forsetijudge.core.port.dto.response.member.toWithLoginResponseDTO
 import com.forsetijudge.core.port.input.usecase.contest.FindContestByIdUseCase
 import com.forsetijudge.core.port.input.usecase.contest.FindContestBySlugUseCase
 import com.forsetijudge.core.port.input.usecase.member.FindMemberByIdUseCase
@@ -83,7 +83,7 @@ class AuthenticationFilterTest {
         var authenticationDuringChain: Authentication? = null
 
         whenever(findSessionByIdUseCase.execute(any())).thenReturn(MockModelFactory.session())
-        whenever(findMemberByIdUseCase.execute(any())).thenReturn(MockEntityFactory.member().toResponseDTO())
+        whenever(findMemberByIdUseCase.execute(any())).thenReturn(MockEntityFactory.member().toWithLoginResponseDTO())
 
         doAnswer {
             authenticationDuringChain =

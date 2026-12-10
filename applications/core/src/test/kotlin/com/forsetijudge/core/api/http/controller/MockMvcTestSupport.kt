@@ -2,7 +2,6 @@ package com.forsetijudge.core.api.http.controller
 
 import com.forsetijudge.core.config.JacksonConfig
 import com.forsetijudge.core.domain.entity.Contest
-import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.PrintRequest
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.dto.response.attachment.AttachmentResponseDTO
@@ -14,9 +13,7 @@ import com.forsetijudge.core.port.dto.response.dashboard.JudgeDashboardResponseD
 import com.forsetijudge.core.port.dto.response.dashboard.SpectatorDashboardResponseDTO
 import com.forsetijudge.core.port.dto.response.dashboard.StaffDashboardResponseDTO
 import com.forsetijudge.core.port.dto.response.leaderboard.LeaderboardResponseDTO
-import com.forsetijudge.core.port.dto.response.member.MemberResponseDTO
 import com.forsetijudge.core.port.dto.response.printrequest.PrintRequestResponseDTO
-import com.forsetijudge.core.port.dto.response.problem.ProblemResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeAndExecutionsResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeResponseDTO
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter
@@ -100,9 +97,9 @@ internal object MockMvcTestSupport {
 
     fun adminDashboardResponse(id: UUID = UUID.randomUUID()) =
         AdminDashboardResponseDTO(
-            contest = contestWithDetailsResponse(id),
-            frozenLeaderboard = leaderboardResponse(id),
-            leaderboard = leaderboardResponse(id),
+            contest = contestResponse(id),
+            frozenLeaderboard = leaderboardResponse(),
+            leaderboard = leaderboardResponse(),
             members = emptyList(),
             problems = emptyList(),
             submissions = emptyList(),
@@ -114,7 +111,7 @@ internal object MockMvcTestSupport {
     fun contestantDashboardResponse(id: UUID = UUID.randomUUID()) =
         ContestantDashboardResponseDTO(
             contest = contestResponse(id),
-            leaderboard = leaderboardResponse(id),
+            leaderboard = leaderboardResponse(),
             members = emptyList(),
             problems = emptyList(),
             submissions = emptyList(),
@@ -127,7 +124,7 @@ internal object MockMvcTestSupport {
     fun spectatorDashboardResponse(id: UUID = UUID.randomUUID()) =
         SpectatorDashboardResponseDTO(
             contest = contestResponse(id),
-            leaderboard = leaderboardResponse(id),
+            leaderboard = leaderboardResponse(),
             members = emptyList(),
             problems = emptyList(),
             submissions = emptyList(),
@@ -138,8 +135,8 @@ internal object MockMvcTestSupport {
     fun judgeDashboardResponse(id: UUID = UUID.randomUUID()) =
         JudgeDashboardResponseDTO(
             contest = contestResponse(id),
-            frozenLeaderboard = leaderboardResponse(id),
-            leaderboard = leaderboardResponse(id),
+            frozenLeaderboard = leaderboardResponse(),
+            leaderboard = leaderboardResponse(),
             members = emptyList(),
             problems = emptyList(),
             submissions = emptyList(),
@@ -150,7 +147,7 @@ internal object MockMvcTestSupport {
     fun staffDashboardResponse(id: UUID = UUID.randomUUID()) =
         StaffDashboardResponseDTO(
             contest = contestResponse(id),
-            leaderboard = leaderboardResponse(id),
+            leaderboard = leaderboardResponse(),
             members = emptyList(),
             problems = emptyList(),
             submissions = emptyList(),
@@ -161,66 +158,63 @@ internal object MockMvcTestSupport {
 
     fun submissionResponse(
         id: UUID = UUID.randomUUID(),
-        contestId: UUID = UUID.randomUUID(),
         memberId: UUID = UUID.randomUUID(),
         problemId: UUID = UUID.randomUUID(),
         codeId: UUID = UUID.randomUUID(),
     ): SubmissionWithCodeResponseDTO {
-        val common = submissionFields(contestId, memberId, problemId, codeId)
+        val code = codeAttachment(codeId)
         return SubmissionWithCodeResponseDTO(
             id = id,
             createdAt = timestamp,
             updatedAt = timestamp,
-            member = common.first,
-            problem = common.second,
+            memberId = memberId,
+            problemId = problemId,
             language = Submission.Language.CPP_17,
             status = Submission.Status.JUDGING,
             answer = null,
-            code = common.third,
+            code = code,
             version = 1,
         )
     }
 
     fun submissionWithCodeResponse(
         id: UUID = UUID.randomUUID(),
-        contestId: UUID = UUID.randomUUID(),
         memberId: UUID = UUID.randomUUID(),
         problemId: UUID = UUID.randomUUID(),
         codeId: UUID = UUID.randomUUID(),
     ): SubmissionWithCodeResponseDTO {
-        val common = submissionFields(contestId, memberId, problemId, codeId)
+        val code = codeAttachment(codeId)
         return SubmissionWithCodeResponseDTO(
             id = id,
             createdAt = timestamp,
             updatedAt = timestamp,
-            member = common.first,
-            problem = common.second,
+            memberId = memberId,
+            problemId = problemId,
             language = Submission.Language.CPP_17,
             status = Submission.Status.JUDGING,
             answer = null,
-            code = common.third,
+            code = code,
             version = 1,
         )
     }
 
     fun submissionWithExecutionsResponse(
         id: UUID = UUID.randomUUID(),
-        contestId: UUID = UUID.randomUUID(),
         memberId: UUID = UUID.randomUUID(),
         problemId: UUID = UUID.randomUUID(),
         codeId: UUID = UUID.randomUUID(),
     ): SubmissionWithCodeAndExecutionsResponseDTO {
-        val common = submissionFields(contestId, memberId, problemId, codeId)
+        val code = codeAttachment(codeId)
         return SubmissionWithCodeAndExecutionsResponseDTO(
             id = id,
             createdAt = timestamp,
             updatedAt = timestamp,
-            member = common.first,
-            problem = common.second,
+            memberId = memberId,
+            problemId = problemId,
             language = Submission.Language.CPP_17,
             status = Submission.Status.JUDGED,
             answer = Submission.Answer.ACCEPTED,
-            code = common.third,
+            code = code,
             executions = emptyList(),
             version = 1,
         )
@@ -228,66 +222,33 @@ internal object MockMvcTestSupport {
 
     fun printRequestResponse(
         id: UUID = UUID.randomUUID(),
-        contestId: UUID = UUID.randomUUID(),
         memberId: UUID = UUID.randomUUID(),
         attachmentId: UUID = UUID.randomUUID(),
     ): PrintRequestResponseDTO {
-        val common = submissionFields(contestId, memberId, UUID.randomUUID(), attachmentId)
+        val attachment = codeAttachment(attachmentId)
         return PrintRequestResponseDTO(
             id = id,
             createdAt = timestamp,
             updatedAt = timestamp,
-            member = common.first,
-            attachment = common.third,
+            memberId = memberId,
+            attachment = attachment,
             status = PrintRequest.Status.COMPLETED,
             version = 1,
         )
     }
 
-    private fun submissionFields(
-        contestId: UUID,
-        memberId: UUID,
-        problemId: UUID,
-        codeId: UUID,
-    ): Triple<MemberResponseDTO, ProblemResponseDTO, AttachmentResponseDTO> {
-        val attachment =
-            AttachmentResponseDTO(
-                id = codeId,
-                createdAt = timestamp,
-                updatedAt = timestamp,
-                filename = "main.cpp",
-                contentType = "text/plain",
-                context = com.forsetijudge.core.domain.entity.Attachment.Context.SUBMISSION_CODE,
-                version = 1,
-            )
-        return Triple(
-            MemberResponseDTO(
-                id = memberId,
-                createdAt = timestamp,
-                updatedAt = timestamp,
-                contestId = contestId,
-                type = Member.Type.CONTESTANT,
-                name = "Sample member",
-                ip = "0.0.0.0",
-                version = 1,
-            ),
-            ProblemResponseDTO(
-                id = problemId,
-                createdAt = timestamp,
-                updatedAt = timestamp,
-                letter = 'A',
-                color = "#123456",
-                title = "Sample problem",
-                description = attachment,
-                timeLimit = 1000,
-                memoryLimit = 256,
-                version = 1,
-            ),
-            attachment,
+    private fun codeAttachment(id: UUID) =
+        AttachmentResponseDTO(
+            id = id,
+            createdAt = timestamp,
+            updatedAt = timestamp,
+            filename = "main.cpp",
+            contentType = "text/plain",
+            context = com.forsetijudge.core.domain.entity.Attachment.Context.SUBMISSION_CODE,
+            version = 1,
         )
-    }
 
-    private fun leaderboardResponse(contestId: UUID) = LeaderboardResponseDTO(contestId, OffsetDateTime.now(), false, emptyList())
+    private fun leaderboardResponse() = LeaderboardResponseDTO(false, emptyList())
 
     private val timestamp = OffsetDateTime.parse("2026-10-02T12:00:00Z")
 }

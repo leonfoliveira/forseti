@@ -3,6 +3,7 @@ package com.forsetijudge.core.application.service.dashboard
 import com.forsetijudge.core.application.TestAuthentication
 import com.forsetijudge.core.application.helper.leaderboard.LeaderboardBuilder
 import com.forsetijudge.core.domain.entity.Contest
+import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
@@ -11,6 +12,7 @@ import com.forsetijudge.core.port.input.usecase.dashboard.BuildSpectatorDashboar
 import com.forsetijudge.core.port.output.repository.ClarificationRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
+import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -23,6 +25,7 @@ import java.time.OffsetDateTime
 
 class BuildSpectatorDashboardServiceTest {
     private val contestRepository = mock<ContestRepository>()
+    private val memberRepository = mock<MemberRepository>()
     private val submissionRepository = mock<SubmissionRepository>()
     private val frozenSubmissionRepository = mock<FrozenSubmissionRepository>()
     private val clarificationRepository = mock<ClarificationRepository>()
@@ -30,6 +33,7 @@ class BuildSpectatorDashboardServiceTest {
     private val service =
         BuildSpectatorDashboardService(
             contestRepository,
+            memberRepository,
             submissionRepository,
             frozenSubmissionRepository,
             clarificationRepository,
@@ -50,8 +54,13 @@ class BuildSpectatorDashboardServiceTest {
         whenever(submissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
         whenever(frozenSubmissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
         whenever(clarificationRepository.findAllByContestIdAndIsPublic(contest.id)).thenReturn(emptyList())
+        val root = MockEntityFactory.member(type = Member.Type.ROOT)
+        whenever(memberRepository.findAllByContestIdOrContestIsNull(contest.id)).thenReturn(listOf(root))
 
-        assertEquals(contest.id, service.execute(BuildSpectatorDashboardUseCase.Command(contest.id)).contest.id)
+        val result = service.execute(BuildSpectatorDashboardUseCase.Command(contest.id))
+
+        assertEquals(contest.id, result.contest.id)
+        assertEquals(listOf(root.id), result.members.map { it.id })
         verify(leaderboardBuilder).get(contest, contest.isFrozen(now = OffsetDateTime.now()))
     }
 

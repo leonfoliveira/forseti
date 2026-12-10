@@ -145,8 +145,8 @@ export const MockSubmissionResponseDTO = (
   id: randomUUID(),
   createdAt,
   updatedAt: createdAt,
-  problem: MockProblemResponseDTO(),
-  member: MockMemberResponseDTO(),
+  problemId: randomUUID(),
+  memberId: randomUUID(),
   language: SubmissionLanguage.CPP_17,
   status: SubmissionStatus.JUDGED,
   answer: SubmissionAnswer.ACCEPTED,
@@ -195,8 +195,6 @@ export const MockLeaderboardCellResponseDTO = (
 ): LeaderboardCellResponseDTO => ({
   memberId: randomUUID(),
   problemId: randomUUID(),
-  problemLetter: "A",
-  problemColor: "#336699",
   isAccepted: false,
   wrongSubmissions: 0,
   judgingSubmissions: 0,
@@ -207,24 +205,18 @@ export const MockLeaderboardCellResponseDTO = (
 export const MockLeaderboardResponseDTO = (
   overrides: Partial<LeaderboardResponseDTO> = {},
 ): LeaderboardResponseDTO => ({
-  contestId: randomUUID(),
-  contestStartAt: "2026-01-01T00:00:00.000Z",
   isFrozen: false,
   rows: [
     {
       overallRank: 1,
       rank: 1,
       memberId: randomUUID(),
-      memberName: "Ada Lovelace",
-      memberType: MemberType.CONTESTANT,
       score: 0,
       penalty: 0,
       cells: [
         {
           memberId: randomUUID(),
           problemId: randomUUID(),
-          problemLetter: "A",
-          problemColor: "#336699",
           isAccepted: false,
           wrongSubmissions: 0,
           judgingSubmissions: 0,
@@ -242,8 +234,7 @@ export const MockAnnouncementResponseDTO = (
   id: randomUUID(),
   createdAt,
   updatedAt: createdAt,
-  contest: MockContestResponseDTO(),
-  member: MockMemberResponseDTO(),
+  memberId: randomUUID(),
   text: "This is an announcement.",
   version: 1,
   ...overrides,
@@ -264,12 +255,11 @@ export const MockClarificationResponseDTO = (
   id: randomUUID(),
   createdAt,
   updatedAt: createdAt,
-  contest: MockContestResponseDTO(),
-  problem: MockProblemResponseDTO(),
-  member: MockMemberResponseDTO(),
+  problemId: randomUUID(),
+  memberId: randomUUID(),
   text: "What is the meaning of life?",
   answer: {
-    member: MockMemberResponseDTO(),
+    memberId: randomUUID(),
     text: "The meaning of life is 42.",
     createdAt,
   },
@@ -295,77 +285,165 @@ export const MockSessionResponseDTO = (
   ...overrides,
 });
 
+/**
+ * Builds the entities shared by the dashboard mocks, with every reference pointing at the dashboard's own
+ * members and problems, as the API does. The optional staff member authors announcements and answers.
+ */
+function linkedDashboardEntities<
+  M extends MemberResponseDTO,
+  P extends ProblemResponseDTO,
+>(member: M, problem: P, staff?: M) {
+  const author = staff ?? member;
+  return {
+    members: staff ? [member, staff] : [member],
+    problems: [problem],
+    submission: { memberId: member.id, problemId: problem.id },
+    announcement: MockAnnouncementResponseDTO({ memberId: author.id }),
+    clarification: MockClarificationResponseDTO({
+      memberId: member.id,
+      problemId: problem.id,
+      answer: {
+        memberId: author.id,
+        text: "The meaning of life is 42.",
+        createdAt,
+      },
+    }),
+    printRequest: MockPrintRequestResponseDTO({ memberId: member.id }),
+    leaderboard: MockLeaderboardResponseDTO({
+      rows: [
+        {
+          overallRank: 1,
+          rank: 1,
+          memberId: member.id,
+          score: 0,
+          penalty: 0,
+          cells: [
+            {
+              memberId: member.id,
+              problemId: problem.id,
+              isAccepted: false,
+              wrongSubmissions: 0,
+              judgingSubmissions: 0,
+              penalty: 0,
+            },
+          ],
+        },
+      ],
+    }),
+  };
+}
+
 export const MockAdminDashboardResponseDTO = (
   overrides: Partial<AdminDashboardResponseDTO> = {},
-): AdminDashboardResponseDTO => ({
-  contest: MockContestWithMembersAndProblemsDTO(),
-  frozenLeaderboard: MockLeaderboardResponseDTO(),
-  leaderboard: MockLeaderboardResponseDTO(),
-  members: [MockMemberWithLoginResponseDTO()],
-  problems: [MockProblemWithTestCasesResponseDTO()],
-  submissions: [MockSubmissionWithCodeAndExecutionsResponseDTO()],
-  announcements: [MockAnnouncementResponseDTO()],
-  clarifications: [MockClarificationResponseDTO()],
-  printRequests: [MockPrintRequestResponseDTO()],
-  ...overrides,
-});
+): AdminDashboardResponseDTO => {
+  const linked = linkedDashboardEntities(
+    MockMemberWithLoginResponseDTO(),
+    MockProblemWithTestCasesResponseDTO(),
+    MockMemberWithLoginResponseDTO({ type: MemberType.ADMIN, name: "Admin" }),
+  );
+  return {
+    contest: MockContestResponseDTO(),
+    frozenLeaderboard: linked.leaderboard,
+    leaderboard: linked.leaderboard,
+    members: linked.members,
+    problems: linked.problems,
+    submissions: [
+      MockSubmissionWithCodeAndExecutionsResponseDTO(linked.submission),
+    ],
+    announcements: [linked.announcement],
+    clarifications: [linked.clarification],
+    printRequests: [linked.printRequest],
+    ...overrides,
+  };
+};
 
 export const MockContestantDashboardResponseDTO = (
   overrides: Partial<ContestantDashboardResponseDTO> = {},
-): ContestantDashboardResponseDTO => ({
-  contest: MockContestResponseDTO(),
-  leaderboard: MockLeaderboardResponseDTO(),
-  members: [MockMemberResponseDTO()],
-  problems: [MockProblemResponseDTO()],
-  submissions: [MockSubmissionResponseDTO()],
-  memberSubmissions: [MockSubmissionWithCodeResponseDTO()],
-  announcements: [MockAnnouncementResponseDTO()],
-  clarifications: [MockClarificationResponseDTO()],
-  printRequests: [MockPrintRequestResponseDTO()],
-  ...overrides,
-});
+): ContestantDashboardResponseDTO => {
+  const linked = linkedDashboardEntities(
+    MockMemberResponseDTO(),
+    MockProblemResponseDTO(),
+  );
+  return {
+    contest: MockContestResponseDTO(),
+    leaderboard: linked.leaderboard,
+    members: linked.members,
+    problems: linked.problems,
+    submissions: [MockSubmissionResponseDTO(linked.submission)],
+    memberSubmissions: [MockSubmissionWithCodeResponseDTO(linked.submission)],
+    announcements: [linked.announcement],
+    clarifications: [linked.clarification],
+    printRequests: [linked.printRequest],
+    ...overrides,
+  };
+};
 
 export const MockSpectatorDashboardResponseDTO = (
   overrides: Partial<SpectatorDashboardResponseDTO> = {},
-): SpectatorDashboardResponseDTO => ({
-  contest: MockContestResponseDTO(),
-  leaderboard: MockLeaderboardResponseDTO(),
-  members: [MockMemberResponseDTO()],
-  problems: [MockProblemResponseDTO()],
-  submissions: [MockSubmissionResponseDTO()],
-  announcements: [MockAnnouncementResponseDTO()],
-  clarifications: [MockClarificationResponseDTO()],
-  ...overrides,
-});
+): SpectatorDashboardResponseDTO => {
+  const linked = linkedDashboardEntities(
+    MockMemberResponseDTO(),
+    MockProblemResponseDTO(),
+  );
+  return {
+    contest: MockContestResponseDTO(),
+    leaderboard: linked.leaderboard,
+    members: linked.members,
+    problems: linked.problems,
+    submissions: [MockSubmissionResponseDTO(linked.submission)],
+    announcements: [linked.announcement],
+    clarifications: [linked.clarification],
+    ...overrides,
+  };
+};
 
 export const MockJudgeDashboardResponseDTO = (
   overrides: Partial<JudgeDashboardResponseDTO> = {},
-): JudgeDashboardResponseDTO => ({
-  contest: MockContestResponseDTO(),
-  frozenLeaderboard: MockLeaderboardResponseDTO(),
-  leaderboard: MockLeaderboardResponseDTO(),
-  members: [MockMemberResponseDTO({ type: MemberType.JUDGE })],
-  problems: [MockProblemWithTestCasesResponseDTO()],
-  submissions: [MockSubmissionWithCodeAndExecutionsResponseDTO()],
-  announcements: [MockAnnouncementResponseDTO()],
-  clarifications: [MockClarificationResponseDTO()],
-  ...overrides,
-});
+): JudgeDashboardResponseDTO => {
+  const linked = linkedDashboardEntities<
+    MemberResponseDTO,
+    ProblemWithTestCasesResponseDTO
+  >(
+    MockMemberResponseDTO(),
+    MockProblemWithTestCasesResponseDTO(),
+    MockMemberResponseDTO({ type: MemberType.JUDGE, name: "Judge" }),
+  );
+  return {
+    contest: MockContestResponseDTO(),
+    frozenLeaderboard: linked.leaderboard,
+    leaderboard: linked.leaderboard,
+    members: linked.members,
+    problems: linked.problems,
+    submissions: [
+      MockSubmissionWithCodeAndExecutionsResponseDTO(linked.submission),
+    ],
+    announcements: [linked.announcement],
+    clarifications: [linked.clarification],
+    ...overrides,
+  };
+};
 
 export const MockStaffDashboardResponseDTO = (
   overrides: Partial<StaffDashboardResponseDTO> = {},
-): StaffDashboardResponseDTO => ({
-  contest: MockContestResponseDTO(),
-  leaderboard: MockLeaderboardResponseDTO(),
-  frozenLeaderboard: MockLeaderboardResponseDTO(),
-  members: [MockMemberResponseDTO({ type: MemberType.STAFF })],
-  problems: [MockProblemResponseDTO()],
-  submissions: [MockSubmissionWithCodeResponseDTO()],
-  announcements: [MockAnnouncementResponseDTO()],
-  clarifications: [MockClarificationResponseDTO()],
-  printRequests: [MockPrintRequestResponseDTO()],
-  ...overrides,
-});
+): StaffDashboardResponseDTO => {
+  const linked = linkedDashboardEntities(
+    MockMemberResponseDTO(),
+    MockProblemResponseDTO(),
+    MockMemberResponseDTO({ type: MemberType.STAFF, name: "Staff" }),
+  );
+  return {
+    contest: MockContestResponseDTO(),
+    leaderboard: linked.leaderboard,
+    frozenLeaderboard: linked.leaderboard,
+    members: linked.members,
+    problems: linked.problems,
+    submissions: [MockSubmissionWithCodeResponseDTO(linked.submission)],
+    announcements: [linked.announcement],
+    clarifications: [linked.clarification],
+    printRequests: [linked.printRequest],
+    ...overrides,
+  };
+};
 
 export const MockPrintRequestResponseDTO = (
   overrides: Partial<PrintRequestResponseDTO> = {},
@@ -373,7 +451,7 @@ export const MockPrintRequestResponseDTO = (
   id: randomUUID(),
   createdAt,
   updatedAt: createdAt,
-  member: MockMemberResponseDTO(),
+  memberId: randomUUID(),
   attachment: MockAttachmentResponseDTO({ filename: "main.cpp" }),
   status: PrintRequestStatus.PENDING,
   version: 1,

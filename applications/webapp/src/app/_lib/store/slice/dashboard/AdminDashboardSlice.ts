@@ -1,8 +1,10 @@
 import { createSlice } from "@reduxjs/toolkit";
 
 import { Composition } from "@/config/composition";
+import { MemberType } from "@/domain/enumerate/MemberType";
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
+import { ContestResponseDTO } from "@/port/dto/response/contest/ContestResponseDTO";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
 import { AdminDashboardResponseDTO } from "@/port/dto/response/dashboard/AdminDashboardResponseDTO";
 import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardCellResponseDTO";
@@ -13,6 +15,31 @@ import { EntityUtil } from "@/util/EntityUtil";
 import { LeaderboardUtil } from "@/util/LeaderboardUtil";
 
 export type AdminDashboardState = AdminDashboardResponseDTO;
+
+/**
+ * Stores a contest that carries its members and problems, splitting them into the dashboard lists.
+ * Global members (ROOT) are not part of the contest, so the ones already in the list are kept.
+ * The lists are left untouched when the payload does not carry them.
+ */
+type ContestPayload =
+  | ContestResponseDTO
+  | ContestWithMembersAndProblemsResponseDTO;
+
+function applyContest(state: AdminDashboardState, payload: ContestPayload) {
+  const { members, problems, ...contest } =
+    payload as Partial<ContestWithMembersAndProblemsResponseDTO> &
+      ContestResponseDTO;
+  state.contest = contest;
+  if (members) {
+    const globalMembers = (state.members ?? []).filter(
+      (member) => member.type === MemberType.ROOT,
+    );
+    state.members = [...globalMembers, ...members];
+  }
+  if (problems) {
+    state.problems = problems;
+  }
+}
 
 /**
  * Redux slice for the admin dashboard data.
@@ -27,11 +54,8 @@ export const AdminDashboardSlice = createSlice({
     reset() {
       return {} as unknown as AdminDashboardState;
     },
-    setContest(
-      state,
-      action: { payload: ContestWithMembersAndProblemsResponseDTO },
-    ) {
-      state.contest = action.payload;
+    setContest(state, action: { payload: ContestPayload }) {
+      applyContest(state, action.payload);
     },
     setLeaderboard(state, action: { payload: LeaderboardResponseDTO }) {
       state.leaderboard = action.payload;
@@ -40,6 +64,7 @@ export const AdminDashboardSlice = createSlice({
       state.leaderboard = LeaderboardUtil.merge(
         state.leaderboard,
         action.payload,
+        { contestStartAt: state.contest.startAt, members: state.members },
         Composition.logger,
       );
     },
@@ -50,6 +75,7 @@ export const AdminDashboardSlice = createSlice({
       state.frozenLeaderboard = LeaderboardUtil.merge(
         state.frozenLeaderboard,
         action.payload,
+        { contestStartAt: state.contest.startAt, members: state.members },
         Composition.logger,
       );
     },
@@ -71,24 +97,21 @@ export const AdminDashboardSlice = createSlice({
         action.payload,
       );
     },
-    freeze(
-      state,
-      action: { payload: ContestWithMembersAndProblemsResponseDTO },
-    ) {
-      state.contest = action.payload;
+    freeze(state, action: { payload: ContestPayload }) {
+      applyContest(state, action.payload);
       state.frozenLeaderboard = state.leaderboard;
     },
     unfreeze(
       state,
       action: {
         payload: {
-          contest: ContestWithMembersAndProblemsResponseDTO;
+          contest: ContestPayload;
           leaderboard: LeaderboardResponseDTO;
           submissions: SubmissionWithCodeAndExecutionsResponseDTO[];
         };
       },
     ) {
-      state.contest = action.payload.contest;
+      applyContest(state, action.payload.contest);
       state.leaderboard = action.payload.leaderboard;
       state.submissions = EntityUtil.mergeBatch(
         state.submissions,

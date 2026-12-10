@@ -147,7 +147,7 @@ export function JudgeDashboardProvider({
     Composition.logger.debug(`Received announcement: ${announcement.id}`);
     dispatch(JudgeDashboardSlice.actions.mergeAnnouncement(announcement));
 
-    if (announcement.member.id !== session?.member.id) {
+    if (announcement.memberId !== session?.member.id) {
       toast.warning(
         "_lib.provider.dashboard.JudgeDashboardProvider.newAnnouncement",
         {

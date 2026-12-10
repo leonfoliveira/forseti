@@ -4,6 +4,7 @@ import { PrintRequestsPage } from "@/app/[slug]/(dashboard)/_common/printRequest
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
 
 export function ContestantPrintRequestsPage() {
+  const members = useAppSelector((state) => state.contestantDashboard.members);
   const printRequests = useAppSelector(
     (state) => state.contestantDashboard.printRequests,
   );
@@ -11,6 +12,7 @@ export function ContestantPrintRequestsPage() {
 
   return (
     <PrintRequestsPage
+      members={members}
       printRequests={printRequests}
       onCreate={(printRequest: PrintRequestResponseDTO) => {
         dispatch(

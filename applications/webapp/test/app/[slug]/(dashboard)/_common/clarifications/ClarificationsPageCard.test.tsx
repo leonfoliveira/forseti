@@ -5,7 +5,11 @@ import { useToast } from "@/app/_lib/hook/useToast";
 import { ClarificationAnswerForm } from "@/app/[slug]/(dashboard)/_common/clarifications/ClarificationAnswerForm";
 import { ClarificationsPageCard } from "@/app/[slug]/(dashboard)/_common/clarifications/ClarificationsPageCard";
 import { Composition } from "@/config/composition";
-import { MockClarificationResponseDTO } from "@/test/mock/response/MockDTOs";
+import {
+  MockClarificationResponseDTO,
+  MockMemberResponseDTO,
+  MockProblemResponseDTO,
+} from "@/test/mock/response/MockDTOs";
 import { renderWithProviders } from "@/test/render-with-providers";
 
 jest.mock("@/app/_lib/component/feedback/ConfirmationDialog", () => ({
@@ -20,19 +24,22 @@ jest.mock("@/app/_lib/component/feedback/ConfirmationDialog", () => ({
 describe("ClarificationsPageCard", () => {
   describe("Cannot answer clarifications", () => {
     it("should render clarifications card without problem", async () => {
+      const member = MockMemberResponseDTO();
       const clarification = MockClarificationResponseDTO({
-        problem: undefined,
+        memberId: member.id,
+        problemId: undefined,
         answer: undefined,
       });
       await renderWithProviders(
         <ClarificationsPageCard
           clarification={clarification}
+          member={member}
           contestId="test-contest"
         />,
       );
 
       expect(screen.getByTestId("clarification-member-name")).toHaveTextContent(
-        clarification.member.name,
+        member.name,
       );
       expect(
         screen.queryByTestId("clarification-delete-button"),
@@ -52,16 +59,24 @@ describe("ClarificationsPageCard", () => {
     });
 
     it("should render clarifications card with problem", async () => {
-      const clarification = MockClarificationResponseDTO({ answer: undefined });
+      const member = MockMemberResponseDTO();
+      const problem = MockProblemResponseDTO();
+      const clarification = MockClarificationResponseDTO({
+        memberId: member.id,
+        problemId: problem.id,
+        answer: undefined,
+      });
       await renderWithProviders(
         <ClarificationsPageCard
           clarification={clarification}
+          member={member}
+          problem={problem}
           contestId="test-contest"
         />,
       );
 
       expect(screen.getByTestId("clarification-member-name")).toHaveTextContent(
-        clarification.member.name,
+        member.name,
       );
       expect(
         screen.queryByTestId("clarification-delete-button"),
@@ -74,7 +89,7 @@ describe("ClarificationsPageCard", () => {
       );
       expect(
         screen.queryByTestId("clarification-problem-title"),
-      ).toHaveTextContent(clarification.problem!.letter);
+      ).toHaveTextContent(problem.letter);
       expect(
         screen.queryByTestId("clarification-answer-card"),
       ).not.toBeInTheDocument();
@@ -84,10 +99,18 @@ describe("ClarificationsPageCard", () => {
     });
 
     it("should render answer if clarification is answered", async () => {
-      const clarification = MockClarificationResponseDTO({});
+      const answerMember = MockMemberResponseDTO({ name: "Judge" });
+      const clarification = MockClarificationResponseDTO({
+        answer: {
+          memberId: answerMember.id,
+          text: "The meaning of life is 42.",
+          createdAt: "2026-01-01T00:00:00.000Z",
+        },
+      });
       await renderWithProviders(
         <ClarificationsPageCard
           clarification={clarification}
+          answerMember={answerMember}
           contestId="test-contest"
         />,
       );
@@ -100,7 +123,7 @@ describe("ClarificationsPageCard", () => {
       );
       expect(
         screen.queryByTestId("clarification-answer-member-name"),
-      ).toHaveTextContent(clarification.answer!.member.name);
+      ).toHaveTextContent(answerMember.name);
     });
   });
 

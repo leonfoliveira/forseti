@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { ArrowUp10Icon, FunnelIcon, PlusIcon } from "lucide-react";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 
 import { ProblemLetterBadge } from "@/app/_lib/component/display/badge/ProblemLetterBadge";
 import { SubmissionAnswerBadge } from "@/app/_lib/component/display/badge/SubmissionAnswerBadge";
@@ -33,11 +33,13 @@ import {
 } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageJudgingWarning";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
+import { MemberResponseDTO } from "@/port/dto/response/member/MemberResponseDTO";
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
 import { ProblemResponseDTO } from "@/port/dto/response/problem/ProblemResponseDTO";
 import { SubmissionResponseDTO } from "@/port/dto/response/submission/SubmissionResponseDTO";
 import { SubmissionWithCodeAndExecutionsResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeAndExecutionsResponseDTO";
 import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeResponseDTO";
+import { EntityUtil } from "@/util/EntityUtil";
 
 const JUDGING_WARNING_CHECK_INTERVAL_MS = 30 * 1000;
 
@@ -47,6 +49,7 @@ type Props = {
     | SubmissionWithCodeResponseDTO[]
     | SubmissionWithCodeAndExecutionsResponseDTO[];
   memberSubmissions?: SubmissionWithCodeResponseDTO[];
+  members: MemberResponseDTO[];
   problems: ProblemResponseDTO[];
   canDownloadAny?: boolean;
   canViewExecutions?: boolean;
@@ -62,6 +65,7 @@ type Props = {
 export function SubmissionsPage({
   submissions,
   memberSubmissions,
+  members,
   problems,
   canDownloadAny,
   canViewExecutions,
@@ -77,6 +81,12 @@ export function SubmissionsPage({
   const [isCreateFormOpen, setIsCreateFormOpen] = React.useState(false);
   const now = useNow(
     warnPendingJudging ? JUDGING_WARNING_CHECK_INTERVAL_MS : undefined,
+  );
+
+  const membersById = useMemo(() => EntityUtil.indexById(members), [members]);
+  const problemsById = useMemo(
+    () => EntityUtil.indexById(problems),
+    [problems],
   );
 
   const canCreate = !!onCreate;
@@ -192,7 +202,7 @@ export function SubmissionsPage({
                   <TableRow
                     key={submission.id}
                     className={clsx(
-                      submission.member.id === session?.member.id &&
+                      submission.memberId === session?.member.id &&
                         "bg-primary/5 font-bold",
                     )}
                     data-testid="submission-row"
@@ -204,10 +214,14 @@ export function SubmissionsPage({
                       <FormattedDateTime timestamp={submission.createdAt} />
                     </TableCell>
                     <TableCell data-testid="submission-member">
-                      {submission.member.name}
+                      {membersById.get(submission.memberId)?.name}
                     </TableCell>
                     <TableCell data-testid="submission-problem">
-                      <ProblemLetterBadge problem={submission.problem} />
+                      {problemsById.has(submission.problemId) && (
+                        <ProblemLetterBadge
+                          problem={problemsById.get(submission.problemId)!}
+                        />
+                      )}
                     </TableCell>
                     <TableCell data-testid="submission-language">
                       <FormattedMessage

@@ -5,6 +5,7 @@ import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintR
 import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeResponseDTO";
 
 export function ContestantSubmissionsPage() {
+  const members = useAppSelector((state) => state.contestantDashboard.members);
   const submissions = useAppSelector(
     (state) => state.contestantDashboard.submissions,
   );
@@ -18,6 +19,7 @@ export function ContestantSubmissionsPage() {
 
   return (
     <SubmissionsPage
+      members={members}
       submissions={submissions}
       memberSubmissions={memberSubmissions}
       problems={problems}

@@ -3,12 +3,15 @@ import { MegaphoneIcon } from "lucide-react";
 import { FormattedDateTime } from "@/app/_lib/component/i18n/FormattedDateTime";
 import { Card, CardContent } from "@/app/_lib/component/shadcn/card";
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
+import { MemberResponseDTO } from "@/port/dto/response/member/MemberResponseDTO";
 
 type Props = {
   announcement: AnnouncementResponseDTO;
+  /** The member who made the announcement, resolved from the dashboard members. */
+  member?: MemberResponseDTO;
 };
 
-export function AnnouncementsPageCard({ announcement }: Props) {
+export function AnnouncementsPageCard({ announcement, member }: Props) {
   return (
     <Card
       className="border-l-info gap-3 border-l-4 py-4"
@@ -24,7 +27,7 @@ export function AnnouncementsPageCard({ announcement }: Props) {
               className="text-sm font-semibold"
               data-testid="announcement-member-name"
             >
-              {announcement.member.name}
+              {member?.name}
             </p>
             <p
               className="text-muted-foreground text-xs"

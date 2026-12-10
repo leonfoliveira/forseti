@@ -2,24 +2,34 @@ import { MemberType } from "@/domain/enumerate/MemberType";
 import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardCellResponseDTO";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { LeaderboardRowResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardRowResponseDTO";
+import { MemberResponseDTO } from "@/port/dto/response/member/MemberResponseDTO";
 import { Logger } from "@/port/output/logger/Logger";
 import { DateTimeUtil } from "@/util/DateTimeUtil";
 
 /**
  * Utility class for handling leaderboard operations.
  */
+export type LeaderboardContext = {
+  /** The contest start time, used to compute the latest accepted minute. */
+  contestStartAt: string;
+  /** The dashboard members, used to resolve each row's name and type. */
+  members: MemberResponseDTO[];
+};
+
 export class LeaderboardUtil {
   /**
    * Replaces a leaderboard cell and recalculates the ranks based on the new data.
    *
    * @param leaderboard The current leaderboard to be updated.
    * @param leaderboardCell The updated leaderboard cell containing the new data.
+   * @param context The contest start time and the dashboard members.
    * @param logger Logger used to report cells that do not match the leaderboard.
    * @returns The updated and sorted leaderboard.
    */
   public static merge(
     leaderboard: LeaderboardResponseDTO,
     leaderboardCell: LeaderboardCellResponseDTO,
+    context: LeaderboardContext,
     logger: Logger,
   ): LeaderboardResponseDTO {
     const row = leaderboard.rows.find(
@@ -52,11 +62,11 @@ export class LeaderboardUtil {
     row.score = row.cells.filter((it) => it.isAccepted).length;
     row.penalty = row.cells.reduce((sum, it) => sum + (it.penalty || 0), 0);
     row.latestAcceptedMinute = LeaderboardUtil.calculateLatestAcceptedMinute(
-      leaderboard.contestStartAt,
+      context.contestStartAt,
       row.cells,
     );
 
-    return LeaderboardUtil.toSorted(leaderboard);
+    return LeaderboardUtil.toSorted(leaderboard, context.members);
   }
 
   /**
@@ -96,9 +106,17 @@ export class LeaderboardUtil {
    * considers only official contestants and is undefined for the others.
    *
    * @param leaderboard The leaderboard to sort.
+   * @param members The dashboard members, used to resolve each row's name and type.
    * @returns The sorted leaderboard.
    */
-  static toSorted(leaderboard: LeaderboardResponseDTO): LeaderboardResponseDTO {
+  static toSorted(
+    leaderboard: LeaderboardResponseDTO,
+    members: MemberResponseDTO[],
+  ): LeaderboardResponseDTO {
+    const membersById = new Map(members.map((it) => [it.id, it]));
+    const nameOf = (row: LeaderboardRowResponseDTO) =>
+      membersById.get(row.memberId)?.name ?? "";
+
     const compareStrings = (a: string, b: string) =>
       a < b ? -1 : a > b ? 1 : 0;
 
@@ -126,7 +144,7 @@ export class LeaderboardUtil {
     const sortedRows = [...leaderboard.rows].sort(
       (a, b) =>
         comparePerformance(a, b) ||
-        compareStrings(a.memberName, b.memberName) ||
+        compareStrings(nameOf(a), nameOf(b)) ||
         compareStrings(a.memberId, b.memberId),
     );
 
@@ -142,7 +160,8 @@ export class LeaderboardUtil {
 
     const overallRanks = buildRanks(sortedRows);
     const contestants = sortedRows.filter(
-      (row) => row.memberType === MemberType.CONTESTANT,
+      (row) =>
+        membersById.get(row.memberId)?.type === MemberType.CONTESTANT,
     );
     const contestantRanks = new Map(
       buildRanks(contestants).map((rank, index) => [

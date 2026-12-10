@@ -135,7 +135,7 @@ export function SpectatorDashboardProvider({
     Composition.logger.debug(`Received announcement: ${announcement.id}`);
     dispatch(SpectatorDashboardSlice.actions.mergeAnnouncement(announcement));
 
-    if (announcement.member.id !== session?.member.id) {
+    if (announcement.memberId !== session?.member.id) {
       toast.warning(
         "_lib.provider.dashboard.spectatorDashboardProvider.newAnnouncement",
         {
