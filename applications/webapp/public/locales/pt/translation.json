@@ -402,7 +402,7 @@
           },
           "SettingsPageMembersTab": {
             "loadMembersFailed": "Falha ao carregar membros do CSV.",
-            "buttonLoadCsv": "Carregar CSV",
+            "buttonLoadCsv": "Carregar de CSV",
             "headerName": "Nome",
             "headerType": "Tipo",
             "headerLogin": "Login",

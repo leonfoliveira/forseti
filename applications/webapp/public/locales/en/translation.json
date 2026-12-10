@@ -402,7 +402,7 @@
           },
           "SettingsPageMembersTab": {
             "loadMembersFailed": "Failed to load members from CSV.",
-            "buttonLoadCsv": "Load CSV",
+            "buttonLoadCsv": "Load from CSV",
             "headerName": "Name",
             "headerType": "Type",
             "headerLogin": "Login",
