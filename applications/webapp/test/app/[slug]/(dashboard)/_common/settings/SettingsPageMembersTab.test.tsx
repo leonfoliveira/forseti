@@ -177,4 +177,92 @@ describe("SettingsPageMembersTab", () => {
     expect(csvClick).toHaveBeenCalled();
     expect(jsonClick).toHaveBeenCalled();
   });
+  const existingMember = {
+    name: "Existing Member",
+    type: MemberType.JUDGE,
+    login: "existinglogin",
+    password: "existingpassword",
+    ip: "",
+  };
+
+  const loadJson = (members: object[]) =>
+    fireEvent.change(screen.getByTestId("member-json-file-input"), {
+      target: {
+        files: [
+          new File([JSON.stringify(members)], "members.json", {
+            type: "application/json",
+          }),
+        ],
+      },
+    });
+
+  it("adds loaded members to the ones in the form", async () => {
+    const { result: form } = await renderHookWithProviders(() =>
+      useForm<SettingsFormType>({
+        defaultValues: { members: [existingMember] },
+      }),
+    );
+    await renderWithProviders(<SettingsPageMembersTab form={form.current} />);
+
+    loadJson([
+      {
+        name: "New Member",
+        type: "CONTESTANT",
+        login: "newlogin",
+        password: "p",
+      },
+    ]);
+
+    await waitFor(() => {
+      expect(form.current.getValues("members")).toEqual([
+        existingMember,
+        {
+          name: "New Member",
+          type: MemberType.CONTESTANT,
+          login: "newlogin",
+          password: "p",
+          ip: "",
+        },
+      ]);
+    });
+  });
+
+  it("does not load members whose logins are already in use", async () => {
+    const { result: form } = await renderHookWithProviders(() =>
+      useForm<SettingsFormType>({
+        defaultValues: { members: [existingMember] },
+      }),
+    );
+    await renderWithProviders(<SettingsPageMembersTab form={form.current} />);
+
+    loadJson([
+      { name: "A", type: "CONTESTANT", login: "existinglogin" },
+      { name: "B", type: "CONTESTANT", login: "" },
+      { name: "C", type: "CONTESTANT", login: "" },
+      { name: "D", type: "CONTESTANT", login: "repeated" },
+      { name: "E", type: "CONTESTANT", login: "repeated" },
+    ]);
+
+    await waitFor(() => {
+      expect(useToast().error).toHaveBeenCalledWith(
+        "[slug].(dashboard)._common.settings.SettingsPageMembersTab.loadMembersDuplicatedLogins",
+        { logins: "existinglogin, repeated" },
+      );
+    });
+    expect(form.current.getValues("members")).toEqual([existingMember]);
+  });
+
+  it("clears all members", async () => {
+    const { result: form } = await renderHookWithProviders(() =>
+      useForm<SettingsFormType>({
+        defaultValues: { members: [existingMember, existingMember] },
+      }),
+    );
+    await renderWithProviders(<SettingsPageMembersTab form={form.current} />);
+
+    fireEvent.click(screen.getByTestId("clear-members-button"));
+
+    expect(form.current.getValues("members")).toEqual([]);
+    expect(screen.getByTestId("clear-members-button")).toBeDisabled();
+  });
 });

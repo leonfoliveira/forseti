@@ -5,9 +5,12 @@ import {
   DownloadIcon,
   PlusIcon,
   TrashIcon,
+  UploadIcon,
 } from "lucide-react";
+import { useRef } from "react";
 import { useFieldArray, UseFormReturn, useWatch } from "react-hook-form";
 
+import { AsyncButton } from "@/app/_lib/component/form/AsyncButton";
 import { ColorPicker } from "@/app/_lib/component/form/ColorPicker";
 import { ControlledField } from "@/app/_lib/component/form/ControlledField";
 import { LogStepInput } from "@/app/_lib/component/form/LogStepInput";
@@ -33,6 +36,7 @@ import {
 } from "@/app/_lib/component/shadcn/tooltip";
 import { useContestStatusWatcher } from "@/app/_lib/hook/useContestStatusWatcher";
 import { useErrorHandler } from "@/app/_lib/hook/useErrorHandler";
+import { useLoadableState } from "@/app/_lib/hook/useLoadableState";
 import { useToast } from "@/app/_lib/hook/useToast";
 import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import {
@@ -54,6 +58,7 @@ import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
 import { AttachmentResponseDTO } from "@/port/dto/response/attachment/AttachmentResponseDTO";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
 import { ColorUtil } from "@/util/ColorUtil";
+import { ProblemLoader } from "@/util/ProblemLoader";
 import { TEST_CASES_MAX_UNCOMPRESSED_BYTES } from "@/util/TestCasesZipValidator";
 
 const BYTES_PER_MB = 1024 * 1024;
@@ -75,12 +80,41 @@ export function SettingsPageProblemsTab({
   const errorHandler = useErrorHandler();
   const toast = useToast();
   const contestStatus = useContestStatusWatcher();
+  const loadPackageState = useLoadableState();
+  const packageFileInputRef = useRef<HTMLInputElement>(null);
 
   const { fields, append, remove, move } = useFieldArray({
     control: form.control,
     name: "problems",
   });
   const problemValues = useWatch({ control: form.control, name: "problems" });
+
+  async function loadProblems(file: File) {
+    Composition.logger.debug(
+      `Starting to load problems from package: ${file.name}`,
+    );
+    loadPackageState.start();
+
+    try {
+      const problems = await ProblemLoader.loadFromZip(file);
+      append(problems);
+      loadPackageState.finish();
+      Composition.logger.debug(
+        `Loaded ${problems.length} problems from package successfully`,
+      );
+    } catch (error) {
+      await loadPackageState.fail(error, {
+        default: () =>
+          toast.error(
+            "[slug].(dashboard)._common.settings.SettingsPageProblemsTab.loadProblemsFailed",
+          ),
+      });
+    } finally {
+      if (packageFileInputRef.current) {
+        packageFileInputRef.current.value = "";
+      }
+    }
+  }
 
   async function downloadAttachment(attachment: AttachmentResponseDTO) {
     Composition.logger.debug(
@@ -111,6 +145,38 @@ export function SettingsPageProblemsTab({
   return (
     <FieldSet disabled={isUpdateLoading || hasContestEnded}>
       <div className="flex flex-col gap-4" data-testid="settings-problems-tab">
+        <div className="flex justify-end gap-2">
+          <Input
+            className="hidden"
+            ref={packageFileInputRef}
+            type="file"
+            accept=".zip,application/zip,application/x-zip-compressed"
+            onChange={(e) =>
+              e.target.files?.[0] && loadProblems(e.target.files[0])
+            }
+            data-testid="problem-package-file-input"
+          />
+          <AsyncButton
+            type="button"
+            variant="outline"
+            onClick={() => packageFileInputRef.current?.click()}
+            isLoading={loadPackageState.isLoading}
+            data-testid="load-problems-package-button"
+          >
+            <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.buttonLoadPackage" />
+            <UploadIcon />
+          </AsyncButton>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={fields.length === 0}
+            onClick={() => remove()}
+            data-testid="clear-problems-button"
+          >
+            <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageProblemsTab.buttonClearAll" />
+            <TrashIcon />
+          </Button>
+        </div>
         {fields.map((field, index) => (
           <Item key={field.id} variant="outline" data-testid="problem-item">
             <ItemMedia className="flex flex-col">

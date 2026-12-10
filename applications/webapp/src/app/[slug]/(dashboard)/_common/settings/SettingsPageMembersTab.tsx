@@ -55,6 +55,25 @@ const MEMBER_FILE_LOADERS: Record<
   json: MemberLoader.loadFromJson,
 };
 
+/**
+ * The non-empty logins of the loaded members that repeat a login of the
+ * members in the form or of another loaded member; logins must be unique.
+ */
+function findDuplicatedLogins(
+  current: SettingsFormType["members"],
+  loaded: SettingsFormType["members"],
+): string[] {
+  const seen = new Set(current.map((member) => member.login));
+  const duplicated = new Set<string>();
+  for (const { login } of loaded) {
+    if (login && seen.has(login)) {
+      duplicated.add(login);
+    }
+    seen.add(login);
+  }
+  return [...duplicated];
+}
+
 export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
   const loadCsvState = useLoadableState();
   const loadJsonState = useLoadableState();
@@ -63,7 +82,7 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
   const toast = useToast();
   const contestStatus = useContestStatusWatcher();
 
-  const { fields, append, remove, replace } = useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "members",
   });
@@ -78,7 +97,19 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
 
     try {
       const members = await MEMBER_FILE_LOADERS[format](file);
-      replace(members);
+      const duplicatedLogins = findDuplicatedLogins(
+        form.getValues("members") ?? [],
+        members,
+      );
+      if (duplicatedLogins.length > 0) {
+        loadState.finish();
+        toast.error(
+          "[slug].(dashboard)._common.settings.SettingsPageMembersTab.loadMembersDuplicatedLogins",
+          { logins: duplicatedLogins.join(", ") },
+        );
+        return;
+      }
+      append(members);
       loadState.finish();
       Composition.logger.debug(
         `Loaded ${members.length} members from ${format.toUpperCase()} file successfully`,
@@ -149,6 +180,16 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
             <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageMembersTab.buttonLoadJson" />
             <UploadIcon />
           </AsyncButton>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={fields.length === 0}
+            onClick={() => remove()}
+            data-testid="clear-members-button"
+          >
+            <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageMembersTab.buttonClearAll" />
+            <TrashIcon />
+          </Button>
         </div>
         <Table className="min-w-4xl">
           <TableHeader>

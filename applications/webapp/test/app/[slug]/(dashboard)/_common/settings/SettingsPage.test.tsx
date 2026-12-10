@@ -101,11 +101,13 @@ describe("SettingsPage", () => {
     fireEvent.click(screen.getByTestId("settings-problems-tab-trigger"));
     expect(screen.getByTestId("problem-settings")).toBeInTheDocument();
     expect(screen.getByTestId("problems-help")).toBeInTheDocument();
+    expect(screen.getAllByTestId("settings-help-example")).toHaveLength(2);
     expect(screen.queryByTestId("members-help")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("settings-members-tab-trigger"));
     expect(screen.getByTestId("member-settings")).toBeInTheDocument();
     expect(screen.getByTestId("members-help")).toBeInTheDocument();
+    expect(screen.getAllByTestId("settings-help-example")).toHaveLength(2);
     expect(screen.queryByTestId("problems-help")).not.toBeInTheDocument();
   });
 

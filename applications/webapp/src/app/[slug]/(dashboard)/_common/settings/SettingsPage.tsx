@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import type { ParseKeys } from "i18next";
 import { AlertCircleIcon, SaveIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -266,6 +267,14 @@ export function SettingsPage({ contest, leaderboard }: Props) {
                   max: CONTEST_PROBLEMS_MAX_COUNT,
                 }}
               />
+              <HelpExample
+                label="problems.zip"
+                id="[slug].(dashboard)._common.settings.SettingsPage.problemsHelpZipExample"
+              />
+              <HelpExample
+                label="A/problem.json"
+                id="[slug].(dashboard)._common.settings.SettingsPage.problemsHelpJsonExample"
+              />
             </AlertDescription>
           </Alert>
         )}
@@ -286,10 +295,35 @@ export function SettingsPage({ contest, leaderboard }: Props) {
                   passwordMax: MEMBER_PASSWORD_MAX_LENGTH,
                 }}
               />
+              <HelpExample
+                label="members.csv"
+                id="[slug].(dashboard)._common.settings.SettingsPage.membersHelpCsvExample"
+              />
+              <HelpExample
+                label="members.json"
+                id="[slug].(dashboard)._common.settings.SettingsPage.membersHelpJsonExample"
+              />
             </AlertDescription>
           </Alert>
         )}
       </div>
     </Page>
+  );
+}
+
+/**
+ * An example file of the settings help, with its lines and tab indentation.
+ */
+function HelpExample({ label, id }: { label: string; id: ParseKeys }) {
+  return (
+    <div className="mt-2 w-full min-w-0">
+      <span className="font-mono font-semibold">{label}</span>
+      <pre
+        className="bg-card text-card-foreground mt-1 overflow-x-auto rounded-md border p-2 font-mono whitespace-pre tab-4"
+        data-testid="settings-help-example"
+      >
+        <FormattedMessage id={id} />
+      </pre>
+    </div>
   );
 }

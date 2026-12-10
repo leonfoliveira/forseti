@@ -94,15 +94,22 @@ changes after editing; reset discards unsaved changes.
   other tokens must still match exactly. The **Custom** checker runs a program
   you upload, for problems with more than one correct output (see
   [Custom checker](#custom-checker)). Changing the checker does not re-judge
-  existing submissions.
+  existing submissions. Problems can also be loaded from a
+  [problem package](#problem-packages).
 - **Members:** add, edit, or remove up to 500 contest members and set their
   role, name, login, password, and optional IP restriction. The roles are
   administrator, judge, staff, [auditor](auditor.md) (read-only access to
   everything but the settings), contestant, and unofficial contestant. Names
   have up to 50 characters, and logins and passwords up to 30. Members can be
   loaded from a CSV file, with one member per line as
-  `name,type,login,password,ip`, or from a JSON file, an array of objects with
-  those keys:
+  `name,type,login,password,ip`:
+
+  ```text
+  Team 1,CONTESTANT,team1,secret
+  Alice,JUDGE,alice,secret,10.0.0.5
+  ```
+
+  or from a JSON file, an array of objects with those keys:
 
   ```json
   [
@@ -112,9 +119,15 @@ changes after editing; reset discards unsaved changes.
   ```
 
   The type is `ADMIN`, `JUDGE`, `STAFF`, `AUDITOR`, `CONTESTANT`, or
-  `UNOFFICIAL_CONTESTANT`, and the IP is optional. Loading a file replaces the
-  members currently in the form; review the resulting list before saving.
+  `UNOFFICIAL_CONTESTANT`, and the IP is optional. Loading a file adds its
+  members to the ones in the form. Logins must be unique: if a login in the
+  file is already in the form or repeats in the file, nothing is loaded and the
+  repeated logins are shown. Review the resulting list before saving.
   Distribute credentials privately.
+
+**Clear All**, on the Problems and Members tabs, removes every problem or member
+from the form, without confirmation. Nothing changes until you save, and reset
+brings them back.
 
 ![Administrator view of the Settings page, Problems tab](img/screens/admin-settings-problems.jpg)
 
@@ -157,6 +170,64 @@ test case run, in order up to the first failure, plus a `summary.csv` with the
 verdict, status, exit code, time and memory of each one. With the custom
 checker there is no `<name>.ans`, and `<name>.chk` holds the checker's standard
 output and error for each run it judged.
+
+### Problem packages
+
+**Load Package**, on the Problems tab, adds the problems of a package to the
+form. A package is a `.zip` with one folder per problem, which may sit inside a
+single top-level folder. Problems are added in the order `ls -v` lists their
+folders, the same order as test cases (see above). Each folder holds a
+`problem.json`, the files it names, and a `tests` folder with the `.in` and
+`.ans` files of the test cases, following the test cases zip rules above:
+
+```text
+problems.zip
+├── A/
+│   ├── problem.json
+│   ├── statement.pdf
+│   ├── Checker.java
+│   └── tests/
+│       ├── 01.in
+│       └── 02.in
+└── B/
+    ├── problem.json
+    ├── statement.pdf
+    └── tests/
+        ├── 01.in
+        └── 01.ans
+```
+
+The `problem.json` of `A`:
+
+```json
+{
+  "title": "Sum",
+  "color": "#ff0000",
+  "timeLimitMs": 1000,
+  "memoryLimitMb": 256,
+  "statement": "statement.pdf",
+  "checker": {
+    "type": "CUSTOM",
+    "language": "JAVA_21",
+    "file": "Checker.java"
+  }
+}
+```
+
+- `title` and `statement`, the path of the PDF statement in the problem's
+  folder, are required.
+- `color` (a `#rrggbb` color), `timeLimitMs` and `memoryLimitMb` are optional,
+  with the defaults of a new problem: a random color, 1000 ms, and 1024 MB.
+- `checker` is optional and defaults to the Tokens checker. Its `type` is
+  `TOKENS`, `FLOAT`, or `CUSTOM`, and `floatTolerance` sets the tolerance of
+  `FLOAT`. `CUSTOM` also needs `language` (`CPP_17`, `JAVA_21`, `PYTHON_312`,
+  or `NODE_22`) and `file`, the path of the checker's source in the problem's
+  folder. The source keeps its file name, so a Java checker must be named
+  after its public class.
+
+A package that is not a zip, has no `problem.json`, or has a `problem.json`
+that is not a JSON object is rejected. Other problems, such as a missing file or
+an invalid value, are shown as errors in the form; fix them before saving.
 
 ### Custom checker
 
