@@ -29,7 +29,10 @@ tests that pin the rule, and the user guides in `documentation/docs/`. Paths are
   of the reserved webapp paths (`assets`, `error`, `locales`, `public`) — see `domain/Params.kt`.
 - A contest can be updated only until it ends. `startAt` can change only before the contest starts, and only to a time in
   the future.
-- Only `ROOT` deletes contests, and only before they start.
+- Only `ROOT` deletes contests, and only before they start. Deleting soft deletes the contest and its members (which
+  also ends their sessions, since every non-`ROOT` request loads the member) and cancels the scheduled auto freeze
+  (`DeleteContestService`). Problems, announcements and attachments are kept: they are only reached through the
+  contest, so they become unreachable, and the S3 objects of committed attachments are not removed.
 - **Force start** sets `startAt = now` (only before the start). **Force end** sets `endAt = now` (only while active).
 - Before the start, only `ROOT`, `ADMIN` and `JUDGE` can access the contest; contestants see a waiting page and
   spectators are refused (`requireMemberCanAccessNotStartedContest`, dashboard services).

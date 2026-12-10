@@ -7,6 +7,7 @@ import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.event.ContestEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.input.usecase.contest.DeleteContestUseCase
+import com.forsetijudge.core.port.output.queue.AutoFreezeQueueProducer
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.util.DateTimeUtil
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional
 class DeleteContestService(
     private val memberRepository: MemberRepository,
     private val contestRepository: ContestRepository,
+    private val autoFreezeQueueProducer: AutoFreezeQueueProducer,
     private val businessEventPublisher: BusinessEventPublisher,
     private val dateTimeUtil: DateTimeUtil,
 ) : DeleteContestUseCase {
@@ -48,6 +50,10 @@ class DeleteContestService(
 
         memberRepository.deleteAll(memberRepository.findAllByContestId(contest.id))
         contestRepository.delete(contest)
+        // Otherwise the scheduled auto freeze would fire for a contest that no longer exists
+        if (contest.autoFreezeAt != null) {
+            autoFreezeQueueProducer.cancel(contest.id)
+        }
         businessEventPublisher.publish(ContestEvent.Deleted(command.contestId))
 
         logger.info("Contest deleted successfully")
