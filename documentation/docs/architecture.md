@@ -37,7 +37,7 @@ and Floci in place of AWS services.
 
 - **webapp-bucket**: An S3 bucket that stores the frontend assets for the web application, which are then distributed via CloudFront.
 - **core-bucket**: An S3 bucket used by the core backend service for storing and retrieving files, such as contest problem descriptions, submission code files, and other static assets required by the application. Browsers upload and download these files directly through signed URLs. An upload URL is signed for the exact size and content type declared when it is requested (at most 10 MiB), so S3 rejects any other upload.
-- **core-cache**: A caching layer for the core backend service deployed on AWS ElastiCache with Valkey (Redis-compatible), providing fast access to frequently used data and improving overall system performance. Sessions, leaderboard data and recent SSE messages are stored here to reduce database load and enhance response times.
+- **core-cache**: A caching layer for the core backend service deployed on AWS ElastiCache (Redis OSS 7.1, a single node), providing fast access to frequently used data and improving overall system performance. Sessions, leaderboard data and recent SSE messages are stored here to reduce database load and enhance response times.
 - **core-db**: The primary database for the core backend service, deployed on AWS RDS for PostgreSQL. It stores all persistent data, including user information, contest details, and submission records, ensuring data durability and consistency.
 
 ### Observability
@@ -51,14 +51,15 @@ and Floci in place of AWS services.
 - **Submission-judged queue** (`<env>-submission-judged-queue`): carries completed results back to core.
 - **Auto-freeze queue** (`<env>-auto-freeze-queue`): receives messages from EventBridge Scheduler when a contest should freeze.
 
-## Operating Modes
+## Availability and Pausing
 
-The infrastructure has two operating modes, so the system is cheap while idle and highly available while a contest is running:
+The VPC spans two availability zones, and the Core and Autojudge Auto Scaling groups can place hosts in either of them. The data stores and the network egress are single instances: the database is not Multi-AZ, the cache is one node without automatic failover, and the NAT instance runs in one availability zone. Capacity is set by stack parameters (for example `CoreMaxCount` and `AutojudgeMaxCount`), changed through the deploy workflow.
 
-- **idle**: A single availability zone with the smallest instances and no autojudge instances. Availability and latency are not a priority, and the monthly cost is minimal.
-- **contest**: Core, the autojudge fleet, the database and the cache run in two availability zones with automatic failover, and the autojudge fleet keeps at least two instances ready and grows with the submission backlog.
+Production is either running or paused:
 
-The mode is a CloudFormation parameter switched before and after each contest.
+- **Running**: Core runs 1 to `CoreMaxCount` tasks, scaled on CPU, and Autojudge runs `AutojudgeMinCount` (default 1) to `AutojudgeMaxCount` tasks, scaled on the size of the submission queue.
+- **Paused**: the **Pause Production** workflow sets the Core and Autojudge minimum counts to `0`, so every task stops and the hosts are terminated, disables the scheduled functions and the alarm actions, and stops the database and the NAT instance. The webapp still loads, but the API is offline. **Resume Production** reverts it. The cache, the load balancer, CloudFront, WAF, and S3 cannot be stopped and keep being billed.
+
 See the [infrastructure guide](https://github.com/leonfoliveira/forseti/blob/main/infrastructure/README.md)
 for stack dependencies, operating procedures, and known deployment limitations,
 including migrations and sandbox image distribution. How core and autojudge are

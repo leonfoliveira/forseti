@@ -93,10 +93,9 @@ stack events, and production state, then recover or correct the affected resourc
 manually before retrying. Re-running the release does not roll back the previous
 attempt.
 
-To roll back to the previous release, run `.github/workflows/rollback-production.yaml`
-manually with the latest release tag as confirmation. It deletes that GitHub release
-(keeping the tag) and calls the deploy workflow (`workflow_call`), which deploys whatever
-is now the latest release. Database migrations are not reverted, so the previous version
+There is no rollback workflow. To roll back to the previous release, delete the latest
+GitHub release by hand (keeping its tag) and run the deploy workflow manually
+(`workflow_dispatch`), which deploys whatever is now the latest release. Database migrations are not reverted, so the previous version
 must remain compatible with the current schema.
 
 Never add steps that need a human or a local file; the workflow is the only deploy path.

@@ -183,17 +183,16 @@ release is a retry, not a rollback to the previous version.
 
 ### Rolling back to the previous release
 
-Run **Rollback Production** from the Actions tab (**Run workflow**), entering the tag of
-the latest release as confirmation. It:
+There is no rollback workflow. A manual run of **Deploy Production** deploys the latest
+GitHub release, so to go back to the previous release:
 
-1. Checks that the given tag is the latest release and that a previous release exists.
-2. Deletes the latest release (the tag is kept), so the previous release becomes the
-   latest one.
-3. Runs **Deploy Production**, which deploys the new latest release.
+1. Delete the latest release, keeping its tag (on the release page, or
+   `gh release delete <tag> --repo leonfoliveira/forseti`, without `--cleanup-tag`).
+   The previous release becomes the latest one.
+2. Run **Deploy Production** from the Actions tab (**Run workflow**). It deploys the new
+   latest release; its images are already in ECR, so they are not built again.
 
-If the deploy fails after the release was deleted, re-run only the failed job, or run
-**Deploy Production** manually; re-running the whole rollback would delete another
-release.
+If the deploy fails, re-run only the failed job, or run **Deploy Production** again.
 
 Flyway migrations are forward-only: the rollback does not revert schema changes made by
 the deleted release, so the previous version must still work with the current schema.
