@@ -16,7 +16,6 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
-import java.time.Duration
 import java.time.OffsetDateTime
 import java.util.UUID
 import com.forsetijudge.core.domain.entity.Problem as ProblemEntity
@@ -82,11 +81,6 @@ interface UpdateContestUseCase {
         @get:AssertTrue(message = "'endAt' must be after start date")
         val isEndAtAfterStartAt: Boolean
             get() = startAt.isBefore(endAt)
-
-        @get:JsonIgnore
-        @get:AssertTrue(message = "'endAt' - 'startAt' must be at most 30 days")
-        val isContestSizeOnLimit: Boolean
-            get() = Duration.between(startAt, endAt).toMillis() <= Duration.ofDays(30).toMillis()
 
         @get:JsonIgnore
         @get:AssertTrue(message = "Invalid IPv4 CIDR format (expected format: xxx.xxx.xxx.xxx/xx)")

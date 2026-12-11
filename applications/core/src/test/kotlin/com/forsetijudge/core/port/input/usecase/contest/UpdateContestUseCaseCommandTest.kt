@@ -123,16 +123,8 @@ class UpdateContestUseCaseCommandTest {
     }
 
     @Test
-    fun `should accept contest lasting exactly 30 days`() {
-        assertValid(command.copy(endAt = startAt.plusDays(30)))
-    }
-
-    @Test
-    fun `should reject contest lasting more than 30 days`() {
-        assertViolations(
-            command.copy(endAt = startAt.plusDays(30).plusSeconds(1)),
-            "'endAt' - 'startAt' must be at most 30 days",
-        )
+    fun `should accept contest of any length`() {
+        assertValid(command.copy(endAt = startAt.plusDays(365)))
     }
 
     @ParameterizedTest
