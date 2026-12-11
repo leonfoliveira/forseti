@@ -4,6 +4,8 @@ import io.floci.testcontainers.FlociContainer
 import org.flywaydb.core.Flyway
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
+import org.testcontainers.images.RemoteDockerImage
+import org.testcontainers.utility.DockerImageName
 import org.testcontainers.utility.MountableFile
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider
@@ -24,6 +26,9 @@ abstract class TestContainerFloci {
         private const val DB_PASSWORD = "forsetijudge"
         private const val MIGRATION_MAX_ATTEMPTS = 30
         private const val MIGRATION_RETRY_DELAY_MS = 1000L
+
+        // Image Floci starts for the RDS instance; keep it in step with EngineVersion in floci/cloudformation/template.yaml
+        private const val RDS_IMAGE = "postgres:16-alpine"
 
         // Singleton container shared by all test classes; started once below and cleaned up by Ryuk
         @JvmStatic
@@ -53,6 +58,8 @@ abstract class TestContainerFloci {
         private val properties: Map<String, String>
 
         init {
+            // Floci pulls this image inside its 30-second init hook, which a slow connection cannot finish
+            RemoteDockerImage(DockerImageName.parse(RDS_IMAGE)).get()
             floci.start()
 
             val credentials: StaticCredentialsProvider =
