@@ -59,8 +59,10 @@ class ResubmitSubmissionServiceTest {
             MockEntityFactory.submission(
                 member = MockEntityFactory.member(contest = contest),
                 problem = problem,
-                status = Submission.Status.FAILED,
+                status = Submission.Status.JUDGING,
+                answer = null,
             )
+        submission.recommendedAnswer = Submission.Answer.ACCEPTED
         val judge = MockEntityFactory.member(contest = contest, type = Member.Type.JUDGE)
         TestAuthentication.setMember(judge)
         whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
@@ -70,6 +72,7 @@ class ResubmitSubmissionServiceTest {
 
         assertEquals(Submission.Status.JUDGING, submission.status)
         assertNull(submission.answer)
+        assertNull(submission.recommendedAnswer)
         assertEquals(submission.id, response.id)
         verify(submissionRepository).save(submission)
         verify(businessEventPublisher).publish(SubmissionEvent.Resubmitted(submission.id))

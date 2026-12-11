@@ -7,6 +7,7 @@ import {
   SettingsFormType,
 } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
 import { AttachmentContext } from "@/domain/enumerate/AttachmentContext";
+import { AutoJudgeMode } from "@/domain/enumerate/AutoJudgeMode";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { MemberType } from "@/domain/enumerate/MemberType";
 import { ProblemCheckerType } from "@/domain/enumerate/ProblemCheckerType";
@@ -36,7 +37,7 @@ describe("SettingsForm", () => {
       autoFreezeAt: MockDate.now().future(1.5).toDateTime(),
       ipCIDRs: "0.0.0.0/0",
       settings: {
-        isAutoJudgeEnabled: true,
+        autoJudgeMode: AutoJudgeMode.ENABLED,
         isClarificationEnabled: true,
         isPrintRequestEnabled: true,
         isSpectatorEnabled: true,
@@ -338,7 +339,19 @@ describe("SettingsForm", () => {
             ...validData.contest,
             settings: {
               ...validData.contest.settings,
-              isAutoJudgeEnabled: undefined,
+              autoJudgeMode: undefined,
+            },
+          },
+        }),
+      ).toBeDefined();
+      expect(
+        validate({
+          ...validData,
+          contest: {
+            ...validData.contest,
+            settings: {
+              ...validData.contest.settings,
+              autoJudgeMode: "INVALID" as AutoJudgeMode,
             },
           },
         }),

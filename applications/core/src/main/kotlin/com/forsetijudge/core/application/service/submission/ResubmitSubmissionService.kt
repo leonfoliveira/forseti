@@ -58,6 +58,7 @@ class ResubmitSubmissionService(
 
         submission.status = Submission.Status.JUDGING
         submission.answer = null
+        submission.recommendedAnswer = null
 
         submissionRepository.save(submission)
         businessEventPublisher.publish(SubmissionEvent.Resubmitted(submission.id))

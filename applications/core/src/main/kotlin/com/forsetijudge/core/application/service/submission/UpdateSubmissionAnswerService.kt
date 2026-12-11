@@ -60,6 +60,7 @@ class UpdateSubmissionAnswerService(
 
         submission.status = Submission.Status.JUDGED
         submission.answer = command.answer
+        submission.recommendedAnswer = null
 
         submissionRepository.save(submission)
         businessEventPublisher.publish(SubmissionEvent.Updated(submission.id))

@@ -17,6 +17,7 @@ import com.forsetijudge.core.api.http.sse.SSE
 import com.forsetijudge.core.api.http.sse.SSERoomBuilder
 import com.forsetijudge.core.domain.entity.Attachment
 import com.forsetijudge.core.domain.entity.Clarification
+import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Execution
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.PrintRequest
@@ -100,6 +101,7 @@ class ApiContractTest {
         fun <E : Enum<E>> names(entries: List<E>) = entries.map { it.name }.toSet()
 
         assertEquals(names(Member.Type.entries), values("memberType"))
+        assertEquals(names(Contest.AutoJudgeMode.entries), values("autoJudgeMode"))
         assertEquals(names(Submission.Language.entries), values("submissionLanguage"))
         assertEquals(names(Submission.Status.entries), values("submissionStatus"))
         assertEquals(names(Submission.Answer.entries), values("submissionAnswer"))

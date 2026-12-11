@@ -86,7 +86,7 @@ class SubmissionBulkResubmittedEventListenerTest {
 
     @Test
     fun `skips producing messages when auto-judge is disabled`() {
-        val contest = MockEntityFactory.contest(settings = Contest.Settings(isAutoJudgeEnabled = false))
+        val contest = MockEntityFactory.contest(settings = Contest.Settings(autoJudgeMode = Contest.AutoJudgeMode.DISABLED))
         whenever(contests.findById(contest.id)).thenReturn(contest)
 
         listener.handle(SubmissionEvent.BulkResubmitted(contest.id, listOf(UUID.randomUUID())))

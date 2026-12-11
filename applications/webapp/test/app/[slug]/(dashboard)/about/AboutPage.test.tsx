@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 
 import AboutPage from "@/app/[slug]/(dashboard)/about/AboutPage";
+import { AutoJudgeMode } from "@/domain/enumerate/AutoJudgeMode";
 import { MockContestResponseDTO } from "@/test/mock/response/MockDTOs";
 import { renderWithProviders } from "@/test/render-with-providers";
 
@@ -11,7 +12,7 @@ describe("AboutPage", () => {
         title: "Spring contest",
         settings: {
           ...MockContestResponseDTO().settings,
-          isAutoJudgeEnabled: false,
+          autoJudgeMode: AutoJudgeMode.DISABLED,
         },
       }),
     });
@@ -24,6 +25,27 @@ describe("AboutPage", () => {
       screen.getByTestId("submission-print-ticket-enabled"),
     ).toBeInTheDocument();
     expect(screen.getByTestId("spectator-enabled")).toBeInTheDocument();
+  });
+
+  it.each([
+    [AutoJudgeMode.ENABLED, "Auto Judge Enabled"],
+    [
+      AutoJudgeMode.RECOMMEND_AC_WA,
+      "Auto Judge Recommends Accepted and Wrong Answer",
+    ],
+    [AutoJudgeMode.RECOMMEND_ALL, "Auto Judge Recommends All Verdicts"],
+  ])("shows the autojudge mode %s as enabled", async (mode, label) => {
+    await renderWithProviders(<AboutPage />, {
+      contest: MockContestResponseDTO({
+        settings: {
+          ...MockContestResponseDTO().settings,
+          autoJudgeMode: mode,
+        },
+      }),
+    });
+
+    const item = screen.getByTestId("auto-judge-enabled").closest("li");
+    expect(item).toHaveTextContent(label);
   });
 
   it("shows the contest link and its QR code", async () => {

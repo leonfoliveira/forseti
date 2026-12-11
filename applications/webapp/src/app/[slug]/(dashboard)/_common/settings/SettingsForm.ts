@@ -3,6 +3,7 @@ import type { ParseKeys } from "i18next";
 import Joi from "joi";
 import type { FieldErrors, Resolver } from "react-hook-form";
 
+import { AutoJudgeMode } from "@/domain/enumerate/AutoJudgeMode";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { MemberType } from "@/domain/enumerate/MemberType";
 import { ProblemCheckerType } from "@/domain/enumerate/ProblemCheckerType";
@@ -71,7 +72,7 @@ export type SettingsFormType = {
     frozenAt?: string;
     ipCIDRs: string;
     settings: {
-      isAutoJudgeEnabled: boolean;
+      autoJudgeMode: AutoJudgeMode;
       isClarificationEnabled: boolean;
       isPrintRequestEnabled: boolean;
       isSpectatorEnabled: boolean;
@@ -301,7 +302,9 @@ export class SettingsForm {
               "[slug].(dashboard)._common.settings.SettingsForm.ipCIDRsInvalid",
           } as Record<string, ParseKeys>),
         settings: Joi.object({
-          isAutoJudgeEnabled: Joi.boolean().required(),
+          autoJudgeMode: Joi.string()
+            .valid(...Object.values(AutoJudgeMode))
+            .required(),
           isClarificationEnabled: Joi.boolean().required(),
           isPrintRequestEnabled: Joi.boolean().required(),
           isSpectatorEnabled: Joi.boolean().required(),
@@ -732,7 +735,7 @@ export class SettingsForm {
         frozenAt: contest.frozenAt,
         ipCIDRs: ArrayUtil.toString(contest.ipCIDRs),
         settings: {
-          isAutoJudgeEnabled: contest.settings.isAutoJudgeEnabled,
+          autoJudgeMode: contest.settings.autoJudgeMode,
           isClarificationEnabled: contest.settings.isClarificationEnabled,
           isPrintRequestEnabled: contest.settings.isPrintRequestEnabled,
           isSpectatorEnabled: contest.settings.isSpectatorEnabled,
@@ -757,7 +760,7 @@ export class SettingsForm {
         : undefined,
       ipCIDRs: ArrayUtil.fromString(form.contest.ipCIDRs),
       settings: {
-        isAutoJudgeEnabled: form.contest.settings.isAutoJudgeEnabled,
+        autoJudgeMode: form.contest.settings.autoJudgeMode,
         isClarificationEnabled: form.contest.settings.isClarificationEnabled,
         isPrintRequestEnabled: form.contest.settings.isPrintRequestEnabled,
         isSpectatorEnabled: form.contest.settings.isSpectatorEnabled,

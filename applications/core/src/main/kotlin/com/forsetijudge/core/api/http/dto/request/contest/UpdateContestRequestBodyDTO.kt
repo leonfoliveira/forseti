@@ -2,6 +2,7 @@ package com.forsetijudge.core.api.http.dto.request.contest
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.forsetijudge.core.api.http.dto.request.attachment.AttachmentRequestBodyDTO
+import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Submission
 import java.time.OffsetDateTime
@@ -49,7 +50,7 @@ data class UpdateContestRequestBodyDTO(
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     data class Settings(
-        val isAutoJudgeEnabled: Boolean,
+        val autoJudgeMode: Contest.AutoJudgeMode,
         val isClarificationEnabled: Boolean,
         val isPrintRequestEnabled: Boolean,
         val isSpectatorEnabled: Boolean,

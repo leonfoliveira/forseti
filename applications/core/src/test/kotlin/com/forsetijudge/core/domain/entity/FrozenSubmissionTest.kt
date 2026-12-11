@@ -59,8 +59,8 @@ class FrozenSubmissionTest {
                 member = member,
                 problem = problem,
                 language = Submission.Language.JAVA_21,
-                status = Submission.Status.JUDGED,
-                answer = Submission.Answer.ACCEPTED,
+                status = Submission.Status.JUDGING,
+                recommendedAnswer = Submission.Answer.ACCEPTED,
                 code = code,
             ).freeze()
 
@@ -77,6 +77,7 @@ class FrozenSubmissionTest {
         assertEquals(frozenSubmission.language, submission.language)
         assertEquals(frozenSubmission.status, submission.status)
         assertEquals(frozenSubmission.answer, submission.answer)
+        assertEquals(Submission.Answer.ACCEPTED, submission.recommendedAnswer)
         assertEquals(frozenSubmission.code, submission.code)
     }
 
@@ -92,8 +93,8 @@ class FrozenSubmissionTest {
                 member = member,
                 problem = problem,
                 language = Submission.Language.JAVA_21,
-                status = Submission.Status.JUDGED,
-                answer = Submission.Answer.ACCEPTED,
+                status = Submission.Status.JUDGING,
+                recommendedAnswer = Submission.Answer.ACCEPTED,
                 code = code,
             )
 
@@ -110,6 +111,7 @@ class FrozenSubmissionTest {
         assertEquals(submission.language, frozenSubmission.language)
         assertEquals(submission.status, frozenSubmission.status)
         assertEquals(submission.answer, frozenSubmission.answer)
+        assertEquals(Submission.Answer.ACCEPTED, frozenSubmission.recommendedAnswer)
         assertEquals(submission.code, frozenSubmission.code)
         assertEquals(submission.problem.contest, frozenSubmission.problem.contest)
     }

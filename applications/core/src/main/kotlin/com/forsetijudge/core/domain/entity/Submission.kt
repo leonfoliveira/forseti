@@ -67,6 +67,13 @@ class Submission(
     @Enumerated(EnumType.STRING)
     var answer: Answer? = null,
     /**
+     * The autojudge verdict waiting for a judge to confirm it, when the contest's autojudge mode makes it a
+     * recommendation. The submission stays JUDGING until a judge sets the answer.
+     */
+    @Column("recommended_answer")
+    @Enumerated(EnumType.STRING)
+    var recommendedAnswer: Answer? = null,
+    /**
      * The code submitted by the member for the problem.
      */
     @OneToOne(fetch = FetchType.LAZY, cascade = [CascadeType.ALL])

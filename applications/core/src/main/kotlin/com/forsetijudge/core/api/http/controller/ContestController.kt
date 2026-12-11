@@ -104,7 +104,7 @@ class ContestController(
                     ipCIDRs = body.ipCIDRs,
                     settings =
                         UpdateContestUseCase.Command.Settings(
-                            isAutoJudgeEnabled = body.settings.isAutoJudgeEnabled,
+                            autoJudgeMode = body.settings.autoJudgeMode,
                             isClarificationEnabled = body.settings.isClarificationEnabled,
                             isPrintRequestEnabled = body.settings.isPrintRequestEnabled,
                             isSpectatorEnabled = body.settings.isSpectatorEnabled,

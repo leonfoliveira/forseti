@@ -1,0 +1,6 @@
+export enum AutoJudgeMode {
+  ENABLED = "ENABLED",
+  RECOMMEND_AC_WA = "RECOMMEND_AC_WA",
+  RECOMMEND_ALL = "RECOMMEND_ALL",
+  DISABLED = "DISABLED",
+}

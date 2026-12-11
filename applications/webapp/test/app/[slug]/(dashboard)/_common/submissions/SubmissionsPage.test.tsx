@@ -2,13 +2,16 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import React from "react";
 
 import { SubmissionsPage } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPage";
+import { AutoJudgeMode } from "@/domain/enumerate/AutoJudgeMode";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
+import { SubmissionAnswer } from "@/domain/enumerate/SubmissionAnswer";
 import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 import {
   MockContestWithMembersAndProblemsDTO,
   MockMemberResponseDTO,
   MockProblemResponseDTO,
   MockSessionResponseDTO,
+  MockSubmissionWithCodeAndExecutionsResponseDTO,
   MockSubmissionWithCodeResponseDTO,
 } from "@/test/mock/response/MockDTOs";
 import { renderWithProviders } from "@/test/render-with-providers";
@@ -118,7 +121,7 @@ describe("SubmissionsPage", () => {
       const contest = MockContestWithMembersAndProblemsDTO({
         settings: {
           ...MockContestWithMembersAndProblemsDTO().settings,
-          isAutoJudgeEnabled: false,
+          autoJudgeMode: AutoJudgeMode.DISABLED,
         },
       });
 
@@ -319,7 +322,7 @@ describe("SubmissionsPage", () => {
       const contest = MockContestWithMembersAndProblemsDTO({
         settings: {
           ...MockContestWithMembersAndProblemsDTO().settings,
-          isAutoJudgeEnabled: false,
+          autoJudgeMode: AutoJudgeMode.DISABLED,
         },
       });
 
@@ -345,6 +348,86 @@ describe("SubmissionsPage", () => {
       ).toHaveLength(1);
       expect(
         screen.queryByTestId("submission-stale-judging-warning"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("warns that a recommended answer needs review instead of being stale", async () => {
+      await renderWithProviders(
+        <SubmissionsPage
+          submissions={[
+            MockSubmissionWithCodeAndExecutionsResponseDTO({
+              status: SubmissionStatus.JUDGING,
+              answer: undefined,
+              recommendedAnswer: SubmissionAnswer.ACCEPTED,
+              updatedAt: sixMinutesAgo,
+            }),
+          ]}
+          members={[]}
+          problems={[]}
+          warnPendingJudging
+        />,
+        {
+          session: MockSessionResponseDTO(),
+          contest: MockContestWithMembersAndProblemsDTO(),
+        },
+      );
+
+      expect(
+        screen.getByTestId("submission-review-judging-warning"),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByTestId("submission-stale-judging-warning"),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("recommended answer", () => {
+    const submission = MockSubmissionWithCodeAndExecutionsResponseDTO({
+      status: SubmissionStatus.JUDGING,
+      answer: undefined,
+      recommendedAnswer: SubmissionAnswer.ACCEPTED,
+    });
+
+    it("lets judges accept the recommended answer", async () => {
+      await renderWithProviders(
+        <SubmissionsPage
+          submissions={[submission]}
+          members={[]}
+          problems={[]}
+          onEdit={jest.fn()}
+        />,
+        {
+          session: MockSessionResponseDTO(),
+          contest: MockContestWithMembersAndProblemsDTO(),
+        },
+      );
+
+      expect(screen.getByTestId("submission-status")).toHaveTextContent(
+        "Judging",
+      );
+      expect(
+        screen.getByTestId("submission-recommended-answer-accept"),
+      ).toBeInTheDocument();
+    });
+
+    it("shows the recommended answer read-only without edit permission", async () => {
+      await renderWithProviders(
+        <SubmissionsPage
+          submissions={[submission]}
+          members={[]}
+          problems={[]}
+        />,
+        {
+          session: MockSessionResponseDTO(),
+          contest: MockContestWithMembersAndProblemsDTO(),
+        },
+      );
+
+      expect(
+        screen.getByTestId("submission-recommended-answer"),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByTestId("submission-recommended-answer-accept"),
       ).not.toBeInTheDocument();
     });
   });

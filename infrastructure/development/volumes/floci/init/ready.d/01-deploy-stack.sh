@@ -4,7 +4,7 @@ set -eu
 
 echo "=== Deploying CloudFormation Stack in Floci ==="
 
-STACK_NAME="dev-forseti-stack"
+STACK_NAME="forseti-dev-stack"
 REGION="us-east-1"
 TEMPLATE="/etc/floci/cloudformation/template.yaml"
 ENDPOINT="http://localhost:4566"

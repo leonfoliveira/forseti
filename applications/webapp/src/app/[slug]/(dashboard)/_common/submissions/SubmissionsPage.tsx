@@ -31,7 +31,9 @@ import {
   STALE_JUDGING_THRESHOLD_MS,
   SubmissionsPageJudgingWarning,
 } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageJudgingWarning";
+import { SubmissionsPageRecommendedAnswer } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageRecommendedAnswer";
 import { SubmissionsPageResubmitAll } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageResubmitAll";
+import { AutoJudgeMode } from "@/domain/enumerate/AutoJudgeMode";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 import { MemberResponseDTO } from "@/port/dto/response/member/MemberResponseDTO";
@@ -96,7 +98,9 @@ export function SubmissionsPage({
 
   const canCreate = !!onCreate;
   const canEdit = !!onEdit;
-  const canResubmitAll = !!onResubmitAll && contest.settings.isAutoJudgeEnabled;
+  const isAutoJudgeEnabled = () =>
+    contest.settings.autoJudgeMode !== AutoJudgeMode.DISABLED;
+  const canResubmitAll = !!onResubmitAll && isAutoJudgeEnabled();
   const hasToolbar = memberSubmissions !== undefined || canResubmitAll;
 
   const memberSubmissionsMap = new Map(
@@ -108,12 +112,18 @@ export function SubmissionsPage({
 
   const getJudgingWarning = (
     submission: SubmissionResponseDTO,
-  ): "stale" | "manual" | undefined => {
+  ): "stale" | "manual" | "review" | undefined => {
     if (!warnPendingJudging || submission.status !== SubmissionStatus.JUDGING) {
       return undefined;
     }
-    if (!contest.settings.isAutoJudgeEnabled) {
+    if (!isAutoJudgeEnabled()) {
       return "manual";
+    }
+    if (
+      (submission as SubmissionWithCodeAndExecutionsResponseDTO)
+        .recommendedAnswer
+    ) {
+      return "review";
     }
     const pendingMs = now - new Date(submission.updatedAt).getTime();
     return pendingMs > STALE_JUDGING_THRESHOLD_MS ? "stale" : undefined;
@@ -263,8 +273,24 @@ export function SubmissionsPage({
                         className="text-right"
                         data-testid="submission-answer"
                       >
-                        {submission.answer && (
+                        {submission.answer ? (
                           <SubmissionAnswerBadge answer={submission.answer} />
+                        ) : (
+                          (
+                            submission as SubmissionWithCodeAndExecutionsResponseDTO
+                          ).recommendedAnswer && (
+                            <SubmissionsPageRecommendedAnswer
+                              submission={
+                                submission as SubmissionWithCodeAndExecutionsResponseDTO
+                              }
+                              recommendedAnswer={
+                                (
+                                  submission as SubmissionWithCodeAndExecutionsResponseDTO
+                                ).recommendedAnswer!
+                              }
+                              onAccept={onEdit}
+                            />
+                          )
                         )}
                       </TableCell>
                       {hasAnyAction && (

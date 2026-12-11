@@ -18,13 +18,13 @@ export const STALE_JUDGING_THRESHOLD_MS =
   STALE_JUDGING_THRESHOLD_MINUTES * 60 * 1000;
 
 type Props = {
-  reason: "stale" | "manual";
+  reason: "stale" | "manual" | "review";
 };
 
 /**
  * Warning icon for a JUDGING submission that needs a judge's attention: either it is
- * stale (likely never reached the autojudge) or the autojudge is disabled and it
- * must be judged manually.
+ * stale (likely never reached the autojudge), the autojudge is disabled and it
+ * must be judged manually, or the autojudge verdict is a recommendation to review.
  */
 export function SubmissionsPageJudgingWarning({ reason }: Props) {
   return (
@@ -42,6 +42,8 @@ export function SubmissionsPageJudgingWarning({ reason }: Props) {
             id="[slug].(dashboard)._common.submissions.SubmissionsPageJudgingWarning.stale"
             values={{ minutes: STALE_JUDGING_THRESHOLD_MINUTES }}
           />
+        ) : reason === "review" ? (
+          <FormattedMessage id="[slug].(dashboard)._common.submissions.SubmissionsPageJudgingWarning.review" />
         ) : (
           <FormattedMessage id="[slug].(dashboard)._common.submissions.SubmissionsPageJudgingWarning.manual" />
         )}

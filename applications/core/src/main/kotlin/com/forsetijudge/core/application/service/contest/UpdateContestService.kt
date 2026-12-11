@@ -144,7 +144,7 @@ class UpdateContestService(
         contest.ipCIDRs = command.ipCIDRs
         contest.settings =
             Contest.Settings(
-                isAutoJudgeEnabled = command.settings.isAutoJudgeEnabled,
+                autoJudgeMode = command.settings.autoJudgeMode,
                 isClarificationEnabled = command.settings.isClarificationEnabled,
                 isPrintRequestEnabled = command.settings.isPrintRequestEnabled,
                 isSpectatorEnabled = command.settings.isSpectatorEnabled,

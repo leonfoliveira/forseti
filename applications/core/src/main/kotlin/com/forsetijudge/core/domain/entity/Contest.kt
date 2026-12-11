@@ -74,9 +74,10 @@ class Contest(
 ) : BaseEntity(id, createdAt, updatedAt, deletedAt, version) {
     @Embeddable
     data class Settings(
-        // Whether the auto-judge system is enabled for this contest, allowing for automatic evaluation of submissions.
-        @Column(name = "is_auto_judge_enabled", nullable = false)
-        var isAutoJudgeEnabled: Boolean = true,
+        // How the autojudge evaluates submissions: final verdicts, recommendations for judges, or not at all.
+        @Column(name = "auto_judge_mode", nullable = false)
+        @Enumerated(EnumType.STRING)
+        var autoJudgeMode: AutoJudgeMode = AutoJudgeMode.ENABLED,
         // Whether members can ask for clarifications during the contest.
         @Column(name = "is_clarification_enabled", nullable = false)
         var isClarificationEnabled: Boolean = true,
@@ -87,6 +88,43 @@ class Contest(
         @Column(name = "is_spectator_enabled", nullable = false)
         var isSpectatorEnabled: Boolean = true,
     )
+
+    enum class AutoJudgeMode {
+        /**
+         * Every autojudge verdict is final.
+         */
+        ENABLED,
+
+        /**
+         * ACCEPTED and WRONG_ANSWER verdicts are recommendations a judge must confirm; the others are final.
+         */
+        RECOMMEND_AC_WA,
+
+        /**
+         * Every autojudge verdict is a recommendation a judge must confirm.
+         */
+        RECOMMEND_ALL,
+
+        /**
+         * Submissions are not sent to the autojudge; judges set every verdict.
+         */
+        DISABLED,
+    }
+
+    /**
+     * Whether submissions are sent to the autojudge.
+     */
+    fun isAutoJudgeEnabled(): Boolean = settings.autoJudgeMode != AutoJudgeMode.DISABLED
+
+    /**
+     * Whether an autojudge verdict is only a recommendation that a judge must confirm, instead of final.
+     */
+    fun isAutoJudgeRecommendation(answer: Submission.Answer): Boolean =
+        when (settings.autoJudgeMode) {
+            AutoJudgeMode.ENABLED, AutoJudgeMode.DISABLED -> false
+            AutoJudgeMode.RECOMMEND_AC_WA -> answer == Submission.Answer.ACCEPTED || answer == Submission.Answer.WRONG_ANSWER
+            AutoJudgeMode.RECOMMEND_ALL -> true
+        }
 
     fun hasLanguage(language: Submission.Language): Boolean = languages.contains(language)
 

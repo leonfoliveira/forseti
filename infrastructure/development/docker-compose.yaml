@@ -7,26 +7,26 @@ services:
     build:
       context: ../../applications/functions
       dockerfile: Dockerfile
-    container_name: dev-forseti-functions
+    container_name: forseti-dev-functions
     entrypoint: ["true"]
     image: forseti-functions:latest
     restart: "no"
 
   floci:
-    container_name: dev-forseti-floci
+    container_name: forseti-dev-floci
     depends_on:
       functions:
         condition: service_completed_successfully
     environment:
       FLOCI_HOSTNAME: floci
       FLOCI_INIT_HOOKS_TIMEOUT_SECONDS: 300
-      FLOCI_SERVICES_DOCKER_NETWORK: dev-forseti-network
+      FLOCI_SERVICES_DOCKER_NETWORK: forseti-dev-network
       FLOCI_STORAGE_MODE: persistent
       FLOCI_STORAGE_PERSISTENT_PATH: /app/data
     image: floci/floci:2.4.0-compat
     user: root
     networks:
-      - dev-forseti-network
+      - forseti-dev-network
     ports:
       - 4566:4566
       - 6379-6399:6379-6399
@@ -37,7 +37,7 @@ services:
       - dev-floci_data:/app/data
 
   migration:
-    container_name: dev-forseti-migration
+    container_name: forseti-dev-migration
     entrypoint: sh -c "flyway -url=$${FLYWAY_URL} -user=$${FLYWAY_USER} -password=$${FLYWAY_PASSWORD} -connectRetries=60 migrate"
     environment:
       FLYWAY_URL: jdbc:postgresql://floci:7001/forseti
@@ -48,7 +48,7 @@ services:
         condition: service_healthy
     image: flyway/flyway:11.9.2-alpine
     networks:
-      - dev-forseti-network
+      - forseti-dev-network
     volumes:
       - ../../applications/core/src/main/resources/migration:/flyway/sql
 
@@ -60,7 +60,7 @@ services:
     build:
       context: ../../applications/core
       dockerfile: Dockerfile
-    container_name: dev-forseti-core
+    container_name: forseti-dev-core
     depends_on:
       floci:
         condition: service_healthy
@@ -104,7 +104,7 @@ services:
       start_period: 5s
     image: forseti-core:latest
     networks:
-      - dev-forseti-network
+      - forseti-dev-network
     ports:
       - 8080:8080
 
@@ -112,7 +112,7 @@ services:
     build:
       context: ../../applications/autojudge
       dockerfile: Dockerfile
-    container_name: dev-forseti-autojudge
+    container_name: forseti-dev-autojudge
     depends_on:
       floci:
         condition: service_healthy
@@ -139,7 +139,7 @@ services:
       start_period: 5s
     image: forseti-autojudge:latest
     networks:
-      - dev-forseti-network
+      - forseti-dev-network
     ports:
       - 8081:8081
     volumes:
@@ -147,7 +147,7 @@ services:
       - /tmp:/tmp
 
   webapp:
-    container_name: dev-forseti-webapp
+    container_name: forseti-dev-webapp
     build:
       args:
         ENV: development
@@ -168,13 +168,13 @@ services:
       start_period: 5s
     image: forseti-webapp:latest
     networks:
-      - dev-forseti-network
+      - forseti-dev-network
     ports:
       - 5173:80
 
 networks:
-  dev-forseti-network:
-    name: dev-forseti-network
+  forseti-dev-network:
+    name: forseti-dev-network
     driver: bridge
 
 volumes:

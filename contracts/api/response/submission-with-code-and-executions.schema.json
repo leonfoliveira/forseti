@@ -49,6 +49,17 @@
         }
       ]
     },
+    "recommendedAnswer": {
+      "description": "The autojudge verdict waiting for a judge to confirm it, when the contest's autoJudgeMode makes it a recommendation. The submission stays JUDGING until then.",
+      "anyOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/submissionAnswer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "code": {
       "$ref": "attachment.schema.json"
     },
@@ -72,6 +83,7 @@
       "language": "CPP_17",
       "status": "JUDGED",
       "answer": "ACCEPTED",
+      "recommendedAnswer": null,
       "version": 2,
       "code": {
         "id": "019b0000-0000-7000-8000-000000000040",

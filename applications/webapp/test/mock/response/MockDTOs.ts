@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 
 import { AttachmentContext } from "@/domain/enumerate/AttachmentContext";
+import { AutoJudgeMode } from "@/domain/enumerate/AutoJudgeMode";
 import { MemberType } from "@/domain/enumerate/MemberType";
 import { PrintRequestStatus } from "@/domain/enumerate/PrintRequestStatus";
 import { ProblemCheckerType } from "@/domain/enumerate/ProblemCheckerType";
@@ -96,7 +97,7 @@ export const MockContestResponseDTO = (
   frozenAt: "2026-01-01T01:30:00.000Z",
   ipCIDRs: ["0.0.0.0/0"],
   settings: {
-    isAutoJudgeEnabled: true,
+    autoJudgeMode: AutoJudgeMode.ENABLED,
     isClarificationEnabled: true,
     isPrintRequestEnabled: true,
     isSpectatorEnabled: true,
@@ -557,7 +558,7 @@ export const MockUpdateContestRequestDTO = (
   endAt: "2026-01-01T02:00:00.000Z",
   ipCIDRs: ["0.0.0.0/0"],
   settings: {
-    isAutoJudgeEnabled: true,
+    autoJudgeMode: AutoJudgeMode.ENABLED,
     isSpectatorEnabled: true,
     isClarificationEnabled: true,
     isPrintRequestEnabled: true,

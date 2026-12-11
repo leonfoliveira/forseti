@@ -15,6 +15,7 @@ import { SubmissionsPageActionDownload } from "@/app/[slug]/(dashboard)/_common/
 import { SubmissionsPageActionExecutions } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageActionExecutions";
 import { SubmissionsPageActionJudge } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageActionJudge";
 import { SubmissionsPageActionResubmit } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageActionResubmit";
+import { AutoJudgeMode } from "@/domain/enumerate/AutoJudgeMode";
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
 import { SubmissionWithCodeAndExecutionsResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeAndExecutionsResponseDTO";
 import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeResponseDTO";
@@ -68,7 +69,7 @@ export function SubmissionsPageActionsMenu({
   }
 
   if (canEdit) {
-    if (contest.settings.isAutoJudgeEnabled) {
+    if (contest.settings.autoJudgeMode !== AutoJudgeMode.DISABLED) {
       items.push(
         <SubmissionsPageActionResubmit
           key="rerun"

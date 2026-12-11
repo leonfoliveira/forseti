@@ -49,6 +49,9 @@ class FrozenSubmission(
     @Column("answer")
     @Enumerated(EnumType.STRING)
     var answer: Submission.Answer? = null,
+    @Column("recommended_answer")
+    @Enumerated(EnumType.STRING)
+    var recommendedAnswer: Submission.Answer? = null,
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "code_id", nullable = false)
     val code: Attachment,
@@ -66,6 +69,7 @@ class FrozenSubmission(
             language = this.language,
             status = this.status,
             answer = this.answer,
+            recommendedAnswer = this.recommendedAnswer,
             code = this.code,
         )
 }
@@ -83,5 +87,6 @@ fun Submission.freeze(): FrozenSubmission =
         language = this.language,
         status = this.status,
         answer = this.answer,
+        recommendedAnswer = this.recommendedAnswer,
         code = this.code,
     )

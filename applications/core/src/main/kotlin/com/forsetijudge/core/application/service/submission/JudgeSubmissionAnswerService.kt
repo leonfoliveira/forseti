@@ -52,8 +52,15 @@ class JudgeSubmissionAnswerService(
             throw ForbiddenException("Submission with id: ${command.submissionId} is not in JUDGING status")
         }
 
-        submission.status = Submission.Status.JUDGED
-        submission.answer = command.answer
+        if (submission.contest.isAutoJudgeRecommendation(command.answer)) {
+            // The verdict waits for a judge to confirm it, so the submission stays JUDGING
+            logger.info("Answer ${command.answer} is a recommendation for the judges")
+            submission.recommendedAnswer = command.answer
+        } else {
+            submission.status = Submission.Status.JUDGED
+            submission.answer = command.answer
+            submission.recommendedAnswer = null
+        }
 
         if (command.outputId != null) {
             createExecution(command, submission, command.outputId)

@@ -34,7 +34,7 @@ Take a GitHub issue and implement it in a new branch, following [AGENTS.md](../.
    contract schemas in sync when they are affected.
 9. Run the focused checks for every affected area, as described in the area guides. Report any check that fails or could
    not be run.
-10. Commit with Conventional Commits messages in English, referencing the issue in the body (`Refs #<number>`). Do not
-    push or open a pull request; tell the user they can use the `gh-pr` skill when ready.
-11. Summarize what changed, the checks that ran, and any documentation artifact (see [AGENTS.md](../../../AGENTS.md))
-    that the change makes outdated.
+10. Do not commit or push until the user confirms the changes.
+11. Update the design and documentation artifacts to reflect the changes made.
+12. Summarize what changed, the checks that ran, and any documentation artifact (see [AGENTS.md](../../../AGENTS.md))
+    that the change affects.

@@ -383,8 +383,12 @@
             "descriptionIpCIDRs": "The IP CIDRs allowed for the contest separated by commas.",
             "labelLanguages": "Languages",
             "descriptionLanguages": "Select the programming languages that participants can use in the contest",
-            "labelIsAutoJudgeEnabled": "Auto Judge Enabled",
-            "descriptionIsAutoJudgeEnabled": "Enable or disable the automatic judging of submissions.",
+            "labelAutoJudgeMode": "Auto Judge",
+            "descriptionAutoJudgeMode": "How the autojudge evaluates submissions. In recommendation modes, judges must confirm the autojudge verdict before it is shown to contestants.",
+            "autoJudgeModeEnabled": "Enabled",
+            "autoJudgeModeRecommendAcWa": "Recommend Accepted and Wrong Answer only",
+            "autoJudgeModeRecommendAll": "Recommend all verdicts",
+            "autoJudgeModeDisabled": "Disabled",
             "labelIsClarificationEnabled": "Clarification Enabled",
             "descriptionIsClarificationEnabled": "Enable or disable the clarification feature.",
             "labelIsPrintRequestEnabled": "Print Request Enabled",
@@ -535,7 +539,13 @@
           },
           "SubmissionsPageJudgingWarning": {
             "stale": "No result for over {{minutes}} minutes. The submission may not have reached the autojudge; consider resubmitting it.",
-            "manual": "The autojudge is disabled. This submission must be judged manually."
+            "manual": "The autojudge is disabled. This submission must be judged manually.",
+            "review": "The autojudge verdict is a recommendation. Confirm it or set another answer."
+          },
+          "SubmissionsPageRecommendedAnswer": {
+            "acceptTooltip": "Accept the autojudge verdict",
+            "acceptSuccess": "Verdict accepted",
+            "acceptFailed": "Could not accept the verdict"
           },
           "SubmissionsPageResubmitAll": {
             "button": "Resubmit submissions",
@@ -575,6 +585,8 @@
         "labelEndAt": "End At",
         "labelLanguages": "Languages",
         "labelIsAutoJudgeEnabled": "Auto Judge Enabled",
+        "labelIsAutoJudgeRecommendAcWa": "Auto Judge Recommends Accepted and Wrong Answer",
+        "labelIsAutoJudgeRecommendAll": "Auto Judge Recommends All Verdicts",
         "labelIsAutoJudgeDisabled": "Auto Judge Disabled",
         "labelIsClarificationEnabled": "Clarifications Enabled",
         "labelIsClarificationDisabled": "Clarifications Disabled",

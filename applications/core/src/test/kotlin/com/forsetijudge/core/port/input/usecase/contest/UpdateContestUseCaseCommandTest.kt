@@ -1,6 +1,7 @@
 package com.forsetijudge.core.port.input.usecase.contest
 
 import com.forsetijudge.core.domain.Params
+import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.entity.Submission
@@ -49,7 +50,7 @@ class UpdateContestUseCaseCommandTest {
             ipCIDRs = listOf("10.0.0.0/8"),
             settings =
                 UpdateContestUseCase.Command.Settings(
-                    isAutoJudgeEnabled = true,
+                    autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                     isClarificationEnabled = true,
                     isPrintRequestEnabled = true,
                     isSpectatorEnabled = true,

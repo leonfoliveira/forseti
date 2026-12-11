@@ -29,7 +29,7 @@ class SubmissionBulkResubmittedEventListener(
             contestRepository.findById(event.contestId)
                 ?: throw NotFoundException("Could not find contest with id: ${event.contestId}")
 
-        if (!contest.settings.isAutoJudgeEnabled) {
+        if (!contest.isAutoJudgeEnabled()) {
             logger.info("Auto-judge is disabled for contest with id: ${contest.id}. Skipping submission queue production.")
             return
         }

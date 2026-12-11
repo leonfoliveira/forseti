@@ -33,7 +33,7 @@ class SubmissionCreatedEventListener(
                 ?: throw NotFoundException("Could not find submission with id: ${event.submissionId}")
         val contest = submission.contest
 
-        if (contest.settings.isAutoJudgeEnabled) {
+        if (contest.isAutoJudgeEnabled()) {
             submissionQueueProducer.produce(
                 SubmissionQueueProducer.Message(
                     contestId = contest.id,

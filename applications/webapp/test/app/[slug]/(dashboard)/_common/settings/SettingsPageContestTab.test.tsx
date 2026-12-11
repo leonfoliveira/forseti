@@ -7,6 +7,7 @@ import { useToast } from "@/app/_lib/hook/useToast";
 import { SettingsFormType } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
 import { SettingsPageContestTab } from "@/app/[slug]/(dashboard)/_common/settings/SettingsPageContestTab";
 import { Composition } from "@/config/composition";
+import { AutoJudgeMode } from "@/domain/enumerate/AutoJudgeMode";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
 import {
@@ -54,7 +55,9 @@ describe("SettingsPageContestTab", () => {
       target: { value: "0.0.0.0/0" },
     });
     fireEvent.click(screen.getByTestId("contest-language-CPP_17"));
-    fireEvent.click(screen.getByTestId("contest-auto-judge-enabled"));
+    fireEvent.change(screen.getByTestId("contest-auto-judge-mode"), {
+      target: { value: AutoJudgeMode.RECOMMEND_ALL },
+    });
     fireEvent.click(screen.getByTestId("contest-clarification-enabled"));
     fireEvent.click(screen.getByTestId("contest-print-request-enabled"));
     fireEvent.click(screen.getByTestId("contest-spectator-enabled"));
@@ -79,7 +82,7 @@ describe("SettingsPageContestTab", () => {
             CPP_17: true,
           },
           settings: {
-            isAutoJudgeEnabled: true,
+            autoJudgeMode: AutoJudgeMode.RECOMMEND_ALL,
             isClarificationEnabled: true,
             isPrintRequestEnabled: true,
             isSpectatorEnabled: true,

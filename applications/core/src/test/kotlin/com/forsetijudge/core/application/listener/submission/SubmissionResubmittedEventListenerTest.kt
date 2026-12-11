@@ -64,7 +64,7 @@ class SubmissionResubmittedEventListenerTest {
 
     @Test
     fun `skips producing message when auto-judge is disabled`() {
-        val contest = MockEntityFactory.contest(settings = Contest.Settings(isAutoJudgeEnabled = false))
+        val contest = MockEntityFactory.contest(settings = Contest.Settings(autoJudgeMode = Contest.AutoJudgeMode.DISABLED))
         val member = MockEntityFactory.member(contest = contest)
         val problem = MockEntityFactory.problem(contest = contest)
         val submission = MockEntityFactory.submission(member = member, problem = problem)

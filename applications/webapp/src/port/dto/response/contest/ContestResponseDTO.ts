@@ -1,3 +1,4 @@
+import { AutoJudgeMode } from "@/domain/enumerate/AutoJudgeMode";
 import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
 
 export type ContestResponseDTO = {
@@ -13,7 +14,7 @@ export type ContestResponseDTO = {
   frozenAt?: string;
   ipCIDRs: string[];
   settings: {
-    isAutoJudgeEnabled: boolean;
+    autoJudgeMode: AutoJudgeMode;
     isClarificationEnabled: boolean;
     isPrintRequestEnabled: boolean;
     isSpectatorEnabled: boolean;

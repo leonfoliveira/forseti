@@ -4,6 +4,7 @@ import { readdirSync, readFileSync, statSync } from "fs";
 import { join, relative } from "path";
 
 import { AttachmentContext } from "@/domain/enumerate/AttachmentContext";
+import { AutoJudgeMode } from "@/domain/enumerate/AutoJudgeMode";
 import { MemberType } from "@/domain/enumerate/MemberType";
 import { PrintRequestStatus } from "@/domain/enumerate/PrintRequestStatus";
 import { ProblemCheckerType } from "@/domain/enumerate/ProblemCheckerType";
@@ -109,6 +110,7 @@ describe("API contract", () => {
     >;
     const cases: [string, object][] = [
       ["memberType", MemberType],
+      ["autoJudgeMode", AutoJudgeMode],
       ["submissionLanguage", SubmissionLanguage],
       ["submissionStatus", SubmissionStatus],
       ["submissionAnswer", SubmissionAnswer],
