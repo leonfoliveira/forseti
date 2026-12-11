@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
-    "@hookform/resolvers": "^5.9.1",
+    "@hookform/resolvers": "^7.0.12",
     "@reduxjs/toolkit": "^2.13.0",
     "@tailwindcss/vite": "^4.3.3",
     "aws-rum-web": "^3.2.1",
