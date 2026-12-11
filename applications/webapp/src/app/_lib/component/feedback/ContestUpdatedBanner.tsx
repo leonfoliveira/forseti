@@ -37,7 +37,7 @@ export function ContestUpdatedBanner({ slug }: Props) {
 
   return (
     <div
-      className="bg-warning text-background flex items-center justify-center gap-2 px-3 py-1 text-center text-sm font-medium [&_svg]:shrink-0"
+      className="bg-warning text-foreground dark:text-background flex items-center justify-center gap-2 px-3 py-1 text-center text-sm font-medium [&_svg]:shrink-0"
       role="status"
       data-testid="contest-updated-banner"
     >
