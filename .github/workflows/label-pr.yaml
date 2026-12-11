@@ -30,7 +30,7 @@ jobs:
             autojudge:
               - 'applications/autojudge/**'
             documentation:
-              - 'documentation/**'
+              - '**/*.md'
             test:
               - 'test/**'
 

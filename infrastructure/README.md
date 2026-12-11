@@ -164,13 +164,6 @@ Actions tab. To redeploy the latest release without publishing a new one, run
 Watch the Packer step and the stack deployments in particular; the CloudFormation console
 shows the events of a failed stack.
 
-After the deploy succeeds, the workflow builds the MkDocs site in `documentation/` with
-the release tag as its version and publishes it to GitHub Pages. Before the first
-release, set **Settings > Pages > Source** to **GitHub Actions**. Then, under
-**Settings > Environments > github-pages**, allow release tags (for example `v*`) in
-**Deployment branches and tags**. By default only `main` can deploy, so a run started by a
-release would be rejected.
-
 ### If a deployment fails
 
 A failed run does **not** automatically roll back completed steps. Resources and images
@@ -234,7 +227,7 @@ Revert incompatible database changes manually before rolling back.
   working through the gateway endpoint). EC2 automatic recovery restarts it after a
   hardware failure.
 - Capacity is set by stack parameters. Override them with `CFN_<name>` in the deploy
-  workflow `env`; see [deployment.md](../documentation/docs/deployment.md) for how each
+  workflow `env`; see the [production deployment guide](https://claude.ai/artifact/QeWMH1reeiSq1gV5RTRNkc) for how each
   fleet scales:
 
   | Parameter | Stack | Default |

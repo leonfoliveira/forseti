@@ -112,8 +112,9 @@ subdomains do not resolve, such as Floci in the development stack.
    functions security group (`05-security`). If its role needs an action that
    `permissions-boundary.json` does not allow, add it there and tell the user to
    update the policy in AWS by hand.
-5. Update the table above, `documentation/docs/deployment.md`, and
-   `documentation/docs/telemetry.md` when the function adds logs.
+5. Update the table above, and note in the pull request that the
+   [deployment](https://claude.ai/artifact/QeWMH1reeiSq1gV5RTRNkc) and [telemetry](https://claude.ai/artifact/DWDjTe1J5MXuqWoqNkZe89) documentation
+   need updating when the function adds logs.
 
 ## Commands
 

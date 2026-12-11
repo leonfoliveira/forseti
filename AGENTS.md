@@ -11,9 +11,12 @@ Forseti is a monorepo for a competitive programming contest platform.
 - [Infrastructure](infrastructure/AGENTS.md): CloudFormation and other infrastructure code.
 - [Bruno API collection](test/api/AGENTS.md): core HTTP requests.
 - [Regression tests](test/regression/AGENTS.md): Playwright end-to-end tests.
-- [Documentation](documentation/AGENTS.md): MkDocs site and editing guidance.
 
 `.github/workflows/` contains CI and deployment workflows.
+
+The user, developer, deployment, database and telemetry documentation is published as
+Claude artifacts linked from the [README](README.md#documentation), not kept in the
+repository. When a change makes one of them outdated, say which one in the pull request.
 
 [BUSINESS_RULES.md](BUSINESS_RULES.md) lists the contest, judging, freeze and leaderboard rules and the code that owns
 each one; keep it in sync when changing those rules.
@@ -31,7 +34,8 @@ each one; keep it in sync when changing those rules.
   Schemas in `contracts/api/`, which both applications test against; change
   the schema first (see `contracts/api/README.md`).
 - When changing telemetry (OpenTelemetry/ADOT/CloudWatch RUM configuration,
-  or metrics), update `documentation/docs/telemetry.md`.
+  or metrics), note in the pull request that the [telemetry documentation](https://claude.ai/artifact/DWDjTe1J5MXuqWoqNkZe89)
+  needs updating.
 - Run focused checks for the affected areas first. See
   [CONTRIBUTING.md](CONTRIBUTING.md) for coverage, regression testing, and pull
   request requirements; report checks that could not be run.

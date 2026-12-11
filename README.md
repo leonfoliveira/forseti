@@ -14,20 +14,19 @@ interface, contest management API, and automatic judge.
 
 ## Documentation
 
-Start with the guide that fits your role:
+The documentation is published as Claude artifacts. Start with the guide that fits your role:
 
-- [Run a contest](documentation/docs/organizers.md)
-- Contest guides: [administrator](documentation/docs/admin.md),
-  [judge](documentation/docs/judge.md), [staff](documentation/docs/staff.md), [contestant](documentation/docs/contestant.md) or [spectator](documentation/docs/spectator.md)
-- [Root operator](documentation/docs/root.md)
-- [Developers and contributors](documentation/docs/developers.md)
-- [Architecture](documentation/docs/architecture.md) ([production architecture diagram](https://claude.ai/artifact/UTYFSedpP4ixxyEjJP1oBM))
-- [Production deployment](documentation/docs/deployment.md)
-- [Database](documentation/docs/database.md)
-- [Telemetry](documentation/docs/telemetry.md)
+- [User guide](https://claude.ai/artifact/NAvKfcJnQqKT4NRCMCDqG2): run a contest, then the guides for each role:
+  [administrator](https://claude.ai/artifact/NAvKfcJnQqKT4NRCMCDqG2#admin), [judge](https://claude.ai/artifact/NAvKfcJnQqKT4NRCMCDqG2#judge), [staff](https://claude.ai/artifact/NAvKfcJnQqKT4NRCMCDqG2#staff),
+  [auditor](https://claude.ai/artifact/NAvKfcJnQqKT4NRCMCDqG2#auditor), [contestant](https://claude.ai/artifact/NAvKfcJnQqKT4NRCMCDqG2#contestant), [spectator](https://claude.ai/artifact/NAvKfcJnQqKT4NRCMCDqG2#spectator)
+  and [root operator](https://claude.ai/artifact/NAvKfcJnQqKT4NRCMCDqG2#root)
+- [Screens](https://claude.ai/artifact/DmyUzqU1QTXTMh4rRZywE6): mockups of every dashboard page for each member type, plus the home and sign-in pages
+- [Developers and contributors](https://claude.ai/artifact/FsDd3aqoUUV1BgcewQQMD4)
+- [Production architecture diagram](https://claude.ai/artifact/UTYFSedpP4ixxyEjJP1oBM)
+- [Production deployment](https://claude.ai/artifact/QeWMH1reeiSq1gV5RTRNkc)
+- [Database](https://claude.ai/artifact/VbpVvo1JdzH6U3LKHFzbwt)
+- [Telemetry](https://claude.ai/artifact/DWDjTe1J5MXuqWoqNkZe89)
 - [Design system](https://claude.ai/artifact/7PAUkisgfNxPsE8Uz8Ai8p): UI tokens and component guidelines
-
-The full site is available at [leonfoliveira.github.io/forseti](https://leonfoliveira.github.io/forseti/).
 
 ## Contributions
 

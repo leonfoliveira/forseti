@@ -1,7 +1,7 @@
 # Business rules
 
 The rules Forseti enforces, with the code that owns each one. When changing behavior described here, update this file, the
-tests that pin the rule, and the user guides in `documentation/docs/`. Paths are relative to
+tests that pin the rule, and note in the pull request that the [user guide](https://claude.ai/artifact/NAvKfcJnQqKT4NRCMCDqG2) needs updating. Paths are relative to
 `applications/core/src/main/kotlin/com/forsetijudge/core/` unless stated otherwise.
 
 ## Roles

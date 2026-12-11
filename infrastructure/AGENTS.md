@@ -188,7 +188,7 @@ definitions are consumed by the applications. When changing them, check
 `applications/core/`, `applications/autojudge/`, and `applications/functions/`
 (configuration and tests), the
 Compose files in `development/` and `regression/`, and the
-[documentation](../documentation/AGENTS.md). When changing telemetry (the ADOT collector,
+[documentation](../README.md#documentation). When changing telemetry (the ADOT collector,
 X-Ray, CloudWatch, or CloudWatch RUM), follow the root [AGENTS.md](../AGENTS.md) and
 update the telemetry documentation.
 
@@ -207,6 +207,6 @@ Do not run `deploy-stack.sh` or `destroy-all.sh`, or create, update, or delete s
 against production. `plan-stack.sh` only creates and deletes change sets; run it only if
 the user provides AWS credentials and asks for it. Report checks you could not run.
 
-For the Compose stacks, see [developers.md](../documentation/docs/developers.md) and
+For the Compose stacks, see the [developer guide](https://claude.ai/artifact/FsDd3aqoUUV1BgcewQQMD4) and
 [test/regression/AGENTS.md](../test/regression/AGENTS.md); do not remove volumes without
 checking whether their data is needed.
