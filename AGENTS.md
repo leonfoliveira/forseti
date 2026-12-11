@@ -40,3 +40,7 @@ each one; keep it in sync when changing those rules.
   [CONTRIBUTING.md](CONTRIBUTING.md) for coverage, regression testing, and pull
   request requirements; report checks that could not be run.
 - Do not commit credentials, secrets, generated reports, or build outputs.
+
+## Working with atifacts and github
+
+- Always use English language for commit messages, pull requests, and documentation.
