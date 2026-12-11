@@ -207,6 +207,7 @@ jobs:
 
     permissions:
       issues: write
+      pull-requests: write
 
     steps:
       - name: Comment on PR with results
