@@ -2,10 +2,7 @@ import {
   JudgeDashboardSlice,
   JudgeDashboardState,
 } from "@/app/_lib/store/slice/dashboard/JudgeDashboardSlice";
-import {
-  MockContestResponseDTO,
-  MockSubmissionWithCodeAndExecutionsResponseDTO,
-} from "@/test/mock/response/MockDTOs";
+import { MockSubmissionWithCodeAndExecutionsResponseDTO } from "@/test/mock/response/MockDTOs";
 import {
   MockAnnouncementResponseDTO,
   MockClarificationResponseDTO,
@@ -35,17 +32,6 @@ describe("JudgeDashboardSlice", () => {
     );
 
     expect(state).toEqual({});
-  });
-
-  it("should set the contest", () => {
-    const mockContest = MockContestResponseDTO();
-
-    const state = JudgeDashboardSlice.reducer(
-      stateWithData,
-      JudgeDashboardSlice.actions.setContest(mockContest),
-    );
-
-    expect(state.contest).toEqual(mockContest);
   });
 
   it("should set the leaderboard", () => {

@@ -17,9 +17,11 @@ interface ContestEvent : BusinessEvent {
      * Event triggered when a contest is updated.
      *
      * @property contestId The contest that was updated.
+     * @property memberId The member who updated the contest.
      */
     data class Updated(
         val contestId: UUID,
+        val memberId: UUID,
     ) : ContestEvent
 
     /**

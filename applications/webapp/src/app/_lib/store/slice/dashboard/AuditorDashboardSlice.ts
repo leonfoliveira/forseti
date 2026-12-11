@@ -27,9 +27,6 @@ export const AuditorDashboardSlice = createSlice({
     reset() {
       return {} as unknown as AuditorDashboardState;
     },
-    setContest(state, action: { payload: ContestResponseDTO }) {
-      state.contest = action.payload;
-    },
     setLeaderboard(state, action: { payload: LeaderboardResponseDTO }) {
       state.leaderboard = action.payload;
     },

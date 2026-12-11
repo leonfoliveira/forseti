@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 
 import { useToast } from "@/app/_lib/hook/useToast";
 import { ContestantDashboardProvider } from "@/app/_lib/provider/dashboard/ContestantDashboardProvider";
@@ -12,6 +12,7 @@ import {
   MockClarificationResponseDTO,
   MockContestantDashboardResponseDTO,
   MockContestResponseDTO,
+  MockContestUpdatedPayloadDTO,
   MockLeaderboardCellResponseDTO,
   MockLeaderboardResponseDTO,
   MockPrintRequestResponseDTO,
@@ -30,6 +31,11 @@ jest.mock("@/app/_lib/component/page/ErrorPage", () => ({
 jest.mock("@/app/_lib/component/feedback/DisconnectionBanner", () => ({
   DisconnectionBanner: () => (
     <div data-testid="disconnection-banner">Disconnected</div>
+  ),
+}));
+jest.mock("@/app/_lib/component/feedback/ContestUpdatedBanner", () => ({
+  ContestUpdatedBanner: ({ slug }: { slug: string }) => (
+    <div data-testid="contest-updated-banner">{slug}</div>
   ),
 }));
 jest.mock("@/app/_lib/component/feedback/FreezeBanner", () => ({
@@ -435,18 +441,30 @@ describe("ContestantDashboardProvider", () => {
   });
 
   describe("receiveContestUpdated", () => {
-    it("receives contest updated", async () => {
+    it("shows the contest updated banner with the current slug", async () => {
       const { store } = await renderDashboardProvider();
+      const contestBefore = store.getState().contest;
 
       const handler = getDashboardListener("CONTEST_UPDATED");
-      const updatedContest = MockContestResponseDTO();
+      act(() => handler(MockContestUpdatedPayloadDTO({ slug: "renamed-cup" })));
 
-      handler(updatedContest);
-
-      expect(store.getState().contest).toEqual(updatedContest);
-      expect(store.getState().contestantDashboard.contest).toEqual(
-        updatedContest,
+      expect(screen.getByTestId("contest-updated-banner")).toHaveTextContent(
+        "renamed-cup",
       );
+      expect(store.getState().contest).toEqual(contestBefore);
+    });
+
+    it("does not show the banner to the member who updated the contest", async () => {
+      await renderDashboardProvider();
+
+      const handler = getDashboardListener("CONTEST_UPDATED");
+      act(() =>
+        handler(MockContestUpdatedPayloadDTO({ memberId: session.member.id })),
+      );
+
+      expect(
+        screen.queryByTestId("contest-updated-banner"),
+      ).not.toBeInTheDocument();
     });
   });
 

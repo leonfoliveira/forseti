@@ -34,17 +34,6 @@ describe("SpectatorDashboardSlice", () => {
     expect(state).toEqual({});
   });
 
-  it("should set the contest", () => {
-    const mockContest = MockContestResponseDTO();
-
-    const state = SpectatorDashboardSlice.reducer(
-      stateWithData,
-      SpectatorDashboardSlice.actions.setContest(mockContest),
-    );
-
-    expect(state.contest).toEqual(mockContest);
-  });
-
   it("should set the leaderboard", () => {
     const newLeaderboard = MockLeaderboardResponseDTO();
 

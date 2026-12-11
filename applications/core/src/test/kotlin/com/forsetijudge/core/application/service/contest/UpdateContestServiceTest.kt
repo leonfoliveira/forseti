@@ -107,7 +107,7 @@ class UpdateContestServiceTest {
         assertEquals("Updated title", contest.title)
         assertEquals(listOf(Submission.Language.JAVA_21), contest.languages)
         verify(contests).save(contest)
-        verify(events).publish(ContestEvent.Updated(contest.id))
+        verify(events).publish(ContestEvent.Updated(contest.id, admin.id))
     }
 
     @Test

@@ -47,7 +47,7 @@ class ForceStartContestServiceTest {
         assertEquals(contest.id, response.id)
         assertEquals(now, contest.startAt)
         verify(contests).save(contest)
-        verify(events).publish(ContestEvent.Updated(contest.id))
+        verify(events).publish(ContestEvent.Updated(contest.id, admin.id))
     }
 
     @Test

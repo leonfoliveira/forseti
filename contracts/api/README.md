@@ -9,7 +9,7 @@ requests; the webapp does the opposite.
 | `common.schema.json` | Shared `$defs`: `uuid`, `dateTime`, enums, contest settings, attachment references |
 | `response/*.schema.json` | Response bodies; `title` is the core DTO class |
 | `request/*.schema.json` | Request bodies; `title` is the core request class |
-| `sse/*.schema.json` | SSE payloads without a response DTO of their own (`CONTEST_UNFROZEN`) |
+| `sse/*.schema.json` | SSE payloads without a response DTO of their own (`CONTEST_UPDATED`, `CONTEST_UNFROZEN`) |
 | `endpoints.json` | Every route: method, path, request and response schemas, SSE room |
 | `sse.json` | Every SSE room kind, the events sent to it and each event's payload schema |
 

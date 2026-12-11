@@ -37,17 +37,6 @@ describe("AuditorDashboardSlice", () => {
     expect(state).toEqual({});
   });
 
-  it("should set the contest", () => {
-    const mockContest = MockContestResponseDTO();
-
-    const state = AuditorDashboardSlice.reducer(
-      stateWithData,
-      AuditorDashboardSlice.actions.setContest(mockContest),
-    );
-
-    expect(state.contest).toEqual(mockContest);
-  });
-
   it("should set the leaderboard", () => {
     const newLeaderboard = MockLeaderboardResponseDTO();
 

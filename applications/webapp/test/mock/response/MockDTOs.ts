@@ -21,6 +21,7 @@ import { SignedDownloadAttachmentResponseDTO } from "@/port/dto/response/attachm
 import { SignedUploadAttachmentResponseDTO } from "@/port/dto/response/attachment/SignedUploadAttachmentResponseDTO";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
 import { ContestResponseDTO } from "@/port/dto/response/contest/ContestResponseDTO";
+import { ContestUpdatedPayloadDTO } from "@/port/dto/response/contest/ContestUpdatedPayloadDTO";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
 import { AdminDashboardResponseDTO } from "@/port/dto/response/dashboard/AdminDashboardResponseDTO";
 import { AuditorDashboardResponseDTO } from "@/port/dto/response/dashboard/AuditorDashboardResponseDTO";
@@ -69,6 +70,14 @@ export const MockSignedUploadAttachmentResponseDTO = (
 ): SignedUploadAttachmentResponseDTO => ({
   attachment: MockAttachmentResponseDTO(),
   uploadUrl: "https://example.test/upload",
+  ...overrides,
+});
+
+export const MockContestUpdatedPayloadDTO = (
+  overrides: Partial<ContestUpdatedPayloadDTO> = {},
+): ContestUpdatedPayloadDTO => ({
+  slug: "spring-cup",
+  memberId: randomUUID(),
   ...overrides,
 });
 

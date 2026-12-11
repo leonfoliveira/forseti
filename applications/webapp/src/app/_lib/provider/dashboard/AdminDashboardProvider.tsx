@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 
+import { ContestUpdatedBanner } from "@/app/_lib/component/feedback/ContestUpdatedBanner";
 import { DisconnectionBanner } from "@/app/_lib/component/feedback/DisconnectionBanner";
 import { FreezeBanner } from "@/app/_lib/component/feedback/FreezeBanner";
 import { ListenerStatusMarker } from "@/app/_lib/component/feedback/ListenerStatusMarker";
@@ -16,6 +17,7 @@ import { ListenerStatus } from "@/domain/enumerate/ListenerStatus";
 import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
+import { ContestUpdatedPayloadDTO } from "@/port/dto/response/contest/ContestUpdatedPayloadDTO";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
 import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardCellResponseDTO";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
@@ -42,6 +44,7 @@ export function AdminDashboardProvider({
   const [listenerStatus, setListenerStatus] = useState<ListenerStatus>(
     ListenerStatus.DISCONNECTED,
   );
+  const [updatedSlug, setUpdatedSlug] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchDashboardData() {
@@ -192,12 +195,13 @@ export function AdminDashboardProvider({
     );
   }
 
-  function receiveContestUpdated(
-    contest: ContestWithMembersAndProblemsResponseDTO,
-  ) {
-    Composition.logger.debug(`Received contest updated: ${contest.id}`);
-    dispatch(AdminDashboardSlice.actions.setContest(contest));
-    dispatch(ContestSlice.actions.set(contest));
+  function receiveContestUpdated(payload: ContestUpdatedPayloadDTO) {
+    Composition.logger.debug(`Received contest updated: ${payload.slug}`);
+    // The member who made the update already has the new contest
+    if (payload.memberId === session?.member.id) {
+      return;
+    }
+    setUpdatedSlug(payload.slug);
   }
 
   function receiveContestFrozen(
@@ -238,6 +242,7 @@ export function AdminDashboardProvider({
     <>
       {ContestUtil.isFrozen(contest) && <FreezeBanner />}
       {listenerStatus === ListenerStatus.FAILURE && <DisconnectionBanner />}
+      {updatedSlug && <ContestUpdatedBanner slug={updatedSlug} />}
       <ListenerStatusMarker status={listenerStatus} />
       {children}
     </>
