@@ -21,7 +21,7 @@ Start with the guide that fits your role:
   [judge](documentation/docs/judge.md), [staff](documentation/docs/staff.md), [contestant](documentation/docs/contestant.md) or [spectator](documentation/docs/spectator.md)
 - [Root operator](documentation/docs/root.md)
 - [Developers and contributors](documentation/docs/developers.md)
-- [Architecture](documentation/docs/architecture.md)
+- [Architecture](documentation/docs/architecture.md) ([production architecture diagram](https://claude.ai/artifact/UTYFSedpP4ixxyEjJP1oBM))
 - [Production deployment](documentation/docs/deployment.md)
 - [Database](documentation/docs/database.md)
 - [Telemetry](documentation/docs/telemetry.md)
