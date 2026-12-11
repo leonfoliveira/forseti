@@ -19,6 +19,7 @@ description faithfully, without adding or dropping facts. Keep talking to the us
      change in behavior.
 
    If it is unclear which one fits, ask the user.
+
 3. Look for duplicates with `gh issue list --state open --search "<keywords>"`. If one matches, show it to the user and
    ask whether to continue.
 4. Read the chosen template and gather only the context needed to describe the issue precisely: the affected
@@ -38,7 +39,8 @@ description faithfully, without adding or dropping facts. Keep talking to the us
    `Leaderboard does not unfreeze after the contest ends` or `Allow custom checkers for problems`.
 7. Choose labels from `gh label list`: `bug` for a bug report, `enhancement` for a feature request, plus the area
    labels that apply (`core`, `webapp`, `autojudge`, `test`, `documentation`, `accessibility`). Do not create labels.
-8. Show the user the title, labels and body, and ask for confirmation. Apply any requested changes before continuing.
-9. Save the body to a temporary file and create the issue:
-   `gh issue create --title "<title>" --body-file <file> --label "<label>" --assignee @me`.
-10. Give the user the issue URL and list any section left as `N/A` that they may want to complete.
+8. Choose a type between `bug` and `feature` based on the nature of the issue.
+9. Show the user the title, labels and body, and ask for confirmation. Apply any requested changes before continuing.
+10. Save the body to a temporary file and create the issue:
+    `gh issue create --title "<title>" --body-file <file> --label "<label>" --assignee @me`.
+11. Give the user the issue URL and list any section left as `N/A` that they may want to complete.
