@@ -42,5 +42,5 @@ description faithfully, without adding or dropping facts. Keep talking to the us
 8. Choose a type between `bug` and `feature` based on the nature of the issue.
 9. Show the user the title, labels and body, and ask for confirmation. Apply any requested changes before continuing.
 10. Save the body to a temporary file and create the issue:
-    `gh issue create --title "<title>" --body-file <file> --label "<label>" --assignee @me`.
+    `gh issue create --title "<title>" --body-file <file> --label "<label>"`.
 11. Give the user the issue URL and list any section left as `N/A` that they may want to complete.
