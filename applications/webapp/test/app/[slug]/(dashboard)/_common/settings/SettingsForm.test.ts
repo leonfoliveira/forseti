@@ -27,7 +27,9 @@ describe("SettingsForm", () => {
       slug: "test-slug",
       title: "Test Contest",
       languages: {
+        [SubmissionLanguage.C_17]: true,
         [SubmissionLanguage.CPP_17]: true,
+        [SubmissionLanguage.KOTLIN_2]: true,
         [SubmissionLanguage.PYTHON_312]: true,
         [SubmissionLanguage.JAVA_21]: true,
         [SubmissionLanguage.NODE_22]: true,
@@ -150,7 +152,9 @@ describe("SettingsForm", () => {
           contest: {
             ...validData.contest,
             languages: {
+              [SubmissionLanguage.C_17]: false,
               [SubmissionLanguage.CPP_17]: false,
+              [SubmissionLanguage.KOTLIN_2]: false,
               [SubmissionLanguage.PYTHON_312]: false,
               [SubmissionLanguage.JAVA_21]: false,
               [SubmissionLanguage.NODE_22]: false,
@@ -1298,7 +1302,9 @@ describe("SettingsForm", () => {
         slug: validData.contest.slug,
         title: validData.contest.title,
         languages: [
+          SubmissionLanguage.C_17,
           SubmissionLanguage.CPP_17,
+          SubmissionLanguage.KOTLIN_2,
           SubmissionLanguage.PYTHON_312,
           SubmissionLanguage.JAVA_21,
           SubmissionLanguage.NODE_22,

@@ -82,11 +82,17 @@ class Submission(
     val code: Attachment,
 ) : BaseEntity(id, createdAt, updatedAt, deletedAt, version) {
     enum class Language {
+        /** C 17 */
+        C_17,
+
         /** C++ 17 */
         CPP_17,
 
         /** Java 21 */
         JAVA_21,
+
+        /** Kotlin 2 */
+        KOTLIN_2,
 
         /** Python 3.12 */
         PYTHON_312,

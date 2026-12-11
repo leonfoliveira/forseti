@@ -52,6 +52,34 @@ def test_init_creates_container_with_limits(program, docker_client, sandbox):
     assert kwargs["memswap_limit"] == "256m"
 
 
+def test_init_gives_the_container_the_compile_memory_of_the_language(docker_client):
+    DockerSandbox(
+        docker_client,
+        builders.program(
+            language=Language.KOTLIN_2, filename="main.kt", memory_limit_mb=64
+        ),
+        "latest",
+    )
+
+    kwargs = docker_client.containers.create.call_args.kwargs
+    assert kwargs["image"] == "forseti-sb-kotlin2:latest"
+    assert kwargs["mem_limit"] == "768m"
+    assert kwargs["memswap_limit"] == "768m"
+
+
+def test_init_keeps_the_memory_limit_when_above_the_compile_memory(docker_client):
+    DockerSandbox(
+        docker_client,
+        builders.program(
+            language=Language.KOTLIN_2, filename="main.kt", memory_limit_mb=1024
+        ),
+        "latest",
+    )
+
+    kwargs = docker_client.containers.create.call_args.kwargs
+    assert kwargs["mem_limit"] == "1152m"
+
+
 def test_start_initializes_isolate_and_copies_code(sandbox):
     with patch.object(sandbox, "_exec") as exec_:
         sandbox.start()

@@ -68,10 +68,13 @@ export class I18nEnum {
   static getSubmissionLanguage(language: SubmissionLanguage): ParseKeys {
     return (
       {
+        [SubmissionLanguage.C_17]: "_lib.util.i18nUtil.submissionLanguage.c17",
         [SubmissionLanguage.CPP_17]:
           "_lib.util.i18nUtil.submissionLanguage.cpp17",
         [SubmissionLanguage.JAVA_21]:
           "_lib.util.i18nUtil.submissionLanguage.java21",
+        [SubmissionLanguage.KOTLIN_2]:
+          "_lib.util.i18nUtil.submissionLanguage.kotlin2",
         [SubmissionLanguage.PYTHON_312]:
           "_lib.util.i18nUtil.submissionLanguage.python312",
         [SubmissionLanguage.NODE_22]:

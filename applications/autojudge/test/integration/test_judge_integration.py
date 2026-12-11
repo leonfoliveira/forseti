@@ -57,6 +57,37 @@ def receive_judged(sqs, submission_id, timeout_seconds=30):
 @pytest.mark.parametrize(
     "language,code_path,expected",
     [
+        # C 17
+        (
+            Language.C_17,
+            CODE_DIR / "c17" / "accepted.c",
+            Answer.ACCEPTED,
+        ),
+        (
+            Language.C_17,
+            CODE_DIR / "c17" / "compilation_error.c",
+            Answer.COMPILATION_ERROR,
+        ),
+        (
+            Language.C_17,
+            CODE_DIR / "c17" / "memory_limit_exceeded.c",
+            Answer.MEMORY_LIMIT_EXCEEDED,
+        ),
+        (
+            Language.C_17,
+            CODE_DIR / "c17" / "runtime_error.c",
+            Answer.RUNTIME_ERROR,
+        ),
+        (
+            Language.C_17,
+            CODE_DIR / "c17" / "time_limit_exceeded.c",
+            Answer.TIME_LIMIT_EXCEEDED,
+        ),
+        (
+            Language.C_17,
+            CODE_DIR / "c17" / "wrong_answer.c",
+            Answer.WRONG_ANSWER,
+        ),
         # C++ 17
         (Language.CPP_17, CODE_DIR / "cpp17" / "accepted.cpp", Answer.ACCEPTED),
         (
@@ -127,6 +158,37 @@ def receive_judged(sqs, submission_id, timeout_seconds=30):
         (
             Language.JAVA_21,
             CODE_DIR / "java21" / "WrongAnswer.java",
+            Answer.WRONG_ANSWER,
+        ),
+        # Kotlin 2
+        (
+            Language.KOTLIN_2,
+            CODE_DIR / "kotlin2" / "accepted.kt",
+            Answer.ACCEPTED,
+        ),
+        (
+            Language.KOTLIN_2,
+            CODE_DIR / "kotlin2" / "compilation_error.kt",
+            Answer.COMPILATION_ERROR,
+        ),
+        (
+            Language.KOTLIN_2,
+            CODE_DIR / "kotlin2" / "memory_limit_exceeded.kt",
+            Answer.MEMORY_LIMIT_EXCEEDED,
+        ),
+        (
+            Language.KOTLIN_2,
+            CODE_DIR / "kotlin2" / "runtime_error.kt",
+            Answer.RUNTIME_ERROR,
+        ),
+        (
+            Language.KOTLIN_2,
+            CODE_DIR / "kotlin2" / "time_limit_exceeded.kt",
+            Answer.TIME_LIMIT_EXCEEDED,
+        ),
+        (
+            Language.KOTLIN_2,
+            CODE_DIR / "kotlin2" / "wrong_answer.kt",
             Answer.WRONG_ANSWER,
         ),
         # Node 22
@@ -238,8 +300,10 @@ def judge_with_custom_checker(
 @pytest.mark.parametrize(
     "checker_language,checker_path",
     [
+        (Language.C_17, CODE_DIR / "c17" / "checker.c"),
         (Language.CPP_17, CODE_DIR / "cpp17" / "checker.cpp"),
         (Language.JAVA_21, CODE_DIR / "java21" / "Checker.java"),
+        (Language.KOTLIN_2, CODE_DIR / "kotlin2" / "checker.kt"),
         (Language.PYTHON_312, CODE_DIR / "python312" / "checker.py"),
         (Language.NODE_22, CODE_DIR / "node22" / "checker.js"),
     ],

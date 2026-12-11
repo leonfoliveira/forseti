@@ -63,8 +63,10 @@ describe("I18nEnum", () => {
   });
 
   it.each([
+    [SubmissionLanguage.C_17, "C 17"],
     [SubmissionLanguage.CPP_17, "C++ 17"],
     [SubmissionLanguage.JAVA_21, "Java 21"],
+    [SubmissionLanguage.KOTLIN_2, "Kotlin 2"],
     [SubmissionLanguage.PYTHON_312, "Python 3.12"],
     [SubmissionLanguage.NODE_22, "Node 22"],
   ])("should render SubmissionLanguage correctly", async (value, expected) => {

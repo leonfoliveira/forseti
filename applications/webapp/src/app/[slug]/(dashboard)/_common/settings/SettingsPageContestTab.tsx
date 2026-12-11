@@ -38,6 +38,7 @@ import { Composition } from "@/config/composition";
 import { AutoJudgeMode } from "@/domain/enumerate/AutoJudgeMode";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import {
+  isLanguageInGroup,
   languageGroups,
   SubmissionLanguage,
 } from "@/domain/enumerate/SubmissionLanguage";
@@ -225,11 +226,11 @@ export function SettingsPageContestTab({
               </FieldDescription>
               {languageError && <FieldError>{languageError}</FieldError>}
             </div>
-            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {languageGroups.map((group) => (
                 <div key={group}>
                   {Object.keys(SubmissionLanguage)
-                    .filter((lang) => lang.startsWith(group))
+                    .filter((lang) => isLanguageInGroup(lang, group))
                     .map((lang) => (
                       <ControlledField
                         key={lang}

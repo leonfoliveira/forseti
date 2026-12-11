@@ -64,7 +64,7 @@ tests that pin the rule, and note in the pull request that the [user guide](http
 ## Submissions and judging
 
 - Only contestants submit, only while the contest is active, only in a language the contest allows, for a problem of the
-  contest (`CreateSubmissionService`). Languages: `CPP_17`, `JAVA_21`, `PYTHON_312`, `NODE_22`.
+  contest (`CreateSubmissionService`). Languages: `C_17`, `CPP_17`, `JAVA_21`, `KOTLIN_2`, `PYTHON_312`, `NODE_22`.
 - Status flow: `JUDGING` → `JUDGED` (with an answer) or `FAILED` (the autojudge could not judge it).
   - The contest's `autoJudgeMode` decides what happens with autojudge verdicts (`Contest.isAutoJudgeRecommendation`):
     - `ENABLED`: every verdict is final;
