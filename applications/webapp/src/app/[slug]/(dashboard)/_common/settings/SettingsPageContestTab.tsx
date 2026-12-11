@@ -256,6 +256,7 @@ export function SettingsPageContestTab({
 
         <div>
           <ControlledField
+            className="mb-6 max-w-1/2"
             form={form}
             name="contest.settings.autoJudgeMode"
             label="[slug].(dashboard)._common.settings.SettingsPageContestTab.labelAutoJudgeMode"
