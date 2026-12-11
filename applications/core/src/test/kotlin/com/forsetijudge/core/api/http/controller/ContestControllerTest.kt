@@ -1,5 +1,6 @@
 package com.forsetijudge.core.api.http.controller
 
+import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.entity.Submission
@@ -117,7 +118,7 @@ class ContestControllerTest {
                           "endAt":"$endAt",
                           "ipCIDRs":["192.168.0.1/24"],
                           "settings":{
-                            "isAutoJudgeEnabled":true,
+                            "autoJudgeMode": "ENABLED",
                             "isClarificationEnabled":true,
                             "isPrintRequestEnabled":true,
                             "isSpectatorEnabled":true
@@ -142,7 +143,7 @@ class ContestControllerTest {
                 ipCIDRs = listOf("192.168.0.1/24"),
                 settings =
                     UpdateContestUseCase.Command.Settings(
-                        isAutoJudgeEnabled = true,
+                        autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                         isClarificationEnabled = true,
                         isPrintRequestEnabled = true,
                         isSpectatorEnabled = true,

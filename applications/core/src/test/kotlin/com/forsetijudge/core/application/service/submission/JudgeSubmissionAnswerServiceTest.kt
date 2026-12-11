@@ -3,6 +3,7 @@ package com.forsetijudge.core.application.service.submission
 import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.application.helper.MetricsCollector
 import com.forsetijudge.core.domain.entity.Attachment
+import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Execution
 import com.forsetijudge.core.domain.entity.FrozenSubmission
 import com.forsetijudge.core.domain.entity.Submission
@@ -17,9 +18,11 @@ import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
@@ -86,6 +89,48 @@ class JudgeSubmissionAnswerServiceTest {
         assertEquals("output-${command.outputId}.zip", output.filename)
         assertEquals("application/zip", output.contentType)
         assertEquals(Attachment.Context.EXECUTION_OUTPUT, output.context)
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "ENABLED, ACCEPTED, false",
+        "ENABLED, WRONG_ANSWER, false",
+        "RECOMMEND_AC_WA, ACCEPTED, true",
+        "RECOMMEND_AC_WA, WRONG_ANSWER, true",
+        "RECOMMEND_AC_WA, TIME_LIMIT_EXCEEDED, false",
+        "RECOMMEND_AC_WA, COMPILATION_ERROR, false",
+        "RECOMMEND_ALL, ACCEPTED, true",
+        "RECOMMEND_ALL, RUNTIME_ERROR, true",
+    )
+    fun `applies the answer or keeps it as a recommendation according to the autojudge mode`(
+        mode: Contest.AutoJudgeMode,
+        answer: Submission.Answer,
+        isRecommendation: Boolean,
+    ) {
+        val contest = MockEntityFactory.contest(settings = Contest.Settings(autoJudgeMode = mode))
+        val problem = MockEntityFactory.problem(contest = contest)
+        val submission =
+            MockEntityFactory.submission(status = Submission.Status.JUDGING, answer = null, problem = problem)
+        whenever(submissionRepository.findById(command.submissionId)).thenReturn(submission)
+
+        service.execute(command.copy(answer = answer))
+
+        if (isRecommendation) {
+            assertEquals(Submission.Status.JUDGING, submission.status)
+            assertNull(submission.answer)
+            assertEquals(answer, submission.recommendedAnswer)
+        } else {
+            assertEquals(Submission.Status.JUDGED, submission.status)
+            assertEquals(answer, submission.answer)
+            assertNull(submission.recommendedAnswer)
+        }
+        verify(submissionRepository).save(submission)
+        verify(executionRepository).save(any())
+        verify(businessEventPublisher).publish(SubmissionEvent.Updated(submission.id))
+        val frozen = argumentCaptor<FrozenSubmission>()
+        verify(frozenSubmissionRepository).save(frozen.capture())
+        assertEquals(submission.status, frozen.firstValue.status)
+        assertEquals(submission.recommendedAnswer, frozen.firstValue.recommendedAnswer)
     }
 
     @Test

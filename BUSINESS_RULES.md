@@ -66,14 +66,25 @@ tests that pin the rule, and note in the pull request that the [user guide](http
 - Only contestants submit, only while the contest is active, only in a language the contest allows, for a problem of the
   contest (`CreateSubmissionService`). Languages: `CPP_17`, `JAVA_21`, `PYTHON_312`, `NODE_22`.
 - Status flow: `JUDGING` → `JUDGED` (with an answer) or `FAILED` (the autojudge could not judge it).
-  - The autojudge result is accepted only while the submission is `JUDGING`; a late result is rejected
-    (`JudgeSubmissionAnswerService`). A failure for a submission no longer `JUDGING` is ignored (`FailSubmissionService`).
-  - `JUDGE`/`ADMIN` can set an answer manually or re-judge (back to `JUDGING`, answer cleared) at any time.
-  - New and re-judged submissions are sent to the autojudge only when `isAutoJudgeEnabled`; otherwise judges set verdicts.
+  - The contest's `autoJudgeMode` decides what happens with autojudge verdicts (`Contest.isAutoJudgeRecommendation`):
+    - `ENABLED`: every verdict is final;
+    - `RECOMMEND_AC_WA`: `ACCEPTED` and `WRONG_ANSWER` are recommendations; the other verdicts are final;
+    - `RECOMMEND_ALL`: every verdict is a recommendation;
+    - `DISABLED`: submissions are not sent to the autojudge and judges set every verdict.
+  - A recommendation is stored as `recommendedAnswer` while the submission stays `JUDGING` with no answer, so
+    contestants, spectators and the leaderboard see it as pending. Only the `ROOT`/`ADMIN`/`JUDGE`/`AUDITOR` data
+    (`SubmissionWithCodeAndExecutionsResponseDTO`) carries it. A judge confirms it by setting that answer manually (the
+    webapp's check button next to the faded badge); the frozen copy mirrors `recommendedAnswer` like the other fields.
+  - The autojudge result is accepted only while the submission is `JUDGING`, also when it already has a recommendation,
+    which the new result replaces; a late result is rejected (`JudgeSubmissionAnswerService`). A failure for a
+    submission no longer `JUDGING` is ignored (`FailSubmissionService`).
+  - `JUDGE`/`ADMIN` can set an answer manually or re-judge (back to `JUDGING`, answer cleared) at any time. Both clear
+    `recommendedAnswer`.
+  - New and re-judged submissions are sent to the autojudge unless `autoJudgeMode` is `DISABLED`.
   - `ROOT`/`ADMIN` can re-judge in bulk every submission of the contest matching all of the optional member,
-    problem and status filters, only while `isAutoJudgeEnabled` (`ResubmitSubmissionsService`). Matching submissions
-    go back to `JUDGING` with the answer cleared, and are sent to the autojudge in SQS batches; outside a freeze their
-    frozen copies are updated too.
+    problem and status filters, unless `autoJudgeMode` is `DISABLED` (`ResubmitSubmissionsService`). Matching
+    submissions go back to `JUDGING` with the answer and recommendation cleared, and are sent to the autojudge in SQS
+    batches; outside a freeze their frozen copies are updated too.
 - Answers: `ACCEPTED`, `WRONG_ANSWER`, `COMPILATION_ERROR`, `RUNTIME_ERROR`, `TIME_LIMIT_EXCEEDED`,
   `MEMORY_LIMIT_EXCEEDED`. The SQS messages are specified in `contracts/sqs/`.
 - The autojudge (`applications/autojudge/autojudge/application/service/judge_submission_service.py` and

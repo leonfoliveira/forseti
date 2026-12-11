@@ -1,3 +1,4 @@
+import { AutoJudgeMode } from "@/domain/enumerate/AutoJudgeMode";
 import { MemberType } from "@/domain/enumerate/MemberType";
 import { ProblemCheckerType } from "@/domain/enumerate/ProblemCheckerType";
 import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
@@ -12,7 +13,7 @@ export type UpdateContestRequestDTO = {
   autoFreezeAt?: string;
   ipCIDRs: string[];
   settings: {
-    isAutoJudgeEnabled: boolean;
+    autoJudgeMode: AutoJudgeMode;
     isClarificationEnabled: boolean;
     isPrintRequestEnabled: boolean;
     isSpectatorEnabled: boolean;

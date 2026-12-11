@@ -2,6 +2,7 @@ package com.forsetijudge.core.port.input.usecase.contest
 
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.forsetijudge.core.domain.Params
+import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.dto.command.AttachmentCommandDTO
@@ -213,7 +214,7 @@ interface UpdateContestUseCase {
         }
 
         data class Settings(
-            val isAutoJudgeEnabled: Boolean,
+            val autoJudgeMode: Contest.AutoJudgeMode,
             val isClarificationEnabled: Boolean,
             val isPrintRequestEnabled: Boolean,
             val isSpectatorEnabled: Boolean,

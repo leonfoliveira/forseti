@@ -77,18 +77,27 @@
         "PROBLEM_CHECKER"
       ]
     },
+    "autoJudgeMode": {
+      "description": "ENABLED applies every autojudge verdict as final; RECOMMEND_AC_WA makes ACCEPTED and WRONG_ANSWER recommendations a judge must confirm; RECOMMEND_ALL makes every verdict a recommendation; DISABLED does not send submissions to the autojudge.",
+      "enum": [
+        "ENABLED",
+        "RECOMMEND_AC_WA",
+        "RECOMMEND_ALL",
+        "DISABLED"
+      ]
+    },
     "contestSettings": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "isAutoJudgeEnabled",
+        "autoJudgeMode",
         "isClarificationEnabled",
         "isPrintRequestEnabled",
         "isSpectatorEnabled"
       ],
       "properties": {
-        "isAutoJudgeEnabled": {
-          "type": "boolean"
+        "autoJudgeMode": {
+          "$ref": "#/$defs/autoJudgeMode"
         },
         "isClarificationEnabled": {
           "type": "boolean"

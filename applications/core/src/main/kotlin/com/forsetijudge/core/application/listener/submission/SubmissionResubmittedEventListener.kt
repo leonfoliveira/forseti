@@ -26,7 +26,7 @@ class SubmissionResubmittedEventListener(
                 ?: throw NotFoundException("Could not find submission with id: ${event.submissionId}")
         val contest = submission.contest
 
-        if (!contest.settings.isAutoJudgeEnabled) {
+        if (!contest.isAutoJudgeEnabled()) {
             logger.info("Auto-judge is disabled for contest with id: ${contest.id}. Skipping submission queue production.")
             return
         }

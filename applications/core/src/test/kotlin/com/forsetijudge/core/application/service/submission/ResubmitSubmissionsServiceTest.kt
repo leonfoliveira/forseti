@@ -69,6 +69,7 @@ class ResubmitSubmissionsServiceTest {
         val otherCell =
             MockEntityFactory.submission(member = member, problem = otherProblem, status = Submission.Status.FAILED)
         val submissions = listOf(first, sameCell, otherCell)
+        first.recommendedAnswer = Submission.Answer.ACCEPTED
         arrangeCaller(contest, Member.Type.ADMIN)
         whenever(
             submissionRepository.findAllByContestIdAndFilters(contest.id, member.id, null, Submission.Status.FAILED),
@@ -83,6 +84,7 @@ class ResubmitSubmissionsServiceTest {
         submissions.forEach {
             assertEquals(Submission.Status.JUDGING, it.status)
             assertNull(it.answer)
+            assertNull(it.recommendedAnswer)
         }
         assertEquals(submissions.map { it.id }, response.map { it.id })
         assertTrue(response.all { it.status == Submission.Status.JUDGING })
@@ -139,7 +141,7 @@ class ResubmitSubmissionsServiceTest {
 
     @Test
     fun `throws ForbiddenException when auto-judge is disabled`() {
-        val contest = MockEntityFactory.contest(settings = Contest.Settings(isAutoJudgeEnabled = false))
+        val contest = MockEntityFactory.contest(settings = Contest.Settings(autoJudgeMode = Contest.AutoJudgeMode.DISABLED))
         arrangeCaller(contest, Member.Type.ADMIN)
 
         assertThrows(ForbiddenException::class.java) {

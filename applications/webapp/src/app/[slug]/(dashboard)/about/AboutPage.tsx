@@ -12,6 +12,16 @@ import { I18nEnum } from "@/app/_lib/i18n/i18nEnum";
 import { useAppSelector } from "@/app/_lib/store/Store";
 import { env } from "@/config/env";
 import { routes } from "@/config/routes";
+import { AutoJudgeMode } from "@/domain/enumerate/AutoJudgeMode";
+
+const AUTO_JUDGE_MODE_LABELS: Record<AutoJudgeMode, ParseKeys> = {
+  [AutoJudgeMode.ENABLED]: "[slug].(dashboard).about.labelIsAutoJudgeEnabled",
+  [AutoJudgeMode.RECOMMEND_AC_WA]:
+    "[slug].(dashboard).about.labelIsAutoJudgeRecommendAcWa",
+  [AutoJudgeMode.RECOMMEND_ALL]:
+    "[slug].(dashboard).about.labelIsAutoJudgeRecommendAll",
+  [AutoJudgeMode.DISABLED]: "[slug].(dashboard).about.labelIsAutoJudgeDisabled",
+};
 
 /**
  * Page displaying information about the contest.
@@ -112,8 +122,8 @@ export default function DashboardAboutPage() {
                 <section>
                   <ul className="grid gap-2 text-sm sm:grid-cols-2">
                     {getSettingItem(
-                      contest.settings.isAutoJudgeEnabled,
-                      "[slug].(dashboard).about.labelIsAutoJudgeEnabled",
+                      contest.settings.autoJudgeMode !== AutoJudgeMode.DISABLED,
+                      AUTO_JUDGE_MODE_LABELS[contest.settings.autoJudgeMode],
                       "[slug].(dashboard).about.labelIsAutoJudgeDisabled",
                       "auto-judge",
                     )}

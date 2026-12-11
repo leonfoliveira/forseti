@@ -19,6 +19,7 @@ import com.forsetijudge.core.util.IdGenerator
 import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -55,6 +56,7 @@ class UpdateSubmissionAnswerServiceTest {
         val contest = MockEntityFactory.contest(frozenAt = if (isFrozen) OffsetDateTime.now() else null)
         val problem = MockEntityFactory.problem(contest = contest)
         val submission = MockEntityFactory.submission(problem = problem)
+        submission.recommendedAnswer = Submission.Answer.ACCEPTED
         val judge = MockEntityFactory.member(contest = contest, type = Member.Type.JUDGE)
         TestAuthentication.setMember(judge)
         whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
@@ -67,6 +69,8 @@ class UpdateSubmissionAnswerServiceTest {
 
         assertEquals(Submission.Status.JUDGED, submission.status)
         assertEquals(Submission.Answer.ACCEPTED, response.answer)
+        assertNull(submission.recommendedAnswer)
+        assertNull(response.recommendedAnswer)
         verify(submissionRepository).save(submission)
         verify(businessEventPublisher).publish(SubmissionEvent.Updated(submission.id))
         if (!isFrozen) {

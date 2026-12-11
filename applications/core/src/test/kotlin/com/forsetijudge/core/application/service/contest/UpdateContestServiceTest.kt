@@ -5,6 +5,7 @@ import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.application.helper.attachment.AttachmentCommiter
 import com.forsetijudge.core.application.helper.problem.TestCasesValidator
 import com.forsetijudge.core.domain.entity.Attachment
+import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.entity.Submission
@@ -91,7 +92,7 @@ class UpdateContestServiceTest {
                 ipCIDRs = listOf("192.168.0.1/24"),
                 settings =
                     UpdateContestUseCase.Command.Settings(
-                        isAutoJudgeEnabled = true,
+                        autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                         isClarificationEnabled = true,
                         isPrintRequestEnabled = true,
                         isSpectatorEnabled = true,
@@ -142,7 +143,7 @@ class UpdateContestServiceTest {
                 ipCIDRs = emptyList(),
                 settings =
                     UpdateContestUseCase.Command.Settings(
-                        isAutoJudgeEnabled = true,
+                        autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                         isClarificationEnabled = true,
                         isPrintRequestEnabled = true,
                         isSpectatorEnabled = true,
@@ -242,7 +243,7 @@ class UpdateContestServiceTest {
                 ipCIDRs = emptyList(),
                 settings =
                     UpdateContestUseCase.Command.Settings(
-                        isAutoJudgeEnabled = true,
+                        autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                         isClarificationEnabled = true,
                         isPrintRequestEnabled = true,
                         isSpectatorEnabled = true,
@@ -323,7 +324,7 @@ class UpdateContestServiceTest {
                 ipCIDRs = emptyList(),
                 settings =
                     UpdateContestUseCase.Command.Settings(
-                        isAutoJudgeEnabled = true,
+                        autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                         isClarificationEnabled = true,
                         isPrintRequestEnabled = true,
                         isSpectatorEnabled = true,
@@ -379,7 +380,7 @@ class UpdateContestServiceTest {
                 ipCIDRs = emptyList(),
                 settings =
                     UpdateContestUseCase.Command.Settings(
-                        isAutoJudgeEnabled = true,
+                        autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                         isClarificationEnabled = true,
                         isPrintRequestEnabled = true,
                         isSpectatorEnabled = true,
@@ -427,7 +428,7 @@ class UpdateContestServiceTest {
                 ipCIDRs = listOf("192.168.0.1/24"),
                 settings =
                     UpdateContestUseCase.Command.Settings(
-                        isAutoJudgeEnabled = true,
+                        autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                         isClarificationEnabled = true,
                         isPrintRequestEnabled = true,
                         isSpectatorEnabled = true,
@@ -494,7 +495,7 @@ class UpdateContestServiceTest {
                     ipCIDRs = emptyList(),
                     settings =
                         UpdateContestUseCase.Command.Settings(
-                            isAutoJudgeEnabled = true,
+                            autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                             isClarificationEnabled = true,
                             isPrintRequestEnabled = true,
                             isSpectatorEnabled = true,
@@ -541,7 +542,7 @@ class UpdateContestServiceTest {
                 null,
                 emptyList(),
                 UpdateContestUseCase.Command.Settings(
-                    isAutoJudgeEnabled = true,
+                    autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                     isClarificationEnabled = true,
                     isPrintRequestEnabled = true,
                     isSpectatorEnabled = true,

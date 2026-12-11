@@ -65,7 +65,7 @@ class ResubmitSubmissionsService(
             .requireMemberType(Member.Type.ROOT, Member.Type.ADMIN)
             .throwIfErrors()
 
-        if (!contest.settings.isAutoJudgeEnabled) {
+        if (!contest.isAutoJudgeEnabled()) {
             throw ForbiddenException("Auto-judge is disabled for contest with id: ${command.contestId}")
         }
 
@@ -84,6 +84,7 @@ class ResubmitSubmissionsService(
         submissions.forEach {
             it.status = Submission.Status.JUDGING
             it.answer = null
+            it.recommendedAnswer = null
         }
         submissionRepository.saveAll(submissions)
         businessEventPublisher.publish(

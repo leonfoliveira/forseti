@@ -14,6 +14,10 @@ import {
   FieldSet,
 } from "@/app/_lib/component/shadcn/field";
 import { Input } from "@/app/_lib/component/shadcn/input";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/app/_lib/component/shadcn/native-select";
 import { Separator } from "@/app/_lib/component/shadcn/separator";
 import { Switch } from "@/app/_lib/component/shadcn/switch";
 import { useContestStatusWatcher } from "@/app/_lib/hook/useContestStatusWatcher";
@@ -31,6 +35,7 @@ import {
   SettingsFormType,
 } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
 import { Composition } from "@/config/composition";
+import { AutoJudgeMode } from "@/domain/enumerate/AutoJudgeMode";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import {
   languageGroups,
@@ -252,10 +257,25 @@ export function SettingsPageContestTab({
         <div>
           <ControlledField
             form={form}
-            name="contest.settings.isAutoJudgeEnabled"
-            label="[slug].(dashboard)._common.settings.SettingsPageContestTab.labelIsAutoJudgeEnabled"
-            field={<Switch data-testid="contest-auto-judge-enabled" />}
-            description="[slug].(dashboard)._common.settings.SettingsPageContestTab.descriptionIsAutoJudgeEnabled"
+            name="contest.settings.autoJudgeMode"
+            label="[slug].(dashboard)._common.settings.SettingsPageContestTab.labelAutoJudgeMode"
+            field={
+              <NativeSelect data-testid="contest-auto-judge-mode">
+                <NativeSelectOption value={AutoJudgeMode.ENABLED}>
+                  <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageContestTab.autoJudgeModeEnabled" />
+                </NativeSelectOption>
+                <NativeSelectOption value={AutoJudgeMode.RECOMMEND_AC_WA}>
+                  <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageContestTab.autoJudgeModeRecommendAcWa" />
+                </NativeSelectOption>
+                <NativeSelectOption value={AutoJudgeMode.RECOMMEND_ALL}>
+                  <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageContestTab.autoJudgeModeRecommendAll" />
+                </NativeSelectOption>
+                <NativeSelectOption value={AutoJudgeMode.DISABLED}>
+                  <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageContestTab.autoJudgeModeDisabled" />
+                </NativeSelectOption>
+              </NativeSelect>
+            }
+            description="[slug].(dashboard)._common.settings.SettingsPageContestTab.descriptionAutoJudgeMode"
           />
 
           <ControlledField

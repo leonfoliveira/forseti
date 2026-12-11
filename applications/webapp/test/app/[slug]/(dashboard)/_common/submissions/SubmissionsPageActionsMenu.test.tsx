@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 
 import { SubmissionsPageActionsMenu } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPageActionsMenu";
+import { AutoJudgeMode } from "@/domain/enumerate/AutoJudgeMode";
 import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 import {
   MockContestWithMembersAndProblemsDTO,
@@ -87,7 +88,7 @@ describe("SubmissionsPageActionsMenu", () => {
     const contest = MockContestWithMembersAndProblemsDTO({
       settings: {
         ...MockContestWithMembersAndProblemsDTO().settings,
-        isAutoJudgeEnabled: true,
+        autoJudgeMode: AutoJudgeMode.ENABLED,
       },
     });
     const submission = MockSubmissionWithCodeAndExecutionsResponseDTO({
@@ -116,7 +117,7 @@ describe("SubmissionsPageActionsMenu", () => {
     const contest = MockContestWithMembersAndProblemsDTO({
       settings: {
         ...MockContestWithMembersAndProblemsDTO().settings,
-        isAutoJudgeEnabled: false,
+        autoJudgeMode: AutoJudgeMode.DISABLED,
       },
     });
     const submission = MockSubmissionWithCodeAndExecutionsResponseDTO();

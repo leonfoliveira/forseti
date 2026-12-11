@@ -29,7 +29,7 @@ class ContestTest {
                     ipCIDRs = listOf("0.0.0.0/0"),
                     settings =
                         Contest.Settings(
-                            isAutoJudgeEnabled = true,
+                            autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                             isClarificationEnabled = true,
                             isPrintRequestEnabled = true,
                             isSpectatorEnabled = true,
@@ -50,7 +50,7 @@ class ContestTest {
             assertEquals(listOf("0.0.0.0/0"), contest.ipCIDRs)
             assertEquals(
                 Contest.Settings(
-                    isAutoJudgeEnabled = true,
+                    autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                     isClarificationEnabled = true,
                     isPrintRequestEnabled = true,
                     isSpectatorEnabled = true,
@@ -158,6 +158,57 @@ class ContestTest {
 
         assertEquals(expected, contest.isFrozen(now))
     }
+
+    @ParameterizedTest
+    @CsvSource(
+        "ENABLED, true",
+        "RECOMMEND_AC_WA, true",
+        "RECOMMEND_ALL, true",
+        "DISABLED, false",
+    )
+    fun `should return whether the autojudge is enabled`(
+        mode: Contest.AutoJudgeMode,
+        expected: Boolean,
+    ) {
+        val contest = buildContest(mode)
+
+        assertEquals(expected, contest.isAutoJudgeEnabled())
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "ENABLED, ACCEPTED, false",
+        "ENABLED, WRONG_ANSWER, false",
+        "DISABLED, ACCEPTED, false",
+        "RECOMMEND_AC_WA, ACCEPTED, true",
+        "RECOMMEND_AC_WA, WRONG_ANSWER, true",
+        "RECOMMEND_AC_WA, COMPILATION_ERROR, false",
+        "RECOMMEND_AC_WA, RUNTIME_ERROR, false",
+        "RECOMMEND_AC_WA, TIME_LIMIT_EXCEEDED, false",
+        "RECOMMEND_AC_WA, MEMORY_LIMIT_EXCEEDED, false",
+        "RECOMMEND_ALL, ACCEPTED, true",
+        "RECOMMEND_ALL, COMPILATION_ERROR, true",
+        "RECOMMEND_ALL, MEMORY_LIMIT_EXCEEDED, true",
+    )
+    fun `should return whether an autojudge answer is a recommendation`(
+        mode: Contest.AutoJudgeMode,
+        answer: Submission.Answer,
+        expected: Boolean,
+    ) {
+        val contest = buildContest(mode)
+
+        assertEquals(expected, contest.isAutoJudgeRecommendation(answer))
+    }
+
+    private fun buildContest(mode: Contest.AutoJudgeMode) =
+        Contest(
+            slug = "test-contest",
+            title = "Test Contest",
+            languages = listOf(Submission.Language.JAVA_21),
+            startAt = START_AT,
+            endAt = END_AT,
+            settings = Contest.Settings(autoJudgeMode = mode),
+        )
 
     companion object {
         private val START_AT = OffsetDateTime.parse("2024-01-01T10:00:00Z")

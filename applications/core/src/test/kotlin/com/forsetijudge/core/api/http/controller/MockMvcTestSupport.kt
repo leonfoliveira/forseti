@@ -62,7 +62,7 @@ internal object MockMvcTestSupport {
             frozenAt = null,
             settings =
                 Contest.Settings(
-                    isAutoJudgeEnabled = true,
+                    autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                     isClarificationEnabled = true,
                     isPrintRequestEnabled = true,
                     isSpectatorEnabled = true,
@@ -85,7 +85,7 @@ internal object MockMvcTestSupport {
             frozenAt = null,
             settings =
                 Contest.Settings(
-                    isAutoJudgeEnabled = true,
+                    autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                     isClarificationEnabled = true,
                     isPrintRequestEnabled = true,
                     isSpectatorEnabled = true,
@@ -229,6 +229,7 @@ internal object MockMvcTestSupport {
             language = Submission.Language.CPP_17,
             status = Submission.Status.JUDGED,
             answer = Submission.Answer.ACCEPTED,
+            recommendedAnswer = null,
             code = code,
             executions = emptyList(),
             version = 1,

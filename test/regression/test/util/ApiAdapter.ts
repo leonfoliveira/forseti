@@ -62,7 +62,7 @@ export class ApiAdapter {
         autoFreezeAt: null,
         ipCIDRs: [],
         settings: {
-          isAutoJudgeEnabled: true,
+          autoJudgeMode: "ENABLED",
           isClarificationEnabled: true,
           isPrintRequestEnabled: true,
           isSpectatorEnabled: true,

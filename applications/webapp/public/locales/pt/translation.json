@@ -383,8 +383,12 @@
             "descriptionIpCIDRs": "Os CIDRs de IP permitidos para a competição, separados por vírgulas",
             "labelLanguages": "Linguagens",
             "descriptionLanguages": "Selecione as linguagens de programação que os participantes podem usar na competição",
-            "labelIsAutoJudgeEnabled": "Julgamento Automático Habilitado",
-            "descriptionIsAutoJudgeEnabled": "Habilitar o julgamento automático para a competição",
+            "labelAutoJudgeMode": "Julgamento Automático",
+            "descriptionAutoJudgeMode": "Como o julgamento automático avalia as submissões. Nos modos de recomendação, os juízes devem confirmar o veredito antes que ele seja exibido aos competidores.",
+            "autoJudgeModeEnabled": "Habilitado: vereditos são finais",
+            "autoJudgeModeRecommendAcWa": "Recomendar apenas Aceito e Resposta Errada",
+            "autoJudgeModeRecommendAll": "Recomendar todos os vereditos",
+            "autoJudgeModeDisabled": "Desabilitado: juízes definem todos os vereditos",
             "labelIsClarificationEnabled": "Esclarecimentos Habilitados",
             "descriptionIsClarificationEnabled": "Habilitar ou desabilitar as clarificações",
             "labelIsPrintRequestEnabled": "Pedidos de Impressão Habilitados",
@@ -535,7 +539,13 @@
           },
           "SubmissionsPageJudgingWarning": {
             "stale": "Sem resultado há mais de {{minutes}} minutos. A submissão pode não ter chegado ao autojudge; considere reenviá-la.",
-            "manual": "O autojudge está desativado. Esta submissão precisa ser julgada manualmente."
+            "manual": "O autojudge está desativado. Esta submissão precisa ser julgada manualmente.",
+            "review": "O veredito do autojudge é uma recomendação. Confirme-o ou defina outra resposta."
+          },
+          "SubmissionsPageRecommendedAnswer": {
+            "acceptTooltip": "Aceitar o veredito do autojudge",
+            "acceptSuccess": "Veredito aceito",
+            "acceptFailed": "Não foi possível aceitar o veredito"
           },
           "SubmissionsPageResubmitAll": {
             "button": "Reenviar submissões",
@@ -575,6 +585,8 @@
         "labelEndAt": "Término em",
         "labelLanguages": "Linguagens",
         "labelIsAutoJudgeEnabled": "Julgamento Automático Habilitado",
+        "labelIsAutoJudgeRecommendAcWa": "Julgamento Automático Recomenda Aceito e Resposta Errada",
+        "labelIsAutoJudgeRecommendAll": "Julgamento Automático Recomenda Todos os Vereditos",
         "labelIsAutoJudgeDisabled": "Julgamento Automático Desabilitado",
         "labelIsClarificationEnabled": "Esclarecimentos Habilitados",
         "labelIsClarificationDisabled": "Esclarecimentos Desabilitados",
