@@ -28,7 +28,7 @@ tests that pin the rule, and note in the pull request that the [user guide](http
 
 - A contest runs in the half-open interval **`[startAt, endAt)`**: it has started at `startAt` and has already ended at
   `endAt` (`domain/entity/Contest.kt`; the webapp's `ContestUtil.getStatus` follows the same rule).
-- `startAt` must be before `endAt`, and a contest lasts at most 30 days (`UpdateContestUseCase`).
+- `startAt` must be before `endAt` (`UpdateContestUseCase`); a contest has no maximum length.
 - Only `ROOT` creates contests. Slugs are unique, match `^[a-zA-Z0-9_-]+$`, are at most 30 characters, and cannot be one
   of the reserved webapp paths (`assets`, `error`, `locales`, `public`) — see `domain/Params.kt`.
 - A contest can be updated only until it ends. `startAt` can change only before the contest starts, and only to a time in
