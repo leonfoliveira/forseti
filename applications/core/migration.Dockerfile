@@ -1,4 +1,4 @@
-FROM flyway/flyway:11.9.2-alpine
+FROM flyway/flyway:11.20.3-alpine
 
 COPY . /flyway/sql
 
