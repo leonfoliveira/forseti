@@ -54,7 +54,7 @@ class ForceEndContestServiceTest {
         assertEquals(listOf(problem.id), response.problems.map { it.id })
         assertEquals(now, contest.endAt)
         verify(contests).save(contest)
-        verify(events).publish(ContestEvent.Updated(contest.id))
+        verify(events).publish(ContestEvent.Updated(contest.id, admin.id))
     }
 
     @Test

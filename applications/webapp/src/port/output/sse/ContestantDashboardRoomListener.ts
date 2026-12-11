@@ -1,6 +1,7 @@
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
 import { ContestResponseDTO } from "@/port/dto/response/contest/ContestResponseDTO";
+import { ContestUpdatedPayloadDTO } from "@/port/dto/response/contest/ContestUpdatedPayloadDTO";
 import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardCellResponseDTO";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { SubmissionResponseDTO } from "@/port/dto/response/submission/SubmissionResponseDTO";
@@ -19,7 +20,7 @@ export type ContestantDashboardRoomEvents = {
   SUBMISSION_UPDATED: (submission: SubmissionResponseDTO) => void;
   ANNOUNCEMENT_CREATED: (announcement: AnnouncementResponseDTO) => void;
   CLARIFICATION_PUBLISHED: (clarification: ClarificationResponseDTO) => void;
-  CONTEST_UPDATED: (contest: ContestResponseDTO) => void;
+  CONTEST_UPDATED: (payload: ContestUpdatedPayloadDTO) => void;
   CONTEST_FROZEN: (contest: ContestResponseDTO) => void;
   CONTEST_UNFROZEN: (data: {
     contest: ContestResponseDTO;

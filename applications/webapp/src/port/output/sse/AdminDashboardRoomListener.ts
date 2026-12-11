@@ -1,5 +1,6 @@
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
+import { ContestUpdatedPayloadDTO } from "@/port/dto/response/contest/ContestUpdatedPayloadDTO";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
 import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardCellResponseDTO";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
@@ -26,7 +27,7 @@ export type AdminDashboardRoomEvents = {
   CLARIFICATION_CREATED: (clarification: ClarificationResponseDTO) => void;
   CLARIFICATION_ANSWERED: (clarification: ClarificationResponseDTO) => void;
   CLARIFICATION_PUBLISHED: (clarification: ClarificationResponseDTO) => void;
-  CONTEST_UPDATED: (contest: ContestWithMembersAndProblemsResponseDTO) => void;
+  CONTEST_UPDATED: (payload: ContestUpdatedPayloadDTO) => void;
   CONTEST_FROZEN: (contest: ContestWithMembersAndProblemsResponseDTO) => void;
   CONTEST_UNFROZEN: (data: {
     contest: ContestWithMembersAndProblemsResponseDTO;

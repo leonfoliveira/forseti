@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 
+import { ContestUpdatedBanner } from "@/app/_lib/component/feedback/ContestUpdatedBanner";
 import { DisconnectionBanner } from "@/app/_lib/component/feedback/DisconnectionBanner";
 import { FreezeBanner } from "@/app/_lib/component/feedback/FreezeBanner";
 import { ListenerStatusMarker } from "@/app/_lib/component/feedback/ListenerStatusMarker";
@@ -17,6 +18,7 @@ import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
 import { ContestResponseDTO } from "@/port/dto/response/contest/ContestResponseDTO";
+import { ContestUpdatedPayloadDTO } from "@/port/dto/response/contest/ContestUpdatedPayloadDTO";
 import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardCellResponseDTO";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { SubmissionWithCodeAndExecutionsResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeAndExecutionsResponseDTO";
@@ -41,6 +43,7 @@ export function JudgeDashboardProvider({
   const [listenerStatus, setListenerStatus] = React.useState<ListenerStatus>(
     ListenerStatus.DISCONNECTED,
   );
+  const [updatedSlug, setUpdatedSlug] = React.useState<string | null>(null);
 
   useEffect(() => {
     async function fetchDashboardData() {
@@ -189,10 +192,13 @@ export function JudgeDashboardProvider({
     );
   }
 
-  function receiveContestUpdated(contest: ContestResponseDTO) {
-    Composition.logger.debug(`Received contest updated: ${contest.id}`);
-    dispatch(JudgeDashboardSlice.actions.setContest(contest));
-    dispatch(ContestSlice.actions.set(contest));
+  function receiveContestUpdated(payload: ContestUpdatedPayloadDTO) {
+    Composition.logger.debug(`Received contest updated: ${payload.slug}`);
+    // The member who made the update already has the new contest
+    if (payload.memberId === session?.member.id) {
+      return;
+    }
+    setUpdatedSlug(payload.slug);
   }
 
   function receiveContestFrozen(contest: ContestResponseDTO) {
@@ -226,6 +232,7 @@ export function JudgeDashboardProvider({
     <>
       {ContestUtil.isFrozen(contest) && <FreezeBanner />}
       {listenerStatus === ListenerStatus.FAILURE && <DisconnectionBanner />}
+      {updatedSlug && <ContestUpdatedBanner slug={updatedSlug} />}
       <ListenerStatusMarker status={listenerStatus} />
       {children}
     </>

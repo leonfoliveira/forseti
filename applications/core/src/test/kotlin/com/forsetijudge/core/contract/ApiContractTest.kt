@@ -485,6 +485,10 @@ class ApiContractTest {
                         .toResponseDTO(),
                 ),
                 args(
+                    "sse/contest-updated.schema.json",
+                    mapOf("slug" to contest.slug, "memberId" to root.id),
+                ),
+                args(
                     "sse/contest-unfrozen-admin.schema.json",
                     mapOf(
                         "contest" to contest.toWithMembersAndProblemsResponseDTO(contestMembers, problems),

@@ -19,6 +19,7 @@ import {
   MockClarificationResponseDTO,
   MockContestantDashboardResponseDTO,
   MockContestResponseDTO,
+  MockContestUpdatedPayloadDTO,
   MockContestWithMembersAndProblemsDTO,
   MockCreateAnnouncementRequestDTO,
   MockCreatePrintRequestRequestDTO,
@@ -135,6 +136,7 @@ describe("API contract", () => {
       MockSignedDownloadAttachmentResponseDTO(),
     ],
     ["response/contest.schema.json", MockContestResponseDTO()],
+    ["sse/contest-updated.schema.json", MockContestUpdatedPayloadDTO()],
     [
       "response/contest-with-members-and-problems.schema.json",
       MockContestWithMembersAndProblemsDTO(),

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/sse/contest-updated.schema.json",
+  "title": "ContestUpdatedPayload",
+  "description": "Payload of CONTEST_UPDATED: the contest's current slug, which may have changed, and the member who updated it. Dashboards reload the contest instead of applying the change in place.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "slug",
+    "memberId"
+  ],
+  "properties": {
+    "slug": {
+      "type": "string"
+    },
+    "memberId": {
+      "$ref": "../common.schema.json#/$defs/uuid"
+    }
+  },
+  "examples": [
+    {
+      "slug": "spring-cup",
+      "memberId": "019b0000-0000-7000-8000-000000000010"
+    }
+  ]
+}

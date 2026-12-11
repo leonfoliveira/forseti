@@ -7,6 +7,10 @@
           "cancel": "Cancelar",
           "confirm": "Confirmar"
         },
+        "ContestUpdatedBanner": {
+          "message": "Esta competição foi atualizada.",
+          "reload": "Recarregar"
+        },
         "DisconnectionBanner": {
           "message": "Conexão com o servidor perdida. Atualizações em tempo real indisponíveis. Tentando reconectar..."
         },

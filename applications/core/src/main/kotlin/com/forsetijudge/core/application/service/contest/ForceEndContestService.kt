@@ -54,7 +54,7 @@ class ForceEndContestService(
 
         contest.endAt = dateTimeUtil.now()
         contestRepository.save(contest)
-        businessEventPublisher.publish(ContestEvent.Updated(contest.id))
+        businessEventPublisher.publish(ContestEvent.Updated(contest.id, member.id))
 
         logger.info("Contest force ended successfully")
         return contest.toWithMembersAndProblemsResponseDTO(

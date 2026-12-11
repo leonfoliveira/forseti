@@ -180,7 +180,7 @@ class UpdateContestService(
         memberRepository.saveAll(updatedMembers)
         problemRepository.saveAll(updatedProblems)
         contestRepository.save(contest)
-        businessEventPublisher.publish(ContestEvent.Updated(contest.id))
+        businessEventPublisher.publish(ContestEvent.Updated(contest.id, member.id))
 
         logger.info("Contest updated successfully with id: ${contest.id}")
         return contest.toWithMembersAndProblemsResponseDTO(

@@ -7,6 +7,10 @@
           "cancel": "Cancel",
           "confirm": "Confirm"
         },
+        "ContestUpdatedBanner": {
+          "message": "This contest was updated.",
+          "reload": "Reload"
+        },
         "DisconnectionBanner": {
           "message": "Connection to server lost. Live updates are unavailable. Attempting to reconnect..."
         },
