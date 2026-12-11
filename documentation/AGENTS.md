@@ -11,7 +11,7 @@ This directory contains the MkDocs site published with the production deployment
   `docs/spectator.md`: contest setup
   and role workflows.
 - `docs/developers.md`: local setup and contribution checks.
-- `docs/architecture.md`: services, infrastructure, and operating modes.
+- `docs/architecture.md`: services, infrastructure, availability, and pausing.
 - `docs/deployment.md`: production AWS configuration of Core and Autojudge,
   the release workflow, and the Autojudge AMI.
 - `docs/database.md`: database tables and relationships.
