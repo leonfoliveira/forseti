@@ -1,0 +1,59 @@
+version: 2
+
+updates:
+  - package-ecosystem: gradle
+    directory: /applications/core
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      core-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /applications/autojudge
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      autojudge-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /applications/webapp
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      webapp-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /applications/functions
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      functions-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories:
+      - /applications/core
+      - /applications/autojudge
+      - /applications/autojudge/sandboxes
+      - /applications/webapp
+      - /applications/functions
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+      - dependency-name: python
+        update-types: [version-update:semver-minor]
