@@ -114,6 +114,7 @@ CI runs `npm ci`, `npm run lint`, `npm run i18n:lint`, `npm run test:coverage`, 
 - Dashboard providers render `ListenerStatusMarker`, a hidden `listener-status` element whose
   `data-status` is the live-update listener status. Regression tests wait on it; keep it in
   every dashboard provider.
+- Every button that trigger an async action should use the `AsyncButton` component to handle loading and error states consistently.
 
 ## Styling
 
