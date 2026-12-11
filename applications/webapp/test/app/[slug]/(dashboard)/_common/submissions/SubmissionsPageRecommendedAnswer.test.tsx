@@ -28,7 +28,7 @@ describe("SubmissionsPageRecommendedAnswer", () => {
     );
 
     expect(screen.getByTestId("submission-recommended-answer")).toHaveClass(
-      "opacity-40",
+      "opacity-60",
     );
     expect(screen.getByTestId("badge-wrong-answer")).toBeInTheDocument();
     expect(
@@ -56,7 +56,7 @@ describe("SubmissionsPageRecommendedAnswer", () => {
     );
 
     expect(screen.getByTestId("submission-recommended-answer")).toHaveClass(
-      "opacity-40",
+      "opacity-60",
     );
     const button = screen.getByTestId("submission-recommended-answer-accept");
     expect(button).toHaveAccessibleName("Accept the autojudge verdict");
@@ -71,6 +71,29 @@ describe("SubmissionsPageRecommendedAnswer", () => {
     );
     expect(useToast().success).toHaveBeenCalled();
     expect(onAccept).toHaveBeenCalledWith(updatedSubmission);
+  });
+
+  it("shows a spinner and disables the button while accepting", async () => {
+    (
+      Composition.submissionWriter.updateAnswer as jest.Mock
+    ).mockReturnValueOnce(new Promise(() => {}));
+
+    await renderWithProviders(
+      <SubmissionsPageRecommendedAnswer
+        submission={submission}
+        recommendedAnswer={SubmissionAnswer.WRONG_ANSWER}
+        onAccept={jest.fn()}
+      />,
+      { contest: MockContestResponseDTO() },
+    );
+
+    const button = screen.getByTestId("submission-recommended-answer-accept");
+    await act(async () => {
+      fireEvent.click(button);
+    });
+
+    expect(button).toBeDisabled();
+    expect(screen.getByTestId("spinner")).toBeInTheDocument();
   });
 
   it("shows toast when accepting fails", async () => {

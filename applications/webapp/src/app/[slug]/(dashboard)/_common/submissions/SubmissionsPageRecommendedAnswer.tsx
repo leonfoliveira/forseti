@@ -1,8 +1,8 @@
 import { CheckIcon } from "lucide-react";
 
 import { SubmissionAnswerBadge } from "@/app/_lib/component/display/badge/SubmissionAnswerBadge";
+import { AsyncButton } from "@/app/_lib/component/form/AsyncButton";
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
-import { Button } from "@/app/_lib/component/shadcn/button";
 import {
   Tooltip,
   TooltipContent,
@@ -36,7 +36,7 @@ export function SubmissionsPageRecommendedAnswer({
 
   const badge = (
     <span
-      className="inline-flex opacity-40"
+      className="inline-flex opacity-60"
       data-testid="submission-recommended-answer"
     >
       <SubmissionAnswerBadge answer={recommendedAnswer} />
@@ -75,19 +75,19 @@ export function SubmissionsPageRecommendedAnswer({
       {badge}
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button
+          <AsyncButton
             type="button"
             size="icon-xs"
             variant="outline"
             onClick={accept}
-            disabled={acceptState.isLoading}
+            isLoading={acceptState.isLoading}
+            icon={<CheckIcon />}
             data-testid="submission-recommended-answer-accept"
           >
-            <CheckIcon />
             <span className="sr-only">
               <FormattedMessage id="[slug].(dashboard)._common.submissions.SubmissionsPageRecommendedAnswer.acceptTooltip" />
             </span>
-          </Button>
+          </AsyncButton>
         </TooltipTrigger>
         <TooltipContent>
           <FormattedMessage id="[slug].(dashboard)._common.submissions.SubmissionsPageRecommendedAnswer.acceptTooltip" />
