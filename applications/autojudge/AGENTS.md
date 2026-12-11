@@ -51,7 +51,7 @@ functions. Every interface lives in its own file, apart from its implementations
 - `autojudge/util/`: helpers with no dependency on the app wiring: `metrics.py` (OpenTelemetry
   instruments), `id_generator.py` (UUIDv7), and `parse_util.py`.
 - `gunicorn.conf.py`: Gunicorn lifecycle hooks that run one `SubmissionWorker` in each post-fork process/thread.
-- `sandboxes/`: Dockerfiles and build script for C++17, Java 21, Python 3.12, and Node 22.
+- `sandboxes/`: Dockerfiles and build script for C 17, C++17, Java 21, Kotlin 2, Python 3.12, and Node 22.
 - `test/unit/`: mocked, fast unit tests, mirroring `autojudge/`; `test/unit/builders.py` builds
   domain objects.
 - `test/integration/`: Docker, Floci/AWS, and sandbox integration tests.
@@ -123,8 +123,10 @@ cd sandboxes
 The script builds and tags the following images with `$VERSION` (default `latest`; Autojudge runs `<image>:<VERSION>`, and the AMI build in `infrastructure/production/packer/` sets it to the app version):
 
 - `forseti-sb-base`
+- `forseti-sb-c17`
 - `forseti-sb-cpp17`
 - `forseti-sb-java21`
+- `forseti-sb-kotlin2` (`kotlinc` is pinned, with its SHA-256, in `kotlin2.Dockerfile`)
 - `forseti-sb-node22`
 - `forseti-sb-python312`
 

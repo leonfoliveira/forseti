@@ -46,8 +46,11 @@ class DockerSandbox(Sandbox):
         self.docker_client = docker_client
         self.program = program
         self.config = LANGUAGE_CONFIGS[program.language]
-        container_memory_limit_mb = (
-            program.memory_limit_mb + self.CONTAINER_MEMORY_OVERHEAD_MB
+        # Isolate limits the program to its memory limit (--cg-mem); the container
+        # also fits Isolate itself and the compiler of the language.
+        container_memory_limit_mb = max(
+            program.memory_limit_mb + self.CONTAINER_MEMORY_OVERHEAD_MB,
+            self.config.compile_memory_mb,
         )
 
         self.container = self.docker_client.containers.create(

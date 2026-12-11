@@ -131,8 +131,10 @@
           "memoryLimitExceeded": "Memory Limit Exceeded"
         },
         "submissionLanguage": {
+          "c17": "C 17",
           "cpp17": "C++ 17",
           "java21": "Java 21",
+          "kotlin2": "Kotlin 2",
           "python312": "Python 3.12",
           "node22": "Node 22"
         },

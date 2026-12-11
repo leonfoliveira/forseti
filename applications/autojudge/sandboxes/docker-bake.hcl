@@ -10,7 +10,7 @@ variable "VERSION" {
 }
 
 group "default" {
-  targets = ["cpp17", "java21", "node22", "python312"]
+  targets = ["c17", "cpp17", "java21", "kotlin2", "node22", "python312"]
 }
 
 target "base" {
@@ -27,6 +27,12 @@ target "_language" {
   }
 }
 
+target "c17" {
+  inherits   = ["_language"]
+  dockerfile = "c17.Dockerfile"
+  tags       = ["forseti-sb-c17:${VERSION}"]
+}
+
 target "cpp17" {
   inherits   = ["_language"]
   dockerfile = "cpp17.Dockerfile"
@@ -37,6 +43,12 @@ target "java21" {
   inherits   = ["_language"]
   dockerfile = "java21.Dockerfile"
   tags       = ["forseti-sb-java21:${VERSION}"]
+}
+
+target "kotlin2" {
+  inherits   = ["_language"]
+  dockerfile = "kotlin2.Dockerfile"
+  tags       = ["forseti-sb-kotlin2:${VERSION}"]
 }
 
 target "node22" {

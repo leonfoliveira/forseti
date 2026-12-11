@@ -23,7 +23,7 @@
   "properties": {
     "contestId": { "type": "string", "format": "uuid" },
     "submissionId": { "type": "string", "format": "uuid" },
-    "language": { "enum": ["CPP_17", "JAVA_21", "PYTHON_312", "NODE_22"] },
+    "language": { "enum": ["C_17", "CPP_17", "JAVA_21", "KOTLIN_2", "PYTHON_312", "NODE_22"] },
     "codeId": { "type": "string", "format": "uuid" },
     "codeFilename": { "type": "string", "minLength": 1 },
     "timeLimitMs": { "type": "integer", "minimum": 1 },
@@ -40,7 +40,7 @@
       "format": "uuid"
     },
     "checkerFilename": { "type": ["string", "null"], "minLength": 1 },
-    "checkerLanguage": { "enum": ["CPP_17", "JAVA_21", "PYTHON_312", "NODE_22", null] }
+    "checkerLanguage": { "enum": ["C_17", "CPP_17", "JAVA_21", "KOTLIN_2", "PYTHON_312", "NODE_22", null] }
   },
   "allOf": [
     {

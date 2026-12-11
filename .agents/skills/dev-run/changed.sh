@@ -30,7 +30,7 @@ inputs() {
 
 images() {
   case "$1" in
-    sandboxes) echo "forseti-sb-base forseti-sb-cpp17 forseti-sb-java21 forseti-sb-node22 forseti-sb-python312" ;;
+    sandboxes) echo "forseti-sb-base forseti-sb-c17 forseti-sb-cpp17 forseti-sb-java21 forseti-sb-kotlin2 forseti-sb-node22 forseti-sb-python312" ;;
     *) echo "forseti-$1" ;;
   esac
 }

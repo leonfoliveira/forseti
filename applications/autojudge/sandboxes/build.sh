@@ -5,7 +5,7 @@ set -e
 VERSION="${VERSION:-latest}"
 
 docker build --no-cache -t "forseti-sb-base:${VERSION}" -f base.Dockerfile .
-for language in cpp17 java21 node22 python312; do
+for language in c17 cpp17 java21 kotlin2 node22 python312; do
   docker build --no-cache --build-arg "VERSION=${VERSION}" -t "forseti-sb-${language}:${VERSION}" -f "${language}.Dockerfile" .
 done
 

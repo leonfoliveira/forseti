@@ -35,7 +35,7 @@ migrations, and Core, Autojudge and the webapp run from images built from `appli
 
 5. Build only the listed targets, then mark each one right after its build succeeds, so a failed build is retried next
    time. Builds take minutes the first time; use a long timeout or run them in the background.
-   - `sandboxes`: all language images (base, cpp17, java21, node22, python312):
+   - `sandboxes`: all language images (base, c17, cpp17, java21, kotlin2, node22, python312):
 
      ```bash
      (cd applications/autojudge/sandboxes && docker buildx bake --load -f docker-bake.hcl)

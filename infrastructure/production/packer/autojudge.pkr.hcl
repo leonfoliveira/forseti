@@ -74,7 +74,7 @@ build {
       "cd /tmp/sandboxes",
       "chmod +x build.sh",
       "sudo --preserve-env=VERSION ./build.sh",
-      "for language in cpp17 java21 node22 python312; do sudo docker image inspect forseti-sb-$language:$VERSION > /dev/null; done",
+      "for language in c17 cpp17 java21 kotlin2 node22 python312; do sudo docker image inspect forseti-sb-$language:$VERSION > /dev/null; done",
       "rm -rf /tmp/sandboxes",
     ]
   }
