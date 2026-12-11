@@ -1,4 +1,4 @@
-import { RefreshCwIcon } from "lucide-react";
+import { RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
@@ -38,8 +38,10 @@ export function ContestUpdatedBanner({ slug }: Props) {
   return (
     <div
       className="bg-warning text-background flex items-center justify-center gap-2 px-3 py-1 text-center text-sm font-medium [&_svg]:shrink-0"
+      role="status"
       data-testid="contest-updated-banner"
     >
+      <TriangleAlertIcon size={16} />
       <FormattedMessage id="_lib.component.feedback.ContestUpdatedBanner.message" />
       <Button
         size="xs"

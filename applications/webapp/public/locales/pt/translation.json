@@ -8,8 +8,8 @@
           "confirm": "Confirmar"
         },
         "ContestUpdatedBanner": {
-          "message": "Esta competição foi atualizada.",
-          "reload": "Recarregar"
+          "message": "Esta competição foi alterada. Esta página está desatualizada e pode apresentar erros até ser recarregada.",
+          "reload": "Recarregar agora"
         },
         "DisconnectionBanner": {
           "message": "Conexão com o servidor perdida. Atualizações em tempo real indisponíveis. Tentando reconectar..."

@@ -8,8 +8,8 @@
           "confirm": "Confirm"
         },
         "ContestUpdatedBanner": {
-          "message": "This contest was updated.",
-          "reload": "Reload"
+          "message": "This contest was changed. This page is out of date and may show errors until you reload it.",
+          "reload": "Reload now"
         },
         "DisconnectionBanner": {
           "message": "Connection to server lost. Live updates are unavailable. Attempting to reconnect..."

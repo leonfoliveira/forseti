@@ -13,13 +13,17 @@ describe("ContestUpdatedBanner", () => {
     location.pathname = "/spring-cup";
   });
 
-  it("explains that the contest was updated", async () => {
+  it("warns that the page is outdated and asks for a reload", async () => {
     await renderWithProviders(<ContestUpdatedBanner slug="spring-cup" />, {
       contest,
     });
 
-    expect(screen.getByTestId("contest-updated-banner")).toHaveTextContent(
-      "This contest was updated",
+    const banner = screen.getByRole("status");
+    expect(banner).toHaveTextContent(
+      "This contest was changed. This page is out of date and may show errors until you reload it.",
+    );
+    expect(screen.getByTestId("contest-updated-reload")).toHaveTextContent(
+      "Reload now",
     );
   });
 
