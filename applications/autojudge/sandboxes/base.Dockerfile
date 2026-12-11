@@ -1,4 +1,4 @@
-FROM ubuntu:24.04 AS builder
+FROM ubuntu:24.10 AS builder
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -18,7 +18,7 @@ RUN git clone --branch v2.2.1 --depth 1 https://github.com/ioi/isolate.git && \
     make install
 
 
-FROM ubuntu:24.04
+FROM ubuntu:24.10
 
 ENV DEBIAN_FRONTEND=noninteractive
 
