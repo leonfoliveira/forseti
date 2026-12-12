@@ -135,6 +135,28 @@ class SSEControllerTest {
     }
 
     @Test
+    fun `test subscribe to contest waiting room`() {
+        mvc
+            .perform(
+                get("/v1/sse/contests/$contestId/waiting"),
+            ).andExpect(status().isOk)
+            .andExpect(request().asyncStarted())
+        verify(sseAuthorizer).authorizeToContestWaitingRoom(contestId)
+        verify(sseHelper).subscribe(eq(SSERoomBuilder.buildContestWaitingRoom(contestId)), any())
+
+        mvc
+            .perform(
+                get("/v1/sse/contests/$contestId/waiting").header("Last-Event-ID", "192021"),
+            ).andExpect(status().isOk)
+            .andExpect(request().asyncStarted())
+        verify(sseHelper).emitMissedMessages(
+            eq(SSERoomBuilder.buildContestWaitingRoom(contestId)),
+            eq("192021"),
+            any(),
+        )
+    }
+
+    @Test
     fun `test subscribe to member private room`() {
         mvc
             .perform(

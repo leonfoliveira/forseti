@@ -25,6 +25,17 @@ interface ContestEvent : BusinessEvent {
     ) : ContestEvent
 
     /**
+     * Event triggered when a contest is force started, after its start time is set to now.
+     *
+     * @property contestId The contest that was force started.
+     * @property memberId The member who force started the contest.
+     */
+    data class ForceStarted(
+        val contestId: UUID,
+        val memberId: UUID,
+    ) : ContestEvent
+
+    /**
      * Event triggered when a contest is deleted.
      *
      * @property contestId The contest that was deleted.

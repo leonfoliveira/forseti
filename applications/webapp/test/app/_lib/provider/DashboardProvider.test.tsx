@@ -60,6 +60,7 @@ describe("DashboardProvider", () => {
     [MemberType.STAFF, "staff-provider"],
     [MemberType.AUDITOR, "auditor-provider"],
     [MemberType.CONTESTANT, "contestant-provider"],
+    [MemberType.UNOFFICIAL_CONTESTANT, "contestant-provider"],
   ])("selects the provider for member type %s", async (type, testId) => {
     status.mockReturnValue(ContestStatus.IN_PROGRESS);
     await renderWithProviders(
@@ -78,6 +79,16 @@ describe("DashboardProvider", () => {
 
   it.each([
     [MockSessionResponseDTO(), "wait-page"],
+    [
+      MockSessionResponseDTO({
+        member: {
+          id: "member-1",
+          name: "Ada",
+          type: MemberType.UNOFFICIAL_CONTESTANT,
+        },
+      }),
+      "wait-page",
+    ],
     [null, "wait-page"],
   ])("waits for an upcoming contest", async (session, testId) => {
     status.mockReturnValue(ContestStatus.NOT_STARTED);

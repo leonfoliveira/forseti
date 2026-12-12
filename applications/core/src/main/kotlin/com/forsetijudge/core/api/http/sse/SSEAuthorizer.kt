@@ -162,6 +162,19 @@ class SSEAuthorizer(
     }
 
     /**
+     * Authorizes to access the waiting room of a contest. The room only streams public contest information, so it is
+     * open to everyone, signed in or not.
+     *
+     * @param contestId The ID of the contest for which access is being requested.
+     * @throws NotFoundException if the contest is not found.
+     */
+    @Transactional(readOnly = true)
+    fun authorizeToContestWaitingRoom(contestId: UUID) {
+        contestRepository.findById(contestId)
+            ?: throw NotFoundException("Could not find contest with id: $contestId")
+    }
+
+    /**
      * Authorizes the current user to access their private room.
      *
      * @param memberId The ID of the member for which access is being requested.

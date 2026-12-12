@@ -51,8 +51,11 @@ tests that pin the rule, and note in the pull request that the [user guide](http
 - **Resume** clears `pausedAt`; if `endAt` has passed, it sets `endAt = now`, so the contest ends when it is resumed
   (`ResumeContestService`). `autoFreezeAt` is never changed by pausing or resuming, and the penalty still counts the
   time spent paused.
-- Before the start, only `ROOT`, `ADMIN`, `JUDGE` and `AUDITOR` can access the contest; contestants see a waiting page and
-  spectators are refused (`requireMemberCanAccessNotStartedContest`, dashboard services).
+- Before the start, only `ROOT`, `ADMIN`, `JUDGE` and `AUDITOR` can access the contest; contestants (official and
+  unofficial) see a waiting page and spectators are refused (`requireMemberCanAccessNotStartedContest`, dashboard
+  services). The waiting page listens to the `contest-waiting` SSE room, open to everyone, which streams the public
+  contest on every update (`CONTEST_UPDATED`) and on force start (`CONTEST_FORCE_STARTED`); the page enters the contest
+  as soon as `startAt` has passed (`WaitPage`, `ApiContestForceStartedEventListener`).
 - Limits: up to 500 members, 20 problems, 100 test cases per problem; time limit 1–10,000 ms; memory limit 1–1,024 MB;
   problem letters and member logins unique within a contest (`domain/Params.kt`, `UpdateContestUseCase`).
 

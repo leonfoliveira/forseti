@@ -217,6 +217,11 @@
     },
     {
       "method": "GET",
+      "path": "/v1/sse/contests/{contestId}/waiting",
+      "sse": "contest-waiting"
+    },
+    {
+      "method": "GET",
       "path": "/v1/sse/members/{memberId}",
       "sse": "member-private"
     }

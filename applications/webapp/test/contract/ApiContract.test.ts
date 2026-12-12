@@ -225,6 +225,7 @@ describe("API contract", () => {
       ["AuditorDashboardRoomListener.ts", "auditor-dashboard"],
       ["ContestantDashboardRoomListener.ts", "contestant-dashboard"],
       ["SpectatorDashboardRoomListener.ts", "spectator-dashboard"],
+      ["ContestWaitingRoomListener.ts", "contest-waiting"],
       ["MemberPrivateRoomListener.ts", "member-private"],
     ];
 

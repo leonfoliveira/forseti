@@ -1,5 +1,5 @@
 {
-  "description": "Every SSE room of core, the events it streams and the schema of each event's data. Rooms are named <room>-<id>, with the contest id for dashboards and the member id for member-private.",
+  "description": "Every SSE room of core, the events it streams and the schema of each event's data. Rooms are named <room>-<id>, with the contest id for dashboards and contest-waiting, and the member id for member-private.",
   "rooms": {
     "admin-dashboard": {
       "ANNOUNCEMENT_CREATED": "response/announcement.schema.json",
@@ -90,6 +90,10 @@
       "CONTEST_PAUSED": "response/contest.schema.json",
       "CONTEST_RESUMED": "response/contest.schema.json",
       "CONTEST_UNFROZEN": "sse/contest-unfrozen-public.schema.json"
+    },
+    "contest-waiting": {
+      "CONTEST_UPDATED": "response/contest.schema.json",
+      "CONTEST_FORCE_STARTED": "response/contest.schema.json"
     },
     "member-private": {
       "SUBMISSION_CREATED": "response/submission-with-code.schema.json",

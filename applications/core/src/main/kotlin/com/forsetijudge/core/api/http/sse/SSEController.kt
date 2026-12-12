@@ -121,6 +121,22 @@ class SSEController(
         return emitter
     }
 
+    @GetMapping("/sse/contests/{contestId}/waiting")
+    fun subscribeToContestWaitingRoom(
+        @PathVariable contestId: UUID,
+        @RequestHeader(value = "Last-Event-ID", required = false) lastEventId: String?,
+    ): SseEmitter {
+        logger.info("[GET] /v1/sse/contests/$contestId/waiting")
+        sseAuthorizer.authorizeToContestWaitingRoom(contestId)
+        val emitter = SseEmitter(Long.MAX_VALUE)
+        val room = SSERoomBuilder.buildContestWaitingRoom(contestId)
+        sseHelper.subscribe(room, emitter)
+        if (lastEventId != null) {
+            sseHelper.emitMissedMessages(room, lastEventId, emitter)
+        }
+        return emitter
+    }
+
     @GetMapping("/sse/members/{memberId}")
     fun subscribeToMemberPrivateRoom(
         @PathVariable memberId: UUID,

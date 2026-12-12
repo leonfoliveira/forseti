@@ -187,6 +187,7 @@ class ApiContractTest {
                 SSERoomBuilder.buildAuditorDashboardRoom(id),
                 SSERoomBuilder.buildContestantDashboardRoom(id),
                 SSERoomBuilder.buildSpectatorDashboardRoom(id),
+                SSERoomBuilder.buildContestWaitingRoom(id),
                 SSERoomBuilder.buildMemberPrivateRoom(id),
             ).map(ApiContract::roomKind)
                 .toSet()

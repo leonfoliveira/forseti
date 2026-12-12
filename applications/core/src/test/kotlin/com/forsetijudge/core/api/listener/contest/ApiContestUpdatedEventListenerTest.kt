@@ -9,6 +9,7 @@ import com.forsetijudge.core.contract.ApiContract
 import com.forsetijudge.core.domain.event.ContestEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
+import com.forsetijudge.core.port.dto.response.contest.toResponseDTO
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.util.IdGenerator
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -46,7 +47,7 @@ class ApiContestUpdatedEventListenerTest {
         listener.handle(event)
 
         val produceCaptor = argumentCaptor<SSEFanoutMessage>()
-        verify(sseFanoutRedisMessageProducer, times(6)).produce(produceCaptor.capture())
+        verify(sseFanoutRedisMessageProducer, times(7)).produce(produceCaptor.capture())
         produceCaptor.allValues.forEach(ApiContract::assertSseMessage)
         val expectedRooms =
             listOf(
@@ -57,11 +58,16 @@ class ApiContestUpdatedEventListenerTest {
                 SSERoomBuilder.buildContestantDashboardRoom(event.contestId),
                 SSERoomBuilder.buildSpectatorDashboardRoom(event.contestId),
             )
-        assertEquals(expectedRooms, produceCaptor.allValues.map { it.room })
-        produceCaptor.allValues.forEach { message ->
+        val dashboardMessages = produceCaptor.allValues.dropLast(1)
+        assertEquals(expectedRooms, dashboardMessages.map { it.room })
+        dashboardMessages.forEach { message ->
             assertEquals(SSE.CONTEST_UPDATED.name, message.eventName)
             assertEquals(mapOf("slug" to "renamed-contest", "memberId" to event.memberId), message.data)
         }
+        val waitingMessage = produceCaptor.lastValue
+        assertEquals(SSERoomBuilder.buildContestWaitingRoom(event.contestId), waitingMessage.room)
+        assertEquals(SSE.CONTEST_UPDATED.name, waitingMessage.eventName)
+        assertEquals(contest.toResponseDTO(), waitingMessage.data)
         verify(sseHelper, never()).completeAll(SSERoomBuilder.buildSpectatorDashboardRoom(event.contestId))
     }
 
