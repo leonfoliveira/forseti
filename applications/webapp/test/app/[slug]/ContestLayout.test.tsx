@@ -6,6 +6,7 @@ import { Composition } from "@/config/composition";
 import { routes } from "@/config/routes";
 import { NotFoundException } from "@/domain/exception/NotFoundException";
 import { UnauthorizedException } from "@/domain/exception/UnauthorizedException";
+import { MockContestResponseDTO } from "@/test/mock/response/MockDTOs";
 
 jest.mock("@/app/_lib/component/layout/Footer", () => ({
   Footer: () => <footer data-testid="footer" />,
@@ -72,6 +73,76 @@ describe("ContestLayout", () => {
       routes.CONTEST_SIGN_IN("spring"),
       { replace: true },
     );
+  });
+
+  it("loads the contest and navigates to sign-in as expired when the session cookie is stale", async () => {
+    (useLocation as jest.Mock).mockReturnValue({
+      pathname: "/spring/leaderboard",
+    });
+    (Composition.sessionReader.getCurrent as jest.Mock).mockResolvedValueOnce(
+      null,
+    );
+    const contest = MockContestResponseDTO();
+    (Composition.contestReader.findBySlug as jest.Mock)
+      .mockRejectedValueOnce(new UnauthorizedException("Unauthorized"))
+      .mockResolvedValueOnce(contest);
+
+    await act(async () => render(<ContestLayout />));
+
+    expect(Composition.contestReader.findBySlug).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId("error")).not.toBeInTheDocument();
+    expect(
+      JSON.parse(screen.getByTestId("store").getAttribute("data-loaded")!),
+    ).toEqual({ session: null, contest });
+    expect(useNavigate()).toHaveBeenCalledWith(
+      `${routes.CONTEST_SIGN_IN("spring")}?expired=true`,
+      { replace: true },
+    );
+  });
+
+  it("does not navigate when the session is valid", async () => {
+    (useLocation as jest.Mock).mockReturnValue({
+      pathname: "/spring/leaderboard",
+    });
+
+    await act(async () => render(<ContestLayout />));
+
+    expect(Composition.contestReader.findBySlug).toHaveBeenCalledTimes(1);
+    expect(useNavigate()).not.toHaveBeenCalled();
+  });
+
+  it("navigates to sign-in page when the contest retry is still unauthorized", async () => {
+    (useLocation as jest.Mock).mockReturnValue({
+      pathname: "/spring/leaderboard",
+    });
+    (Composition.sessionReader.getCurrent as jest.Mock).mockResolvedValueOnce(
+      null,
+    );
+    (Composition.contestReader.findBySlug as jest.Mock)
+      .mockRejectedValueOnce(new UnauthorizedException("Unauthorized"))
+      .mockRejectedValueOnce(new UnauthorizedException("Unauthorized"));
+
+    await act(async () => render(<ContestLayout />));
+
+    expect(Composition.contestReader.findBySlug).toHaveBeenCalledTimes(2);
+    expect(useNavigate()).toHaveBeenCalledWith(
+      routes.CONTEST_SIGN_IN("spring"),
+      { replace: true },
+    );
+  });
+
+  it("does not retry the contest on other errors", async () => {
+    (useLocation as jest.Mock).mockReturnValue({
+      pathname: "/spring/leaderboard",
+    });
+    (Composition.contestReader.findBySlug as jest.Mock).mockRejectedValueOnce(
+      new Error("Failed to fetch contest"),
+    );
+
+    await act(async () => render(<ContestLayout />));
+
+    expect(Composition.contestReader.findBySlug).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("error")).toBeInTheDocument();
   });
 
   it("does not navigates to sign-in page if already on sign-in page", async () => {

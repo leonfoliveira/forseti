@@ -633,7 +633,7 @@
         "passwordRequired": "A senha é obrigatória"
       },
       "SignInPage": {
-        "sessionExpired": "Sua sessão expirou",
+        "sessionExpired": "Sua sessão é inválida ou expirou",
         "signInFailed": "Falha ao entrar devido a um erro inesperado",
         "wrongLoginOrPassword": "Login ou senha incorretos",
         "pageTitle": "Forseti - Entrar",
