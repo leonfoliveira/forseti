@@ -1,6 +1,7 @@
 # Forseti Judge Platform
 
 [![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC_BY--NC_4.0-blue?style=for-the-badge)](https://creativecommons.org/licenses/by-nc/4.0/deed.en)
+[![WCAG 2.2 AA](https://img.shields.io/badge/WCAG_2.2-AA-blue?style=for-the-badge)](https://www.w3.org/TR/WCAG22/)
 [![GitHub release (latest by date)](https://img.shields.io/github/v/release/leonfoliveira/forseti?style=for-the-badge&color=blue)](https://github.com/leonfoliveira/forseti/releases)
 ![GitHub commits since latest release](https://img.shields.io/github/commits-since/leonfoliveira/forseti/latest/main?style=for-the-badge&label=commits%20since%20latest%20release&color=yellow)
 [![Regression test](https://img.shields.io/github/actions/workflow/status/leonfoliveira/forseti/regression-test-branch.yaml?branch=main&style=for-the-badge&label=regression)](https://github.com/leonfoliveira/forseti/actions/workflows/regression-test-branch.yaml)
