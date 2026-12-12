@@ -131,6 +131,7 @@ export function SettingsPage({ contest, leaderboard }: Props) {
     <Page
       title="[slug].(dashboard)._common.settings.SettingsPage.pageTitle"
       description="[slug].(dashboard)._common.settings.SettingsPage.pageDescription"
+      heading="_lib.component.layout.Navbar.settings"
     >
       <div>
         <Tabs

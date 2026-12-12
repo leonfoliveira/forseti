@@ -1,21 +1,23 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import clsx from "clsx";
+import { useTranslation } from "react-i18next";
+import { Link, useLocation } from "react-router-dom";
 
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
-import { Tabs, TabsList, TabsTrigger } from "@/app/_lib/component/shadcn/tabs";
 import { useAppSelector } from "@/app/_lib/store/Store";
 import { routes } from "@/config/routes";
 import { MemberType } from "@/domain/enumerate/MemberType";
+import { PathUtil } from "@/util/PathUtil";
 
 /**
- * Default layout for contest dashboard pages.
- * Displays navigation tabs and wraps child components with the appropriate provider.
+ * Navigation between the contest dashboard pages.
+ * Each entry is a link; the one for the current page is marked with aria-current.
  */
 export function Navbar() {
   const session = useAppSelector((state) => state.session);
   const slug = useAppSelector((state) => state.contest.slug);
   const contest = useAppSelector((state) => state.contest);
   const { pathname } = useLocation();
-  const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const tabs = [
     {
@@ -91,34 +93,36 @@ export function Navbar() {
   });
 
   return (
-    <Tabs
-      className="bg-card/95 border-divider supports-backdrop-filter:bg-card/80 sticky top-0 z-30 gap-0 border-b backdrop-blur"
-      value={pathname}
+    <nav
+      aria-label={t("_lib.component.layout.Navbar.label")}
+      className="bg-card/95 border-divider supports-backdrop-filter:bg-card/80 sticky top-0 z-30 border-b backdrop-blur"
       data-testid="dashboard-tabs"
     >
       <div className="scrollbar-hide overflow-x-auto overflow-y-hidden">
-        <TabsList
-          variant="line"
-          className="mx-auto flex h-11 w-full max-w-[1920px] min-w-max justify-between px-2 sm:px-4"
-        >
-          <div className="flex h-full items-stretch gap-1">
-            {tabs.map((item) => (
-              <TabsTrigger
-                key={item.path}
-                value={item.path}
-                className="h-full flex-0 rounded-none px-3 whitespace-nowrap after:-bottom-px"
-                onClick={() => navigate(item.path)}
-                data-testid={item["data-testid"]}
-              >
-                {item.title}
-              </TabsTrigger>
-            ))}
-          </div>
-
-          {session &&
-            [MemberType.ROOT, MemberType.ADMIN].includes(session.member.type)}
-        </TabsList>
+        <ul className="mx-auto flex h-11 w-full max-w-[1920px] min-w-max items-stretch gap-1 px-2 sm:px-4">
+          {tabs.map((item) => {
+            const isCurrent = PathUtil.isSamePath(pathname, item.path);
+            return (
+              <li key={item.path} className="flex">
+                <Link
+                  to={item.path}
+                  aria-current={isCurrent ? "page" : undefined}
+                  className={clsx(
+                    "focus-visible:ring-ring relative inline-flex items-center px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-inset",
+                    "after:bg-primary after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:opacity-0 after:transition-opacity",
+                    isCurrent
+                      ? "text-primary after:opacity-100"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                  data-testid={item["data-testid"]}
+                >
+                  {item.title}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </div>
-    </Tabs>
+    </nav>
   );
 }

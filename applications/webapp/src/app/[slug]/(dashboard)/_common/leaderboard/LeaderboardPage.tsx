@@ -106,6 +106,7 @@ export function LeaderboardPage({
     <Page
       title="[slug].(dashboard)._common.leaderboard.LeaderboardPage.pageTitle"
       description="[slug].(dashboard)._common.leaderboard.LeaderboardPage.pageDescription"
+      heading="_lib.component.layout.Navbar.leaderboard"
     >
       <Card className="gap-4 py-4">
         <CardContent className="flex flex-col gap-4">
@@ -154,6 +155,9 @@ export function LeaderboardPage({
               <TableRow>
                 <TableHead>
                   <ArrowDown01Icon size={16} />
+                  <span className="sr-only">
+                    <FormattedMessage id="[slug].(dashboard)._common.leaderboard.LeaderboardPage.headerRank" />
+                  </span>
                 </TableHead>
                 <TableHead>
                   <FormattedMessage id="[slug].(dashboard)._common.leaderboard.LeaderboardPage.headerContestant" />
@@ -175,6 +179,10 @@ export function LeaderboardPage({
               {rows.map((row) => (
                 <TableRow
                   key={row.memberId}
+                  // Marks the signed-in member's own row for screen readers, as the highlight does visually
+                  aria-current={
+                    row.memberId === session?.member.id ? "true" : undefined
+                  }
                   className={clsx(
                     row.memberId === session?.member.id &&
                       "bg-primary/5 font-bold",

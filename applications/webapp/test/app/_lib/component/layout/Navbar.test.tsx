@@ -1,7 +1,10 @@
 import { screen } from "@testing-library/react";
 
 import { Navbar } from "@/app/_lib/component/layout/Navbar";
+import { routes } from "@/config/routes";
 import { MemberType } from "@/domain/enumerate/MemberType";
+import { expectNoA11yViolations } from "@/test/a11y/axe";
+import { location } from "@/test/jest.setup";
 import {
   MockContestResponseDTO,
   MockSessionResponseDTO,
@@ -104,5 +107,41 @@ describe("Navbar", () => {
     });
 
     expect(screen.queryByTestId("tab-settings")).not.toBeInTheDocument();
+  });
+
+  it("is a navigation landmark of links that marks the current page", async () => {
+    const contest = MockContestResponseDTO();
+    location.pathname = routes.CONTEST_PROBLEMS(contest.slug);
+
+    await renderWithProviders(<Navbar />, {
+      session: MockSessionResponseDTO(),
+      contest,
+    });
+
+    expect(
+      screen.getByRole("navigation", { name: "Contest pages" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Problems" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(
+      screen.getByRole("link", { name: "Leaderboard" }),
+    ).not.toHaveAttribute("aria-current");
+    expect(screen.getByTestId("tab-problems")).toHaveAttribute(
+      "href",
+      routes.CONTEST_PROBLEMS(contest.slug),
+    );
+
+    location.pathname = "/";
+  });
+
+  it("has no accessibility violations", async () => {
+    const { container } = await renderWithProviders(<Navbar />, {
+      session: MockSessionResponseDTO(),
+      contest: MockContestResponseDTO(),
+    });
+
+    await expectNoA11yViolations(container);
   });
 });

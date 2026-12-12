@@ -1,7 +1,8 @@
+import { cn } from "cn";
 import { PaletteIcon } from "lucide-react";
 import React, { useEffect, useRef } from "react";
 
-import { Button } from "@/app/_lib/component/shadcn/button";
+import { buttonVariants } from "@/app/_lib/component/shadcn/button";
 
 type Props = React.ComponentProps<"input">;
 
@@ -38,21 +39,23 @@ export function ColorPicker({ onChange, ...props }: Props) {
 
   return (
     <div className="relative inline-block">
-      <Button
-        type="button"
-        variant="ghost"
-        className="relative overflow-hidden"
+      {/* The color input stays the only focusable control; this wrapper only looks like a button */}
+      <div
+        className={cn(
+          buttonVariants({ variant: "ghost" }),
+          "focus-within:border-ring focus-within:ring-ring relative overflow-hidden focus-within:ring-[3px]",
+        )}
       >
         <input
           type="color"
           ref={inputRef}
-          className="absolute inset-0 h-full w-full border-0 opacity-0 outline-0"
+          className="absolute inset-0 h-full w-full cursor-pointer border-0 opacity-0 outline-0"
           {...props}
           onChange={handleChange}
           data-testid="color-input"
         />
         <PaletteIcon className="pointer-events-none relative z-10" />
-      </Button>
+      </div>
     </div>
   );
 }

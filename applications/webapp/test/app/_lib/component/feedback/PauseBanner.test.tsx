@@ -10,4 +10,9 @@ describe("PauseBanner", () => {
       "Contest paused",
     );
   });
+
+  it("is announced to screen readers as a status", async () => {
+    await renderWithProviders(<PauseBanner />);
+    expect(screen.getByRole("status")).toBeInTheDocument();
+  });
 });

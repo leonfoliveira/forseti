@@ -6,13 +6,18 @@ import { FormattedDuration } from "@/app/_lib/component/i18n/FormattedDuration";
 
 type Props = React.HtmlHTMLAttributes<HTMLSpanElement> & {
   to: Date;
+  /**
+   * Text read by screen readers before the remaining time, such as "Time remaining".
+   */
+  label?: string;
 };
 
 /**
  * A countdown clock component that counts down to a specified date and time.
  * On reaching zero, it can trigger an optional callback function.
+ * It is a timer that screen readers do not announce on every tick; they read it when the user reaches it.
  */
-export function CountdownClock({ to, ...props }: Props) {
+export function CountdownClock({ to, label, ...props }: Props) {
   const [ms, setMs] = useState<number | undefined>();
   const interval = useRef<NodeJS.Timeout | null>(null);
 
@@ -37,6 +42,7 @@ export function CountdownClock({ to, ...props }: Props) {
   return ms !== undefined ? (
     <>
       <div
+        role="timer"
         data-testid="clock"
         {...props}
         className={clsx(
@@ -45,6 +51,7 @@ export function CountdownClock({ to, ...props }: Props) {
           props.className,
         )}
       >
+        {label && <span className="sr-only">{label}</span>}
         <HourglassIcon
           size={14}
           data-icon="inline-start"

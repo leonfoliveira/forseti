@@ -2,6 +2,7 @@ import type { ParseKeys } from "i18next";
 import { PlusIcon, TrashIcon, UploadIcon } from "lucide-react";
 import { useRef } from "react";
 import { useFieldArray, UseFormReturn } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 
 import { AsyncButton } from "@/app/_lib/component/form/AsyncButton";
 import { ControlledField } from "@/app/_lib/component/form/ControlledField";
@@ -75,6 +76,30 @@ function findDuplicatedLogins(
 }
 
 export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
+  const { t } = useTranslation();
+
+  /**
+   * Names a field of a member row for screen readers, such as "Login, member 3", since the rows have no visible labels.
+   */
+  function cellLabel(
+    header:
+      | "headerName"
+      | "headerType"
+      | "headerLogin"
+      | "headerPassword"
+      | "headerIp",
+    index: number,
+  ) {
+    return t(
+      "[slug].(dashboard)._common.settings.SettingsPageMembersTab.cellLabel",
+      {
+        field: t(
+          `[slug].(dashboard)._common.settings.SettingsPageMembersTab.${header}`,
+        ),
+        row: index + 1,
+      },
+    );
+  }
   const loadCsvState = useLoadableState();
   const loadJsonState = useLoadableState();
   const csvFileInputRef = useRef<HTMLInputElement>(null);
@@ -141,7 +166,7 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
       >
         <div className="flex justify-end gap-2">
           <Input
-            className="hidden"
+            hidden
             ref={csvFileInputRef}
             type="file"
             accept=".csv"
@@ -161,7 +186,7 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
             <UploadIcon />
           </AsyncButton>
           <Input
-            className="hidden"
+            hidden
             ref={jsonFileInputRef}
             type="file"
             accept=".json,application/json"
@@ -209,7 +234,11 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
               <TableHead>
                 <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageMembersTab.headerIp" />
               </TableHead>
-              <TableHead />
+              <TableHead>
+                <span className="sr-only">
+                  <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageMembersTab.headerActions" />
+                </span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -220,7 +249,12 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
                     className="gap-0"
                     form={form}
                     name={`members.${index}.name`}
-                    field={<Input data-testid="member-name" />}
+                    field={
+                      <Input
+                        aria-label={cellLabel("headerName", index)}
+                        data-testid="member-name"
+                      />
+                    }
                   />
                 </TableCell>
                 <TableCell className="min-w-40">
@@ -229,7 +263,10 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
                     form={form}
                     name={`members.${index}.type`}
                     field={
-                      <NativeSelect data-testid="member-type">
+                      <NativeSelect
+                        aria-label={cellLabel("headerType", index)}
+                        data-testid="member-type"
+                      >
                         <NativeSelectOption value="" />
                         {Object.keys(MemberType)
                           .filter((type) => type !== MemberType.ROOT)
@@ -249,7 +286,12 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
                     className="gap-0"
                     form={form}
                     name={`members.${index}.login`}
-                    field={<Input data-testid="member-login" />}
+                    field={
+                      <Input
+                        aria-label={cellLabel("headerLogin", index)}
+                        data-testid="member-login"
+                      />
+                    }
                   />
                 </TableCell>
                 <TableCell className="min-w-40">
@@ -260,6 +302,7 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
                     field={
                       <Input
                         type="password"
+                        aria-label={cellLabel("headerPassword", index)}
                         placeholder={field._id ? "********" : ""}
                         data-testid="member-password"
                       />
@@ -271,13 +314,21 @@ export function SettingsPageMembersTab({ form, isUpdateLoading }: Props) {
                     className="gap-0"
                     form={form}
                     name={`members.${index}.ip`}
-                    field={<Input data-testid="member-ip" />}
+                    field={
+                      <Input
+                        aria-label={cellLabel("headerIp", index)}
+                        data-testid="member-ip"
+                      />
+                    }
                   />
                 </TableCell>
                 <TableCell className="w-12 text-right">
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button
+                        aria-label={t(
+                          "[slug].(dashboard)._common.settings.SettingsPageMembersTab.tooltipRemove",
+                        )}
                         type="button"
                         size="xs"
                         variant="destructive"

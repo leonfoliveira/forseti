@@ -58,6 +58,7 @@ export function PrintRequestsPage({
     <Page
       title="[slug].(dashboard)._common.printRequests.PrintRequestsPage.title"
       description="[slug].(dashboard)._common.printRequests.PrintRequestsPage.subtitle"
+      heading="_lib.component.layout.Navbar.printRequests"
     >
       {canCreate && (
         <div className="flex flex-col items-center">
@@ -97,7 +98,13 @@ export function PrintRequestsPage({
                 <TableHead className="text-right">
                   <FormattedMessage id="[slug].(dashboard)._common.printRequests.PrintRequestsPage.headerStatus" />
                 </TableHead>
-                {canUpdate && <TableHead></TableHead>}
+                {canUpdate && (
+                  <TableHead>
+                    <span className="sr-only">
+                      <FormattedMessage id="[slug].(dashboard)._common.printRequests.PrintRequestsPage.headerActions" />
+                    </span>
+                  </TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>

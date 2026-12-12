@@ -34,17 +34,19 @@ export class ActorOnLeaderboardPage extends Actor {
 
       for (let j = 0; j < row.cells.length; j++) {
         const problemCell = problemCells.nth(j);
+        // The visible value; the cell also holds a description read by screen readers
+        const problemValue = problemCell.getByTestId("problem-status-value");
         const problem = row.cells[j];
 
         if (problem.isAccepted) {
           // "<minutes>" or "<minutes> +<wrong>"
-          await expect(problemCell).toHaveText(
+          await expect(problemValue).toHaveText(
             problem.wrongSubmissions > 0
               ? new RegExp(`^\\d+ \\+${problem.wrongSubmissions}$`)
               : /^\d+$/,
           );
         } else if (problem.wrongSubmissions > 0) {
-          await expect(problemCell).toHaveText(
+          await expect(problemValue).toHaveText(
             new RegExp(`^\\+${problem.wrongSubmissions}$`),
           );
         } else {

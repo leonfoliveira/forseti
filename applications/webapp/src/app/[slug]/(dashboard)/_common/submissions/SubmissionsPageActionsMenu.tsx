@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { Button } from "@/app/_lib/component/shadcn/button";
@@ -36,6 +37,7 @@ export function SubmissionsPageActionsMenu({
   onEdit,
   onCreatePrintRequest,
 }: Props) {
+  const { t } = useTranslation();
   const contest = useAppSelector((state) => state.contest);
   const [isOpen, setIsOpen] = useState(false);
 
@@ -111,9 +113,12 @@ export function SubmissionsPageActionsMenu({
           <Button
             size="xs"
             variant="outline"
+            aria-label={t(
+              "[slug].(dashboard)._common.submissions.SubmissionsPageActionsMenu.labelActions",
+            )}
             data-testid="submission-actions-button"
           >
-            ...
+            <span aria-hidden="true">...</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-40" align="start">

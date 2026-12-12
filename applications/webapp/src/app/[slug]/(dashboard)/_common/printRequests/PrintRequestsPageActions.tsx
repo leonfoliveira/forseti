@@ -1,4 +1,5 @@
 import { CheckIcon, PrinterIcon, XIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { AsyncButton } from "@/app/_lib/component/form/AsyncButton";
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
@@ -20,6 +21,7 @@ type Props = {
 };
 
 export function PrintRequestsPageActions({ printRequest, onUpdate }: Props) {
+  const { t } = useTranslation();
   const contestId = useAppSelector((state) => state.contest.id);
   const printLoadableState = useLoadableState();
   const completeLoadableState = useLoadableState();
@@ -78,6 +80,9 @@ export function PrintRequestsPageActions({ printRequest, onUpdate }: Props) {
       <Tooltip>
         <TooltipTrigger asChild>
           <AsyncButton
+            aria-label={t(
+              "[slug].(dashboard)._common.printRequests.PrintRequestsPageActions.print",
+            )}
             type="button"
             size="xs"
             data-testid="print-print-request-button"
@@ -95,6 +100,9 @@ export function PrintRequestsPageActions({ printRequest, onUpdate }: Props) {
       <Tooltip>
         <TooltipTrigger asChild>
           <AsyncButton
+            aria-label={t(
+              "[slug].(dashboard)._common.printRequests.PrintRequestsPageActions.complete",
+            )}
             type="button"
             size="xs"
             data-testid="complete-print-request-button"
@@ -116,6 +124,9 @@ export function PrintRequestsPageActions({ printRequest, onUpdate }: Props) {
       <Tooltip>
         <TooltipTrigger asChild>
           <AsyncButton
+            aria-label={t(
+              "[slug].(dashboard)._common.printRequests.PrintRequestsPageActions.reject",
+            )}
             type="button"
             size="xs"
             data-testid="reject-print-request-button"

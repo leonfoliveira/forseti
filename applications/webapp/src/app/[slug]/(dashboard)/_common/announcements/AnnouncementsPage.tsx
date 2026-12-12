@@ -40,6 +40,7 @@ export function AnnouncementsPage({ members, announcements, onCreate }: Props) {
     <Page
       title="[slug].(dashboard)._common.announcements.AnnouncementsPage.pageTitle"
       description="[slug].(dashboard)._common.announcements.AnnouncementsPage.pageDescription"
+      heading="_lib.component.layout.Navbar.announcements"
     >
       <div className="flex flex-col items-center">
         {/* Create Form */}

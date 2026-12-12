@@ -13,7 +13,11 @@ type Props = React.ComponentProps<typeof Button> & {
  */
 export function AsyncButton({ icon, isLoading, children, ...props }: Props) {
   return (
-    <Button {...props} disabled={isLoading || props.disabled}>
+    <Button
+      {...props}
+      disabled={isLoading || props.disabled}
+      aria-busy={isLoading || undefined}
+    >
       {children}
       {icon && !isLoading && icon}
       {isLoading && <Spinner data-icon="inline-start" data-testid="spinner" />}

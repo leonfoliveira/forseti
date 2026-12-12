@@ -7,6 +7,7 @@ import { Composition } from "@/config/composition";
 import { routes } from "@/config/routes";
 import { ServerException } from "@/domain/exception/ServerException";
 import { UnauthorizedException } from "@/domain/exception/UnauthorizedException";
+import { expectNoA11yViolations } from "@/test/a11y/axe";
 import {
   MockContestResponseDTO,
   MockSessionResponseDTO,
@@ -179,5 +180,17 @@ describe("SignInPage", () => {
 
     expect(store.getState().session).toBeNull();
     expect(useNavigate()).toHaveBeenCalledWith(routes.CONTEST(contest.slug));
+  });
+
+  it("has no accessibility violations", async () => {
+    const { container } = await renderWithProviders(<SignInPage />, {
+      contest: MockContestResponseDTO(),
+      session: null,
+    });
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Sign In" }),
+    ).toBeInTheDocument();
+    await expectNoA11yViolations(container);
   });
 });

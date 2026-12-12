@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 import { Badge } from "@/app/_lib/component/shadcn/badge";
 import {
   Tooltip,
@@ -15,9 +17,16 @@ type Props = React.ComponentProps<typeof Badge> & {
 };
 
 export function ProblemLetterBadge({ problem, ...props }: Props) {
+  const { t } = useTranslation();
+
   return (
     <Tooltip>
-      <TooltipTrigger>
+      <TooltipTrigger
+        aria-label={t("_lib.component.display.badge.ProblemLetterBadge.label", {
+          letter: problem.letter,
+          title: problem.title,
+        })}
+      >
         <Badge
           className="h-6 min-w-6 justify-center rounded-md px-1.5 font-mono text-xs font-bold"
           {...props}

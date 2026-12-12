@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { ProblemLetterBadge } from "@/app/_lib/component/display/badge/ProblemLetterBadge";
 import { ProblemStatusBadge } from "@/app/_lib/component/display/badge/ProblemStatusBadge";
@@ -61,6 +62,7 @@ export const LeaderboardPageResolver = ({
   frozenLeaderboard,
   onClose,
 }: Props) => {
+  const { t } = useTranslation();
   const [currentOperationIndex, setCurrentOperationIndex] = useState(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -253,6 +255,9 @@ export const LeaderboardPageResolver = ({
               <TableRow>
                 <TableHead>
                   <ArrowDown01Icon size={16} />
+                  <span className="sr-only">
+                    <FormattedMessage id="[slug].(dashboard)._common.leaderboard.LeaderboardPage.headerRank" />
+                  </span>
                 </TableHead>
                 <TableHead>
                   <FormattedMessage id="[slug].(dashboard)._common.leaderboard.LeaderboardPage.headerContestant" />
@@ -341,6 +346,9 @@ export const LeaderboardPageResolver = ({
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
+                  aria-label={t(
+                    "[slug].(dashboard)._common.leaderboard.LeaderboardPageResolver.next",
+                  )}
                   onClick={handleUp}
                   disabled={!canGoUp}
                   data-testid="next-button"
@@ -357,6 +365,9 @@ export const LeaderboardPageResolver = ({
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
+                  aria-label={t(
+                    "[slug].(dashboard)._common.leaderboard.LeaderboardPageResolver.previous",
+                  )}
                   onClick={handleDown}
                   disabled={!canGoDown}
                   data-testid="previous-button"

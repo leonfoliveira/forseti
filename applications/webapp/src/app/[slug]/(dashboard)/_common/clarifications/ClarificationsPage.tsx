@@ -62,6 +62,7 @@ export function ClarificationsPage({
     <Page
       title="[slug].(dashboard)._common.clarifications.ClarificationPage.pageTitle"
       description="[slug].(dashboard)._common.clarifications.ClarificationPage.pageDescription"
+      heading="_lib.component.layout.Navbar.clarifications"
     >
       <div className="flex flex-col items-center">
         {/* Create Form */}

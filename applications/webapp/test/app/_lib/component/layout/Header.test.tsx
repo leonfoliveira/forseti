@@ -7,6 +7,7 @@ import { Composition } from "@/config/composition";
 import { routes } from "@/config/routes";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { MemberType } from "@/domain/enumerate/MemberType";
+import { expectNoA11yViolations } from "@/test/a11y/axe";
 import {
   MockContestResponseDTO,
   MockSessionResponseDTO,
@@ -133,5 +134,35 @@ describe("Header", () => {
     });
 
     expect(screen.queryByTestId("sign-in")).not.toBeInTheDocument();
+  });
+
+  it("is a banner landmark whose icon buttons have names", async () => {
+    await renderWithProviders(<Header />, {
+      contest: MockContestResponseDTO(),
+      session: MockSessionResponseDTO(),
+    });
+
+    expect(screen.getByRole("banner")).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", { name: "Toggle theme" }),
+    ).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Sign out" })).toHaveLength(2);
+  });
+
+  it("names the sign in buttons when the user is not authorized", async () => {
+    await renderWithProviders(<Header />, {
+      contest: MockContestResponseDTO(),
+    });
+
+    expect(screen.getAllByRole("button", { name: "Sign in" })).toHaveLength(2);
+  });
+
+  it("has no accessibility violations", async () => {
+    const { container } = await renderWithProviders(<Header />, {
+      contest: MockContestResponseDTO(),
+      session: MockSessionResponseDTO(),
+    });
+
+    await expectNoA11yViolations(container);
   });
 });

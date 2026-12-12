@@ -51,7 +51,7 @@ export function Header() {
   );
 
   return (
-    <div
+    <header
       className="bg-card border-divider grid grid-cols-1 gap-2 border-b px-3 py-2 sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:gap-4 sm:px-6"
       data-testid="header"
     >
@@ -61,7 +61,7 @@ export function Header() {
           <div className="bg-muted flex size-9 shrink-0 items-center justify-center rounded-lg border">
             <img
               src={theme === Theme.DARK ? "/icon-dark.png" : "/icon-light.png"}
-              alt={t("_lib.component.layout.Header.altLogo")}
+              alt=""
               width={24}
               height={24}
             />
@@ -84,6 +84,7 @@ export function Header() {
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
+                aria-label={t("_lib.component.layout.Header.toggleTheme")}
                 variant="outline"
                 size="icon"
                 onClick={toggleTheme}
@@ -101,6 +102,7 @@ export function Header() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
+                  aria-label={t("_lib.component.layout.Header.signOut")}
                   variant="ghost"
                   size="icon"
                   onClick={handleSignOut}
@@ -119,6 +121,7 @@ export function Header() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
+                  aria-label={t("_lib.component.layout.Header.signIn")}
                   variant="outline"
                   size="sm"
                   onClick={() => navigate(routes.CONTEST_SIGN_IN(contest.slug))}
@@ -144,6 +147,11 @@ export function Header() {
             contestStatus === ContestStatus.IN_PROGRESS) && (
             <CountdownClock
               className="font-mono text-sm font-semibold tabular-nums"
+              label={
+                contestStatus === ContestStatus.NOT_STARTED
+                  ? t("_lib.component.layout.Header.countdownToStart")
+                  : t("_lib.component.layout.Header.countdownToEnd")
+              }
               to={
                 new Date(
                   contestStatus === ContestStatus.NOT_STARTED
@@ -162,6 +170,7 @@ export function Header() {
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
+              aria-label={t("_lib.component.layout.Header.toggleTheme")}
               variant="outline"
               size="icon"
               onClick={toggleTheme}
@@ -194,6 +203,7 @@ export function Header() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
+                  aria-label={t("_lib.component.layout.Header.signOut")}
                   variant="ghost"
                   size="icon"
                   onClick={handleSignOut}
@@ -212,6 +222,7 @@ export function Header() {
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
+                aria-label={t("_lib.component.layout.Header.signIn")}
                 variant="outline"
                 size="sm"
                 onClick={() => navigate(routes.CONTEST_SIGN_IN(contest.slug))}
@@ -242,6 +253,6 @@ export function Header() {
           </p>
         </div>
       )}
-    </div>
+    </header>
   );
 }
