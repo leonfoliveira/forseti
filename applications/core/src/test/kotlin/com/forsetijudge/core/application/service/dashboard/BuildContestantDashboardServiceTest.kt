@@ -2,6 +2,7 @@ package com.forsetijudge.core.application.service.dashboard
 
 import com.forsetijudge.core.application.TestAuthentication
 import com.forsetijudge.core.application.helper.leaderboard.LeaderboardBuilder
+import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
@@ -66,16 +67,22 @@ class BuildContestantDashboardServiceTest {
                 contestId = contest.id,
             ),
         )
-        whenever(submissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
-        whenever(frozenSubmissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
-        whenever(submissionRepository.findAllByContestIdAndMemberId(contest.id, contestant.id)).thenReturn(emptyList())
-        whenever(clarificationRepository.findAllByContestIdAndMemberIdOrIsPublic(contest.id, contestant.id)).thenReturn(
+        whenever(submissionRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)).thenReturn(emptyList())
+        whenever(frozenSubmissionRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)).thenReturn(emptyList())
+        whenever(
+            submissionRepository.findPageByContestIdAndMemberId(contest.id, contestant.id, null, Params.PAGE_SIZE),
+        ).thenReturn(emptyList())
+        whenever(
+            clarificationRepository.findPageByContestIdAndMemberIdOrIsPublic(contest.id, contestant.id, null, Params.PAGE_SIZE),
+        ).thenReturn(
             emptyList(),
         )
         whenever(
-            printRequestRepository.findAllByContestIdAndMemberId(
+            printRequestRepository.findPageByContestIdAndMemberId(
                 contest.id,
                 contestant.id,
+                null,
+                Params.PAGE_SIZE,
             ),
         ).thenReturn(emptyList())
 
@@ -83,7 +90,7 @@ class BuildContestantDashboardServiceTest {
 
         assertEquals(contest.id, result.contest.id)
         assertEquals(emptyList<Any>(), result.memberSubmissions)
-        verify(submissionRepository).findAllByContestIdAndMemberId(contest.id, contestant.id)
+        verify(submissionRepository).findPageByContestIdAndMemberId(contest.id, contestant.id, null, Params.PAGE_SIZE)
     }
 
     @Test
@@ -98,16 +105,22 @@ class BuildContestantDashboardServiceTest {
                 contestId = contest.id,
             ),
         )
-        whenever(submissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
-        whenever(frozenSubmissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
-        whenever(submissionRepository.findAllByContestIdAndMemberId(contest.id, contestant.id)).thenReturn(emptyList())
-        whenever(clarificationRepository.findAllByContestIdAndMemberIdOrIsPublic(contest.id, contestant.id)).thenReturn(
+        whenever(submissionRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)).thenReturn(emptyList())
+        whenever(frozenSubmissionRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)).thenReturn(emptyList())
+        whenever(
+            submissionRepository.findPageByContestIdAndMemberId(contest.id, contestant.id, null, Params.PAGE_SIZE),
+        ).thenReturn(emptyList())
+        whenever(
+            clarificationRepository.findPageByContestIdAndMemberIdOrIsPublic(contest.id, contestant.id, null, Params.PAGE_SIZE),
+        ).thenReturn(
             emptyList(),
         )
         whenever(
-            printRequestRepository.findAllByContestIdAndMemberId(
+            printRequestRepository.findPageByContestIdAndMemberId(
                 contest.id,
                 contestant.id,
+                null,
+                Params.PAGE_SIZE,
             ),
         ).thenReturn(emptyList())
 
@@ -115,7 +128,7 @@ class BuildContestantDashboardServiceTest {
 
         assertEquals(contest.id, result.contest.id)
         assertEquals(emptyList<Any>(), result.memberSubmissions)
-        verify(frozenSubmissionRepository).findAllByContestId(contest.id)
+        verify(frozenSubmissionRepository).findPageByContestId(contest.id, null, Params.PAGE_SIZE)
     }
 
     @Test

@@ -19,17 +19,21 @@ import { SSEJudgeDashboardRoomListener } from "@/adapter/sse/SSEJudgeDashboardRo
 import { SSEMemberPrivateRoomListener } from "@/adapter/sse/SSEMemberPrivateRoomListener";
 import { SSESpectatorDashboardRoomListener } from "@/adapter/sse/SSESpectatorDashboardRoomListener";
 import { SSEStaffDashboardRoomListener } from "@/adapter/sse/SSEStaffDashboardRoomListener";
+import { AnnouncementReader } from "@/port/input/usecase/announcement/AnnouncementReader";
 import { AnnouncementWriter } from "@/port/input/usecase/announcement/AnnouncementWriter";
 import { AttachmentReader } from "@/port/input/usecase/attachment/AttachmentReader";
 import { AttachmentWriter } from "@/port/input/usecase/attachment/AttachmentWriter";
 import { AuthenticationWriter } from "@/port/input/usecase/authentication/AuthenticationWriter";
+import { ClarificationReader } from "@/port/input/usecase/clarification/ClarificationReader";
 import { ClarificationWriter } from "@/port/input/usecase/clarification/ClarificationWriter";
 import { ContestReader } from "@/port/input/usecase/contest/ContestReader";
 import { ContestWriter } from "@/port/input/usecase/contest/ContestWriter";
 import { DashboardReader } from "@/port/input/usecase/dashboard/DashboardReader";
+import { PrintRequestReader } from "@/port/input/usecase/printRequest/PrintRequestReader";
 import { PrintRequestWriter } from "@/port/input/usecase/printRequest/PrintRequestWriter";
 import { SessionReader } from "@/port/input/usecase/session/SessionReader";
 import { SessionWriter } from "@/port/input/usecase/session/SessionWriter";
+import { SubmissionReader } from "@/port/input/usecase/submission/SubmissionReader";
 import { SubmissionWriter } from "@/port/input/usecase/submission/SubmissionWriter";
 import { Logger } from "@/port/output/logger/Logger";
 import { KeyValueRepository } from "@/port/output/repository/KeyValueRepository";
@@ -135,8 +139,11 @@ const Composition: {
   sessionWriter: SessionWriter;
   keyValueRepository: KeyValueRepository;
   logger: Logger;
+  submissionReader: SubmissionReader;
   submissionWriter: SubmissionWriter;
+  clarificationReader: ClarificationReader;
   clarificationWriter: ClarificationWriter;
+  announcementReader: AnnouncementReader;
   announcementWriter: AnnouncementWriter;
   adminDashboardRoomListener: AdminDashboardRoomListener;
   judgeDashboardRoomListener: JudgeDashboardRoomListener;
@@ -146,6 +153,7 @@ const Composition: {
   spectatorDashboardRoomListener: SpectatorDashboardRoomListener;
   contestWaitingRoomListener: ContestWaitingRoomListener;
   memberPrivateRoomListener: MemberPrivateRoomListener;
+  printRequestReader: PrintRequestReader;
   printRequestWriter: PrintRequestWriter;
 } = {
   attachmentReader: attachmentService,
@@ -158,8 +166,11 @@ const Composition: {
   sessionWriter: sessionService,
   keyValueRepository,
   logger,
+  submissionReader: submissionService,
   submissionWriter: submissionService,
+  clarificationReader: clarificationService,
   clarificationWriter: clarificationService,
+  announcementReader: announcementService,
   announcementWriter: announcementService,
   adminDashboardRoomListener: adminDashboardRoomListener,
   judgeDashboardRoomListener: judgeDashboardRoomListener,
@@ -169,6 +180,7 @@ const Composition: {
   spectatorDashboardRoomListener: spectatorDashboardRoomListener,
   contestWaitingRoomListener: contestWaitingRoomListener,
   memberPrivateRoomListener: memberPrivateRoomListener,
+  printRequestReader: printRequestService,
   printRequestWriter: printRequestService,
 };
 

@@ -1,0 +1,24 @@
+meta {
+  name: list_with_code
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{api_url}}/v1/contests/{{contest_id}}/submissions/with-code
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~before: 019b0000-0000-7000-8000-000000000001
+}
+
+docs {
+  Lists the submissions with code, for STAFF. Returns the newest 50, newest first. Enable `before` with the id of the oldest item received to get the next 50 older items.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

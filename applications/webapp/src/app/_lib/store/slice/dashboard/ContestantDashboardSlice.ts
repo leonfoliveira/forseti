@@ -10,10 +10,24 @@ import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/Leaderbo
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
 import { SubmissionResponseDTO } from "@/port/dto/response/submission/SubmissionResponseDTO";
 import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeResponseDTO";
-import { EntityUtil } from "@/util/EntityUtil";
 import { LeaderboardUtil } from "@/util/LeaderboardUtil";
+import { DashboardPage, HasMore, PaginationUtil } from "@/util/PaginationUtil";
 
-export type ContestantDashboardState = ContestantDashboardResponseDTO;
+export type ContestantDashboardState = ContestantDashboardResponseDTO & {
+  hasMore?: HasMore;
+};
+
+/**
+ * A page of one of the paginated lists of the contestant dashboard.
+ */
+export type ContestantDashboardPage = DashboardPage<
+  ContestantDashboardState,
+  | "submissions"
+  | "memberSubmissions"
+  | "announcements"
+  | "clarifications"
+  | "printRequests"
+>;
 
 /**
  * Redux slice for the contestant dashboard data.
@@ -23,7 +37,13 @@ export const ContestantDashboardSlice = createSlice({
   initialState: {} as unknown as ContestantDashboardState,
   reducers: {
     set(state, action: { payload: ContestantDashboardResponseDTO }) {
-      return action.payload;
+      return {
+        ...action.payload,
+        hasMore: PaginationUtil.hasMoreOf(action.payload),
+      };
+    },
+    appendPage(state, action: { payload: ContestantDashboardPage }) {
+      PaginationUtil.appendPage(state, action.payload);
     },
     reset() {
       return {} as unknown as ContestantDashboardState;
@@ -40,27 +60,34 @@ export const ContestantDashboardSlice = createSlice({
       );
     },
     mergeSubmission(state, action: { payload: SubmissionResponseDTO }) {
-      state.submissions = EntityUtil.merge(state.submissions, action.payload);
+      state.submissions = PaginationUtil.merge(
+        state.submissions,
+        action.payload,
+        state.hasMore?.submissions,
+      );
     },
     mergeMemberSubmission(
       state,
       action: { payload: SubmissionWithCodeResponseDTO },
     ) {
-      state.memberSubmissions = EntityUtil.merge(
+      state.memberSubmissions = PaginationUtil.merge(
         state.memberSubmissions,
         action.payload,
+        state.hasMore?.memberSubmissions,
       );
     },
     mergeAnnouncement(state, action: { payload: AnnouncementResponseDTO }) {
-      state.announcements = EntityUtil.merge(
+      state.announcements = PaginationUtil.merge(
         state.announcements,
         action.payload,
+        state.hasMore?.announcements,
       );
     },
     mergeClarification(state, action: { payload: ClarificationResponseDTO }) {
-      state.clarifications = EntityUtil.merge(
+      state.clarifications = PaginationUtil.merge(
         state.clarifications,
         action.payload,
+        state.hasMore?.clarifications,
       );
     },
     setContest(state, action: { payload: ContestResponseDTO }) {
@@ -81,15 +108,17 @@ export const ContestantDashboardSlice = createSlice({
     ) {
       state.contest = action.payload.contest;
       state.leaderboard = action.payload.leaderboard;
-      state.submissions = EntityUtil.mergeBatch(
+      state.submissions = PaginationUtil.mergeBatch(
         state.submissions,
         action.payload.submissions,
+        state.hasMore?.submissions,
       );
     },
     mergePrintRequest(state, action: { payload: PrintRequestResponseDTO }) {
-      state.printRequests = EntityUtil.merge(
+      state.printRequests = PaginationUtil.merge(
         state.printRequests,
         action.payload,
+        state.hasMore?.printRequests,
       );
     },
   },

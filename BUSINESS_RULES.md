@@ -18,8 +18,8 @@ tests that pin the rule, and note in the pull request that the [user guide](http
 | Spectator (no session) | One contest | View leaderboard, problems and submissions, only when `isSpectatorEnabled` |
 
 - A contest cannot have `ROOT` members (`UpdateContestService`).
-- `AUDITOR` has only the auditor dashboard and session entitlements (`domain/model/Entitlement.kt`), so every write
-  endpoint refuses it. Its dashboard (`BuildAuditorDashboardService`) and SSE room (`auditor-dashboard`) carry the admin
+- `AUDITOR` has only the auditor dashboard, session and list (`SUBMISSION_LIST_FULL`, `PRINT_REQUEST_LIST`)
+  entitlements (`domain/model/Entitlement.kt`), so every write endpoint refuses it. Its dashboard (`BuildAuditorDashboardService`) and SSE room (`auditor-dashboard`) carry the admin
   data without member logins.
 - Authorization for every action goes through `application/helper/ContestAuthorizer.kt` (membership, role and contest
   phase); attachment downloads/uploads through `application/helper/attachment/auth/`.
@@ -162,6 +162,24 @@ Implemented in `application/helper/leaderboard/` and mirrored for live updates i
   created; an already committed one (a submission's code) is reused, and the same attachment may be printed more than
   once (`application/service/printrequest/CreatePrintRequestService.kt`). `STAFF`/`ADMIN` move it from `PENDING` to
   `COMPLETED` or `REFUSED`, once.
+
+### Lists and pagination
+
+- Submissions, announcements, clarifications and print requests are paginated newest first, 50 items a page
+  (`Params.PAGE_SIZE`). Each dashboard holds the newest page of its lists; older pages come from the list endpoints,
+  with the id of the oldest item received as the `before` cursor (ids are UUIDv7, so id order is creation order). The
+  webapp loads the next page as the end of a list scrolls into view (`InfiniteScroll`), and leaves out a live (SSE)
+  item older than every loaded one while older pages remain, so the cursor stays correct.
+- Each list shows what the role's dashboard shows:
+  - Announcements: everyone who can open the contest dashboard.
+  - Clarifications: all for `ROOT`/`ADMIN`/`JUDGE`/`AUDITOR`; own and published for contestants; published for
+    `STAFF` and spectators (`ListClarificationsService`).
+  - Submissions: with code and executions for `ROOT`/`ADMIN`/`JUDGE`/`AUDITOR`, with code for `STAFF`, without code
+    for everyone else, frozen for contestants and spectators while frozen (`ListSubmissions*Service`); contestants also
+    list their own with code and live answers (`ListMemberSubmissionsService`).
+  - Print requests: all for `ROOT`/`ADMIN`/`AUDITOR`/`STAFF`, own for contestants (`ListPrintRequestsService`).
+- Contestants list only after the contest starts; spectators only after it starts and when `isSpectatorEnabled`
+  (`ContestViewerAuthorizer`).
 
 ## Attachments
 

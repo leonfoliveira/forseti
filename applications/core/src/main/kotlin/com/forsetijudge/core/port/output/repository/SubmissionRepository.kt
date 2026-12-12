@@ -17,15 +17,33 @@ interface SubmissionRepository : BaseRepository<Submission> {
     fun findAllByContestId(contestId: UUID): List<Submission>
 
     /**
-     * Finds all submissions by contest ID and member ID.
+     * Finds a page of the submissions of a contest, newest first.
+     *
+     * @param contestId The ID of the contest.
+     * @param before Only items whose id is lower (older, since ids are UUIDv7) than this cursor, if not null.
+     * @param limit The maximum number of items to return.
+     * @return The submissions of the page, newest first.
+     */
+    fun findPageByContestId(
+        contestId: UUID,
+        before: UUID?,
+        limit: Int,
+    ): List<Submission>
+
+    /**
+     * Finds a page of the submissions of a member in a contest, newest first.
      *
      * @param contestId The ID of the contest.
      * @param memberId The ID of the member.
-     * @return A list of submissions for the given contest ID and member ID.
+     * @param before Only items whose id is lower (older, since ids are UUIDv7) than this cursor, if not null.
+     * @param limit The maximum number of items to return.
+     * @return The submissions of the page, newest first.
      */
-    fun findAllByContestIdAndMemberId(
+    fun findPageByContestIdAndMemberId(
         contestId: UUID,
         memberId: UUID,
+        before: UUID?,
+        limit: Int,
     ): List<Submission>
 
     /**

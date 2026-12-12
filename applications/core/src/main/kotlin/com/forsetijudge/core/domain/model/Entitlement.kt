@@ -34,6 +34,7 @@ enum class Entitlement {
 
     PRINT_REQUEST_CREATE,
     PRINT_REQUEST_UPDATE_STATUS,
+    PRINT_REQUEST_LIST,
 
     SESSION_READ,
     SESSION_DELETE,
@@ -42,6 +43,9 @@ enum class Entitlement {
     SUBMISSION_RESUBMIT,
     SUBMISSION_RESUBMIT_ALL,
     SUBMISSION_UPDATE_ANSWER,
+    SUBMISSION_LIST_FULL,
+    SUBMISSION_LIST_WITH_CODE,
+    SUBMISSION_LIST_MINE,
     ;
 
     companion object {
@@ -66,11 +70,13 @@ enum class Entitlement {
                         DASHBOARD_ADMIN_READ,
                         PRINT_REQUEST_CREATE,
                         PRINT_REQUEST_UPDATE_STATUS,
+                        PRINT_REQUEST_LIST,
                         SESSION_READ,
                         SESSION_DELETE,
                         SUBMISSION_RESUBMIT,
                         SUBMISSION_RESUBMIT_ALL,
                         SUBMISSION_UPDATE_ANSWER,
+                        SUBMISSION_LIST_FULL,
                     ),
                 Member.Type.ADMIN to
                     setOf(
@@ -88,11 +94,13 @@ enum class Entitlement {
                         DASHBOARD_ADMIN_READ,
                         PRINT_REQUEST_CREATE,
                         PRINT_REQUEST_UPDATE_STATUS,
+                        PRINT_REQUEST_LIST,
                         SESSION_READ,
                         SESSION_DELETE,
                         SUBMISSION_RESUBMIT,
                         SUBMISSION_RESUBMIT_ALL,
                         SUBMISSION_UPDATE_ANSWER,
+                        SUBMISSION_LIST_FULL,
                     ),
                 Member.Type.JUDGE to
                     setOf(
@@ -106,6 +114,7 @@ enum class Entitlement {
                         SESSION_DELETE,
                         SUBMISSION_RESUBMIT,
                         SUBMISSION_UPDATE_ANSWER,
+                        SUBMISSION_LIST_FULL,
                     ),
                 Member.Type.STAFF to
                     setOf(
@@ -113,14 +122,18 @@ enum class Entitlement {
                         DASHBOARD_STAFF_READ,
                         PRINT_REQUEST_CREATE,
                         PRINT_REQUEST_UPDATE_STATUS,
+                        PRINT_REQUEST_LIST,
                         SESSION_READ,
                         SESSION_DELETE,
+                        SUBMISSION_LIST_WITH_CODE,
                     ),
                 Member.Type.AUDITOR to
                     setOf(
                         DASHBOARD_AUDITOR_READ,
+                        PRINT_REQUEST_LIST,
                         SESSION_READ,
                         SESSION_DELETE,
+                        SUBMISSION_LIST_FULL,
                     ),
                 Member.Type.CONTESTANT to
                     setOf(
@@ -128,9 +141,11 @@ enum class Entitlement {
                         CLARIFICATION_CREATE,
                         DASHBOARD_CONTESTANT_READ,
                         PRINT_REQUEST_CREATE,
+                        PRINT_REQUEST_LIST,
                         SESSION_READ,
                         SESSION_DELETE,
                         SUBMISSION_CREATE,
+                        SUBMISSION_LIST_MINE,
                     ),
                 Member.Type.UNOFFICIAL_CONTESTANT to
                     setOf(
@@ -138,9 +153,11 @@ enum class Entitlement {
                         CLARIFICATION_CREATE,
                         DASHBOARD_CONTESTANT_READ,
                         PRINT_REQUEST_CREATE,
+                        PRINT_REQUEST_LIST,
                         SESSION_READ,
                         SESSION_DELETE,
                         SUBMISSION_CREATE,
+                        SUBMISSION_LIST_MINE,
                     ),
             )
 

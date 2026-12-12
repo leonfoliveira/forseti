@@ -11,10 +11,20 @@ import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/Lead
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
 import { SubmissionWithCodeAndExecutionsResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeAndExecutionsResponseDTO";
-import { EntityUtil } from "@/util/EntityUtil";
 import { LeaderboardUtil } from "@/util/LeaderboardUtil";
+import { DashboardPage, HasMore, PaginationUtil } from "@/util/PaginationUtil";
 
-export type AdminDashboardState = AdminDashboardResponseDTO;
+export type AdminDashboardState = AdminDashboardResponseDTO & {
+  hasMore?: HasMore;
+};
+
+/**
+ * A page of one of the paginated lists of the admin dashboard.
+ */
+export type AdminDashboardPage = DashboardPage<
+  AdminDashboardState,
+  "submissions" | "announcements" | "clarifications" | "printRequests"
+>;
 
 /**
  * Stores a contest that carries its members and problems, splitting them into the dashboard lists.
@@ -48,7 +58,13 @@ export const AdminDashboardSlice = createSlice({
   initialState: {} as unknown as AdminDashboardState,
   reducers: {
     set(state, action: { payload: AdminDashboardResponseDTO }) {
-      return action.payload;
+      return {
+        ...action.payload,
+        hasMore: PaginationUtil.hasMoreOf(action.payload),
+      };
+    },
+    appendPage(state, action: { payload: AdminDashboardPage }) {
+      PaginationUtil.appendPage(state, action.payload);
     },
     reset() {
       return {} as unknown as AdminDashboardState;
@@ -82,27 +98,34 @@ export const AdminDashboardSlice = createSlice({
       state,
       action: { payload: SubmissionWithCodeAndExecutionsResponseDTO },
     ) {
-      state.submissions = EntityUtil.merge(state.submissions, action.payload);
+      state.submissions = PaginationUtil.merge(
+        state.submissions,
+        action.payload,
+        state.hasMore?.submissions,
+      );
     },
     mergeSubmissionBatch(
       state,
       action: { payload: SubmissionWithCodeAndExecutionsResponseDTO[] },
     ) {
-      state.submissions = EntityUtil.mergeBatch(
+      state.submissions = PaginationUtil.mergeBatch(
         state.submissions,
         action.payload,
+        state.hasMore?.submissions,
       );
     },
     mergeAnnouncement(state, action: { payload: AnnouncementResponseDTO }) {
-      state.announcements = EntityUtil.merge(
+      state.announcements = PaginationUtil.merge(
         state.announcements,
         action.payload,
+        state.hasMore?.announcements,
       );
     },
     mergeClarification(state, action: { payload: ClarificationResponseDTO }) {
-      state.clarifications = EntityUtil.merge(
+      state.clarifications = PaginationUtil.merge(
         state.clarifications,
         action.payload,
+        state.hasMore?.clarifications,
       );
     },
     freeze(state, action: { payload: ContestPayload }) {
@@ -123,15 +146,17 @@ export const AdminDashboardSlice = createSlice({
       state.leaderboard = action.payload.leaderboard;
       // Unfreezing reveals everything, so the frozen leaderboard now matches the live one
       state.frozenLeaderboard = action.payload.leaderboard;
-      state.submissions = EntityUtil.mergeBatch(
+      state.submissions = PaginationUtil.mergeBatch(
         state.submissions,
         action.payload.submissions,
+        state.hasMore?.submissions,
       );
     },
     mergePrintRequest(state, action: { payload: PrintRequestResponseDTO }) {
-      state.printRequests = EntityUtil.merge(
+      state.printRequests = PaginationUtil.merge(
         state.printRequests,
         action.payload,
+        state.hasMore?.printRequests,
       );
     },
   },

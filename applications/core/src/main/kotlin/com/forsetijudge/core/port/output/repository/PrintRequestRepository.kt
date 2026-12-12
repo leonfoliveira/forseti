@@ -20,22 +20,32 @@ interface PrintRequestRepository : BaseRepository<PrintRequest> {
     ): PrintRequest?
 
     /**
-     * Finds all print requests by contest ID.
+     * Finds a page of the print requests of a contest, newest first.
      *
      * @param contestId The ID of the contest.
-     * @return A list of print requests for the given contest ID.
+     * @param before Only items whose id is lower (older, since ids are UUIDv7) than this cursor, if not null.
+     * @param limit The maximum number of items to return.
+     * @return The print requests of the page, newest first.
      */
-    fun findAllByContestId(contestId: UUID): List<PrintRequest>
+    fun findPageByContestId(
+        contestId: UUID,
+        before: UUID?,
+        limit: Int,
+    ): List<PrintRequest>
 
     /**
-     * Finds all print requests by contest ID and member ID.
+     * Finds a page of the print requests of a member in a contest, newest first.
      *
      * @param contestId The ID of the contest.
      * @param memberId The ID of the member.
-     * @return A list of print requests for the given contest ID and member ID.
+     * @param before Only items whose id is lower (older, since ids are UUIDv7) than this cursor, if not null.
+     * @param limit The maximum number of items to return.
+     * @return The print requests of the page, newest first.
      */
-    fun findAllByContestIdAndMemberId(
+    fun findPageByContestIdAndMemberId(
         contestId: UUID,
         memberId: UUID,
+        before: UUID?,
+        limit: Int,
     ): List<PrintRequest>
 }

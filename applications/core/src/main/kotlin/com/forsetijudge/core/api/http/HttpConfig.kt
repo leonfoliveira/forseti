@@ -102,6 +102,12 @@ class HttpConfig(
                         "/v1/sse/contests/*/waiting",
                         "/v1/contests/*/attachments/*",
                     ).permitAll()
+                    .requestMatchers(
+                        HttpMethod.GET,
+                        "/v1/contests/*/announcements",
+                        "/v1/contests/*/clarifications",
+                        "/v1/contests/*/submissions",
+                    ).permitAll()
                     .anyRequest()
                     .authenticated()
             }.securityContext { securityContext ->

@@ -20,6 +20,7 @@ import {
   MockSubmissionResponseDTO,
 } from "@/test/mock/response/MockDTOs";
 import { renderWithProviders } from "@/test/render-with-providers";
+import { PaginationUtil } from "@/util/PaginationUtil";
 
 jest.mock("@/app/_lib/component/page/LoadingPage", () => ({
   LoadingPage: () => <div data-testid="loading-page">Loading</div>,
@@ -86,7 +87,10 @@ describe("AdminDashboardProvider", () => {
     expect(Composition.dashboardReader.getAdminDashboard).toHaveBeenCalledWith(
       contest.id,
     );
-    expect(store.getState().adminDashboard).toEqual(dashboardData);
+    expect(store.getState().adminDashboard).toEqual({
+      ...dashboardData,
+      hasMore: PaginationUtil.hasMoreOf(dashboardData),
+    });
     expect(screen.getByTestId("child")).toBeInTheDocument();
   });
 

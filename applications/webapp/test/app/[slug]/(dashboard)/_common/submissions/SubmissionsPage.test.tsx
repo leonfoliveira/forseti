@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import React from "react";
+import { mockAllIsIntersecting } from "react-intersection-observer/test-utils";
 
 import { SubmissionsPage } from "@/app/[slug]/(dashboard)/_common/submissions/SubmissionsPage";
 import { AutoJudgeMode } from "@/domain/enumerate/AutoJudgeMode";
@@ -454,5 +455,38 @@ describe("SubmissionsPage", () => {
     );
 
     await expectNoA11yViolations(container);
+  });
+
+  it("loads older submissions, or older own submissions in the only mine view", async () => {
+    const session = MockSessionResponseDTO();
+    const onLoadMore = jest.fn().mockReturnValue(new Promise(() => {}));
+    const onLoadMoreMemberSubmissions = jest
+      .fn()
+      .mockReturnValue(new Promise(() => {}));
+
+    await renderWithProviders(
+      <SubmissionsPage
+        submissions={[]}
+        memberSubmissions={[]}
+        members={[]}
+        problems={[]}
+        hasMore
+        onLoadMore={onLoadMore}
+        memberSubmissionsHasMore
+        onLoadMoreMemberSubmissions={onLoadMoreMemberSubmissions}
+      />,
+      { session, contest: MockContestWithMembersAndProblemsDTO() },
+    );
+    await act(async () => mockAllIsIntersecting(true));
+
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    expect(onLoadMoreMemberSubmissions).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("only-mine-toggle"));
+    });
+    await act(async () => mockAllIsIntersecting(true));
+
+    expect(onLoadMoreMemberSubmissions).toHaveBeenCalledTimes(1);
   });
 });

@@ -6,19 +6,26 @@ import com.forsetijudge.core.api.http.dto.request.submission.UpdateAnswerSubmiss
 import com.forsetijudge.core.api.util.RequiresEntitlement
 import com.forsetijudge.core.domain.model.Entitlement
 import com.forsetijudge.core.port.dto.command.AttachmentCommandDTO
+import com.forsetijudge.core.port.dto.response.submission.SubmissionResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeAndExecutionsResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeResponseDTO
 import com.forsetijudge.core.port.input.usecase.submission.CreateSubmissionUseCase
+import com.forsetijudge.core.port.input.usecase.submission.ListMemberSubmissionsUseCase
+import com.forsetijudge.core.port.input.usecase.submission.ListSubmissionsUseCase
+import com.forsetijudge.core.port.input.usecase.submission.ListSubmissionsWithCodeAndExecutionsUseCase
+import com.forsetijudge.core.port.input.usecase.submission.ListSubmissionsWithCodeUseCase
 import com.forsetijudge.core.port.input.usecase.submission.ResubmitSubmissionUseCase
 import com.forsetijudge.core.port.input.usecase.submission.ResubmitSubmissionsUseCase
 import com.forsetijudge.core.port.input.usecase.submission.UpdateSubmissionAnswerUseCase
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
@@ -30,8 +37,58 @@ class SubmissionController(
     private val resubmitSubmissionUseCase: ResubmitSubmissionUseCase,
     private val resubmitSubmissionsUseCase: ResubmitSubmissionsUseCase,
     private val updateSubmissionAnswerUseCase: UpdateSubmissionAnswerUseCase,
+    private val listSubmissionsUseCase: ListSubmissionsUseCase,
+    private val listMemberSubmissionsUseCase: ListMemberSubmissionsUseCase,
+    private val listSubmissionsWithCodeUseCase: ListSubmissionsWithCodeUseCase,
+    private val listSubmissionsWithCodeAndExecutionsUseCase: ListSubmissionsWithCodeAndExecutionsUseCase,
 ) {
     private val logger = SafeLogger(this::class)
+
+    @GetMapping("/contests/{contestId}/submissions")
+    fun list(
+        @PathVariable contestId: UUID,
+        @RequestParam(required = false) before: UUID?,
+    ): ResponseEntity<List<SubmissionResponseDTO>> {
+        logger.info("[GET] /v1/contests/$contestId/submissions")
+        val items = listSubmissionsUseCase.execute(ListSubmissionsUseCase.Command(contestId = contestId, before = before))
+        return ResponseEntity.ok(items)
+    }
+
+    @GetMapping("/contests/{contestId}/submissions/mine")
+    @RequiresEntitlement(Entitlement.SUBMISSION_LIST_MINE)
+    fun listMine(
+        @PathVariable contestId: UUID,
+        @RequestParam(required = false) before: UUID?,
+    ): ResponseEntity<List<SubmissionWithCodeResponseDTO>> {
+        logger.info("[GET] /v1/contests/$contestId/submissions/mine")
+        val items = listMemberSubmissionsUseCase.execute(ListMemberSubmissionsUseCase.Command(contestId = contestId, before = before))
+        return ResponseEntity.ok(items)
+    }
+
+    @GetMapping("/contests/{contestId}/submissions/with-code")
+    @RequiresEntitlement(Entitlement.SUBMISSION_LIST_WITH_CODE)
+    fun listWithCode(
+        @PathVariable contestId: UUID,
+        @RequestParam(required = false) before: UUID?,
+    ): ResponseEntity<List<SubmissionWithCodeResponseDTO>> {
+        logger.info("[GET] /v1/contests/$contestId/submissions/with-code")
+        val items = listSubmissionsWithCodeUseCase.execute(ListSubmissionsWithCodeUseCase.Command(contestId = contestId, before = before))
+        return ResponseEntity.ok(items)
+    }
+
+    @GetMapping("/contests/{contestId}/submissions/full")
+    @RequiresEntitlement(Entitlement.SUBMISSION_LIST_FULL)
+    fun listFull(
+        @PathVariable contestId: UUID,
+        @RequestParam(required = false) before: UUID?,
+    ): ResponseEntity<List<SubmissionWithCodeAndExecutionsResponseDTO>> {
+        logger.info("[GET] /v1/contests/$contestId/submissions/full")
+        val items =
+            listSubmissionsWithCodeAndExecutionsUseCase.execute(
+                ListSubmissionsWithCodeAndExecutionsUseCase.Command(contestId = contestId, before = before),
+            )
+        return ResponseEntity.ok(items)
+    }
 
     @PostMapping("/contests/{contestId}/submissions")
     @RequiresEntitlement(Entitlement.SUBMISSION_CREATE)

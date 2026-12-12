@@ -48,7 +48,7 @@ class JpaClarificationRepositoryAdapterTest(
     }
 
     @Test
-    fun `findAllByContestId returns the active clarifications of the contest`() {
+    fun `findPageByContestId returns the active clarifications of the contest newest first`() {
         val contest = persistContest()
         val first = clarification(contest, persistMember(contest))
         val second = clarification(contest, persistMember(contest), isPublic = true)
@@ -56,34 +56,35 @@ class JpaClarificationRepositoryAdapterTest(
         clarification(otherContest, persistMember(otherContest))
         clarification(contest, persistMember(contest)).also { adapter.delete(it) }
 
-        val ids = adapter.findAllByContestId(contest.id).map { it.id }
+        val ids = adapter.findPageByContestId(contest.id, null, 50).map { it.id }
 
-        assertEquals(setOf(first.id, second.id), ids.toSet())
+        assertEquals(listOf(first.id, second.id).sortedByDescending { it.toString() }, ids)
     }
 
     @Test
-    fun `findAllByContestIdAndMemberIdOrIsPublic returns member and public clarifications`() {
+    fun `findPageByContestIdAndMemberIdOrIsPublic returns member and public clarifications`() {
         val contest = persistContest()
         val member = persistMember(contest)
         val own = clarification(contest, member)
         val otherPublic = clarification(contest, persistMember(contest), isPublic = true)
         clarification(contest, persistMember(contest))
 
-        val ids = adapter.findAllByContestIdAndMemberIdOrIsPublic(contest.id, member.id).map { it.id }
+        val ids = adapter.findPageByContestIdAndMemberIdOrIsPublic(contest.id, member.id, null, 50).map { it.id }
 
         assertEquals(setOf(own.id, otherPublic.id), ids.toSet())
     }
 
     @Test
-    fun `findAllByContestIdAndIsPublic returns only public clarifications`() {
+    fun `findPageByContestIdAndIsPublic returns only public clarifications before the cursor`() {
         val contest = persistContest()
         val member = persistMember(contest)
         val public = clarification(contest, member, isPublic = true)
         clarification(contest, member)
         clarification(contest, member, isPublic = true).also { adapter.delete(it) }
 
-        val ids = adapter.findAllByContestIdAndIsPublic(contest.id).map { it.id }
+        val ids = adapter.findPageByContestIdAndIsPublic(contest.id, null, 50).map { it.id }
 
         assertEquals(listOf(public.id), ids)
+        assertEquals(emptyList<UUID>(), adapter.findPageByContestIdAndIsPublic(contest.id, public.id, 50))
     }
 }

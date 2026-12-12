@@ -21,6 +21,10 @@ describe("SubmissionService", () => {
       updateAnswer: jest.fn(),
       resubmit: jest.fn(),
       resubmitAll: jest.fn(),
+      list: jest.fn(),
+      listMine: jest.fn(),
+      listWithCode: jest.fn(),
+      listFull: jest.fn(),
     };
     const service = new SubmissionService(
       repository,
@@ -51,6 +55,10 @@ describe("SubmissionService", () => {
       updateAnswer: jest.fn().mockResolvedValue(submission),
       resubmit: jest.fn().mockResolvedValue(submission),
       resubmitAll: jest.fn().mockResolvedValue([submission]),
+      list: jest.fn(),
+      listMine: jest.fn(),
+      listWithCode: jest.fn(),
+      listFull: jest.fn(),
     };
     const service = new SubmissionService(repository, {
       upload: jest.fn(),
@@ -82,4 +90,33 @@ describe("SubmissionService", () => {
     ]);
     expect(repository.resubmitAll).toHaveBeenCalledWith("contest-42", filters);
   });
+
+  it.each(["list", "listMine", "listWithCode", "listFull"] as const)(
+    "delegates %s with the cursor",
+    async (method) => {
+      const page = [MockSubmissionWithCodeResponseDTO()];
+      const repository = {
+        create: jest.fn(),
+        updateAnswer: jest.fn(),
+        resubmit: jest.fn(),
+        resubmitAll: jest.fn(),
+        list: jest.fn(),
+        listMine: jest.fn(),
+        listWithCode: jest.fn(),
+        listFull: jest.fn(),
+        [method]: jest.fn().mockResolvedValue(page),
+      };
+      const service = new SubmissionService(
+        repository as never,
+        {
+          upload: jest.fn(),
+        } as never,
+      );
+
+      await expect(service[method]("contest-1", "before-id")).resolves.toBe(
+        page,
+      );
+      expect(repository[method]).toHaveBeenCalledWith("contest-1", "before-id");
+    },
+  );
 });

@@ -21,4 +21,15 @@ export class AxiosAnnouncementRepository implements AnnouncementRepository {
     );
     return response.data;
   }
+
+  async list(
+    contestId: string,
+    before?: string,
+  ): Promise<AnnouncementResponseDTO[]> {
+    const response = await this.axiosClient.get<AnnouncementResponseDTO[]>(
+      `${this.basePath(contestId)}`,
+      { params: before ? { before } : {} },
+    );
+    return response.data;
+  }
 }

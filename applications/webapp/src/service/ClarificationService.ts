@@ -1,10 +1,16 @@
 import { AnswerClarificationRequestDTO } from "@/port/dto/request/clarification/AnswerClarificationRequestDTO";
 import { CreateClarificationRequestDTO } from "@/port/dto/request/clarification/CreateClarificationRequestDTO";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
+import { ClarificationReader } from "@/port/input/usecase/clarification/ClarificationReader";
 import { ClarificationWriter } from "@/port/input/usecase/clarification/ClarificationWriter";
+import { ClarificationRepository } from "@/port/output/repository/ClarificationRepository";
 
-export class ClarificationService implements ClarificationWriter {
-  constructor(private readonly clarificationRepository: ClarificationWriter) {}
+export class ClarificationService
+  implements ClarificationWriter, ClarificationReader
+{
+  constructor(
+    private readonly clarificationRepository: ClarificationRepository,
+  ) {}
 
   async create(
     contestId: string,
@@ -31,5 +37,12 @@ export class ClarificationService implements ClarificationWriter {
       contestId,
       clarificationId,
     );
+  }
+
+  async list(
+    contestId: string,
+    before?: string,
+  ): Promise<ClarificationResponseDTO[]> {
+    return this.clarificationRepository.list(contestId, before);
   }
 }

@@ -32,4 +32,15 @@ export class AxiosPrintRequestRepository implements PrintRequestRepository {
     );
     return response.data;
   }
+
+  async list(
+    contestId: string,
+    before?: string,
+  ): Promise<PrintRequestResponseDTO[]> {
+    const response = await this.axiosClient.get<PrintRequestResponseDTO[]>(
+      `${this.basePath(contestId)}`,
+      { params: before ? { before } : {} },
+    );
+    return response.data;
+  }
 }

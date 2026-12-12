@@ -3,17 +3,16 @@ import {
   AuditorDashboardState,
 } from "@/app/_lib/store/slice/dashboard/AuditorDashboardSlice";
 import {
-  MockContestResponseDTO,
-  MockSubmissionWithCodeAndExecutionsResponseDTO,
-} from "@/test/mock/response/MockDTOs";
-import {
   MockAnnouncementResponseDTO,
   MockAuditorDashboardResponseDTO,
   MockClarificationResponseDTO,
+  MockContestResponseDTO,
   MockLeaderboardCellResponseDTO,
   MockLeaderboardResponseDTO,
   MockPrintRequestResponseDTO,
+  MockSubmissionWithCodeAndExecutionsResponseDTO,
 } from "@/test/mock/response/MockDTOs";
+import { PaginationUtil } from "@/util/PaginationUtil";
 
 describe("AuditorDashboardSlice", () => {
   const stateWithData: AuditorDashboardState = {
@@ -25,7 +24,10 @@ describe("AuditorDashboardSlice", () => {
       undefined,
       AuditorDashboardSlice.actions.set(stateWithData),
     );
-    expect(state).toEqual(stateWithData);
+    expect(state).toEqual({
+      ...stateWithData,
+      hasMore: PaginationUtil.hasMoreOf(stateWithData),
+    });
   });
 
   it("should reset the state", () => {
@@ -174,5 +176,86 @@ describe("AuditorDashboardSlice", () => {
     );
 
     expect(state.printRequests).toContainEqual(printRequest);
+  });
+
+  it("appends an older page of submissions", () => {
+    const item = MockSubmissionWithCodeAndExecutionsResponseDTO();
+
+    const state = AuditorDashboardSlice.reducer(
+      stateWithData,
+      AuditorDashboardSlice.actions.appendPage({
+        list: "submissions",
+        items: [item],
+      }),
+    );
+
+    expect(state.submissions).toContainEqual(item);
+    expect(state.hasMore?.submissions).toBe(false);
+  });
+
+  it("appends an older page of announcements", () => {
+    const item = MockAnnouncementResponseDTO();
+
+    const state = AuditorDashboardSlice.reducer(
+      stateWithData,
+      AuditorDashboardSlice.actions.appendPage({
+        list: "announcements",
+        items: [item],
+      }),
+    );
+
+    expect(state.announcements).toContainEqual(item);
+    expect(state.hasMore?.announcements).toBe(false);
+  });
+
+  it("appends an older page of clarifications", () => {
+    const item = MockClarificationResponseDTO();
+
+    const state = AuditorDashboardSlice.reducer(
+      stateWithData,
+      AuditorDashboardSlice.actions.appendPage({
+        list: "clarifications",
+        items: [item],
+      }),
+    );
+
+    expect(state.clarifications).toContainEqual(item);
+    expect(state.hasMore?.clarifications).toBe(false);
+  });
+
+  it("appends an older page of printRequests", () => {
+    const item = MockPrintRequestResponseDTO();
+
+    const state = AuditorDashboardSlice.reducer(
+      stateWithData,
+      AuditorDashboardSlice.actions.appendPage({
+        list: "printRequests",
+        items: [item],
+      }),
+    );
+
+    expect(state.printRequests).toContainEqual(item);
+    expect(state.hasMore?.printRequests).toBe(false);
+  });
+
+  it("leaves out a live announcement older than the loaded ones while older pages remain", () => {
+    const loaded = {
+      ...MockAnnouncementResponseDTO(),
+      id: "019b0000-0000-7000-8000-000000000002",
+    };
+    const older = {
+      ...MockAnnouncementResponseDTO(),
+      id: "019b0000-0000-7000-8000-000000000001",
+    };
+    const state = AuditorDashboardSlice.reducer(
+      {
+        ...stateWithData,
+        announcements: [loaded],
+        hasMore: { announcements: true },
+      },
+      AuditorDashboardSlice.actions.mergeAnnouncement(older),
+    );
+
+    expect(state.announcements).toEqual([loaded]);
   });
 });

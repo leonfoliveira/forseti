@@ -44,7 +44,21 @@ class JpaSubmissionRepositoryAdapterTest(
     }
 
     @Test
-    fun `findAllByContestIdAndMemberId returns the submissions of the member in the contest`() {
+    fun `findPageByContestId returns a page of the active submissions newest first`() {
+        val contest = persistContest()
+        val problem = persistProblem(contest)
+        val ids =
+            (1..3)
+                .map { persistSubmission(persistMember(contest), problem).id }
+                .sortedByDescending { it.toString() }
+        persistSubmission(persistMember(contest), problem).also { adapter.delete(it) }
+
+        assertEquals(ids.subList(0, 2), adapter.findPageByContestId(contest.id, null, 2).map { it.id })
+        assertEquals(ids.subList(2, 3), adapter.findPageByContestId(contest.id, ids[1], 2).map { it.id })
+    }
+
+    @Test
+    fun `findPageByContestIdAndMemberId returns the submissions of the member in the contest`() {
         val contest = persistContest()
         val member = persistMember(contest)
         val problem = persistProblem(contest)
@@ -52,7 +66,7 @@ class JpaSubmissionRepositoryAdapterTest(
         persistSubmission(persistMember(contest), problem)
         persistSubmission(member, problem).also { adapter.delete(it) }
 
-        val ids = adapter.findAllByContestIdAndMemberId(contest.id, member.id).map { it.id }
+        val ids = adapter.findPageByContestIdAndMemberId(contest.id, member.id, null, 50).map { it.id }
 
         assertEquals(listOf(mine.id), ids)
     }

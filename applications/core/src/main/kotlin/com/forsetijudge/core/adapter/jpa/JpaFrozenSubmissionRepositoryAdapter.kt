@@ -3,6 +3,8 @@ package com.forsetijudge.core.adapter.jpa
 import com.forsetijudge.core.domain.entity.FrozenSubmission
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import jakarta.persistence.EntityManager
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
@@ -17,10 +19,15 @@ interface JpaFrozenSubmissionRepository : JpaRepository<FrozenSubmission, UUID> 
     fun findByIdNullable(id: UUID): FrozenSubmission?
 
     @Query(
-        """SELECT f FROM FrozenSubmission f WHERE f.contest.id = ?1 AND f.deletedAt IS NULL""",
+        """SELECT f FROM FrozenSubmission f WHERE f.contest.id = :contestId AND f.deletedAt IS NULL
+            AND (:before IS NULL OR f.id < :before) ORDER BY f.id DESC""",
     )
     @EntityGraph(attributePaths = ["member", "problem", "problem.description", "code"])
-    fun findAllByContestId(contestId: UUID): List<FrozenSubmission>
+    fun findPageByContestId(
+        contestId: UUID,
+        before: UUID?,
+        pageable: Pageable,
+    ): List<FrozenSubmission>
 
     @Query(
         """SELECT f FROM FrozenSubmission f WHERE f.member.id = ?1 AND f.problem.id = ?2 AND f.deletedAt IS NULL""",
@@ -76,7 +83,11 @@ class JpaFrozenSubmissionRepositoryAdapter(
 
     override fun findById(id: UUID): FrozenSubmission? = jpaFrozenSubmissionRepository.findByIdNullable(id)
 
-    override fun findAllByContestId(contestId: UUID): List<FrozenSubmission> = jpaFrozenSubmissionRepository.findAllByContestId(contestId)
+    override fun findPageByContestId(
+        contestId: UUID,
+        before: UUID?,
+        limit: Int,
+    ): List<FrozenSubmission> = jpaFrozenSubmissionRepository.findPageByContestId(contestId, before, PageRequest.of(0, limit))
 
     override fun findAllByMemberIdAndProblemId(
         memberId: UUID,

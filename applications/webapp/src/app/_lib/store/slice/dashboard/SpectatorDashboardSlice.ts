@@ -8,10 +8,20 @@ import { SpectatorDashboardResponseDTO } from "@/port/dto/response/dashboard/Spe
 import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardCellResponseDTO";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { SubmissionResponseDTO } from "@/port/dto/response/submission/SubmissionResponseDTO";
-import { EntityUtil } from "@/util/EntityUtil";
 import { LeaderboardUtil } from "@/util/LeaderboardUtil";
+import { DashboardPage, HasMore, PaginationUtil } from "@/util/PaginationUtil";
 
-export type SpectatorDashboardState = SpectatorDashboardResponseDTO;
+export type SpectatorDashboardState = SpectatorDashboardResponseDTO & {
+  hasMore?: HasMore;
+};
+
+/**
+ * A page of one of the paginated lists of the spectator dashboard.
+ */
+export type SpectatorDashboardPage = DashboardPage<
+  SpectatorDashboardState,
+  "submissions" | "announcements" | "clarifications"
+>;
 
 /**
  * Redux slice for the spectator dashboard data.
@@ -21,7 +31,13 @@ export const SpectatorDashboardSlice = createSlice({
   initialState: {} as unknown as SpectatorDashboardState,
   reducers: {
     set(state, action: { payload: SpectatorDashboardResponseDTO }) {
-      return action.payload;
+      return {
+        ...action.payload,
+        hasMore: PaginationUtil.hasMoreOf(action.payload),
+      };
+    },
+    appendPage(state, action: { payload: SpectatorDashboardPage }) {
+      PaginationUtil.appendPage(state, action.payload);
     },
     reset() {
       return {} as unknown as SpectatorDashboardState;
@@ -38,24 +54,31 @@ export const SpectatorDashboardSlice = createSlice({
       );
     },
     mergeSubmission(state, action: { payload: SubmissionResponseDTO }) {
-      state.submissions = EntityUtil.merge(state.submissions, action.payload);
-    },
-    mergeSubmissionBatch(state, action: { payload: SubmissionResponseDTO[] }) {
-      state.submissions = EntityUtil.mergeBatch(
+      state.submissions = PaginationUtil.merge(
         state.submissions,
         action.payload,
+        state.hasMore?.submissions,
+      );
+    },
+    mergeSubmissionBatch(state, action: { payload: SubmissionResponseDTO[] }) {
+      state.submissions = PaginationUtil.mergeBatch(
+        state.submissions,
+        action.payload,
+        state.hasMore?.submissions,
       );
     },
     mergeAnnouncement(state, action: { payload: AnnouncementResponseDTO }) {
-      state.announcements = EntityUtil.merge(
+      state.announcements = PaginationUtil.merge(
         state.announcements,
         action.payload,
+        state.hasMore?.announcements,
       );
     },
     mergeClarification(state, action: { payload: ClarificationResponseDTO }) {
-      state.clarifications = EntityUtil.merge(
+      state.clarifications = PaginationUtil.merge(
         state.clarifications,
         action.payload,
+        state.hasMore?.clarifications,
       );
     },
     setContest(state, action: { payload: ContestResponseDTO }) {
@@ -76,9 +99,10 @@ export const SpectatorDashboardSlice = createSlice({
     ) {
       state.contest = action.payload.contest;
       state.leaderboard = action.payload.leaderboard;
-      state.submissions = EntityUtil.mergeBatch(
+      state.submissions = PaginationUtil.mergeBatch(
         state.submissions,
         action.payload.submissions,
+        state.hasMore?.submissions,
       );
     },
   },

@@ -1,6 +1,7 @@
 import { MessageCircleQuestionIcon, PlusIcon } from "lucide-react";
 import React, { useMemo } from "react";
 
+import { InfiniteScroll } from "@/app/_lib/component/display/InfiniteScroll";
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { Page } from "@/app/_lib/component/page/Page";
 import { Alert, AlertDescription } from "@/app/_lib/component/shadcn/alert";
@@ -30,6 +31,14 @@ type Props = {
   onCreate?: (clarification: ClarificationResponseDTO) => void;
   onAnswer?: (clarification: ClarificationResponseDTO) => void;
   onPublish?: (clarification: ClarificationResponseDTO) => void;
+  /**
+   * Whether older items may exist, to load them when the end of the list scrolls into view.
+   */
+  hasMore?: boolean;
+  /**
+   * Loads the next page of older items.
+   */
+  onLoadMore?: () => Promise<void>;
 };
 
 /**
@@ -42,6 +51,8 @@ export function ClarificationsPage({
   onCreate,
   onAnswer,
   onPublish,
+  hasMore,
+  onLoadMore,
 }: Props) {
   const contestId = useAppSelector((state) => state.contest.id);
   const contestStatus = useContestStatusWatcher();
@@ -132,6 +143,9 @@ export function ClarificationsPage({
                 />
               ))}
           </div>
+        )}
+        {onLoadMore && (
+          <InfiniteScroll hasMore={hasMore} onLoadMore={onLoadMore} />
         )}
         <Alert className="bg-muted/50 mt-4 w-full max-w-4xl py-2">
           <AlertDescription className="text-xs">

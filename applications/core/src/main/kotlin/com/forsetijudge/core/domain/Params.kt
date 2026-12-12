@@ -38,5 +38,10 @@ class Params {
         const val PROBLEM_TEST_CASES_MAX_COUNT = 100
         const val PROBLEM_TEST_CASES_MAX_UNCOMPRESSED_BYTES = 64L * 1024 * 1024
         const val PROBLEM_FLOAT_TOLERANCE_MAX = 1.0
+
+        /**
+         * Number of items in each page of the submission, announcement, clarification and print request lists.
+         */
+        const val PAGE_SIZE = 50
     }
 }

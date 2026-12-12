@@ -3,6 +3,7 @@ package com.forsetijudge.core.application.service.dashboard
 import com.forsetijudge.core.application.helper.AuthenticationHelper
 import com.forsetijudge.core.application.helper.ContestAuthorizer
 import com.forsetijudge.core.application.helper.leaderboard.LeaderboardBuilder
+import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.domain.model.dashboard.StaffDashboard
@@ -60,10 +61,10 @@ class BuildStaffDashboardService(
 
         val frozenLeaderboard = leaderboardBuilder.get(contest = contest, isFrozen = true)
         val leaderboard = leaderboardBuilder.get(contest = contest, isFrozen = false)
-        val submissions = submissionRepository.findAllByContestId(contest.id)
+        val submissions = submissionRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)
         val clarifications =
-            clarificationRepository.findAllByContestIdAndIsPublic(contest.id)
-        val printRequests = printRequestRepository.findAllByContestId(contest.id)
+            clarificationRepository.findPageByContestIdAndIsPublic(contest.id, null, Params.PAGE_SIZE)
+        val printRequests = printRequestRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)
 
         val dashboard =
             StaffDashboard(
@@ -73,7 +74,7 @@ class BuildStaffDashboardService(
                 members = memberRepository.findAllByContestIdOrRoot(contest.id),
                 problems = problemRepository.findAllByContestId(contest.id),
                 submissions = submissions,
-                announcements = announcementRepository.findAllByContestId(contest.id),
+                announcements = announcementRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE),
                 clarifications = clarifications,
                 printRequests = printRequests,
             )

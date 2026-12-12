@@ -3,6 +3,8 @@ import { SubmissionAnswer } from "@/domain/enumerate/SubmissionAnswer";
 import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 import {
   MockCreateSubmissionRequestDTO,
+  MockSubmissionResponseDTO,
+  MockSubmissionWithCodeAndExecutionsResponseDTO,
   MockSubmissionWithCodeResponseDTO,
 } from "@/test/mock/response/MockDTOs";
 
@@ -65,6 +67,110 @@ describe("AxiosSubmissionRepository", () => {
     expect(client.post).toHaveBeenCalledWith(
       "/v1/contests/contest-42/submissions:resubmit",
       { data: request },
+    );
+  });
+
+  it("list gets the page before the cursor", async () => {
+    const page = [MockSubmissionResponseDTO()];
+    const client = { get: jest.fn().mockResolvedValue({ data: page }) };
+    const repository = new AxiosSubmissionRepository(client as never);
+
+    await expect(repository.list("contest-1", "before-id")).resolves.toEqual(
+      page,
+    );
+    expect(client.get).toHaveBeenCalledWith(
+      "/v1/contests/contest-1/submissions",
+      { params: { before: "before-id" } },
+    );
+  });
+
+  it("list gets the newest page without a cursor", async () => {
+    const client = { get: jest.fn().mockResolvedValue({ data: [] }) };
+    const repository = new AxiosSubmissionRepository(client as never);
+
+    await repository.list("contest-1");
+
+    expect(client.get).toHaveBeenCalledWith(
+      "/v1/contests/contest-1/submissions",
+      { params: {} },
+    );
+  });
+
+  it("listMine gets the page before the cursor", async () => {
+    const page = [MockSubmissionWithCodeResponseDTO()];
+    const client = { get: jest.fn().mockResolvedValue({ data: page }) };
+    const repository = new AxiosSubmissionRepository(client as never);
+
+    await expect(
+      repository.listMine("contest-1", "before-id"),
+    ).resolves.toEqual(page);
+    expect(client.get).toHaveBeenCalledWith(
+      "/v1/contests/contest-1/submissions/mine",
+      { params: { before: "before-id" } },
+    );
+  });
+
+  it("listMine gets the newest page without a cursor", async () => {
+    const client = { get: jest.fn().mockResolvedValue({ data: [] }) };
+    const repository = new AxiosSubmissionRepository(client as never);
+
+    await repository.listMine("contest-1");
+
+    expect(client.get).toHaveBeenCalledWith(
+      "/v1/contests/contest-1/submissions/mine",
+      { params: {} },
+    );
+  });
+
+  it("listWithCode gets the page before the cursor", async () => {
+    const page = [MockSubmissionWithCodeResponseDTO()];
+    const client = { get: jest.fn().mockResolvedValue({ data: page }) };
+    const repository = new AxiosSubmissionRepository(client as never);
+
+    await expect(
+      repository.listWithCode("contest-1", "before-id"),
+    ).resolves.toEqual(page);
+    expect(client.get).toHaveBeenCalledWith(
+      "/v1/contests/contest-1/submissions/with-code",
+      { params: { before: "before-id" } },
+    );
+  });
+
+  it("listWithCode gets the newest page without a cursor", async () => {
+    const client = { get: jest.fn().mockResolvedValue({ data: [] }) };
+    const repository = new AxiosSubmissionRepository(client as never);
+
+    await repository.listWithCode("contest-1");
+
+    expect(client.get).toHaveBeenCalledWith(
+      "/v1/contests/contest-1/submissions/with-code",
+      { params: {} },
+    );
+  });
+
+  it("listFull gets the page before the cursor", async () => {
+    const page = [MockSubmissionWithCodeAndExecutionsResponseDTO()];
+    const client = { get: jest.fn().mockResolvedValue({ data: page }) };
+    const repository = new AxiosSubmissionRepository(client as never);
+
+    await expect(
+      repository.listFull("contest-1", "before-id"),
+    ).resolves.toEqual(page);
+    expect(client.get).toHaveBeenCalledWith(
+      "/v1/contests/contest-1/submissions/full",
+      { params: { before: "before-id" } },
+    );
+  });
+
+  it("listFull gets the newest page without a cursor", async () => {
+    const client = { get: jest.fn().mockResolvedValue({ data: [] }) };
+    const repository = new AxiosSubmissionRepository(client as never);
+
+    await repository.listFull("contest-1");
+
+    expect(client.get).toHaveBeenCalledWith(
+      "/v1/contests/contest-1/submissions/full",
+      { params: {} },
     );
   });
 });

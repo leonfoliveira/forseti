@@ -40,4 +40,15 @@ export class AxiosClarificationRepository implements ClarificationRepository {
     );
     return response.data;
   }
+
+  async list(
+    contestId: string,
+    before?: string,
+  ): Promise<ClarificationResponseDTO[]> {
+    const response = await this.axiosClient.get<ClarificationResponseDTO[]>(
+      `${this.basePath(contestId)}`,
+      { params: before ? { before } : {} },
+    );
+    return response.data;
+  }
 }

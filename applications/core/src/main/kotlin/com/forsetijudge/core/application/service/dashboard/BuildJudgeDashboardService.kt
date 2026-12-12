@@ -3,6 +3,7 @@ package com.forsetijudge.core.application.service.dashboard
 import com.forsetijudge.core.application.helper.AuthenticationHelper
 import com.forsetijudge.core.application.helper.ContestAuthorizer
 import com.forsetijudge.core.application.helper.leaderboard.LeaderboardBuilder
+import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.domain.model.dashboard.JudgeDashboard
@@ -60,8 +61,8 @@ class BuildJudgeDashboardService(
 
         val frozenLeaderboard = leaderboardBuilder.get(contest = contest, isFrozen = true)
         val leaderboard = leaderboardBuilder.get(contest = contest, isFrozen = false)
-        val submissions = submissionRepository.findAllByContestId(contest.id)
-        val clarifications = clarificationRepository.findAllByContestId(contest.id)
+        val submissions = submissionRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)
+        val clarifications = clarificationRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)
 
         val dashboard =
             JudgeDashboard(
@@ -72,7 +73,7 @@ class BuildJudgeDashboardService(
                 problems = problemRepository.findAllByContestId(contest.id),
                 submissions = submissions,
                 executions = executionRepository.findAllBySubmissionIdIn(submissions.map { it.id }),
-                announcements = announcementRepository.findAllByContestId(contest.id),
+                announcements = announcementRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE),
                 clarifications = clarifications,
             )
 
