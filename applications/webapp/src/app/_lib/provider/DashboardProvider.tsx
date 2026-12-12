@@ -29,6 +29,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
     case MemberType.AUDITOR:
       return <AuditorDashboardProvider>{children}</AuditorDashboardProvider>;
     case MemberType.CONTESTANT:
+    case MemberType.UNOFFICIAL_CONTESTANT:
       if (contestStatus === ContestStatus.NOT_STARTED) {
         return <WaitPage />;
       }

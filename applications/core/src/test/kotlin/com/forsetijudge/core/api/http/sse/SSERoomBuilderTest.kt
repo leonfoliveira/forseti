@@ -41,6 +41,13 @@ class SSERoomBuilderTest {
     }
 
     @Test
+    fun `test buildContestWaitingRoom`() {
+        val contestId = IdGenerator.getUUID()
+        val roomName = SSERoomBuilder.buildContestWaitingRoom(contestId)
+        assertEquals(roomName, "contest-waiting-$contestId")
+    }
+
+    @Test
     fun `test buildMemberPrivateRoom`() {
         val memberId = IdGenerator.getUUID()
         val roomName = SSERoomBuilder.buildMemberPrivateRoom(memberId)

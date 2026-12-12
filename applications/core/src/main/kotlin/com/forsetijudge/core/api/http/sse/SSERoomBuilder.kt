@@ -52,6 +52,14 @@ object SSERoomBuilder {
     fun buildSpectatorDashboardRoom(contestId: UUID): String = "spectator-dashboard-$contestId"
 
     /**
+     * Build a room name for sse events related to the waiting page of a contest, open to everyone.
+     *
+     * @param contestId The ID of the contest.
+     * @return The room name for the contest waiting page.
+     */
+    fun buildContestWaitingRoom(contestId: UUID): String = "contest-waiting-$contestId"
+
+    /**
      * Build a room name for sse events related to a member private room.
      *
      * @param memberId The ID of the member.

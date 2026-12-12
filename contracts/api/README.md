@@ -11,7 +11,7 @@ requests; the webapp does the opposite.
 | `request/*.schema.json` | Request bodies; `title` is the core request class |
 | `sse/*.schema.json` | SSE payloads without a response DTO of their own (`CONTEST_UPDATED`, `CONTEST_UNFROZEN`) |
 | `endpoints.json` | Every route: method, path, request and response schemas, SSE room |
-| `sse.json` | Every SSE room kind, the events sent to it and each event's payload schema |
+| `sse.json` | Every SSE room kind, the events sent to it and each event's payload schema. An event may carry a different payload in each room (`CONTEST_UPDATED` sends the public contest to `contest-waiting`) |
 
 ## Conventions
 

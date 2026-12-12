@@ -12,6 +12,7 @@ import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -357,6 +358,31 @@ class SSEAuthorizerTest {
 
             assertThrows<ForbiddenException> {
                 service.authorizeToSpectatorDashboardRoom(contestId)
+            }
+        }
+    }
+
+    @Nested
+    inner class AuthorizeToContestWaitingRoom {
+        @Test
+        fun `should throw NotFoundException when contest is not found`() {
+            val contestId = IdGenerator.getUUID()
+            whenever(contestRepository.findById(contestId)).thenReturn(null)
+
+            assertThrows<NotFoundException> {
+                service.authorizeToContestWaitingRoom(contestId)
+            }
+        }
+
+        @Test
+        fun `should authorize anyone when the contest exists`() {
+            TestAuthentication.clear()
+            val contestId = IdGenerator.getUUID()
+            val contest = MockEntityFactory.contest(startAt = OffsetDateTime.now().plusDays(1))
+            whenever(contestRepository.findById(contestId)).thenReturn(contest)
+
+            assertDoesNotThrow {
+                service.authorizeToContestWaitingRoom(contestId)
             }
         }
     }

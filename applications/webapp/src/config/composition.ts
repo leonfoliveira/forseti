@@ -14,6 +14,7 @@ import { LocalStorageKeyValueRepository } from "@/adapter/localstorage/LocalStor
 import { SSEAdminDashboardRoomListener } from "@/adapter/sse/SSEAdminDashboardRoomListener";
 import { SSEAuditorDashboardRoomListener } from "@/adapter/sse/SSEAuditorDashboardRoomListener";
 import { SSEContestantDashboardRoomListener } from "@/adapter/sse/SSEContestantDashboardRoomListener";
+import { SSEContestWaitingRoomListener } from "@/adapter/sse/SSEContestWaitingRoomListener";
 import { SSEJudgeDashboardRoomListener } from "@/adapter/sse/SSEJudgeDashboardRoomListener";
 import { SSEMemberPrivateRoomListener } from "@/adapter/sse/SSEMemberPrivateRoomListener";
 import { SSESpectatorDashboardRoomListener } from "@/adapter/sse/SSESpectatorDashboardRoomListener";
@@ -35,6 +36,7 @@ import { KeyValueRepository } from "@/port/output/repository/KeyValueRepository"
 import { AdminDashboardRoomListener } from "@/port/output/sse/AdminDashboardRoomListener";
 import { AuditorDashboardRoomListener } from "@/port/output/sse/AuditorDashboardRoomListener";
 import { ContestantDashboardRoomListener } from "@/port/output/sse/ContestantDashboardRoomListener";
+import { ContestWaitingRoomListener } from "@/port/output/sse/ContestWaitingRoomListener";
 import { JudgeDashboardRoomListener } from "@/port/output/sse/JudgeDashboardRoomListener";
 import { MemberPrivateRoomListener } from "@/port/output/sse/MemberPrivateRoomListener";
 import { SpectatorDashboardRoomListener } from "@/port/output/sse/SpectatorDashboardRoomListener";
@@ -113,6 +115,10 @@ const spectatorDashboardRoomListener = new SSESpectatorDashboardRoomListener(
   env.apiUrl,
   logger,
 );
+const contestWaitingRoomListener = new SSEContestWaitingRoomListener(
+  env.apiUrl,
+  logger,
+);
 const memberPrivateRoomListener = new SSEMemberPrivateRoomListener(
   env.apiUrl,
   logger,
@@ -138,6 +144,7 @@ const Composition: {
   auditorDashboardRoomListener: AuditorDashboardRoomListener;
   contestantDashboardRoomListener: ContestantDashboardRoomListener;
   spectatorDashboardRoomListener: SpectatorDashboardRoomListener;
+  contestWaitingRoomListener: ContestWaitingRoomListener;
   memberPrivateRoomListener: MemberPrivateRoomListener;
   printRequestWriter: PrintRequestWriter;
 } = {
@@ -160,6 +167,7 @@ const Composition: {
   auditorDashboardRoomListener: auditorDashboardRoomListener,
   contestantDashboardRoomListener: contestantDashboardRoomListener,
   spectatorDashboardRoomListener: spectatorDashboardRoomListener,
+  contestWaitingRoomListener: contestWaitingRoomListener,
   memberPrivateRoomListener: memberPrivateRoomListener,
   printRequestWriter: printRequestService,
 };

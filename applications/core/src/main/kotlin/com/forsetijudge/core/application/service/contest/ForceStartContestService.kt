@@ -55,6 +55,7 @@ class ForceStartContestService(
         contest.startAt = dateTimeUtil.now()
         contestRepository.save(contest)
         businessEventPublisher.publish(ContestEvent.Updated(contest.id, member.id))
+        businessEventPublisher.publish(ContestEvent.ForceStarted(contest.id, member.id))
 
         logger.info("Contest force started successfully")
         return contest.toWithMembersAndProblemsResponseDTO(

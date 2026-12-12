@@ -7,6 +7,7 @@ import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutMessage
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutRedisMessageProducer
 import com.forsetijudge.core.domain.event.ContestEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
+import com.forsetijudge.core.port.dto.response.contest.toResponseDTO
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Component
@@ -17,7 +18,7 @@ import org.springframework.transaction.event.TransactionalEventListener
 /**
  * Tells every dashboard that the contest changed. The payload only carries the current slug, which may be new, and the
  * member who made the change: dashboards reload the contest instead of patching their state, since an update can change
- * members, problems and settings at once.
+ * members, problems and settings at once. The waiting room, open to everyone, receives the public contest instead.
  */
 @Component
 @Suppress("unused")
@@ -58,6 +59,14 @@ class ApiContestUpdatedEventListener(
                 ),
             )
         }
+
+        sseFanoutRedisMessageProducer.produce(
+            SSEFanoutMessage(
+                room = SSERoomBuilder.buildContestWaitingRoom(event.contestId),
+                eventName = SSE.CONTEST_UPDATED.name,
+                data = contest.toResponseDTO(),
+            ),
+        )
 
         if (!contest.settings.isSpectatorEnabled) {
             sseHelper.completeAll(SSERoomBuilder.buildSpectatorDashboardRoom(event.contestId))
