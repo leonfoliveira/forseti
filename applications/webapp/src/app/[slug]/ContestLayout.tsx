@@ -31,16 +31,42 @@ export function ContestLayout() {
   }>(errorHandler, { isLoading: true });
 
   useEffect(() => {
+    let hasStaleSession = false;
+
+    /**
+     * Fetches the contest, retrying once when it fails as unauthorized. The
+     * contest is public, so a 401 means the session cookie points to a session
+     * that is invalid or has expired; core clears that cookie in its response,
+     * so the retry is sent unauthenticated.
+     */
+    async function findContest() {
+      try {
+        return await Composition.contestReader.findBySlug(slug);
+      } catch (error) {
+        if (error instanceof UnauthorizedException) {
+          hasStaleSession = true;
+          return await Composition.contestReader.findBySlug(slug);
+        }
+        throw error;
+      }
+    }
+
     async function fetchData() {
       initState.start();
 
       try {
         const [session, contest] = await Promise.all([
           Composition.sessionReader.getCurrent(),
-          Composition.contestReader.findBySlug(slug),
+          findContest(),
         ]);
 
         initState.finish({ session, contest });
+
+        if (hasStaleSession) {
+          navigate(`${routes.CONTEST_SIGN_IN(slug)}?expired=true`, {
+            replace: true,
+          });
+        }
       } catch (error) {
         await initState.fail(error, {
           [UnauthorizedException.errorName]: () => {

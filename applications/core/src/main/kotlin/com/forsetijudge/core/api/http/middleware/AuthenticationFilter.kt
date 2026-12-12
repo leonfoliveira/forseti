@@ -30,11 +30,14 @@ import java.util.regex.Pattern
 
 /**
  * Reads the "session_id" cookie from the incoming request, resolves the associated session and,
- * when valid, populates both the Spring Security context.
+ * when valid, populates the Spring Security context.
  *
- * Requests without a session cookie, or with an invalid/expired one, are simply left
- * unauthenticated instead of failing, so that authorization (permitAll / authenticated) rules
- * declared in HttpConfig can decide how to handle them.
+ * Requests without a session cookie are left unauthenticated, so that the authorization
+ * (permitAll / authenticated) rules declared in HttpConfig can decide how to handle them.
+ *
+ * Requests whose session cookie is malformed, or whose session does not exist or has expired,
+ * fail with 401 Unauthorized, and the response clears the session and CSRF cookies so that the
+ * client's next request is sent unauthenticated.
  */
 @Component
 class AuthenticationFilter(

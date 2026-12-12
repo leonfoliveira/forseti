@@ -633,7 +633,7 @@
         "passwordRequired": "Password is required"
       },
       "SignInPage": {
-        "sessionExpired": "Your session has expired",
+        "sessionExpired": "Your session is invalid or has expired",
         "signInFailed": "Sign in failed because of an unexpected error",
         "wrongLoginOrPassword": "Wrong login or password",
         "pageTitle": "Forseti - Sign In",
