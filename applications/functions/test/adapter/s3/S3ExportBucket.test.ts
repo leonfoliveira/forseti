@@ -13,7 +13,11 @@ import { S3ExportBucket } from "@/adapter/s3/S3ExportBucket";
 const s3 = mockClient(S3Client);
 
 describe("S3ExportBucket", () => {
-  const bucket = new S3ExportBucket(new S3Client({}), "core-bucket");
+  // A single-part upload reads the region to build the object location.
+  const bucket = new S3ExportBucket(
+    new S3Client({ region: "us-east-1" }),
+    "core-bucket",
+  );
 
   beforeEach(() => s3.reset());
 
