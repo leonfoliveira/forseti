@@ -10,6 +10,9 @@
 # A stack whose creation failed (ROLLBACK_COMPLETE) cannot be updated, so it is
 # deleted and created again.
 #
+# In GitHub Actions, the deployed state of the stack is saved first, so that
+# rollback.sh can restore it if the run fails.
+#
 # Usage: deploy-stack.sh <stack>, e.g. deploy-stack.sh 04-network
 set -euo pipefail
 
@@ -29,6 +32,8 @@ while IFS= read -r parameter; do
 done < <(template_parameters "$stack")
 
 status="$(stack_status "$stack")"
+save_stack_state "$stack" "$status"
+
 if [ "$status" = ROLLBACK_COMPLETE ]; then
   echo "$name failed to be created before; deleting it"
   aws cloudformation delete-stack --region "$region" --stack-name "$name"
@@ -42,7 +47,7 @@ aws cloudformation deploy \
   --template-file "$stacks_dir/$stack.yaml" \
   --capabilities CAPABILITY_NAMED_IAM \
   --no-fail-on-empty-changeset \
-  --tags Project=forseti Environment=production \
+  --tags "${stack_tags[@]}" \
   ${overrides[@]+--parameter-overrides "${overrides[@]}"}
 
 # Output values are not secret (secrets are referenced by ARN), but each is

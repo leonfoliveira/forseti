@@ -16,6 +16,14 @@ export AWS_PAGER=""
 # shellcheck disable=SC2034 # used by the scripts that source this file
 stacks=(01-params 02-domain 03-firewall 04-network 05-security 06-repositories 07-storage 08-messaging 09-telemetry 10-core 11-autojudge 12-webapp 13-functions 14-alarms 15-audit)
 stack_prefix="forseti-production-"
+# The tags deploy-stack.sh puts on every stack.
+# shellcheck disable=SC2034 # used by the scripts that source this file
+stack_tags=(Project=forseti Environment=production)
+
+# Where deploy-stack.sh saves the state of each stack before changing it, for
+# rollback.sh. Only set in GitHub Actions, where RUNNER_TEMP is emptied for
+# every job: one run never restores the state saved by another.
+rollback_dir="${RUNNER_TEMP:+$RUNNER_TEMP/forseti-rollback}"
 
 stack_name() {
   echo "${stack_prefix}$1"
@@ -36,6 +44,35 @@ stack_status() {
     --stack-name "$(stack_name "$1")" \
     --query 'Stacks[0].StackStatus' \
     --output text 2>/dev/null || echo NONE
+}
+
+# Saves the deployed template and parameter values of a stack to
+# $rollback_dir/<stack>/ and appends the stack to $rollback_dir/deployed, so
+# rollback.sh can restore it. A stack that does not exist yet (or whose
+# creation failed) has nothing to restore: it is appended to
+# $rollback_dir/created instead. Only the first call for a stack counts.
+save_stack_state() {
+  local stack="$1" status="$2" dir name region
+  [ -n "$rollback_dir" ] || return 0
+  dir="$rollback_dir/$stack"
+  [ ! -e "$dir" ] || return 0
+  mkdir -p "$dir"
+
+  if [ "$status" = NONE ] || [ "$status" = ROLLBACK_COMPLETE ]; then
+    echo "$stack" >>"$rollback_dir/created"
+    return
+  fi
+
+  name="$(stack_name "$stack")"
+  region="$(stack_region "$stack")"
+  echo "Saving the deployed state of $name for rollback"
+  # TemplateBody is a string for YAML templates and an object for JSON ones.
+  aws cloudformation get-template --region "$region" --stack-name "$name" \
+    --template-stage Original --output json |
+    jq -r '.TemplateBody | if type == "string" then . else tojson end' >"$dir/template"
+  aws cloudformation describe-stacks --region "$region" --stack-name "$name" --output json |
+    jq '.Stacks[0].Parameters // [] | map({ParameterKey, ParameterValue})' >"$dir/parameters.json"
+  echo "$stack" >>"$rollback_dir/deployed"
 }
 
 # Prints a JSON object with the outputs of every deployed production stack.

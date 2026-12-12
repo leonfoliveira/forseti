@@ -166,13 +166,22 @@ shows the events of a failed stack.
 
 ### If a deployment fails
 
-A failed run does **not** automatically roll back completed steps. Resources and images
-created or updated earlier in the run remain. A stack that fails to update is rolled
-back by CloudFormation, but the stacks deployed before it keep their changes; a stack
-that fails to be created is deleted and created again by the next run. Flyway schema changes are not undone
-automatically. Before re-running or publishing another release, review the failed step
-and the production state; restore or correct any partial changes manually. Re-running a
-release is a retry, not a rollback to the previous version.
+When a run fails or is cancelled, its last step (**Roll back deployed stacks**)
+restores every stack the run had updated to its template and parameters from before the
+run, in reverse order. CloudFormation already rolled back the stack that failed. The
+rollback leaves some things as they are:
+
+- Stacks created for the first time in the run stay in place. The next run updates them,
+  or deletes and creates again a stack whose creation failed.
+- Flyway schema changes are not undone, so the previous release must still work with the
+  new schema.
+- Images and the Autojudge AMI stay in ECR and EC2, and Core hosts already replaced by the
+  instance refresh keep running.
+- Webapp files already uploaded to S3 stay there.
+
+If the rollback step fails, it lists the stacks it could not restore. Correct them from
+the CloudFormation console before re-running or publishing another release. Re-running
+a release is a retry, not a rollback to the previous version.
 
 ### Rolling back to the previous release
 
