@@ -4,14 +4,16 @@ This file applies to `applications/functions/` and all of its source and test fi
 
 ## Project overview
 
-- Scheduled AWS Lambda functions written in TypeScript for Node.js 24.
+- AWS Lambda functions written in TypeScript for Node.js 24, scheduled or
+  invoked by hand.
 - Every function is bundled by esbuild into the same container image
   (`Dockerfile`, based on `public.ecr.aws/lambda/nodejs:24`). Each Lambda
   function picks its handler with its image command, `<name>/index.handler`.
 - The functions run in the private subnets of the production VPC and reach the
   core PostgreSQL database and AWS APIs. They are deployed by the `13-functions`
-  stack (`infrastructure/production/stacks/13-functions.yaml`) and invoked
-  asynchronously by EventBridge Scheduler.
+  stack (`infrastructure/production/stacks/13-functions.yaml`). Scheduled
+  functions are invoked asynchronously by EventBridge Scheduler; manual
+  functions have no schedule.
 - Run commands from this directory:
 
   ```bash
@@ -28,12 +30,16 @@ interface lives in its own file, apart from its implementations:
 - `src/port/input/usecase/`: use case interfaces with their command and result
   types (for example `CleanupUncommittedAttachmentsUseCase`).
 - `src/port/output/`: interfaces the application needs from the outside world:
-  `repository/AttachmentRepository`, `bucket/AttachmentBucket`, `logger/Logger`.
+  `repository/AttachmentRepository`, `repository/ContestExportRepository`,
+  `bucket/AttachmentBucket`, `bucket/ExportBucket`, `archive/Archive`,
+  `logger/Logger`.
 - `src/application/service/`: use case implementations. They depend only on
   `domain`, `port`, and `util`, never on AWS, pg, or Lambda types.
 - `src/adapter/`: output port adapters and their technical helpers:
-  `postgres/` (`PostgresAttachmentRepository`, `createPostgresPool`, `Queryable`,
-  `PostgresConfig`), `s3/` (`S3AttachmentBucket`, shared client, `isS3NotFound`),
+  `postgres/` (`PostgresAttachmentRepository`, `PostgresContestExportRepository`,
+  `createPostgresPool`, `Queryable`, `ConnectionPool`, `PostgresConfig`), `s3/`
+  (`S3AttachmentBucket`, `S3ExportBucket`, shared client, `isS3NotFound`),
+  `zip/YazlArchive` (streamed zip),
   `secretsmanager/` (cached `getSecretString`), and `logger/JsonLogger` (one JSON
   object per line on stdout, with the context set by `setContext`).
 - `src/config/`: `env.ts`, the `env` object whose getters read and validate the
@@ -67,6 +73,7 @@ Dependencies point inwards: `function` → `config` → `adapter` →
 
 | Function | Schedule | What it does |
 | --- | --- | --- |
+| `exportContest` | Manual | Takes `{"contestId": "<uuid>"}` and streams a zip to `exports/<slug>-<yyyyMMddTHHmmssZ>.zip` in the core bucket (expired after 7 days by the bucket's lifecycle rule): `entities/<table>.json` with every row, as stored, of the contest's tables and their `_aud` tables (soft-deleted rows and password hashes included; only the contest's own members, so references to root are kept without its row) and the `revinfo` rows of the exported audit rows, all read in one repeatable read snapshot; `attachments/<id>` with the object of every committed, not deleted attachment; and `manifest.json`. Missing objects are logged and listed in the manifest. Any other failure aborts the upload, leaving no export, and fails the invocation. It returns the bucket, key and counts. Attachments are at most 10 MB and are read 16 ahead, so a contest of a few GB takes a few minutes, well within the 15-minute timeout. |
 | `cleanupUncommittedAttachments` | Daily, 01:00 UTC | Deletes `attachments/<id>` from the core bucket for every attachment with `is_commited = false` and `updated_at` more than an hour ago. Missing objects are skipped. Then it soft deletes those attachments (`deleted_at` and `updated_at` set to the run time, `version` incremented) if they are still uncommitted, recording one Hibernate Envers revision per page in `revinfo` and `attachment_aud`. Attachments whose object could not be checked or deleted are logged, counted, and kept for the next run, without failing it. |
 
 ## Environment variables
@@ -78,7 +85,8 @@ RDS CA bundle, so TLS verifies the server certificate. Never put secret values i
 environment variables: pass the secret ARN and read it with `getSecretString`
 (`adapter/secretsmanager`).
 
-`cleanupUncommittedAttachments` also needs `ATTACHMENT_BUCKET_NAME`. Set
+`cleanupUncommittedAttachments` and `exportContest` also need
+`ATTACHMENT_BUCKET_NAME` (exports are written to the same bucket). Set
 `AWS_S3_FORCE_PATH_STYLE=true` (default `false`) when S3 is an emulator whose bucket
 subdomains do not resolve, such as Floci in the development stack.
 
@@ -99,7 +107,7 @@ subdomains do not resolve, such as Floci in the development stack.
    coverage at 90% or more.
 3. In `infrastructure/production/stacks/13-functions.yaml`, copy the section of an
    existing function (log group, role, function, invoke config, and schedule) and
-   rename its resources. Set `ImageConfig.Command` to
+   rename its resources. A manual function, like `exportContest`, has no schedule. Set `ImageConfig.Command` to
    `<name>/index.handler` (the camelCase file name) and put the schedule in
    `FunctionsScheduleGroup`. AWS resource names follow the infrastructure convention
    in kebab-case, for example `forseti-production-cleanup-uncommitted-attachments`.
@@ -142,6 +150,18 @@ They are not scheduled there; invoke one with:
 aws --endpoint-url http://localhost:4566 --region us-east-1 \
   lambda invoke --function-name dev-cleanup-uncommitted-attachments out.json
 cat out.json
+```
+
+Pass the event of `exportContest` as raw JSON. In production, invoke
+`forseti-production-export-contest` the same way (without `--endpoint-url`) and
+raise the CLI read timeout, which defaults to 60 seconds, to the function's:
+
+```bash
+aws --endpoint-url http://localhost:4566 --region us-east-1 \
+  lambda invoke --function-name dev-export-contest --cli-read-timeout 900 \
+  --cli-binary-format raw-in-base64-out --payload '{"contestId": "<uuid>"}' out.json
+aws --endpoint-url http://localhost:4566 --region us-east-1 \
+  s3 cp "$(jq -r '"s3://\(.bucket)/\(.key)"' out.json)" .
 ```
 
 After changing a function, rebuild the image with

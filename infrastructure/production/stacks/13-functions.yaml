@@ -1,13 +1,14 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  Forseti production scheduled Lambda functions (applications/functions). Every function
+  Forseti production Lambda functions (applications/functions). Every function
   runs from the same container image (FunctionsImage, tagged AppVersion) with its own
   handler, in the private subnets with the functions security group, which reaches the
-  core database and AWS APIs. EventBridge Scheduler invokes the functions asynchronously.
+  core database and AWS APIs. EventBridge Scheduler invokes the scheduled functions
+  asynchronously; manual functions (exportContest) have no schedule and are invoked by hand.
 
   To add a function, copy the resources of one function section (log group, role,
-  function, invoke config and schedule), rename them, and give the role only what
-  the function needs.
+  function, invoke config and, if scheduled, schedule), rename them, and give the role
+  only what the function needs.
 
 Parameters:
   AppName:
@@ -234,6 +235,97 @@ Resources:
           MaximumRetryAttempts: 3
           MaximumEventAgeInSeconds: 3600
 
+  # ================================================================
+  # exportContest (manual, not scheduled)
+  # ================================================================
+  ExportContestLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AppName}-${Environment}-export-contest
+      RetentionInDays: 7
+      Tags:
+        - Key: Name
+          Value: !Sub /aws/lambda/${AppName}-${Environment}-export-contest
+
+  ExportContestRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub ${AppName}-${Environment}-export-contest-role
+      PermissionsBoundary: !Ref PermissionsBoundaryArn
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Ref FunctionsBasePolicy
+      Policies:
+        - PolicyName: !Sub ${AppName}-${Environment}-export-contest-policy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref CoreDBPasswordArn
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub ${CoreBucketArn}/attachments/*
+              # A missing object is a 404, not a 403, only with ListBucket.
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Ref CoreBucketArn
+                Condition:
+                  StringLike:
+                    s3:prefix: attachments/*
+              - Effect: Allow
+                Action: [s3:PutObject, s3:AbortMultipartUpload]
+                Resource: !Sub ${CoreBucketArn}/exports/*
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-export-contest-role
+
+  ExportContestFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub ${AppName}-${Environment}-export-contest
+      Description: Exports a contest's rows and attachments to a zip under exports/ in the core bucket
+      Role: !GetAtt ExportContestRole.Arn
+      PackageType: Image
+      Code:
+        ImageUri: !Sub ${FunctionsImage}:${AppVersion}
+      ImageConfig:
+        Command: [exportContest/index.handler]
+      Architectures: [x86_64]
+      # More memory also gives more CPU and network bandwidth to zip and upload.
+      MemorySize: 1024
+      Timeout: 900
+      VpcConfig:
+        SubnetIds: !Ref PrivateSubnetIds
+        SecurityGroupIds: [!Ref FunctionsSecurityGroupId]
+      LoggingConfig:
+        LogGroup: !Ref ExportContestLogGroup
+        LogFormat: JSON
+      Environment:
+        Variables:
+          DB_HOST: !Ref CoreDBEndpoint
+          DB_PORT: !Ref CoreDBPort
+          DB_NAME: !Ref CoreDBName
+          DB_USER: !Ref CoreDBUsername
+          DB_PASSWORD_SECRET_ARN: !Ref CoreDBPasswordArn
+          ATTACHMENT_BUCKET_NAME: !Ref CoreBucketName
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-export-contest
+
+  ExportContestInvokeConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName: !Ref ExportContestFunction
+      Qualifier: $LATEST
+      MaximumRetryAttempts: 0
+      MaximumEventAgeInSeconds: 3600
+
 Outputs:
   FunctionsScheduleGroupName:
     Description: The name of the schedule group of the scheduled functions
@@ -242,3 +334,7 @@ Outputs:
   CleanupUncommittedAttachmentsFunctionName:
     Description: The name of the cleanupUncommittedAttachments function
     Value: !Ref CleanupUncommittedAttachmentsFunction
+
+  ExportContestFunctionName:
+    Description: The name of the exportContest function
+    Value: !Ref ExportContestFunction

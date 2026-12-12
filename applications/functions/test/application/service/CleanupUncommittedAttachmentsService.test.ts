@@ -19,7 +19,10 @@ function repositoryOf(ids: string[]) {
 }
 
 function bucketOf(deleteIfExists: (id: string) => Promise<boolean>) {
-  return { deleteIfExists: jest.fn(deleteIfExists) } satisfies AttachmentBucket;
+  return {
+    deleteIfExists: jest.fn(deleteIfExists),
+    openIfExists: jest.fn(),
+  } satisfies AttachmentBucket;
 }
 
 describe("CleanupUncommittedAttachmentsService", () => {

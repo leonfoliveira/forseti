@@ -42,6 +42,10 @@ Parameters:
     Type: String
     Description: The name of the cleanupUncommittedAttachments function
 
+  ExportContestFunctionName:
+    Type: String
+    Description: The name of the exportContest function
+
   Core5xxThreshold:
     Type: Number
     Description: The 5XX responses (from Core or the ALB) in 5 minutes that raise the Core 5XX alarm
@@ -492,6 +496,24 @@ Resources:
             Name: FunctionName,
             Value: !Ref CleanupUncommittedAttachmentsFunctionName,
           }
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  ExportContestErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-export-contest-errors-alarm
+      AlarmDescription: A run of exportContest failed or timed out, leaving no export; see its log group
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - { Name: FunctionName, Value: !Ref ExportContestFunctionName }
       Statistic: Sum
       Period: 300
       EvaluationPeriods: 1

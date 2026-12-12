@@ -7,3 +7,14 @@ export interface Queryable {
     values?: unknown[],
   ): Promise<{ rows: R[]; rowCount?: number | null }>;
 }
+
+/** A connection taken from a pool, which must be released. */
+export interface PooledQueryable extends Queryable {
+  /** Returns the connection to the pool; with an error, discards it. */
+  release(error?: Error): void;
+}
+
+/** The subset of a pg pool that hands out connections, for transactions. */
+export interface ConnectionPool {
+  connect(): Promise<PooledQueryable>;
+}
