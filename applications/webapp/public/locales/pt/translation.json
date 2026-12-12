@@ -171,12 +171,12 @@
           "memoryLimitExceeded": "Limite de Memória Excedido"
         },
         "submissionLanguage": {
-          "c17": "C 17",
-          "cpp17": "C++ 17",
-          "java21": "Java 21",
-          "kotlin2": "Kotlin 2",
-          "python312": "Python 3.12",
-          "node22": "Node 22"
+          "c17": "GNU GCC C17 13 (-O2)",
+          "cpp17": "GNU G++17 13 (-O2)",
+          "java21": "Java 21 (OpenJDK)",
+          "kotlin2": "Kotlin 2.5 (JVM 21)",
+          "python312": "Python 3.12 (CPython)",
+          "node22": "Node.js 22"
         },
         "printRequestStatus": {
           "pending": "Pendente",

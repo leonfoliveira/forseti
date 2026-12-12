@@ -63,12 +63,12 @@ describe("I18nEnum", () => {
   });
 
   it.each([
-    [SubmissionLanguage.C_17, "C 17"],
-    [SubmissionLanguage.CPP_17, "C++ 17"],
-    [SubmissionLanguage.JAVA_21, "Java 21"],
-    [SubmissionLanguage.KOTLIN_2, "Kotlin 2"],
-    [SubmissionLanguage.PYTHON_312, "Python 3.12"],
-    [SubmissionLanguage.NODE_22, "Node 22"],
+    [SubmissionLanguage.C_17, "GNU GCC C17 13 (-O2)"],
+    [SubmissionLanguage.CPP_17, "GNU G++17 13 (-O2)"],
+    [SubmissionLanguage.JAVA_21, "Java 21 (OpenJDK)"],
+    [SubmissionLanguage.KOTLIN_2, "Kotlin 2.5 (JVM 21)"],
+    [SubmissionLanguage.PYTHON_312, "Python 3.12 (CPython)"],
+    [SubmissionLanguage.NODE_22, "Node.js 22"],
   ])("should render SubmissionLanguage correctly", async (value, expected) => {
     await renderWithProviders(
       <FormattedMessage id={I18nEnum.getSubmissionLanguage(value)} />,
