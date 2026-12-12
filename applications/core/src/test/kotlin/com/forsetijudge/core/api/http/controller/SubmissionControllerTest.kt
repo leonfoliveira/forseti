@@ -1,8 +1,14 @@
 package com.forsetijudge.core.api.http.controller
 
 import com.forsetijudge.core.domain.entity.Submission
+import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.dto.command.AttachmentCommandDTO
+import com.forsetijudge.core.port.dto.response.submission.toResponseDTO
 import com.forsetijudge.core.port.input.usecase.submission.CreateSubmissionUseCase
+import com.forsetijudge.core.port.input.usecase.submission.ListMemberSubmissionsUseCase
+import com.forsetijudge.core.port.input.usecase.submission.ListSubmissionsUseCase
+import com.forsetijudge.core.port.input.usecase.submission.ListSubmissionsWithCodeAndExecutionsUseCase
+import com.forsetijudge.core.port.input.usecase.submission.ListSubmissionsWithCodeUseCase
 import com.forsetijudge.core.port.input.usecase.submission.ResubmitSubmissionUseCase
 import com.forsetijudge.core.port.input.usecase.submission.ResubmitSubmissionsUseCase
 import com.forsetijudge.core.port.input.usecase.submission.UpdateSubmissionAnswerUseCase
@@ -12,6 +18,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.http.MediaType
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
@@ -23,7 +30,14 @@ class SubmissionControllerTest {
     private val resubmit = mock<ResubmitSubmissionUseCase>()
     private val resubmitAll = mock<ResubmitSubmissionsUseCase>()
     private val updateAnswer = mock<UpdateSubmissionAnswerUseCase>()
-    private val mvc = MockMvcTestSupport.mvc(SubmissionController(create, resubmit, resubmitAll, updateAnswer))
+    private val list = mock<ListSubmissionsUseCase>()
+    private val listMine = mock<ListMemberSubmissionsUseCase>()
+    private val listWithCode = mock<ListSubmissionsWithCodeUseCase>()
+    private val listFull = mock<ListSubmissionsWithCodeAndExecutionsUseCase>()
+    private val mvc =
+        MockMvcTestSupport.mvc(
+            SubmissionController(create, resubmit, resubmitAll, updateAnswer, list, listMine, listWithCode, listFull),
+        )
     private val contestId = UUID.randomUUID()
     private val submissionId = UUID.randomUUID()
     private val problemId = UUID.randomUUID()
@@ -134,5 +148,97 @@ class SubmissionControllerTest {
                 Submission.Answer.ACCEPTED,
             ),
         )
+    }
+
+    @Test
+    fun `lists submissions before a cursor`() {
+        val before = UUID.randomUUID()
+        val item = MockEntityFactory.submission().toResponseDTO()
+        whenever(list.execute(any())).thenReturn(listOf(item))
+
+        mvc
+            .perform(get("/v1/contests/$contestId/submissions").param("before", before.toString()))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].id").value(item.id.toString()))
+
+        verify(list).execute(ListSubmissionsUseCase.Command(contestId = contestId, before = before))
+    }
+
+    @Test
+    fun `lists the newest submissions without a cursor`() {
+        whenever(list.execute(any())).thenReturn(emptyList())
+
+        mvc.perform(get("/v1/contests/$contestId/submissions")).andExpect(status().isOk)
+
+        verify(list).execute(ListSubmissionsUseCase.Command(contestId = contestId, before = null))
+    }
+
+    @Test
+    fun `lists member submissions before a cursor`() {
+        val before = UUID.randomUUID()
+        val item = MockMvcTestSupport.submissionResponse()
+        whenever(listMine.execute(any())).thenReturn(listOf(item))
+
+        mvc
+            .perform(get("/v1/contests/$contestId/submissions/mine").param("before", before.toString()))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].id").value(item.id.toString()))
+
+        verify(listMine).execute(ListMemberSubmissionsUseCase.Command(contestId = contestId, before = before))
+    }
+
+    @Test
+    fun `lists the newest member submissions without a cursor`() {
+        whenever(listMine.execute(any())).thenReturn(emptyList())
+
+        mvc.perform(get("/v1/contests/$contestId/submissions/mine")).andExpect(status().isOk)
+
+        verify(listMine).execute(ListMemberSubmissionsUseCase.Command(contestId = contestId, before = null))
+    }
+
+    @Test
+    fun `lists submissions with code before a cursor`() {
+        val before = UUID.randomUUID()
+        val item = MockMvcTestSupport.submissionWithCodeResponse()
+        whenever(listWithCode.execute(any())).thenReturn(listOf(item))
+
+        mvc
+            .perform(get("/v1/contests/$contestId/submissions/with-code").param("before", before.toString()))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].id").value(item.id.toString()))
+
+        verify(listWithCode).execute(ListSubmissionsWithCodeUseCase.Command(contestId = contestId, before = before))
+    }
+
+    @Test
+    fun `lists the newest submissions with code without a cursor`() {
+        whenever(listWithCode.execute(any())).thenReturn(emptyList())
+
+        mvc.perform(get("/v1/contests/$contestId/submissions/with-code")).andExpect(status().isOk)
+
+        verify(listWithCode).execute(ListSubmissionsWithCodeUseCase.Command(contestId = contestId, before = null))
+    }
+
+    @Test
+    fun `lists submissions with executions before a cursor`() {
+        val before = UUID.randomUUID()
+        val item = MockMvcTestSupport.submissionWithExecutionsResponse()
+        whenever(listFull.execute(any())).thenReturn(listOf(item))
+
+        mvc
+            .perform(get("/v1/contests/$contestId/submissions/full").param("before", before.toString()))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$[0].id").value(item.id.toString()))
+
+        verify(listFull).execute(ListSubmissionsWithCodeAndExecutionsUseCase.Command(contestId = contestId, before = before))
+    }
+
+    @Test
+    fun `lists the newest submissions with executions without a cursor`() {
+        whenever(listFull.execute(any())).thenReturn(emptyList())
+
+        mvc.perform(get("/v1/contests/$contestId/submissions/full")).andExpect(status().isOk)
+
+        verify(listFull).execute(ListSubmissionsWithCodeAndExecutionsUseCase.Command(contestId = contestId, before = null))
     }
 }

@@ -8,10 +8,16 @@ import java.util.UUID
  */
 interface AnnouncementRepository : BaseRepository<Announcement> {
     /**
-     * Finds all announcements of a contest, ordered by creation time.
+     * Finds a page of the announcements of a contest, newest first.
      *
      * @param contestId The ID of the contest.
-     * @return The announcements of the contest, ordered by creation time.
+     * @param before Only items whose id is lower (older, since ids are UUIDv7) than this cursor, if not null.
+     * @param limit The maximum number of items to return.
+     * @return The announcements of the page, newest first.
      */
-    fun findAllByContestId(contestId: UUID): List<Announcement>
+    fun findPageByContestId(
+        contestId: UUID,
+        before: UUID?,
+        limit: Int,
+    ): List<Announcement>
 }

@@ -1,6 +1,7 @@
 import { MegaphoneIcon, PlusIcon } from "lucide-react";
 import React, { useMemo } from "react";
 
+import { InfiniteScroll } from "@/app/_lib/component/display/InfiniteScroll";
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { Page } from "@/app/_lib/component/page/Page";
 import { Alert, AlertDescription } from "@/app/_lib/component/shadcn/alert";
@@ -24,12 +25,26 @@ type Props = {
   members: MemberResponseDTO[];
   announcements: AnnouncementResponseDTO[];
   onCreate?: (announcement: AnnouncementResponseDTO) => void;
+  /**
+   * Whether older items may exist, to load them when the end of the list scrolls into view.
+   */
+  hasMore?: boolean;
+  /**
+   * Loads the next page of older items.
+   */
+  onLoadMore?: () => Promise<void>;
 };
 
 /**
  * Displays the announcements page where users can view and create announcements.
  **/
-export function AnnouncementsPage({ members, announcements, onCreate }: Props) {
+export function AnnouncementsPage({
+  members,
+  announcements,
+  onCreate,
+  hasMore,
+  onLoadMore,
+}: Props) {
   const membersById = useMemo(() => EntityUtil.indexById(members), [members]);
   const contestId = useAppSelector((state) => state.contest.id);
   const [isCreateFormOpen, setIsCreateFormOpen] = React.useState(false);
@@ -97,6 +112,9 @@ export function AnnouncementsPage({ members, announcements, onCreate }: Props) {
           </div>
         )}
 
+        {onLoadMore && (
+          <InfiniteScroll hasMore={hasMore} onLoadMore={onLoadMore} />
+        )}
         <Alert className="bg-muted/50 mt-4 w-full max-w-4xl py-2">
           <AlertDescription className="text-xs">
             <FormattedMessage id="[slug].(dashboard)._common.announcements.AnnouncementsPage.help" />

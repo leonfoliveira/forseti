@@ -32,12 +32,18 @@ interface FrozenSubmissionRepository {
     fun findById(id: UUID): FrozenSubmission?
 
     /**
-     * Finds all frozen submissions by contest ID.
+     * Finds a page of the frozen submissions of a contest, newest first.
      *
      * @param contestId The ID of the contest.
-     * @return A list of frozen submissions for the given contest ID.
+     * @param before Only items whose id is lower (older, since ids are UUIDv7) than this cursor, if not null.
+     * @param limit The maximum number of items to return.
+     * @return The frozen submissions of the page, newest first.
      */
-    fun findAllByContestId(contestId: UUID): List<FrozenSubmission>
+    fun findPageByContestId(
+        contestId: UUID,
+        before: UUID?,
+        limit: Int,
+    ): List<FrozenSubmission>
 
     /**
      * Finds all frozen submissions by member ID and problem ID.

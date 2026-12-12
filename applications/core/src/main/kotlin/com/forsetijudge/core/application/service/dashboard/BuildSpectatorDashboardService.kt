@@ -2,6 +2,7 @@ package com.forsetijudge.core.application.service.dashboard
 
 import com.forsetijudge.core.application.helper.ContestAuthorizer
 import com.forsetijudge.core.application.helper.leaderboard.LeaderboardBuilder
+import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.domain.model.dashboard.SpectatorDashboard
@@ -60,11 +61,11 @@ class BuildSpectatorDashboardService(
         val leaderboard = leaderboardBuilder.get(contest = contest, isFrozen = contest.isFrozen(dateTimeUtil.now()))
         val submissions =
             if (contest.isFrozen(dateTimeUtil.now())) {
-                frozenSubmissionRepository.findAllByContestId(contest.id).map { it.unfreeze() }
+                frozenSubmissionRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE).map { it.unfreeze() }
             } else {
-                submissionRepository.findAllByContestId(contest.id)
+                submissionRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)
             }
-        val clarifications = clarificationRepository.findAllByContestIdAndIsPublic(contest.id)
+        val clarifications = clarificationRepository.findPageByContestIdAndIsPublic(contest.id, null, Params.PAGE_SIZE)
 
         val dashboard =
             SpectatorDashboard(
@@ -73,7 +74,7 @@ class BuildSpectatorDashboardService(
                 members = memberRepository.findAllByContestIdOrRoot(contest.id),
                 problems = problemRepository.findAllByContestId(contest.id),
                 submissions = submissions,
-                announcements = announcementRepository.findAllByContestId(contest.id),
+                announcements = announcementRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE),
                 clarifications = clarifications,
             )
 

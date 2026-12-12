@@ -4,7 +4,6 @@ import {
 } from "@/app/_lib/store/slice/dashboard/AdminDashboardSlice";
 import { MemberType } from "@/domain/enumerate/MemberType";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
-import { MockSubmissionWithCodeAndExecutionsResponseDTO } from "@/test/mock/response/MockDTOs";
 import {
   MockAdminDashboardResponseDTO,
   MockAnnouncementResponseDTO,
@@ -14,7 +13,10 @@ import {
   MockLeaderboardCellResponseDTO,
   MockLeaderboardResponseDTO,
   MockMemberWithLoginResponseDTO,
+  MockPrintRequestResponseDTO,
+  MockSubmissionWithCodeAndExecutionsResponseDTO,
 } from "@/test/mock/response/MockDTOs";
+import { PaginationUtil } from "@/util/PaginationUtil";
 
 describe("AdminDashboardSlice", () => {
   const root = MockMemberWithLoginResponseDTO({ type: MemberType.ROOT });
@@ -42,7 +44,10 @@ describe("AdminDashboardSlice", () => {
       undefined,
       AdminDashboardSlice.actions.set(stateWithData),
     );
-    expect(state).toEqual(stateWithData);
+    expect(state).toEqual({
+      ...stateWithData,
+      hasMore: PaginationUtil.hasMoreOf(stateWithData),
+    });
   });
 
   it("should reset the state", () => {
@@ -207,5 +212,86 @@ describe("AdminDashboardSlice", () => {
     expect(state.leaderboard).toEqual(leaderboard);
     expect(state.frozenLeaderboard).toEqual(leaderboard);
     expect(state.submissions).toEqual(expect.arrayContaining(submissions));
+  });
+
+  it("appends an older page of submissions", () => {
+    const item = MockSubmissionWithCodeAndExecutionsResponseDTO();
+
+    const state = AdminDashboardSlice.reducer(
+      stateWithData,
+      AdminDashboardSlice.actions.appendPage({
+        list: "submissions",
+        items: [item],
+      }),
+    );
+
+    expect(state.submissions).toContainEqual(item);
+    expect(state.hasMore?.submissions).toBe(false);
+  });
+
+  it("appends an older page of announcements", () => {
+    const item = MockAnnouncementResponseDTO();
+
+    const state = AdminDashboardSlice.reducer(
+      stateWithData,
+      AdminDashboardSlice.actions.appendPage({
+        list: "announcements",
+        items: [item],
+      }),
+    );
+
+    expect(state.announcements).toContainEqual(item);
+    expect(state.hasMore?.announcements).toBe(false);
+  });
+
+  it("appends an older page of clarifications", () => {
+    const item = MockClarificationResponseDTO();
+
+    const state = AdminDashboardSlice.reducer(
+      stateWithData,
+      AdminDashboardSlice.actions.appendPage({
+        list: "clarifications",
+        items: [item],
+      }),
+    );
+
+    expect(state.clarifications).toContainEqual(item);
+    expect(state.hasMore?.clarifications).toBe(false);
+  });
+
+  it("appends an older page of printRequests", () => {
+    const item = MockPrintRequestResponseDTO();
+
+    const state = AdminDashboardSlice.reducer(
+      stateWithData,
+      AdminDashboardSlice.actions.appendPage({
+        list: "printRequests",
+        items: [item],
+      }),
+    );
+
+    expect(state.printRequests).toContainEqual(item);
+    expect(state.hasMore?.printRequests).toBe(false);
+  });
+
+  it("leaves out a live announcement older than the loaded ones while older pages remain", () => {
+    const loaded = {
+      ...MockAnnouncementResponseDTO(),
+      id: "019b0000-0000-7000-8000-000000000002",
+    };
+    const older = {
+      ...MockAnnouncementResponseDTO(),
+      id: "019b0000-0000-7000-8000-000000000001",
+    };
+    const state = AdminDashboardSlice.reducer(
+      {
+        ...stateWithData,
+        announcements: [loaded],
+        hasMore: { announcements: true },
+      },
+      AdminDashboardSlice.actions.mergeAnnouncement(older),
+    );
+
+    expect(state.announcements).toEqual([loaded]);
   });
 });

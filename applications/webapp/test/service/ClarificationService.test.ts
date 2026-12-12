@@ -51,4 +51,13 @@ describe("ClarificationService", () => {
     );
     expect(result).toEqual(clarification);
   });
+
+  it("should list a page of clarifications", async () => {
+    const page = [MockClarificationResponseDTO()];
+    const repository = { list: jest.fn().mockResolvedValue(page) };
+    const service = new ClarificationService(repository as never);
+
+    await expect(service.list("contest-1", "before-id")).resolves.toEqual(page);
+    expect(repository.list).toHaveBeenCalledWith("contest-1", "before-id");
+  });
 });

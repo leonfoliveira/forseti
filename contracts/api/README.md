@@ -22,6 +22,9 @@ requests; the webapp does the opposite.
 - Dates are UTC ISO-8601 strings with milliseconds (`dateTime`).
 - An endpoint's `response` is a schema path, `{ "type": "array", "items": path }`, or
   `null` for no body.
+- An endpoint's optional `query` maps each query parameter to its description. List
+  endpoints take `before`, the id of the oldest item already received, and return the
+  next page of up to 50 older items, newest first.
 
 ## Tests
 

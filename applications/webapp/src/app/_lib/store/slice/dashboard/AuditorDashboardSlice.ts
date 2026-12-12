@@ -9,10 +9,20 @@ import { LeaderboardCellResponseDTO } from "@/port/dto/response/leaderboard/Lead
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { PrintRequestResponseDTO } from "@/port/dto/response/printRequest/PrintRequestResponseDTO";
 import { SubmissionWithCodeAndExecutionsResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeAndExecutionsResponseDTO";
-import { EntityUtil } from "@/util/EntityUtil";
 import { LeaderboardUtil } from "@/util/LeaderboardUtil";
+import { DashboardPage, HasMore, PaginationUtil } from "@/util/PaginationUtil";
 
-export type AuditorDashboardState = AuditorDashboardResponseDTO;
+export type AuditorDashboardState = AuditorDashboardResponseDTO & {
+  hasMore?: HasMore;
+};
+
+/**
+ * A page of one of the paginated lists of the auditor dashboard.
+ */
+export type AuditorDashboardPage = DashboardPage<
+  AuditorDashboardState,
+  "submissions" | "announcements" | "clarifications" | "printRequests"
+>;
 
 /**
  * Redux slice for the auditor dashboard data.
@@ -22,7 +32,13 @@ export const AuditorDashboardSlice = createSlice({
   initialState: {} as unknown as AuditorDashboardState,
   reducers: {
     set(state, action: { payload: AuditorDashboardResponseDTO }) {
-      return action.payload;
+      return {
+        ...action.payload,
+        hasMore: PaginationUtil.hasMoreOf(action.payload),
+      };
+    },
+    appendPage(state, action: { payload: AuditorDashboardPage }) {
+      PaginationUtil.appendPage(state, action.payload);
     },
     reset() {
       return {} as unknown as AuditorDashboardState;
@@ -53,18 +69,24 @@ export const AuditorDashboardSlice = createSlice({
       state,
       action: { payload: SubmissionWithCodeAndExecutionsResponseDTO },
     ) {
-      state.submissions = EntityUtil.merge(state.submissions, action.payload);
+      state.submissions = PaginationUtil.merge(
+        state.submissions,
+        action.payload,
+        state.hasMore?.submissions,
+      );
     },
     mergeAnnouncement(state, action: { payload: AnnouncementResponseDTO }) {
-      state.announcements = EntityUtil.merge(
+      state.announcements = PaginationUtil.merge(
         state.announcements,
         action.payload,
+        state.hasMore?.announcements,
       );
     },
     mergeClarification(state, action: { payload: ClarificationResponseDTO }) {
-      state.clarifications = EntityUtil.merge(
+      state.clarifications = PaginationUtil.merge(
         state.clarifications,
         action.payload,
+        state.hasMore?.clarifications,
       );
     },
     setContest(state, action: { payload: ContestResponseDTO }) {
@@ -88,15 +110,17 @@ export const AuditorDashboardSlice = createSlice({
       state.leaderboard = action.payload.leaderboard;
       // Unfreezing reveals everything, so the frozen leaderboard now matches the live one
       state.frozenLeaderboard = action.payload.leaderboard;
-      state.submissions = EntityUtil.mergeBatch(
+      state.submissions = PaginationUtil.mergeBatch(
         state.submissions,
         action.payload.submissions,
+        state.hasMore?.submissions,
       );
     },
     mergePrintRequest(state, action: { payload: PrintRequestResponseDTO }) {
-      state.printRequests = EntityUtil.merge(
+      state.printRequests = PaginationUtil.merge(
         state.printRequests,
         action.payload,
+        state.hasMore?.printRequests,
       );
     },
   },

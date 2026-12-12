@@ -84,7 +84,7 @@ class JpaFrozenSubmissionRepositoryAdapterTest(
     }
 
     @Test
-    fun `findAllByContestId returns the frozen submissions of the contest`() {
+    fun `findPageByContestId returns the frozen submissions of the contest newest first`() {
         val contest = persistContest()
         val member = persistMember(contest)
         val problem = persistProblem(contest)
@@ -93,9 +93,9 @@ class JpaFrozenSubmissionRepositoryAdapterTest(
         val otherContest = persistContest()
         adapter.save(frozenSubmission(persistMember(otherContest), persistProblem(otherContest)))
 
-        val found = adapter.findAllByContestId(contest.id)
+        val found = adapter.findPageByContestId(contest.id, null, 50)
 
-        assertEquals(setOf(first.id, second.id), found.map { it.id }.toSet())
+        assertEquals(listOf(first.id, second.id).sortedByDescending { it.toString() }, found.map { it.id })
         found.forEach { assertEquals(problem.id, it.problem.id) }
     }
 

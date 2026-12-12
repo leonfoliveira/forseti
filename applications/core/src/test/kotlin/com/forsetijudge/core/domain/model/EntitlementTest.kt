@@ -22,10 +22,14 @@ import com.forsetijudge.core.domain.model.Entitlement.DASHBOARD_CONTESTANT_READ
 import com.forsetijudge.core.domain.model.Entitlement.DASHBOARD_JUDGE_READ
 import com.forsetijudge.core.domain.model.Entitlement.DASHBOARD_STAFF_READ
 import com.forsetijudge.core.domain.model.Entitlement.PRINT_REQUEST_CREATE
+import com.forsetijudge.core.domain.model.Entitlement.PRINT_REQUEST_LIST
 import com.forsetijudge.core.domain.model.Entitlement.PRINT_REQUEST_UPDATE_STATUS
 import com.forsetijudge.core.domain.model.Entitlement.SESSION_DELETE
 import com.forsetijudge.core.domain.model.Entitlement.SESSION_READ
 import com.forsetijudge.core.domain.model.Entitlement.SUBMISSION_CREATE
+import com.forsetijudge.core.domain.model.Entitlement.SUBMISSION_LIST_FULL
+import com.forsetijudge.core.domain.model.Entitlement.SUBMISSION_LIST_MINE
+import com.forsetijudge.core.domain.model.Entitlement.SUBMISSION_LIST_WITH_CODE
 import com.forsetijudge.core.domain.model.Entitlement.SUBMISSION_RESUBMIT
 import com.forsetijudge.core.domain.model.Entitlement.SUBMISSION_RESUBMIT_ALL
 import com.forsetijudge.core.domain.model.Entitlement.SUBMISSION_UPDATE_ANSWER
@@ -38,6 +42,8 @@ class EntitlementTest {
         val rootEntitlements = Entitlement.forType(Member.Type.ROOT)
         assertEquals(
             setOf(
+                PRINT_REQUEST_LIST,
+                SUBMISSION_LIST_FULL,
                 ANNOUNCEMENT_CREATE,
                 ATTACHMENT_CREATE,
                 CLARIFICATION_ANSWER,
@@ -70,6 +76,8 @@ class EntitlementTest {
         val adminEntitlements = Entitlement.forType(Member.Type.ADMIN)
         assertEquals(
             setOf(
+                PRINT_REQUEST_LIST,
+                SUBMISSION_LIST_FULL,
                 ANNOUNCEMENT_CREATE,
                 ATTACHMENT_CREATE,
                 CLARIFICATION_ANSWER,
@@ -99,6 +107,7 @@ class EntitlementTest {
         val judgeEntitlements = Entitlement.forType(Member.Type.JUDGE)
         assertEquals(
             setOf(
+                SUBMISSION_LIST_FULL,
                 ATTACHMENT_CREATE,
                 CLARIFICATION_ANSWER,
                 CLARIFICATION_PUBLISH,
@@ -119,6 +128,8 @@ class EntitlementTest {
         val staffEntitlements = Entitlement.forType(Member.Type.STAFF)
         assertEquals(
             setOf(
+                PRINT_REQUEST_LIST,
+                SUBMISSION_LIST_WITH_CODE,
                 ATTACHMENT_CREATE,
                 DASHBOARD_STAFF_READ,
                 PRINT_REQUEST_CREATE,
@@ -135,6 +146,8 @@ class EntitlementTest {
         val auditorEntitlements = Entitlement.forType(Member.Type.AUDITOR)
         assertEquals(
             setOf(
+                PRINT_REQUEST_LIST,
+                SUBMISSION_LIST_FULL,
                 DASHBOARD_AUDITOR_READ,
                 SESSION_READ,
                 SESSION_DELETE,
@@ -148,6 +161,8 @@ class EntitlementTest {
         val contestantEntitlements = Entitlement.forType(Member.Type.CONTESTANT)
         assertEquals(
             setOf(
+                PRINT_REQUEST_LIST,
+                SUBMISSION_LIST_MINE,
                 ATTACHMENT_CREATE,
                 CLARIFICATION_CREATE,
                 DASHBOARD_CONTESTANT_READ,
@@ -165,6 +180,8 @@ class EntitlementTest {
         val unofficialContestantEntitlements = Entitlement.forType(Member.Type.UNOFFICIAL_CONTESTANT)
         assertEquals(
             setOf(
+                PRINT_REQUEST_LIST,
+                SUBMISSION_LIST_MINE,
                 ATTACHMENT_CREATE,
                 CLARIFICATION_CREATE,
                 DASHBOARD_CONTESTANT_READ,

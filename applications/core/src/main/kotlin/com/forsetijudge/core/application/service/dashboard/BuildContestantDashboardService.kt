@@ -3,6 +3,7 @@ package com.forsetijudge.core.application.service.dashboard
 import com.forsetijudge.core.application.helper.AuthenticationHelper
 import com.forsetijudge.core.application.helper.ContestAuthorizer
 import com.forsetijudge.core.application.helper.leaderboard.LeaderboardBuilder
+import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.domain.model.dashboard.ContestantDashboard
@@ -66,14 +67,14 @@ class BuildContestantDashboardService(
         val leaderboard = leaderboardBuilder.get(contest = contest, isFrozen = contest.isFrozen(dateTimeUtil.now()))
         val submissions =
             if (contest.isFrozen(dateTimeUtil.now())) {
-                frozenSubmissionRepository.findAllByContestId(contest.id).map { it.unfreeze() }
+                frozenSubmissionRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE).map { it.unfreeze() }
             } else {
-                submissionRepository.findAllByContestId(contest.id)
+                submissionRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)
             }
-        val memberSubmissions = submissionRepository.findAllByContestIdAndMemberId(contest.id, contextMemberId)
+        val memberSubmissions = submissionRepository.findPageByContestIdAndMemberId(contest.id, contextMemberId, null, Params.PAGE_SIZE)
         val clarifications =
-            clarificationRepository.findAllByContestIdAndMemberIdOrIsPublic(contest.id, contextMemberId)
-        val printRequests = printRequestRepository.findAllByContestIdAndMemberId(contest.id, contextMemberId)
+            clarificationRepository.findPageByContestIdAndMemberIdOrIsPublic(contest.id, contextMemberId, null, Params.PAGE_SIZE)
+        val printRequests = printRequestRepository.findPageByContestIdAndMemberId(contest.id, contextMemberId, null, Params.PAGE_SIZE)
 
         val dashboard =
             ContestantDashboard(
@@ -83,7 +84,7 @@ class BuildContestantDashboardService(
                 problems = problemRepository.findAllByContestId(contest.id),
                 submissions = submissions,
                 memberSubmissions = memberSubmissions,
-                announcements = announcementRepository.findAllByContestId(contest.id),
+                announcements = announcementRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE),
                 clarifications = clarifications,
                 printRequests = printRequests,
             )

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://forsetijudge.com/contracts/api/response/spectator-dashboard.schema.json",
   "title": "SpectatorDashboardResponseDTO",
-  "description": "Everything the public spectator dashboard shows. Entities reference members and problems of these lists by id.",
+  "description": "Everything the public spectator dashboard shows. Submissions, announcements, clarifications and print requests hold only the newest page (up to 50, newest first); older pages come from their list endpoints. Entities reference members and problems of these lists by id.",
   "type": "object",
   "additionalProperties": false,
   "required": [

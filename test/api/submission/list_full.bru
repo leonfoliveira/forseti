@@ -1,0 +1,24 @@
+meta {
+  name: list_full
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{api_url}}/v1/contests/{{contest_id}}/submissions/full
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~before: 019b0000-0000-7000-8000-000000000001
+}
+
+docs {
+  Lists the submissions with code and executions, for ROOT, ADMIN, JUDGE and AUDITOR. Returns the newest 50, newest first. Enable `before` with the id of the oldest item received to get the next 50 older items.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

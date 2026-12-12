@@ -17,30 +17,46 @@ interface ClarificationRepository : BaseRepository<Clarification> {
     ): Clarification?
 
     /**
-     * Finds all clarifications by contest ID.
+     * Finds a page of the clarifications of a contest, newest first.
      *
      * @param contestId The ID of the contest.
-     * @return A list of clarifications for the given contest ID.
+     * @param before Only items whose id is lower (older, since ids are UUIDv7) than this cursor, if not null.
+     * @param limit The maximum number of items to return.
+     * @return The clarifications of the page, newest first.
      */
-    fun findAllByContestId(contestId: UUID): List<Clarification>
-
-    /**
-     * Finds all clarifications by contest ID and member ID or public status.
-     *
-     * @param contestId The ID of the contest.
-     * @param memberId The ID of the member.
-     * @return A list of clarifications for the given contest ID and member ID or public status.
-     */
-    fun findAllByContestIdAndMemberIdOrIsPublic(
+    fun findPageByContestId(
         contestId: UUID,
-        memberId: UUID,
+        before: UUID?,
+        limit: Int,
     ): List<Clarification>
 
     /**
-     * Finds all clarifications by contest ID and public status.
+     * Finds a page of the clarifications of a contest asked by a member or public, newest first.
      *
      * @param contestId The ID of the contest.
-     * @return A list of clarifications for the given contest ID and public status.
+     * @param memberId The ID of the member.
+     * @param before Only items whose id is lower (older, since ids are UUIDv7) than this cursor, if not null.
+     * @param limit The maximum number of items to return.
+     * @return The clarifications of the page, newest first.
      */
-    fun findAllByContestIdAndIsPublic(contestId: UUID): List<Clarification>
+    fun findPageByContestIdAndMemberIdOrIsPublic(
+        contestId: UUID,
+        memberId: UUID,
+        before: UUID?,
+        limit: Int,
+    ): List<Clarification>
+
+    /**
+     * Finds a page of the public clarifications of a contest, newest first.
+     *
+     * @param contestId The ID of the contest.
+     * @param before Only items whose id is lower (older, since ids are UUIDv7) than this cursor, if not null.
+     * @param limit The maximum number of items to return.
+     * @return The clarifications of the page, newest first.
+     */
+    fun findPageByContestIdAndIsPublic(
+        contestId: UUID,
+        before: UUID?,
+        limit: Int,
+    ): List<Clarification>
 }

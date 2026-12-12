@@ -2,6 +2,7 @@ package com.forsetijudge.core.application.service.dashboard
 
 import com.forsetijudge.core.application.TestAuthentication
 import com.forsetijudge.core.application.helper.leaderboard.LeaderboardBuilder
+import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
@@ -72,12 +73,14 @@ class BuildAdminDashboardServiceTest {
         val submission = MockEntityFactory.submission(member = contestant, problem = problem)
         val otherSubmission = MockEntityFactory.submission(member = contestant, problem = problem)
         val execution = MockEntityFactory.execution(submission = submission)
-        whenever(submissionRepository.findAllByContestId(contest.id)).thenReturn(listOf(submission, otherSubmission))
+        whenever(
+            submissionRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE),
+        ).thenReturn(listOf(submission, otherSubmission))
         whenever(executionRepository.findAllBySubmissionIdIn(listOf(submission.id, otherSubmission.id))).thenReturn(listOf(execution))
         whenever(problemRepository.findAllByContestId(contest.id)).thenReturn(listOf(problem))
-        whenever(announcementRepository.findAllByContestId(contest.id)).thenReturn(listOf(announcement))
-        whenever(clarificationRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
-        whenever(printRequestRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
+        whenever(announcementRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)).thenReturn(listOf(announcement))
+        whenever(clarificationRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)).thenReturn(emptyList())
+        whenever(printRequestRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)).thenReturn(emptyList())
         whenever(memberRepository.findAllByContestIdOrRoot(contest.id)).thenReturn(listOf(root, contestant))
 
         val result = service.execute(BuildAdminDashboardUseCase.Command(contest.id))
@@ -89,7 +92,7 @@ class BuildAdminDashboardServiceTest {
         assertEquals(listOf(listOf(execution.id.toString()), emptyList()), result.submissions.map { it.executions.map { e -> e.id } })
         verify(leaderboardBuilder).get(contest, false)
         verify(leaderboardBuilder).get(contest, true)
-        verify(submissionRepository).findAllByContestId(contest.id)
+        verify(submissionRepository).findPageByContestId(contest.id, null, Params.PAGE_SIZE)
     }
 
     @Test

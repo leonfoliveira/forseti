@@ -45,4 +45,30 @@ describe("AxiosClarificationRepository", () => {
       `/v1/contests/contest-1/clarifications/${clarification.id}/publish`,
     );
   });
+
+  it("list gets the page before the cursor", async () => {
+    const page = [MockClarificationResponseDTO()];
+    const client = { get: jest.fn().mockResolvedValue({ data: page }) };
+    const repository = new AxiosClarificationRepository(client as never);
+
+    await expect(repository.list("contest-1", "before-id")).resolves.toEqual(
+      page,
+    );
+    expect(client.get).toHaveBeenCalledWith(
+      "/v1/contests/contest-1/clarifications",
+      { params: { before: "before-id" } },
+    );
+  });
+
+  it("list gets the newest page without a cursor", async () => {
+    const client = { get: jest.fn().mockResolvedValue({ data: [] }) };
+    const repository = new AxiosClarificationRepository(client as never);
+
+    await repository.list("contest-1");
+
+    expect(client.get).toHaveBeenCalledWith(
+      "/v1/contests/contest-1/clarifications",
+      { params: {} },
+    );
+  });
 });

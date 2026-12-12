@@ -2,6 +2,7 @@ package com.forsetijudge.core.application.service.dashboard
 
 import com.forsetijudge.core.application.TestAuthentication
 import com.forsetijudge.core.application.helper.leaderboard.LeaderboardBuilder
+import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.exception.ForbiddenException
@@ -57,9 +58,9 @@ class BuildSpectatorDashboardServiceTest {
                 contestId = contest.id,
             ),
         )
-        whenever(submissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
-        whenever(frozenSubmissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
-        whenever(clarificationRepository.findAllByContestIdAndIsPublic(contest.id)).thenReturn(emptyList())
+        whenever(submissionRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)).thenReturn(emptyList())
+        whenever(frozenSubmissionRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)).thenReturn(emptyList())
+        whenever(clarificationRepository.findPageByContestIdAndIsPublic(contest.id, null, Params.PAGE_SIZE)).thenReturn(emptyList())
         val root = MockEntityFactory.member(type = Member.Type.ROOT)
         whenever(memberRepository.findAllByContestIdOrRoot(contest.id)).thenReturn(listOf(root))
 
@@ -84,13 +85,13 @@ class BuildSpectatorDashboardServiceTest {
                 contestId = contest.id,
             ),
         )
-        whenever(submissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
-        whenever(frozenSubmissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
-        whenever(clarificationRepository.findAllByContestIdAndIsPublic(contest.id)).thenReturn(emptyList())
+        whenever(submissionRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)).thenReturn(emptyList())
+        whenever(frozenSubmissionRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)).thenReturn(emptyList())
+        whenever(clarificationRepository.findPageByContestIdAndIsPublic(contest.id, null, Params.PAGE_SIZE)).thenReturn(emptyList())
 
         assertEquals(contest.id, service.execute(BuildSpectatorDashboardUseCase.Command(contest.id)).contest.id)
         verify(leaderboardBuilder).get(contest, contest.isFrozen(now = OffsetDateTime.now()))
-        verify(frozenSubmissionRepository).findAllByContestId(contest.id)
+        verify(frozenSubmissionRepository).findPageByContestId(contest.id, null, Params.PAGE_SIZE)
     }
 
     @Test

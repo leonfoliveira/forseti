@@ -3,6 +3,7 @@ import { ArrowUp10Icon, PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { PrintRequestStatusBadge } from "@/app/_lib/component/display/badge/PrintRequestStatusBadge";
+import { InfiniteScroll } from "@/app/_lib/component/display/InfiniteScroll";
 import { FormattedDateTime } from "@/app/_lib/component/i18n/FormattedDateTime";
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { Page } from "@/app/_lib/component/page/Page";
@@ -29,6 +30,14 @@ type Props = {
   members: MemberResponseDTO[];
   printRequests: PrintRequestResponseDTO[];
   onCreate?: (printRequest: PrintRequestResponseDTO) => void;
+  /**
+   * Whether older items may exist, to load them when the end of the list scrolls into view.
+   */
+  hasMore?: boolean;
+  /**
+   * Loads the next page of older items.
+   */
+  onLoadMore?: () => Promise<void>;
 } & (
   | {
       canUpdate: true;
@@ -46,6 +55,8 @@ export function PrintRequestsPage({
   onCreate,
   canUpdate,
   onUpdate,
+  hasMore,
+  onLoadMore,
 }: Props) {
   const [isCreateFormOpen, setIsCreateFormOpen] = useState(false);
   const membersById = useMemo(() => EntityUtil.indexById(members), [members]);
@@ -147,6 +158,9 @@ export function PrintRequestsPage({
                 ))}
             </TableBody>
           </Table>
+          {onLoadMore && (
+            <InfiniteScroll hasMore={hasMore} onLoadMore={onLoadMore} />
+          )}
         </CardContent>
       </Card>
     </Page>

@@ -3,6 +3,8 @@ package com.forsetijudge.core.adapter.jpa
 import com.forsetijudge.core.domain.entity.PrintRequest
 import com.forsetijudge.core.port.output.repository.PrintRequestRepository
 import com.forsetijudge.core.util.DateTimeUtil
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
@@ -20,15 +22,27 @@ interface JpaPrintRequestRepository : JpaBaseRepository<PrintRequest> {
         contestId: UUID,
     ): PrintRequest?
 
-    @Query("SELECT pr FROM PrintRequest pr WHERE pr.contest.id = :contestId AND pr.deletedAt IS NULL")
+    @Query(
+        """SELECT pr FROM PrintRequest pr WHERE pr.contest.id = :contestId AND pr.deletedAt IS NULL
+            AND (:before IS NULL OR pr.id < :before) ORDER BY pr.id DESC""",
+    )
     @EntityGraph(attributePaths = ["member", "attachment"])
-    fun findAllByContestId(contestId: UUID): List<PrintRequest>
+    fun findPageByContestId(
+        contestId: UUID,
+        before: UUID?,
+        pageable: Pageable,
+    ): List<PrintRequest>
 
-    @Query("SELECT pr FROM PrintRequest pr WHERE pr.contest.id = :contestId AND pr.member.id = :memberId AND pr.deletedAt IS NULL")
+    @Query(
+        """SELECT pr FROM PrintRequest pr WHERE pr.contest.id = :contestId AND pr.member.id = :memberId AND pr.deletedAt IS NULL
+            AND (:before IS NULL OR pr.id < :before) ORDER BY pr.id DESC""",
+    )
     @EntityGraph(attributePaths = ["member", "attachment"])
-    fun findAllByContestIdAndMemberId(
+    fun findPageByContestIdAndMemberId(
         contestId: UUID,
         memberId: UUID,
+        before: UUID?,
+        pageable: Pageable,
     ): List<PrintRequest>
 }
 
@@ -43,10 +57,16 @@ class JpaPrintRequestRepositoryAdapter(
         contestId: UUID,
     ): PrintRequest? = jpaPrintRequestRepository.findByIdAndContestId(id, contestId)
 
-    override fun findAllByContestId(contestId: UUID): List<PrintRequest> = jpaPrintRequestRepository.findAllByContestId(contestId)
+    override fun findPageByContestId(
+        contestId: UUID,
+        before: UUID?,
+        limit: Int,
+    ): List<PrintRequest> = jpaPrintRequestRepository.findPageByContestId(contestId, before, PageRequest.of(0, limit))
 
-    override fun findAllByContestIdAndMemberId(
+    override fun findPageByContestIdAndMemberId(
         contestId: UUID,
         memberId: UUID,
-    ): List<PrintRequest> = jpaPrintRequestRepository.findAllByContestIdAndMemberId(contestId, memberId)
+        before: UUID?,
+        limit: Int,
+    ): List<PrintRequest> = jpaPrintRequestRepository.findPageByContestIdAndMemberId(contestId, memberId, before, PageRequest.of(0, limit))
 }

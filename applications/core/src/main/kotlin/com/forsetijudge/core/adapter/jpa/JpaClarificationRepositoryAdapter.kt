@@ -3,6 +3,8 @@ package com.forsetijudge.core.adapter.jpa
 import com.forsetijudge.core.domain.entity.Clarification
 import com.forsetijudge.core.port.output.repository.ClarificationRepository
 import com.forsetijudge.core.util.DateTimeUtil
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
@@ -20,20 +22,39 @@ interface JpaClarificationRepository : JpaBaseRepository<Clarification> {
         contestId: UUID,
     ): Clarification?
 
-    @Query("SELECT c FROM Clarification c WHERE c.contest.id = ?1 AND deletedAt IS NULL")
+    @Query(
+        """SELECT c FROM Clarification c WHERE c.contest.id = :contestId AND c.deletedAt IS NULL
+            AND (:before IS NULL OR c.id < :before) ORDER BY c.id DESC""",
+    )
     @EntityGraph(attributePaths = ["contest", "problem", "problem.description", "member", "answer.member"])
-    fun findAllByContestId(contestId: UUID): List<Clarification>
-
-    @Query("SELECT c FROM Clarification c WHERE c.contest.id = ?1 AND (c.member.id = ?2 OR c.isPublic) AND deletedAt IS NULL")
-    @EntityGraph(attributePaths = ["contest", "problem", "problem.description", "member", "answer.member"])
-    fun findAllByContestIdAndMemberIdOrIsPublic(
+    fun findPageByContestId(
         contestId: UUID,
-        memberId: UUID,
+        before: UUID?,
+        pageable: Pageable,
     ): List<Clarification>
 
-    @Query("SELECT c FROM Clarification c WHERE c.contest.id = ?1 AND c.isPublic AND deletedAt IS NULL")
+    @Query(
+        """SELECT c FROM Clarification c WHERE c.contest.id = :contestId AND (c.member.id = :memberId OR c.isPublic) AND c.deletedAt IS NULL
+            AND (:before IS NULL OR c.id < :before) ORDER BY c.id DESC""",
+    )
     @EntityGraph(attributePaths = ["contest", "problem", "problem.description", "member", "answer.member"])
-    fun findAllByContestIdAndIsPublic(contestId: UUID): List<Clarification>
+    fun findPageByContestIdAndMemberIdOrIsPublic(
+        contestId: UUID,
+        memberId: UUID,
+        before: UUID?,
+        pageable: Pageable,
+    ): List<Clarification>
+
+    @Query(
+        """SELECT c FROM Clarification c WHERE c.contest.id = :contestId AND c.isPublic AND c.deletedAt IS NULL
+            AND (:before IS NULL OR c.id < :before) ORDER BY c.id DESC""",
+    )
+    @EntityGraph(attributePaths = ["contest", "problem", "problem.description", "member", "answer.member"])
+    fun findPageByContestIdAndIsPublic(
+        contestId: UUID,
+        before: UUID?,
+        pageable: Pageable,
+    ): List<Clarification>
 }
 
 @Repository
@@ -47,13 +68,23 @@ class JpaClarificationRepositoryAdapter(
         contestId: UUID,
     ): Clarification? = jpaClarificationRepository.findByIdAndContestId(id, contestId)
 
-    override fun findAllByContestId(contestId: UUID): List<Clarification> = jpaClarificationRepository.findAllByContestId(contestId)
+    override fun findPageByContestId(
+        contestId: UUID,
+        before: UUID?,
+        limit: Int,
+    ): List<Clarification> = jpaClarificationRepository.findPageByContestId(contestId, before, PageRequest.of(0, limit))
 
-    override fun findAllByContestIdAndMemberIdOrIsPublic(
+    override fun findPageByContestIdAndMemberIdOrIsPublic(
         contestId: UUID,
         memberId: UUID,
-    ): List<Clarification> = jpaClarificationRepository.findAllByContestIdAndMemberIdOrIsPublic(contestId, memberId)
+        before: UUID?,
+        limit: Int,
+    ): List<Clarification> =
+        jpaClarificationRepository.findPageByContestIdAndMemberIdOrIsPublic(contestId, memberId, before, PageRequest.of(0, limit))
 
-    override fun findAllByContestIdAndIsPublic(contestId: UUID): List<Clarification> =
-        jpaClarificationRepository.findAllByContestIdAndIsPublic(contestId)
+    override fun findPageByContestIdAndIsPublic(
+        contestId: UUID,
+        before: UUID?,
+        limit: Int,
+    ): List<Clarification> = jpaClarificationRepository.findPageByContestIdAndIsPublic(contestId, before, PageRequest.of(0, limit))
 }

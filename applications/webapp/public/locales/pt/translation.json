@@ -76,6 +76,10 @@
             "refusedJudging": "Não resolvido, tentativas erradas: {{wrong}}, em julgamento: {{judging}}",
             "judging": "Tentativas em julgamento: {{judging}}"
           }
+        },
+        "InfiniteScroll": {
+          "error": "Não foi possível carregar os itens mais antigos.",
+          "retry": "Tentar novamente"
         }
       }
     },

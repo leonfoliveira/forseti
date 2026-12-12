@@ -40,4 +40,17 @@ describe("PrintRequestService", () => {
       expect(result).toEqual(expectedResult);
     });
   });
+
+  describe("list", () => {
+    it("should list the page before the cursor", async () => {
+      const page = [MockPrintRequestResponseDTO()];
+      printRequestRepository.list.mockResolvedValue(page);
+
+      await expect(sut.list(contestId, "before-id")).resolves.toEqual(page);
+      expect(printRequestRepository.list).toHaveBeenCalledWith(
+        contestId,
+        "before-id",
+      );
+    });
+  });
 });

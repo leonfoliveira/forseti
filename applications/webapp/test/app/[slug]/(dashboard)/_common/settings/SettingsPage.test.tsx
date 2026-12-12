@@ -16,6 +16,7 @@ import {
   MockLeaderboardResponseDTO,
 } from "@/test/mock/response/MockDTOs";
 import { renderWithProviders } from "@/test/render-with-providers";
+import { PaginationUtil } from "@/util/PaginationUtil";
 
 jest.mock(
   "@/app/[slug]/(dashboard)/_common/settings/SettingsPageContestTab",
@@ -172,7 +173,10 @@ describe("SettingsPage", () => {
       ...SettingsForm.toInputDTO(SettingsForm.fromResponseDTO(contest)),
       startAt: contest.startAt,
     });
-    expect(store.getState().adminDashboard).toEqual(dashboard);
+    expect(store.getState().adminDashboard).toEqual({
+      ...dashboard,
+      hasMore: PaginationUtil.hasMoreOf(dashboard),
+    });
     expect(store.getState().contest).toEqual(updatedContest);
     expect(useToast().success).toHaveBeenCalled();
   });

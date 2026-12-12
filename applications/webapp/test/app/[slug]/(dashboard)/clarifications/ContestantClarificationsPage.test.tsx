@@ -1,10 +1,16 @@
+import { act } from "@testing-library/react";
+
 import { ClarificationsPage } from "@/app/[slug]/(dashboard)/_common/clarifications/ClarificationsPage";
 import { ContestantClarificationsPage } from "@/app/[slug]/(dashboard)/clarifications/ContestantClarificationsPage";
+import { Composition } from "@/config/composition";
 import {
   MockClarificationResponseDTO,
+  MockContestantDashboardResponseDTO,
+  MockContestResponseDTO,
   MockProblemResponseDTO,
 } from "@/test/mock/response/MockDTOs";
 import { renderWithProviders } from "@/test/render-with-providers";
+import { PaginationUtil } from "@/util/PaginationUtil";
 
 jest.mock(
   "@/app/[slug]/(dashboard)/_common/clarifications/ClarificationsPage",
@@ -45,6 +51,34 @@ describe("ContestantClarificationsPage", () => {
     onCreate(newClarification);
     expect(store.getState().contestantDashboard.clarifications).toContainEqual(
       newClarification,
+    );
+  });
+
+  it("loads the clarifications before the oldest one loaded", async () => {
+    const dashboard = MockContestantDashboardResponseDTO();
+    const contest = MockContestResponseDTO();
+    const page = [MockClarificationResponseDTO()];
+    (Composition.clarificationReader.list as jest.Mock).mockResolvedValue(page);
+
+    const { store } = await renderWithProviders(
+      <ContestantClarificationsPage />,
+      {
+        contest,
+        contestantDashboard: dashboard,
+      },
+    );
+    const props = (ClarificationsPage as jest.Mock).mock.calls.at(-1)[0];
+    await act(() => props.onLoadMore());
+
+    expect(Composition.clarificationReader.list).toHaveBeenCalledWith(
+      contest.id,
+      PaginationUtil.oldestId(dashboard.clarifications),
+    );
+    expect(store.getState().contestantDashboard.clarifications).toContainEqual(
+      page[0],
+    );
+    expect(store.getState().contestantDashboard.hasMore?.clarifications).toBe(
+      false,
     );
   });
 });

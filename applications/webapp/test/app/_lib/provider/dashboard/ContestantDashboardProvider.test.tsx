@@ -21,6 +21,7 @@ import {
   MockSubmissionWithCodeResponseDTO,
 } from "@/test/mock/response/MockDTOs";
 import { renderWithProviders } from "@/test/render-with-providers";
+import { PaginationUtil } from "@/util/PaginationUtil";
 
 jest.mock("@/app/_lib/component/page/LoadingPage", () => ({
   LoadingPage: () => <div data-testid="loading-page">Loading</div>,
@@ -94,7 +95,10 @@ describe("ContestantDashboardProvider", () => {
     expect(
       Composition.dashboardReader.getContestantDashboard,
     ).toHaveBeenCalledWith(contest.id);
-    expect(store.getState().contestantDashboard).toEqual(dashboardData);
+    expect(store.getState().contestantDashboard).toEqual({
+      ...dashboardData,
+      hasMore: PaginationUtil.hasMoreOf(dashboardData),
+    });
     expect(screen.getByTestId("child")).toBeInTheDocument();
   });
 

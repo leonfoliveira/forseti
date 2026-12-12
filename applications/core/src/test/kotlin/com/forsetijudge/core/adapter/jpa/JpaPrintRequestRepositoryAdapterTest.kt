@@ -54,7 +54,7 @@ class JpaPrintRequestRepositoryAdapterTest(
     }
 
     @Test
-    fun `findAllByContestId returns the active print requests of the contest`() {
+    fun `findPageByContestId returns the active print requests of the contest newest first`() {
         val contest = persistContest()
         val first = printRequest(contest, persistMember(contest))
         val second = printRequest(contest, persistMember(contest))
@@ -62,20 +62,20 @@ class JpaPrintRequestRepositoryAdapterTest(
         printRequest(otherContest, persistMember(otherContest))
         printRequest(contest, persistMember(contest)).also { adapter.delete(it) }
 
-        val ids = adapter.findAllByContestId(contest.id).map { it.id }
+        val ids = adapter.findPageByContestId(contest.id, null, 50).map { it.id }
 
-        assertEquals(setOf(first.id, second.id), ids.toSet())
+        assertEquals(listOf(first.id, second.id).sortedByDescending { it.toString() }, ids)
     }
 
     @Test
-    fun `findAllByContestIdAndMemberId returns the print requests of the member`() {
+    fun `findPageByContestIdAndMemberId returns the print requests of the member`() {
         val contest = persistContest()
         val member = persistMember(contest)
         val mine = printRequest(contest, member)
         printRequest(contest, persistMember(contest))
         printRequest(contest, member).also { adapter.delete(it) }
 
-        val ids = adapter.findAllByContestIdAndMemberId(contest.id, member.id).map { it.id }
+        val ids = adapter.findPageByContestIdAndMemberId(contest.id, member.id, null, 50).map { it.id }
 
         assertEquals(listOf(mine.id), ids)
     }

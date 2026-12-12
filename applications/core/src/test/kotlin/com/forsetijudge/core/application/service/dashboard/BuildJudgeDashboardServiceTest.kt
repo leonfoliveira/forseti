@@ -2,6 +2,7 @@ package com.forsetijudge.core.application.service.dashboard
 
 import com.forsetijudge.core.application.TestAuthentication
 import com.forsetijudge.core.application.helper.leaderboard.LeaderboardBuilder
+import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -63,11 +65,11 @@ class BuildJudgeDashboardServiceTest {
                 any(),
             ),
         ).thenReturn(MockModelFactory.leaderboard(contestId = contest.id))
-        whenever(submissionRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
-        whenever(clarificationRepository.findAllByContestId(contest.id)).thenReturn(emptyList())
+        whenever(submissionRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)).thenReturn(emptyList())
+        whenever(clarificationRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)).thenReturn(emptyList())
 
         assertEquals(contest.id, service.execute(BuildJudgeDashboardUseCase.Command(contest.id)).contest.id)
-        verify(submissionRepository).findAllByContestId(contest.id)
+        verify(submissionRepository).findPageByContestId(contest.id, null, Params.PAGE_SIZE)
     }
 
     @Test
@@ -80,7 +82,7 @@ class BuildJudgeDashboardServiceTest {
         assertThrows(NotFoundException::class.java) {
             service.execute(BuildJudgeDashboardUseCase.Command(contest.id))
         }
-        verify(submissionRepository, never()).findAllByContestId(any())
+        verify(submissionRepository, never()).findPageByContestId(any(), anyOrNull(), any())
     }
 
     @Test
@@ -94,7 +96,7 @@ class BuildJudgeDashboardServiceTest {
         assertThrows(NotFoundException::class.java) {
             service.execute(BuildJudgeDashboardUseCase.Command(contest.id))
         }
-        verify(submissionRepository, never()).findAllByContestId(any())
+        verify(submissionRepository, never()).findPageByContestId(any(), anyOrNull(), any())
     }
 
     @Test

@@ -62,6 +62,7 @@ import org.springframework.core.type.filter.AnnotationTypeFilter
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 import tools.jackson.databind.DeserializationFeature
@@ -172,6 +173,11 @@ class ApiContractTest {
                     else -> title(response.asString())
                 }
             assertEquals(expectedResponse, endpoint.response, "Response body of $key")
+            assertEquals(
+                contract.get("query")?.propertyNames()?.toSet() ?: emptySet<String>(),
+                endpoint.query,
+                "Query parameters of $key",
+            )
         }
     }
 
@@ -209,6 +215,7 @@ class ApiContractTest {
     private data class ControllerEndpoint(
         val requestBody: String?,
         val response: String?,
+        val query: Set<String>,
     )
 
     private fun controllerEndpoints(): Map<String, ControllerEndpoint> {
@@ -230,7 +237,15 @@ class ApiContractTest {
                             .singleOrNull { it.isAnnotationPresent(RequestBody::class.java) }
                             ?.type
                             ?.simpleName
-                    key to ControllerEndpoint(requestBody, responseOf(ResolvableType.forMethodReturnType(method)))
+                    val query =
+                        method.parameters
+                            .mapNotNull { parameter ->
+                                parameter
+                                    .getAnnotation(
+                                        RequestParam::class.java,
+                                    )?.let { it.name.ifEmpty { it.value }.ifEmpty { parameter.name } }
+                            }.toSet()
+                    key to ControllerEndpoint(requestBody, responseOf(ResolvableType.forMethodReturnType(method)), query)
                 }
             }.toMap()
     }

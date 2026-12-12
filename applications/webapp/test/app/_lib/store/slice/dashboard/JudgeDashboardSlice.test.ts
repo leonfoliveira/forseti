@@ -2,7 +2,6 @@ import {
   JudgeDashboardSlice,
   JudgeDashboardState,
 } from "@/app/_lib/store/slice/dashboard/JudgeDashboardSlice";
-import { MockSubmissionWithCodeAndExecutionsResponseDTO } from "@/test/mock/response/MockDTOs";
 import {
   MockAnnouncementResponseDTO,
   MockClarificationResponseDTO,
@@ -10,7 +9,9 @@ import {
   MockJudgeDashboardResponseDTO,
   MockLeaderboardCellResponseDTO,
   MockLeaderboardResponseDTO,
+  MockSubmissionWithCodeAndExecutionsResponseDTO,
 } from "@/test/mock/response/MockDTOs";
+import { PaginationUtil } from "@/util/PaginationUtil";
 
 describe("JudgeDashboardSlice", () => {
   const stateWithData: JudgeDashboardState = {
@@ -22,7 +23,10 @@ describe("JudgeDashboardSlice", () => {
       undefined,
       JudgeDashboardSlice.actions.set(stateWithData),
     );
-    expect(state).toEqual(stateWithData);
+    expect(state).toEqual({
+      ...stateWithData,
+      hasMore: PaginationUtil.hasMoreOf(stateWithData),
+    });
   });
 
   it("should reset the state", () => {
@@ -158,5 +162,71 @@ describe("JudgeDashboardSlice", () => {
     expect(state.leaderboard).toEqual(leaderboard);
     expect(state.frozenLeaderboard).toEqual(leaderboard);
     expect(state.submissions).toEqual(expect.arrayContaining(submissions));
+  });
+
+  it("appends an older page of submissions", () => {
+    const item = MockSubmissionWithCodeAndExecutionsResponseDTO();
+
+    const state = JudgeDashboardSlice.reducer(
+      stateWithData,
+      JudgeDashboardSlice.actions.appendPage({
+        list: "submissions",
+        items: [item],
+      }),
+    );
+
+    expect(state.submissions).toContainEqual(item);
+    expect(state.hasMore?.submissions).toBe(false);
+  });
+
+  it("appends an older page of announcements", () => {
+    const item = MockAnnouncementResponseDTO();
+
+    const state = JudgeDashboardSlice.reducer(
+      stateWithData,
+      JudgeDashboardSlice.actions.appendPage({
+        list: "announcements",
+        items: [item],
+      }),
+    );
+
+    expect(state.announcements).toContainEqual(item);
+    expect(state.hasMore?.announcements).toBe(false);
+  });
+
+  it("appends an older page of clarifications", () => {
+    const item = MockClarificationResponseDTO();
+
+    const state = JudgeDashboardSlice.reducer(
+      stateWithData,
+      JudgeDashboardSlice.actions.appendPage({
+        list: "clarifications",
+        items: [item],
+      }),
+    );
+
+    expect(state.clarifications).toContainEqual(item);
+    expect(state.hasMore?.clarifications).toBe(false);
+  });
+
+  it("leaves out a live announcement older than the loaded ones while older pages remain", () => {
+    const loaded = {
+      ...MockAnnouncementResponseDTO(),
+      id: "019b0000-0000-7000-8000-000000000002",
+    };
+    const older = {
+      ...MockAnnouncementResponseDTO(),
+      id: "019b0000-0000-7000-8000-000000000001",
+    };
+    const state = JudgeDashboardSlice.reducer(
+      {
+        ...stateWithData,
+        announcements: [loaded],
+        hasMore: { announcements: true },
+      },
+      JudgeDashboardSlice.actions.mergeAnnouncement(older),
+    );
+
+    expect(state.announcements).toEqual([loaded]);
   });
 });

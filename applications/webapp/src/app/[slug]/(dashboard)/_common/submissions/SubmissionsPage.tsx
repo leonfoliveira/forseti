@@ -5,6 +5,7 @@ import React, { useMemo, useState } from "react";
 import { ProblemLetterBadge } from "@/app/_lib/component/display/badge/ProblemLetterBadge";
 import { SubmissionAnswerBadge } from "@/app/_lib/component/display/badge/SubmissionAnswerBadge";
 import { SubmissionStatusBadge } from "@/app/_lib/component/display/badge/SubmissionStatusBadge";
+import { InfiniteScroll } from "@/app/_lib/component/display/InfiniteScroll";
 import { FormattedDateTime } from "@/app/_lib/component/i18n/FormattedDateTime";
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { Page } from "@/app/_lib/component/page/Page";
@@ -63,6 +64,22 @@ type Props = {
     submissions: SubmissionWithCodeAndExecutionsResponseDTO[],
   ) => void;
   onCreatePrintRequest?: (printRequest: PrintRequestResponseDTO) => void;
+  /**
+   * Whether older submissions may exist, to load them when the end of the table scrolls into view.
+   */
+  hasMore?: boolean;
+  /**
+   * Loads the next page of older submissions.
+   */
+  onLoadMore?: () => Promise<void>;
+  /**
+   * Whether older submissions of the member may exist, for the "only mine" view.
+   */
+  memberSubmissionsHasMore?: boolean;
+  /**
+   * Loads the next page of older submissions of the member.
+   */
+  onLoadMoreMemberSubmissions?: () => Promise<void>;
 };
 
 /**
@@ -80,6 +97,10 @@ export function SubmissionsPage({
   onEdit,
   onResubmitAll,
   onCreatePrintRequest,
+  hasMore,
+  onLoadMore,
+  memberSubmissionsHasMore,
+  onLoadMoreMemberSubmissions,
 }: Props) {
   const session = useAppSelector((state) => state.session);
   const contest = useAppSelector((state) => state.contest);
@@ -324,6 +345,21 @@ export function SubmissionsPage({
                 })}
               </TableBody>
             </Table>
+            {isOnlyMine && memberSubmissions !== undefined
+              ? onLoadMoreMemberSubmissions && (
+                  <InfiniteScroll
+                    key="member-submissions"
+                    hasMore={memberSubmissionsHasMore}
+                    onLoadMore={onLoadMoreMemberSubmissions}
+                  />
+                )
+              : onLoadMore && (
+                  <InfiniteScroll
+                    key="submissions"
+                    hasMore={hasMore}
+                    onLoadMore={onLoadMore}
+                  />
+                )}
 
             <Alert className="bg-muted/50 py-2">
               <AlertDescription className="text-xs">

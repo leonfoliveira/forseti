@@ -3,6 +3,8 @@ package com.forsetijudge.core.adapter.jpa
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.DateTimeUtil
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.EntityGraph
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
@@ -19,12 +21,26 @@ interface JpaSubmissionRepository : JpaBaseRepository<Submission> {
     fun findAllByContestId(contestId: UUID): List<Submission>
 
     @Query(
-        """SELECT s FROM Submission s WHERE s.contest.id = ?1 AND s.member.id = ?2 AND deletedAt IS NULL""",
+        """SELECT s FROM Submission s WHERE s.contest.id = :contestId AND s.deletedAt IS NULL
+            AND (:before IS NULL OR s.id < :before) ORDER BY s.id DESC""",
     )
     @EntityGraph(attributePaths = ["member", "problem", "problem.description", "code"])
-    fun findAllByContestIdAndMemberId(
+    fun findPageByContestId(
+        contestId: UUID,
+        before: UUID?,
+        pageable: Pageable,
+    ): List<Submission>
+
+    @Query(
+        """SELECT s FROM Submission s WHERE s.contest.id = :contestId AND s.member.id = :memberId AND s.deletedAt IS NULL
+            AND (:before IS NULL OR s.id < :before) ORDER BY s.id DESC""",
+    )
+    @EntityGraph(attributePaths = ["member", "problem", "problem.description", "code"])
+    fun findPageByContestIdAndMemberId(
         contestId: UUID,
         memberId: UUID,
+        before: UUID?,
+        pageable: Pageable,
     ): List<Submission>
 
     @Query(
@@ -90,10 +106,18 @@ class JpaSubmissionRepositoryAdapter(
     SubmissionRepository {
     override fun findAllByContestId(contestId: UUID): List<Submission> = jpaSubmissionRepository.findAllByContestId(contestId)
 
-    override fun findAllByContestIdAndMemberId(
+    override fun findPageByContestId(
+        contestId: UUID,
+        before: UUID?,
+        limit: Int,
+    ): List<Submission> = jpaSubmissionRepository.findPageByContestId(contestId, before, PageRequest.of(0, limit))
+
+    override fun findPageByContestIdAndMemberId(
         contestId: UUID,
         memberId: UUID,
-    ): List<Submission> = jpaSubmissionRepository.findAllByContestIdAndMemberId(contestId, memberId)
+        before: UUID?,
+        limit: Int,
+    ): List<Submission> = jpaSubmissionRepository.findPageByContestIdAndMemberId(contestId, memberId, before, PageRequest.of(0, limit))
 
     override fun findAllByContestAndUpdatedAtAfter(
         contestId: UUID,

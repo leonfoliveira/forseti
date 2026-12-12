@@ -1,8 +1,10 @@
 import { AttachmentContext } from "@/domain/enumerate/AttachmentContext";
 import { SubmissionAnswer } from "@/domain/enumerate/SubmissionAnswer";
 import { ResubmitSubmissionsRequestDTO } from "@/port/dto/request/submission/ResubmitSubmissionsRequestDTO";
+import { SubmissionResponseDTO } from "@/port/dto/response/submission/SubmissionResponseDTO";
 import { SubmissionWithCodeAndExecutionsResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeAndExecutionsResponseDTO";
 import { SubmissionWithCodeResponseDTO } from "@/port/dto/response/submission/SubmissionWithCodeResponseDTO";
+import { SubmissionReader } from "@/port/input/usecase/submission/SubmissionReader";
 import {
   CreateSubmissionInputDTO,
   SubmissionWriter,
@@ -10,7 +12,7 @@ import {
 import { SubmissionRepository } from "@/port/output/repository/SubmissionRepository";
 import { AttachmentService } from "@/service/AttachmentService";
 
-export class SubmissionService implements SubmissionWriter {
+export class SubmissionService implements SubmissionWriter, SubmissionReader {
   constructor(
     private readonly submissionRepository: SubmissionRepository,
     private readonly attachmentService: AttachmentService,
@@ -55,5 +57,33 @@ export class SubmissionService implements SubmissionWriter {
     filters: ResubmitSubmissionsRequestDTO,
   ): Promise<SubmissionWithCodeAndExecutionsResponseDTO[]> {
     return await this.submissionRepository.resubmitAll(contestId, filters);
+  }
+
+  async list(
+    contestId: string,
+    before?: string,
+  ): Promise<SubmissionResponseDTO[]> {
+    return this.submissionRepository.list(contestId, before);
+  }
+
+  async listMine(
+    contestId: string,
+    before?: string,
+  ): Promise<SubmissionWithCodeResponseDTO[]> {
+    return this.submissionRepository.listMine(contestId, before);
+  }
+
+  async listWithCode(
+    contestId: string,
+    before?: string,
+  ): Promise<SubmissionWithCodeResponseDTO[]> {
+    return this.submissionRepository.listWithCode(contestId, before);
+  }
+
+  async listFull(
+    contestId: string,
+    before?: string,
+  ): Promise<SubmissionWithCodeAndExecutionsResponseDTO[]> {
+    return this.submissionRepository.listFull(contestId, before);
   }
 }
