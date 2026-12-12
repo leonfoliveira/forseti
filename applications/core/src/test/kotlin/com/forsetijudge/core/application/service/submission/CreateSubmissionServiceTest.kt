@@ -174,6 +174,26 @@ class CreateSubmissionServiceTest {
     }
 
     @Test
+    fun `throws ForbiddenException when contest is paused`() {
+        val contest = MockEntityFactory.contest(pausedAt = OffsetDateTime.now())
+        val member = MockEntityFactory.member(contest = contest)
+        TestAuthentication.setMember(member)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
+
+        assertThrows(ForbiddenException::class.java) {
+            service.execute(
+                CreateSubmissionUseCase.Command(
+                    contestId = contest.id,
+                    problemId = IdGenerator.getUUID(),
+                    language = Submission.Language.CPP_17,
+                    code = AttachmentCommandDTO(id = IdGenerator.getUUID()),
+                ),
+            )
+        }
+    }
+
+    @Test
     fun `throws ForbiddenException when contest is not active`() {
         val contest =
             MockEntityFactory.contest(

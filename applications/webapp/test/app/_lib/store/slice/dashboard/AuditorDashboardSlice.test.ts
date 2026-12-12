@@ -120,6 +120,19 @@ describe("AuditorDashboardSlice", () => {
     expect(state.clarifications).toContainEqual(mockClarification);
   });
 
+  it("should set the contest", () => {
+    const contest = MockContestResponseDTO({
+      pausedAt: "2026-01-01T01:00:00.000Z",
+    });
+
+    const state = AuditorDashboardSlice.reducer(
+      stateWithData,
+      AuditorDashboardSlice.actions.setContest(contest),
+    );
+
+    expect(state.contest).toEqual(contest);
+  });
+
   it("should freeze the contest", () => {
     const mockContest = MockContestResponseDTO();
 

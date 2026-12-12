@@ -50,6 +50,26 @@ export class AxiosContestRepository implements ContestRepository {
     return response.data;
   }
 
+  async pause(
+    contestId: string,
+  ): Promise<ContestWithMembersAndProblemsResponseDTO> {
+    const response =
+      await this.axiosClient.patch<ContestWithMembersAndProblemsResponseDTO>(
+        `${this.basePath}/${contestId}:pause`,
+      );
+    return response.data;
+  }
+
+  async resume(
+    contestId: string,
+  ): Promise<ContestWithMembersAndProblemsResponseDTO> {
+    const response =
+      await this.axiosClient.patch<ContestWithMembersAndProblemsResponseDTO>(
+        `${this.basePath}/${contestId}:resume`,
+      );
+    return response.data;
+  }
+
   async forceStart(
     contestId: string,
   ): Promise<ContestWithMembersAndProblemsResponseDTO> {

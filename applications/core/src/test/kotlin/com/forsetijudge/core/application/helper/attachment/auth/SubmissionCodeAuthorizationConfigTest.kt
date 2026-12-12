@@ -77,6 +77,15 @@ class SubmissionCodeAuthorizationConfigTest {
         }
 
         @Test
+        fun `should throw ForbiddenException when contest is paused`() {
+            val pausedContest = MockEntityFactory.contest(pausedAt = OffsetDateTime.now())
+            val otherMember = MockEntityFactory.member(contest = pausedContest)
+            assertThrows<ForbiddenException> {
+                config.authorizeContestantUpload(pausedContest, otherMember)
+            }
+        }
+
+        @Test
         fun `should not throw ForbiddenException when member belongs to contest and contest is active`() {
             assertDoesNotThrow {
                 config.authorizeContestantUpload(contest, member)

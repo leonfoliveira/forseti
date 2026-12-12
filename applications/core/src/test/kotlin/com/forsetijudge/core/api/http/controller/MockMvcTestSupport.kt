@@ -60,6 +60,7 @@ internal object MockMvcTestSupport {
             endAt = timestamp.plusHours(2),
             autoFreezeAt = timestamp.plusHours(1).plusMinutes(30),
             frozenAt = null,
+            pausedAt = null,
             settings =
                 Contest.Settings(
                     autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
@@ -83,6 +84,7 @@ internal object MockMvcTestSupport {
             endAt = timestamp.plusHours(2),
             autoFreezeAt = timestamp.plusHours(1).plusMinutes(30),
             frozenAt = null,
+            pausedAt = null,
             settings =
                 Contest.Settings(
                     autoJudgeMode = Contest.AutoJudgeMode.ENABLED,

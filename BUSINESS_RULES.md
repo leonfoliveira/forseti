@@ -9,7 +9,7 @@ tests that pin the rule, and note in the pull request that the [user guide](http
 | Role | Scope | Can |
 |---|---|---|
 | `ROOT` | All contests (not a contest member) | Create and delete contests; everything `ADMIN` can do |
-| `ADMIN` | One contest | Configure the contest, freeze/unfreeze, force start/end, announce, judge, print |
+| `ADMIN` | One contest | Configure the contest, freeze/unfreeze, pause/resume, force start/end, announce, judge, print |
 | `JUDGE` | One contest | Re-judge, change verdicts, answer and publish clarifications |
 | `STAFF` | One contest | Handle print requests |
 | `AUDITOR` | One contest | Read-only: sees everything `ADMIN` sees except the contest settings and member logins; changes nothing |
@@ -27,7 +27,8 @@ tests that pin the rule, and note in the pull request that the [user guide](http
 ## Contest lifecycle
 
 - A contest runs in the half-open interval **`[startAt, endAt)`**: it has started at `startAt` and has already ended at
-  `endAt` (`domain/entity/Contest.kt`; the webapp's `ContestUtil.getStatus` follows the same rule).
+  `endAt` (`domain/entity/Contest.kt`; the webapp's `ContestUtil.getStatus` follows the same rule). A paused contest has
+  not ended, even past `endAt` (see **Pause** below).
 - `startAt` must be before `endAt` (`UpdateContestUseCase`); a contest has no maximum length.
 - Only `ROOT` creates contests. Slugs are unique, match `^[a-zA-Z0-9_-]+$`, are at most 30 characters, and cannot be one
   of the reserved webapp paths (`assets`, `error`, `locales`, `public`) — see `domain/Params.kt`.
@@ -40,7 +41,16 @@ tests that pin the rule, and note in the pull request that the [user guide](http
   404 for them; only `/v1/sessions/me` and their own private SSE room, which no longer receives events, still work.
 - `ROOT` is identified by its type, not by having no contest: member lookups that also accept `ROOT`
   (`MemberRepository.findByIdAndContestIdOrRoot` and similar) match `contest_id = :contestId OR type = 'ROOT'`.
-- **Force start** sets `startAt = now` (only before the start). **Force end** sets `endAt = now` (only while active).
+- **Force start** sets `startAt = now` (only before the start). **Force end** sets `endAt = now` (only while active) and
+  clears a pause.
+- **Pause**: `ROOT`/`ADMIN` pause an active, not paused contest, setting `pausedAt = now` (`PauseContestService`).
+  While paused, no submission, clarification or print request can be created, and contestants cannot upload code;
+  answering clarifications, updating print requests and judging still work. If `endAt` passes while paused, the pause
+  prevails: the contest has not ended, so it can still be updated (including `endAt`), frozen or force ended. The
+  webapp shows it as `PAUSED`, with a banner on every dashboard and no countdown.
+- **Resume** clears `pausedAt`; if `endAt` has passed, it sets `endAt = now`, so the contest ends when it is resumed
+  (`ResumeContestService`). `autoFreezeAt` is never changed by pausing or resuming, and the penalty still counts the
+  time spent paused.
 - Before the start, only `ROOT`, `ADMIN`, `JUDGE` and `AUDITOR` can access the contest; contestants see a waiting page and
   spectators are refused (`requireMemberCanAccessNotStartedContest`, dashboard services).
 - Limits: up to 500 members, 20 problems, 100 test cases per problem; time limit 1–10,000 ms; memory limit 1–1,024 MB;
@@ -63,8 +73,9 @@ tests that pin the rule, and note in the pull request that the [user guide](http
 
 ## Submissions and judging
 
-- Only contestants submit, only while the contest is active, only in a language the contest allows, for a problem of the
-  contest (`CreateSubmissionService`). Languages: `C_17`, `CPP_17`, `JAVA_21`, `KOTLIN_2`, `PYTHON_312`, `NODE_22`.
+- Only contestants submit, only while the contest is active and not paused, only in a language the contest allows, for a
+  problem of the contest (`CreateSubmissionService`). Languages: `C_17`, `CPP_17`, `JAVA_21`, `KOTLIN_2`, `PYTHON_312`,
+  `NODE_22`.
 - Status flow: `JUDGING` → `JUDGED` (with an answer) or `FAILED` (the autojudge could not judge it).
   - The contest's `autoJudgeMode` decides what happens with autojudge verdicts (`Contest.isAutoJudgeRecommendation`):
     - `ENABLED`: every verdict is final;
@@ -138,15 +149,15 @@ Implemented in `application/helper/leaderboard/` and mirrored for live updates i
 
 ## Clarifications, announcements and print requests
 
-- **Clarifications** (only when `isClarificationEnabled`): contestants ask while the contest is active, optionally about a
-  problem. `JUDGE`/`ADMIN` answer once; an answered clarification can be published to everyone. Contestants see their
-  own clarifications and the published ones.
+- **Clarifications** (only when `isClarificationEnabled`): contestants ask while the contest is active and not paused,
+  optionally about a problem. `JUDGE`/`ADMIN` answer once; an answered clarification can be published to everyone.
+  Contestants see their own clarifications and the published ones.
 - **Announcements**: created by `ADMIN`, visible to everyone in the contest.
-- **Print requests** (only when `isPrintRequestEnabled`): while the contest is active, a contestant requests a print of
-  **their own** `SUBMISSION_CODE` attachment: either a submission's code or a file uploaded only to be printed. The two
-  are not distinguished in the database. An uncommitted attachment is committed when the request is created; an
-  already committed one (a submission's code) is reused, and the same attachment may be printed more than once
-  (`application/service/printrequest/CreatePrintRequestService.kt`). `STAFF`/`ADMIN` move it from `PENDING` to
+- **Print requests** (only when `isPrintRequestEnabled`): while the contest is active and not paused, a contestant
+  requests a print of **their own** `SUBMISSION_CODE` attachment: either a submission's code or a file uploaded only to
+  be printed. The two are not distinguished in the database. An uncommitted attachment is committed when the request is
+  created; an already committed one (a submission's code) is reused, and the same attachment may be printed more than
+  once (`application/service/printrequest/CreatePrintRequestService.kt`). `STAFF`/`ADMIN` move it from `PENDING` to
   `COMPLETED` or `REFUSED`, once.
 
 ## Attachments

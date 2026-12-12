@@ -52,4 +52,22 @@ interface ContestEvent : BusinessEvent {
         val contestId: UUID,
         val frozenAt: OffsetDateTime,
     ) : ContestEvent
+
+    /**
+     * Event triggered when a contest is paused.
+     *
+     * @property contestId The contest that was paused.
+     */
+    data class Paused(
+        val contestId: UUID,
+    ) : ContestEvent
+
+    /**
+     * Event triggered when a contest is resumed.
+     *
+     * @property contestId The contest that was resumed.
+     */
+    data class Resumed(
+        val contestId: UUID,
+    ) : ContestEvent
 }

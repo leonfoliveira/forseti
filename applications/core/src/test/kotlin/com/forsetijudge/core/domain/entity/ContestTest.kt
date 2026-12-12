@@ -144,6 +144,29 @@ class ContestTest {
 
     @ParameterizedTest
     @CsvSource(
+        "2024-01-01T11:00:00Z",
+        "2024-01-01T12:00:00Z",
+        "2024-01-01T13:00:00Z",
+    )
+    fun `should not have ended while paused, even past endAt`(now: OffsetDateTime) {
+        val contest = contestBetween(START_AT, END_AT)
+        contest.pausedAt = OffsetDateTime.parse("2024-01-01T11:00:00Z")
+
+        assertEquals(false, contest.hasEnded(now))
+        assertEquals(true, contest.isActive(now))
+    }
+
+    @Test
+    fun `should return whether the contest is paused`() {
+        val contest = contestBetween(START_AT, END_AT)
+        assertEquals(false, contest.isPaused())
+
+        contest.pausedAt = OffsetDateTime.parse("2024-01-01T11:00:00Z")
+        assertEquals(true, contest.isPaused())
+    }
+
+    @ParameterizedTest
+    @CsvSource(
         ", 2024-01-01T11:00:00Z, false",
         "2024-01-01T11:00:00Z, 2024-01-01T10:59:59.999Z, false",
         "2024-01-01T11:00:00Z, 2024-01-01T11:00:00Z, true",

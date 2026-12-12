@@ -23,6 +23,8 @@ export type StaffDashboardRoomEvents = {
   CLARIFICATION_PUBLISHED: (clarification: ClarificationResponseDTO) => void;
   CONTEST_UPDATED: (payload: ContestUpdatedPayloadDTO) => void;
   CONTEST_FROZEN: (contest: ContestResponseDTO) => void;
+  CONTEST_PAUSED: (contest: ContestResponseDTO) => void;
+  CONTEST_RESUMED: (contest: ContestResponseDTO) => void;
   CONTEST_UNFROZEN: (data: {
     contest: ContestResponseDTO;
     leaderboard: LeaderboardResponseDTO;

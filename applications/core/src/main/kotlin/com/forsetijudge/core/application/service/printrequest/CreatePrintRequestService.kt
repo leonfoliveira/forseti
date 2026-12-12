@@ -54,6 +54,7 @@ class CreatePrintRequestService(
             .requireMemberToBelong()
             .requireMemberType(Member.Type.CONTESTANT, Member.Type.UNOFFICIAL_CONTESTANT)
             .requireContestActive(dateTimeUtil.now())
+            .requireContestNotPaused()
             .throwIfErrors()
 
         if (!contest.settings.isPrintRequestEnabled) {

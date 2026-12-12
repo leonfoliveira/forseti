@@ -60,6 +60,11 @@ class Contest(
     @Column(name = "frozen_at", nullable = false)
     var frozenAt: OffsetDateTime? = null,
     /**
+     * The time when the contest was paused. While paused, nothing can be created and the contest does not end.
+     */
+    @Column(name = "paused_at")
+    var pausedAt: OffsetDateTime? = null,
+    /**
      * The IP CIDRs that are allowed to access the contest.
      */
     @Column(name = "ip_cidrs", nullable = false)
@@ -130,7 +135,10 @@ class Contest(
 
     fun hasStarted(now: OffsetDateTime): Boolean = !startAt.isAfter(now)
 
-    fun hasEnded(now: OffsetDateTime): Boolean = !endAt.isAfter(now)
+    // A paused contest has not ended, even past endAt: the pause prevails until it is resumed
+    fun hasEnded(now: OffsetDateTime): Boolean = !isPaused() && !endAt.isAfter(now)
+
+    fun isPaused(): Boolean = pausedAt != null
 
     // The contest runs in [startAt, endAt): at endAt it has already ended
     fun isActive(now: OffsetDateTime): Boolean = hasStarted(now) && !hasEnded(now)

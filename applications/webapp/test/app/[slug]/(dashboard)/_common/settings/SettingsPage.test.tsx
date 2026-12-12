@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 
+import { useContestStatusWatcher } from "@/app/_lib/hook/useContestStatusWatcher";
 import { useToast } from "@/app/_lib/hook/useToast";
 import { SettingsForm } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
 import { SettingsPage } from "@/app/[slug]/(dashboard)/_common/settings/SettingsPage";
@@ -61,10 +62,36 @@ jest.mock("@/app/_lib/component/shadcn/tabs", () => {
   };
 });
 jest.mock("@/app/_lib/hook/useContestStatusWatcher", () => ({
-  useContestStatusWatcher: () => ContestStatus.IN_PROGRESS,
+  useContestStatusWatcher: jest.fn(() => ContestStatus.IN_PROGRESS),
 }));
 
 describe("SettingsPage", () => {
+  afterEach(() => {
+    (useContestStatusWatcher as jest.Mock).mockImplementation(
+      () => ContestStatus.IN_PROGRESS,
+    );
+  });
+
+  it("warns that changes affect the contest while it is paused", async () => {
+    (useContestStatusWatcher as jest.Mock).mockImplementation(
+      () => ContestStatus.PAUSED,
+    );
+
+    await renderWithProviders(
+      <SettingsPage
+        contest={MockContestWithMembersAndProblemsDTO()}
+        leaderboard={MockLeaderboardResponseDTO()}
+      />,
+      { contest: MockContestResponseDTO() },
+    );
+
+    expect(
+      screen.getAllByText(
+        "Contest is currently in progress. Changes may affect the ongoing contest.",
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
   it("shows tabs and the contest settings panel initially", async () => {
     await renderWithProviders(
       <SettingsPage

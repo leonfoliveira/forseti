@@ -58,6 +58,21 @@ class ForceEndContestServiceTest {
     }
 
     @Test
+    fun `ends paused contest and clears the pause`() {
+        val contest = MockEntityFactory.contest(endAt = now.minusMinutes(1), pausedAt = now.minusMinutes(10))
+        val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
+        TestAuthentication.setMember(admin)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
+
+        val response = service.execute(ForceEndContestUseCase.Command(contest.id))
+
+        assertEquals(now, response.endAt)
+        assertEquals(null, response.pausedAt)
+        verify(contests).save(contest)
+    }
+
+    @Test
     fun `throws NotFoundException when contest does not exist`() {
         val contestId = IdGenerator.getUUID()
         val admin = MockEntityFactory.member(type = Member.Type.ADMIN)

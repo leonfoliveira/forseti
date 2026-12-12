@@ -70,6 +70,13 @@ class ContestAuthorizer(
         return this
     }
 
+    fun requireContestNotPaused(): ContestAuthorizer {
+        if (contest.isPaused()) {
+            return append("Contest is paused")
+        }
+        return this
+    }
+
     fun requireMemberToBelong(): ContestAuthorizer {
         if (member == null) {
             throw InternalServerException("Member is required to perform this action")

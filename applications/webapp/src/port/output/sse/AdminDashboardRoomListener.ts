@@ -29,6 +29,8 @@ export type AdminDashboardRoomEvents = {
   CLARIFICATION_PUBLISHED: (clarification: ClarificationResponseDTO) => void;
   CONTEST_UPDATED: (payload: ContestUpdatedPayloadDTO) => void;
   CONTEST_FROZEN: (contest: ContestWithMembersAndProblemsResponseDTO) => void;
+  CONTEST_PAUSED: (contest: ContestWithMembersAndProblemsResponseDTO) => void;
+  CONTEST_RESUMED: (contest: ContestWithMembersAndProblemsResponseDTO) => void;
   CONTEST_UNFROZEN: (data: {
     contest: ContestWithMembersAndProblemsResponseDTO;
     leaderboard: LeaderboardResponseDTO;

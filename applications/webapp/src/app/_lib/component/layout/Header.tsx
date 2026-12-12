@@ -140,7 +140,8 @@ export function Header() {
       <div className="flex items-center justify-center sm:col-start-2">
         <div className="flex items-center justify-center gap-3">
           <ContestStatusBadge status={contestStatus} data-testid="status" />
-          {contestStatus !== ContestStatus.ENDED && (
+          {(contestStatus === ContestStatus.NOT_STARTED ||
+            contestStatus === ContestStatus.IN_PROGRESS) && (
             <CountdownClock
               className="font-mono text-sm font-semibold tabular-nums"
               to={

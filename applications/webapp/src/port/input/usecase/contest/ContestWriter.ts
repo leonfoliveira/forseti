@@ -51,6 +51,22 @@ export interface ContestWriter {
   ): Promise<ContestWithMembersAndProblemsResponseDTO>;
 
   /**
+   * Pause the contest, preventing submissions, clarifications and print requests.
+   *
+   * @param contestId ID of the contest to pause
+   * @return The updated contest
+   */
+  pause(contestId: string): Promise<ContestWithMembersAndProblemsResponseDTO>;
+
+  /**
+   * Resume a paused contest. If its end time has passed, the contest ends.
+   *
+   * @param contestId ID of the contest to resume
+   * @return The updated contest
+   */
+  resume(contestId: string): Promise<ContestWithMembersAndProblemsResponseDTO>;
+
+  /**
    * Force start a contest immediately.
    *
    * @param contestId ID of the contest to start

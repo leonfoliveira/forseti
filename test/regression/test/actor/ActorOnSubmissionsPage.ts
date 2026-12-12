@@ -142,6 +142,14 @@ export class ActorOnSubmissionsPage extends Actor {
     await this.closeToasts();
   }
 
+  async checkCannotCreateSubmission() {
+    await expect(this.page.getByTestId("pause-banner")).toBeVisible();
+    await expect(this.page.getByTestId("submissions-table")).toBeVisible();
+    await expect(this.page.getByTestId("open-create-form-button")).toHaveCount(
+      0,
+    );
+  }
+
   async createSubmission(submission: Submission) {
     const submissionsTable = this.page.getByTestId("submissions-table");
     const submissionRowsBefore = submissionsTable.getByTestId("submission-row");

@@ -463,4 +463,209 @@ describe("SettingsPageContestTab", () => {
 
     expect(screen.getByTestId("force-toggle-button")).toBeDisabled();
   });
+
+  describe("pause toggle", () => {
+    const future = () => new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const past = () => new Date(Date.now() - 60 * 60 * 1000).toISOString();
+
+    async function renderTab(
+      contest: ReturnType<typeof MockContestWithMembersAndProblemsDTO>,
+      status: ContestStatus,
+    ) {
+      (useContestStatusWatcher as jest.Mock).mockReturnValue(status);
+      const { result: form } = await renderHookWithProviders(() =>
+        useForm<SettingsFormType>(),
+      );
+      return renderWithProviders(
+        <SettingsPageContestTab
+          contest={contest}
+          leaderboard={MockLeaderboardResponseDTO()}
+          form={form.current}
+        />,
+      );
+    }
+
+    async function openAndConfirm() {
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("pause-toggle-button"));
+      });
+      await act(async () => {
+        fireEvent.click(
+          screen.getAllByTestId("confirmation-dialog-confirm-button")[2],
+        );
+      });
+    }
+
+    it("pauses contest after confirmation", async () => {
+      const contest = MockContestWithMembersAndProblemsDTO({
+        endAt: future(),
+        pausedAt: undefined,
+      });
+      const updatedContest = MockContestWithMembersAndProblemsDTO({
+        endAt: contest.endAt,
+        pausedAt: new Date().toISOString(),
+      });
+      (Composition.contestWriter.pause as jest.Mock).mockResolvedValue(
+        updatedContest,
+      );
+      const { store } = await renderTab(contest, ContestStatus.IN_PROGRESS);
+
+      expect(screen.getByTestId("pause-toggle-button")).toHaveTextContent(
+        "Pause",
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("pause-toggle-button"));
+      });
+      expect(
+        screen.getAllByTestId("confirmation-dialog-title")[2],
+      ).toHaveTextContent("Pause Confirmation");
+      expect(
+        screen.queryByTestId("resume-ended-warning"),
+      ).not.toBeInTheDocument();
+      expect(Composition.contestWriter.pause).not.toHaveBeenCalled();
+      await act(async () => {
+        fireEvent.click(
+          screen.getAllByTestId("confirmation-dialog-confirm-button")[2],
+        );
+      });
+
+      expect(Composition.contestWriter.pause).toHaveBeenCalledWith(contest.id);
+      expect(useToast().success).toHaveBeenCalled();
+      const { members, problems, ...contestFields } = updatedContest;
+      expect(store.getState().adminDashboard.contest).toEqual(contestFields);
+      expect(store.getState().adminDashboard.members).toEqual(members);
+      expect(store.getState().adminDashboard.problems).toEqual(problems);
+      expect(store.getState().contest).toEqual(updatedContest);
+    });
+
+    it("does not pause when the confirmation is cancelled", async () => {
+      const contest = MockContestWithMembersAndProblemsDTO({
+        endAt: future(),
+        pausedAt: undefined,
+      });
+      await renderTab(contest, ContestStatus.IN_PROGRESS);
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("pause-toggle-button"));
+      });
+      await act(async () => {
+        fireEvent.click(
+          screen.getAllByTestId("confirmation-dialog-cancel-button")[2],
+        );
+      });
+
+      expect(Composition.contestWriter.pause).not.toHaveBeenCalled();
+    });
+
+    it("shows toast on pause failure", async () => {
+      const contest = MockContestWithMembersAndProblemsDTO({
+        endAt: future(),
+        pausedAt: undefined,
+      });
+      (Composition.contestWriter.pause as jest.Mock).mockRejectedValue(
+        new Error("Pause failed"),
+      );
+      await renderTab(contest, ContestStatus.IN_PROGRESS);
+
+      await openAndConfirm();
+
+      expect(Composition.contestWriter.pause).toHaveBeenCalledWith(contest.id);
+      expect(useToast().error).toHaveBeenCalled();
+    });
+
+    it("resumes contest without warning when the end time is in the future", async () => {
+      const contest = MockContestWithMembersAndProblemsDTO({
+        endAt: future(),
+        pausedAt: new Date().toISOString(),
+      });
+      const updatedContest = MockContestWithMembersAndProblemsDTO({
+        endAt: contest.endAt,
+        pausedAt: undefined,
+      });
+      (Composition.contestWriter.resume as jest.Mock).mockResolvedValue(
+        updatedContest,
+      );
+      const { store } = await renderTab(contest, ContestStatus.PAUSED);
+
+      expect(screen.getByTestId("pause-toggle-button")).toHaveTextContent(
+        "Resume",
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("pause-toggle-button"));
+      });
+      expect(
+        screen.getAllByTestId("confirmation-dialog-title")[2],
+      ).toHaveTextContent("Resume Confirmation");
+      expect(
+        screen.queryByTestId("resume-ended-warning"),
+      ).not.toBeInTheDocument();
+      await act(async () => {
+        fireEvent.click(
+          screen.getAllByTestId("confirmation-dialog-confirm-button")[2],
+        );
+      });
+
+      expect(Composition.contestWriter.resume).toHaveBeenCalledWith(contest.id);
+      expect(useToast().success).toHaveBeenCalled();
+      expect(store.getState().contest).toEqual(updatedContest);
+    });
+
+    it("warns that resuming ends the contest when the end time has passed", async () => {
+      const contest = MockContestWithMembersAndProblemsDTO({
+        endAt: past(),
+        pausedAt: past(),
+      });
+      await renderTab(contest, ContestStatus.PAUSED);
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("pause-toggle-button"));
+      });
+
+      expect(screen.getByTestId("resume-ended-warning")).toHaveTextContent(
+        "The contest end time has already passed",
+      );
+      expect(Composition.contestWriter.resume).not.toHaveBeenCalled();
+    });
+
+    it("shows toast on resume failure", async () => {
+      const contest = MockContestWithMembersAndProblemsDTO({
+        endAt: future(),
+        pausedAt: new Date().toISOString(),
+      });
+      (Composition.contestWriter.resume as jest.Mock).mockRejectedValue(
+        new Error("Resume failed"),
+      );
+      await renderTab(contest, ContestStatus.PAUSED);
+
+      await openAndConfirm();
+
+      expect(Composition.contestWriter.resume).toHaveBeenCalledWith(contest.id);
+      expect(useToast().error).toHaveBeenCalled();
+    });
+
+    it.each([ContestStatus.NOT_STARTED, ContestStatus.ENDED])(
+      "disables pause button when contest is %s",
+      async (status) => {
+        const contest = MockContestWithMembersAndProblemsDTO({
+          pausedAt: undefined,
+        });
+        await renderTab(contest, status);
+
+        expect(screen.getByTestId("pause-toggle-button")).toBeDisabled();
+      },
+    );
+
+    it("allows freezing while the contest is paused", async () => {
+      const contest = MockContestWithMembersAndProblemsDTO({
+        endAt: future(),
+        frozenAt: undefined,
+        pausedAt: new Date().toISOString(),
+      });
+      await renderTab(contest, ContestStatus.PAUSED);
+
+      expect(screen.getByTestId("freeze-toggle-button")).toBeEnabled();
+      expect(screen.getByTestId("pause-toggle-button")).toBeEnabled();
+      expect(screen.getByTestId("force-toggle-button")).toBeEnabled();
+    });
+  });
 });

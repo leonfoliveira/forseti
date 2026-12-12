@@ -1,10 +1,15 @@
 import type { ParseKeys } from "i18next";
-import { TriangleAlertIcon } from "lucide-react";
+import { AlertCircleIcon, TriangleAlertIcon } from "lucide-react";
 import { UseFormReturn } from "react-hook-form";
 
 import { ConfirmationDialog } from "@/app/_lib/component/feedback/ConfirmationDialog";
 import { ControlledField } from "@/app/_lib/component/form/ControlledField";
 import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/app/_lib/component/shadcn/alert";
 import { Button } from "@/app/_lib/component/shadcn/button";
 import { Checkbox } from "@/app/_lib/component/shadcn/checkbox";
 import {
@@ -60,16 +65,22 @@ export function SettingsPageContestTab({
 }: Props) {
   const freezeState = useLoadableState();
   const forceState = useLoadableState();
+  const pauseState = useLoadableState();
   const contestStatus = useContestStatusWatcher();
   const dispatch = useAppDispatch();
   const toast = useToast();
 
   const freezeConfirmationDialog = useDialog();
   const forceConfirmationDialog = useDialog();
+  const pauseConfirmationDialog = useDialog();
 
   const languageError = form.formState.errors.contest?.languages?.message;
 
   const isContestFrozen = ContestUtil.isFrozen(contest);
+  const isContestPaused = ContestUtil.isPaused(contest);
+  // Resuming a contest whose end time passed during the pause ends it immediately
+  const willResumeEndContest =
+    isContestPaused && new Date(contest.endAt) <= new Date();
 
   async function toggleFreeze() {
     const method = isContestFrozen
@@ -100,6 +111,40 @@ export function SettingsPageContestTab({
       Composition.logger.debug("Freeze toggled successfully");
     } catch (error) {
       await freezeState.fail(error, {
+        default: () => toast.error(errorMessage),
+      });
+    }
+  }
+
+  async function togglePause() {
+    const method = isContestPaused
+      ? Composition.contestWriter.resume.bind(Composition.contestWriter)
+      : Composition.contestWriter.pause.bind(Composition.contestWriter);
+    const successMessage: ParseKeys = isContestPaused
+      ? "[slug].(dashboard)._common.settings.SettingsPageContestTab.resumeSuccess"
+      : "[slug].(dashboard)._common.settings.SettingsPageContestTab.pauseSuccess";
+    const errorMessage: ParseKeys = isContestPaused
+      ? "[slug].(dashboard)._common.settings.SettingsPageContestTab.resumeFailed"
+      : "[slug].(dashboard)._common.settings.SettingsPageContestTab.pauseFailed";
+
+    Composition.logger.debug(
+      `Toggling pause. Current state: ${isContestPaused}`,
+    );
+    pauseState.start();
+
+    try {
+      const updatedContest = await method(contest.id);
+
+      toast.success(successMessage);
+      dispatch(AdminDashboardSlice.actions.setContest(updatedContest));
+      dispatch(ContestSlice.actions.set(updatedContest));
+      form.reset(SettingsForm.fromResponseDTO(updatedContest));
+      pauseConfirmationDialog.close();
+      pauseState.finish();
+
+      Composition.logger.debug("Pause toggled successfully");
+    } catch (error) {
+      await pauseState.fail(error, {
         default: () => toast.error(errorMessage),
       });
     }
@@ -321,13 +366,34 @@ export function SettingsPageContestTab({
             isUpdateLoading ||
             freezeState.isLoading ||
             (isContestFrozen && contestStatus === ContestStatus.NOT_STARTED) ||
-            (!isContestFrozen && contestStatus !== ContestStatus.IN_PROGRESS)
+            (!isContestFrozen &&
+              contestStatus !== ContestStatus.IN_PROGRESS &&
+              contestStatus !== ContestStatus.PAUSED)
           }
         >
           {isContestFrozen ? (
             <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageContestTab.buttonUnfreeze" />
           ) : (
             <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageContestTab.buttonFreeze" />
+          )}
+        </Button>
+
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={pauseConfirmationDialog.open}
+          data-testid="pause-toggle-button"
+          disabled={
+            isUpdateLoading ||
+            pauseState.isLoading ||
+            (contestStatus !== ContestStatus.IN_PROGRESS &&
+              contestStatus !== ContestStatus.PAUSED)
+          }
+        >
+          {isContestPaused ? (
+            <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageContestTab.buttonResume" />
+          ) : (
+            <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageContestTab.buttonPause" />
           )}
         </Button>
 
@@ -384,6 +450,42 @@ export function SettingsPageContestTab({
         }
         isLoading={forceState.isLoading}
         data-testid="force-confirmation-dialog"
+      />
+
+      <ConfirmationDialog
+        isOpen={pauseConfirmationDialog.isOpen}
+        icon={<TriangleAlertIcon />}
+        title={
+          isContestPaused
+            ? "[slug].(dashboard)._common.settings.SettingsPageContestTab.resumeDialogTitle"
+            : "[slug].(dashboard)._common.settings.SettingsPageContestTab.pauseDialogTitle"
+        }
+        description={
+          isContestPaused
+            ? "[slug].(dashboard)._common.settings.SettingsPageContestTab.resumeDialogDescription"
+            : "[slug].(dashboard)._common.settings.SettingsPageContestTab.pauseDialogDescription"
+        }
+        content={
+          willResumeEndContest && (
+            <Alert
+              variant="destructive"
+              className="mt-2"
+              data-testid="resume-ended-warning"
+            >
+              <AlertCircleIcon />
+              <AlertTitle className="line-clamp-none">
+                <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageContestTab.resumeEndedWarningTitle" />
+              </AlertTitle>
+              <AlertDescription>
+                <FormattedMessage id="[slug].(dashboard)._common.settings.SettingsPageContestTab.resumeEndedWarningDescription" />
+              </AlertDescription>
+            </Alert>
+          )
+        }
+        onCancel={pauseConfirmationDialog.close}
+        onConfirm={togglePause}
+        isLoading={pauseState.isLoading}
+        data-testid="pause-confirmation-dialog"
       />
     </>
   );

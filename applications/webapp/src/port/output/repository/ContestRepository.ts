@@ -42,6 +42,22 @@ export interface ContestRepository {
   ): Promise<ContestWithMembersAndProblemsResponseDTO>;
 
   /**
+   * Pause a contest by its ID.
+   *
+   * @param contestId ID of the contest
+   * @returns The updated contest
+   */
+  pause(contestId: string): Promise<ContestWithMembersAndProblemsResponseDTO>;
+
+  /**
+   * Resume a paused contest by its ID.
+   *
+   * @param contestId ID of the contest
+   * @returns The updated contest
+   */
+  resume(contestId: string): Promise<ContestWithMembersAndProblemsResponseDTO>;
+
+  /**
    * Force start a contest by its ID.
    *
    * @param contestId ID of the contest

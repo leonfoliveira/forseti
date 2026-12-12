@@ -149,7 +149,9 @@ export class Actor {
     const signOutButton = header.getByTestId("sign-out").last();
 
     await expect(countdown).toBeVisible({
-      visible: contest.status !== ContestStatus.ENDED,
+      visible:
+        contest.status === ContestStatus.NOT_STARTED ||
+        contest.status === ContestStatus.IN_PROGRESS,
     });
     await expect(themeToggle).toBeVisible();
     await expect(signOutButton).toBeVisible({

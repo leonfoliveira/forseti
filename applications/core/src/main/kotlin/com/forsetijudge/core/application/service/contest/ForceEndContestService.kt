@@ -53,6 +53,7 @@ class ForceEndContestService(
             .throwIfErrors()
 
         contest.endAt = dateTimeUtil.now()
+        contest.pausedAt = null
         contestRepository.save(contest)
         businessEventPublisher.publish(ContestEvent.Updated(contest.id, member.id))
 

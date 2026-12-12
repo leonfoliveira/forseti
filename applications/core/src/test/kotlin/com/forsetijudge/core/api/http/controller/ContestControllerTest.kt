@@ -12,6 +12,8 @@ import com.forsetijudge.core.port.input.usecase.contest.FindContestBySlugUseCase
 import com.forsetijudge.core.port.input.usecase.contest.ForceEndContestUseCase
 import com.forsetijudge.core.port.input.usecase.contest.ForceStartContestUseCase
 import com.forsetijudge.core.port.input.usecase.contest.FreezeContestUseCase
+import com.forsetijudge.core.port.input.usecase.contest.PauseContestUseCase
+import com.forsetijudge.core.port.input.usecase.contest.ResumeContestUseCase
 import com.forsetijudge.core.port.input.usecase.contest.UnfreezeContestUseCase
 import com.forsetijudge.core.port.input.usecase.contest.UpdateContestUseCase
 import org.junit.jupiter.api.Test
@@ -40,10 +42,12 @@ class ContestControllerTest {
     private val forceEnd = mock<ForceEndContestUseCase>()
     private val freeze = mock<FreezeContestUseCase>()
     private val unfreeze = mock<UnfreezeContestUseCase>()
+    private val pause = mock<PauseContestUseCase>()
+    private val resume = mock<ResumeContestUseCase>()
     private val delete = mock<DeleteContestUseCase>()
     private val mvc =
         MockMvcTestSupport.mvc(
-            ContestController(findBySlug, findAll, create, update, forceStart, forceEnd, freeze, unfreeze, delete),
+            ContestController(findBySlug, findAll, create, update, forceStart, forceEnd, freeze, unfreeze, pause, resume, delete),
         )
     private val contestId = UUID.randomUUID()
     private val timestamp = OffsetDateTime.parse("2026-10-02T12:00:00Z")
@@ -225,6 +229,25 @@ class ContestControllerTest {
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.id").value(contestId.toString()))
         verify(unfreeze).execute(UnfreezeContestUseCase.Command(contestId))
+    }
+
+    @Test
+    fun `routes pause and resume with contest id`() {
+        val response = MockMvcTestSupport.contestWithDetailsResponse(contestId)
+        whenever(pause.execute(any())).thenReturn(response)
+        whenever(resume.execute(any())).thenReturn(response)
+
+        mvc
+            .perform(patch("/v1/contests/$contestId:pause"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.id").value(contestId.toString()))
+        verify(pause).execute(PauseContestUseCase.Command(contestId))
+
+        mvc
+            .perform(patch("/v1/contests/$contestId:resume"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.id").value(contestId.toString()))
+        verify(resume).execute(ResumeContestUseCase.Command(contestId))
     }
 
     @Test

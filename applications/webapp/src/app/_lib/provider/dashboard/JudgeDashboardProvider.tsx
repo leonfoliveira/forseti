@@ -4,6 +4,7 @@ import { ContestUpdatedBanner } from "@/app/_lib/component/feedback/ContestUpdat
 import { DisconnectionBanner } from "@/app/_lib/component/feedback/DisconnectionBanner";
 import { FreezeBanner } from "@/app/_lib/component/feedback/FreezeBanner";
 import { ListenerStatusMarker } from "@/app/_lib/component/feedback/ListenerStatusMarker";
+import { PauseBanner } from "@/app/_lib/component/feedback/PauseBanner";
 import { ErrorPage } from "@/app/_lib/component/page/ErrorPage";
 import { LoadingPage } from "@/app/_lib/component/page/LoadingPage";
 import { useDashboardReseter } from "@/app/_lib/hook/useDashboardReseter";
@@ -72,6 +73,8 @@ export function JudgeDashboardProvider({
             CLARIFICATION_PUBLISHED: receiveClarificationPublished,
             CONTEST_UPDATED: receiveContestUpdated,
             CONTEST_FROZEN: receiveContestFrozen,
+            CONTEST_PAUSED: receiveContestPaused,
+            CONTEST_RESUMED: receiveContestResumed,
             CONTEST_UNFROZEN: receiveContestUnfrozen,
           },
           () => setListenerStatus(ListenerStatus.FAILURE),
@@ -221,6 +224,20 @@ export function JudgeDashboardProvider({
     );
   }
 
+  function receiveContestPaused(contest: ContestResponseDTO) {
+    Composition.logger.debug(`Received contest paused: ${contest.id}`);
+    dispatch(JudgeDashboardSlice.actions.setContest(contest));
+    dispatch(ContestSlice.actions.set(contest));
+    toast.info("_lib.provider.dashboard.JudgeDashboardProvider.contestPaused");
+  }
+
+  function receiveContestResumed(contest: ContestResponseDTO) {
+    Composition.logger.debug(`Received contest resumed: ${contest.id}`);
+    dispatch(JudgeDashboardSlice.actions.setContest(contest));
+    dispatch(ContestSlice.actions.set(contest));
+    toast.info("_lib.provider.dashboard.JudgeDashboardProvider.contestResumed");
+  }
+
   if (state.isLoading) {
     return <LoadingPage />;
   }
@@ -231,6 +248,7 @@ export function JudgeDashboardProvider({
   return (
     <>
       {ContestUtil.isFrozen(contest) && <FreezeBanner />}
+      {ContestUtil.isPaused(contest) && <PauseBanner />}
       {listenerStatus === ListenerStatus.FAILURE && <DisconnectionBanner />}
       {updatedSlug && <ContestUpdatedBanner slug={updatedSlug} />}
       <ListenerStatusMarker status={listenerStatus} />

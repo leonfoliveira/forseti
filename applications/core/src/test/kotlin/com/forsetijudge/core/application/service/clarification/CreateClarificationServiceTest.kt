@@ -151,6 +151,23 @@ class CreateClarificationServiceTest {
     }
 
     @Test
+    fun `throws ForbiddenException when contest is paused`() {
+        val pausedContest = MockEntityFactory.contest(pausedAt = OffsetDateTime.now())
+        val memberInPausedContest = MockEntityFactory.member(contest = pausedContest, type = Member.Type.CONTESTANT)
+        TestAuthentication.setMember(memberInPausedContest)
+        whenever(contestRepository.findById(any())).thenReturn(pausedContest)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(memberInPausedContest.id, pausedContest.id))
+            .thenReturn(memberInPausedContest)
+
+        val exception =
+            assertThrows<Exception> {
+                service.execute(command.copy(contestId = pausedContest.id, problemId = null))
+            }
+
+        assertEquals("Contest is paused", exception.message)
+    }
+
+    @Test
     fun `throws ForbiddenException when clarifications are not enabled for the contest`() {
         val contestWithClarificationsDisabled = MockEntityFactory.contest()
         contestWithClarificationsDisabled.settings.isClarificationEnabled = false
