@@ -21,8 +21,14 @@ export function ContestStatusBadge({ status, ...props }: Props) {
         <Badge data-testid="badge-in-progress" {...props} variant="success">
           <span
             aria-hidden="true"
-            className="bg-success size-1.5 [animation:live-pulse_2s_ease-out_infinite] rounded-full"
+            className="bg-success size-1.5 animate-[live-pulse_2s_ease-out_infinite] rounded-full"
           />
+          {text}
+        </Badge>
+      );
+    case ContestStatus.PAUSED:
+      return (
+        <Badge data-testid="badge-paused" {...props} variant="warning">
           {text}
         </Badge>
       );

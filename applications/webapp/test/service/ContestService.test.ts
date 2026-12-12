@@ -13,6 +13,8 @@ describe("ContestService", () => {
     findBySlug: jest.fn(),
     freeze: jest.fn(),
     unfreeze: jest.fn(),
+    pause: jest.fn(),
+    resume: jest.fn(),
     forceStart: jest.fn(),
     forceEnd: jest.fn(),
   };
@@ -160,6 +162,17 @@ describe("ContestService", () => {
     const problems = repository.update.mock.calls[0][1].problems;
     expect(problems[0].checker).toBe(checker);
     expect(problems[1].checker).toBeNull();
+  });
+
+  it("pause and resume contest", async () => {
+    const updated = MockContestWithMembersAndProblemsDTO();
+    repository.pause.mockResolvedValue(updated);
+    repository.resume.mockResolvedValue(updated);
+
+    await expect(service.pause("contest-42")).resolves.toBe(updated);
+    await expect(service.resume("contest-42")).resolves.toBe(updated);
+    expect(repository.pause).toHaveBeenCalledWith("contest-42");
+    expect(repository.resume).toHaveBeenCalledWith("contest-42");
   });
 
   it("freeze and unfreeze contest", async () => {

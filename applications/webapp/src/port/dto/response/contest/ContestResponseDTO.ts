@@ -12,6 +12,7 @@ export type ContestResponseDTO = {
   endAt: string;
   autoFreezeAt?: string;
   frozenAt?: string;
+  pausedAt?: string;
   ipCIDRs: string[];
   settings: {
     autoJudgeMode: AutoJudgeMode;

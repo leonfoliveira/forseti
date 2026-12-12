@@ -40,6 +40,7 @@
         "endAt": "2026-01-01T17:00:00.000Z",
         "autoFreezeAt": "2026-01-01T16:00:00.000Z",
         "frozenAt": null,
+        "pausedAt": null,
         "ipCIDRs": [],
         "settings": {
           "autoJudgeMode": "ENABLED",

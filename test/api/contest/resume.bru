@@ -1,0 +1,20 @@
+meta {
+  name: resume
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{api_url}}/v1/contests/{{contest_id}}:resume
+  body: none
+  auth: inherit
+}
+
+headers {
+  "{{csrf_token_header}}": {{csrf_token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

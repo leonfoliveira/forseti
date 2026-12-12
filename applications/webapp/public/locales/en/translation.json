@@ -16,6 +16,9 @@
         },
         "FreezeBanner": {
           "message": "Contest frozen"
+        },
+        "PauseBanner": {
+          "message": "Contest paused: submissions, clarifications and print requests are disabled"
         }
       },
       "layout": {
@@ -60,7 +63,9 @@
           "newClarification": "New clarification",
           "clarificationPublished": "A clarification has been published",
           "contestFrozen": "The contest has been frozen",
-          "contestUnfrozen": "The contest has been unfrozen"
+          "contestUnfrozen": "The contest has been unfrozen",
+          "contestPaused": "The contest has been paused",
+          "contestResumed": "The contest has been resumed"
         },
         "AuditorDashboardProvider": {
           "newFailedSubmission": "New failed submission",
@@ -68,7 +73,9 @@
           "newClarification": "New clarification",
           "clarificationPublished": "A clarification has been published",
           "contestFrozen": "The contest has been frozen",
-          "contestUnfrozen": "The contest has been unfrozen"
+          "contestUnfrozen": "The contest has been unfrozen",
+          "contestPaused": "The contest has been paused",
+          "contestResumed": "The contest has been resumed"
         },
         "ContestantDashboardProvider": {
           "memberSubmissionUpdate": "Problem {{letter}}: {{answer}}",
@@ -76,7 +83,9 @@
           "clarificationAnswered": "Clarification answered",
           "clarificationPublished": "A clarification has been published",
           "contestFrozen": "The contest has been frozen",
-          "contestUnfrozen": "The contest has been unfrozen"
+          "contestUnfrozen": "The contest has been unfrozen",
+          "contestPaused": "The contest has been paused",
+          "contestResumed": "The contest has been resumed"
         },
         "JudgeDashboardProvider": {
           "newFailedSubmission": "New failed submission",
@@ -84,20 +93,26 @@
           "newClarification": "New clarification",
           "clarificationPublished": "A clarification has been published",
           "contestFrozen": "The contest has been frozen",
-          "contestUnfrozen": "The contest has been unfrozen"
+          "contestUnfrozen": "The contest has been unfrozen",
+          "contestPaused": "The contest has been paused",
+          "contestResumed": "The contest has been resumed"
         },
         "SpectatorDashboardProvider": {
           "newAnnouncement": "New announcement: {{text}}",
           "clarificationPublished": "A clarification has been published",
           "contestFrozen": "The contest has been frozen",
-          "contestUnfrozen": "The contest has been unfrozen"
+          "contestUnfrozen": "The contest has been unfrozen",
+          "contestPaused": "The contest has been paused",
+          "contestResumed": "The contest has been resumed"
         },
         "StaffDashboardProvider": {
           "newAnnouncement": "New announcement: {{text}}",
           "newClarification": "New clarification",
           "clarificationPublished": "A clarification has been published",
           "contestFrozen": "The contest has been frozen",
-          "contestUnfrozen": "The contest has been unfrozen"
+          "contestUnfrozen": "The contest has been unfrozen",
+          "contestPaused": "The contest has been paused",
+          "contestResumed": "The contest has been resumed"
         }
       }
     },
@@ -106,6 +121,7 @@
         "contestStatus": {
           "notStarted": "Not Started",
           "inProgress": "In Progress",
+          "paused": "Paused",
           "ended": "Ended"
         },
         "memberType": {
@@ -408,7 +424,19 @@
             "forceStartDialogTitle": "Force Start Confirmation",
             "forceEndDialogTitle": "Force End Confirmation",
             "forceStartDialogDescription": "Are you sure you want to force start the contest?",
-            "forceEndDialogDescription": "Are you sure you want to force end the contest?"
+            "forceEndDialogDescription": "Are you sure you want to force end the contest?",
+            "buttonPause": "Pause",
+            "buttonResume": "Resume",
+            "pauseDialogTitle": "Pause Confirmation",
+            "resumeDialogTitle": "Resume Confirmation",
+            "pauseDialogDescription": "Are you sure you want to pause the contest? Contestants will not be able to submit, ask clarifications or request prints until it is resumed.",
+            "resumeDialogDescription": "Are you sure you want to resume the contest?",
+            "resumeEndedWarningTitle": "The contest end time has already passed",
+            "resumeEndedWarningDescription": "Resuming now will end the contest immediately. To keep it running, update the end time to a future date before resuming.",
+            "pauseSuccess": "Contest has been paused successfully",
+            "resumeSuccess": "Contest has been resumed successfully",
+            "pauseFailed": "Failed to pause the contest",
+            "resumeFailed": "Failed to resume the contest"
           },
           "SettingsPageMembersTab": {
             "loadMembersFailed": "Failed to load members from the file.",

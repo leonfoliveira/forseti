@@ -40,6 +40,9 @@ jest.mock("@/app/_lib/component/feedback/ContestUpdatedBanner", () => ({
 jest.mock("@/app/_lib/component/feedback/FreezeBanner", () => ({
   FreezeBanner: () => <div data-testid="freeze-banner">Frozen</div>,
 }));
+jest.mock("@/app/_lib/component/feedback/PauseBanner", () => ({
+  PauseBanner: () => <div data-testid="pause-banner">Paused</div>,
+}));
 
 describe("AdminDashboardProvider", () => {
   let dashboardData: AdminDashboardResponseDTO;
@@ -129,6 +132,15 @@ describe("AdminDashboardProvider", () => {
       }),
     );
     expect(screen.getByTestId("freeze-banner")).toBeInTheDocument();
+  });
+
+  it("renders pause banner when contest is paused", async () => {
+    await renderDashboardProvider(
+      MockContestResponseDTO({
+        pausedAt: new Date().toISOString(),
+      }),
+    );
+    expect(screen.getByTestId("pause-banner")).toBeInTheDocument();
   });
 
   describe("receiveLeaderboardCell", () => {
@@ -306,6 +318,38 @@ describe("AdminDashboardProvider", () => {
       expect(
         screen.queryByTestId("contest-updated-banner"),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("receiveContestPaused", () => {
+    it("receives contest paused", async () => {
+      const { store } = await renderDashboardProvider();
+
+      const handler = getListener("CONTEST_PAUSED");
+      const contest = MockContestResponseDTO({
+        pausedAt: new Date().toISOString(),
+      });
+
+      handler(contest);
+
+      expect(store.getState().contest).toEqual(contest);
+      expect(store.getState().adminDashboard.contest).toEqual(contest);
+      expect(useToast().info).toHaveBeenCalled();
+    });
+  });
+
+  describe("receiveContestResumed", () => {
+    it("receives contest resumed", async () => {
+      const { store } = await renderDashboardProvider();
+
+      const handler = getListener("CONTEST_RESUMED");
+      const contest = MockContestResponseDTO();
+
+      handler(contest);
+
+      expect(store.getState().contest).toEqual(contest);
+      expect(store.getState().adminDashboard.contest).toEqual(contest);
+      expect(useToast().info).toHaveBeenCalled();
     });
   });
 

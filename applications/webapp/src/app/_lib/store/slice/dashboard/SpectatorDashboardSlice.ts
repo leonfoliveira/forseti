@@ -58,6 +58,9 @@ export const SpectatorDashboardSlice = createSlice({
         action.payload,
       );
     },
+    setContest(state, action: { payload: ContestResponseDTO }) {
+      state.contest = action.payload;
+    },
     freeze(state, action: { payload: ContestResponseDTO }) {
       state.contest = action.payload;
     },

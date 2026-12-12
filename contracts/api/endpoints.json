@@ -74,6 +74,16 @@
       "response": "response/contest-with-members-and-problems.schema.json"
     },
     {
+      "method": "PATCH",
+      "path": "/v1/contests/{contestId}:pause",
+      "response": "response/contest-with-members-and-problems.schema.json"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/contests/{contestId}:resume",
+      "response": "response/contest-with-members-and-problems.schema.json"
+    },
+    {
       "method": "GET",
       "path": "/v1/contests/{contestId}/dashboard/admin",
       "response": "response/admin-dashboard.schema.json"

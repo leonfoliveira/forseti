@@ -299,6 +299,28 @@ test("Default contest behaviour", async ({ page }) => {
     await adminActorOnSubmissions.signOut(contest);
   });
 
+  await test.step("Admin pauses the contest, contestants cannot submit, and admin resumes it", async () => {
+    await adminActor.signIn(contest);
+    const adminActorOnSettings = await adminActor.navigateToSettings(contest);
+    await adminActorOnSettings.pause();
+    contest.status = ContestStatus.PAUSED;
+    await adminActorOnSettings.checkHeader(contest);
+    await adminActorOnSettings.signOut(contest);
+
+    await contestantActor.signIn(contest);
+    const contestantActorOnSubmissions =
+      await contestantActor.navigateToSubmissions(contest);
+    await contestantActorOnSubmissions.checkCannotCreateSubmission();
+    await contestantActorOnSubmissions.signOut(contest);
+
+    await adminActor.signIn(contest);
+    const adminActorOnSettings2 = await adminActor.navigateToSettings(contest);
+    await adminActorOnSettings2.resume();
+    contest.status = ContestStatus.IN_PROGRESS;
+    await adminActorOnSettings2.checkHeader(contest);
+    await adminActorOnSettings2.signOut(contest);
+  });
+
   await test.step("Admin freezes, ends and unfreezes the contest", async () => {
     await adminActor.signIn(contest);
     const adminActorOnSettings2 = await adminActor.navigateToSettings(contest);

@@ -13,5 +13,6 @@ export type Contest = {
 export enum ContestStatus {
   NOT_STARTED = "Not Started",
   IN_PROGRESS = "In Progress",
+  PAUSED = "Paused",
   ENDED = "Ended",
 }

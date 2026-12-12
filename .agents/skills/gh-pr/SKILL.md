@@ -27,3 +27,4 @@ Open a pull request from the current branch to `main`, following [CONTRIBUTING.m
 8. Create the PR: `gh pr create --base main --head <branch> --title "<title>" --body-file <file>`.
 9. Assign the user as the assignee: `gh pr edit <pr> --add-assignee <user>`.
 10. Give the user the PR URL and list any requirement not met, such as a missing linked issue.
+11. Follow up the PR workflows to ensure that all CI checks pass and address any issues that arise.

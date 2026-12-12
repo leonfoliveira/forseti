@@ -12,6 +12,8 @@ import com.forsetijudge.core.domain.model.Entitlement.CONTEST_FORCE_END
 import com.forsetijudge.core.domain.model.Entitlement.CONTEST_FORCE_START
 import com.forsetijudge.core.domain.model.Entitlement.CONTEST_FREEZE
 import com.forsetijudge.core.domain.model.Entitlement.CONTEST_LIST
+import com.forsetijudge.core.domain.model.Entitlement.CONTEST_PAUSE
+import com.forsetijudge.core.domain.model.Entitlement.CONTEST_RESUME
 import com.forsetijudge.core.domain.model.Entitlement.CONTEST_UNFREEZE
 import com.forsetijudge.core.domain.model.Entitlement.CONTEST_UPDATE
 import com.forsetijudge.core.domain.model.Entitlement.DASHBOARD_ADMIN_READ
@@ -48,6 +50,8 @@ class EntitlementTest {
                 CONTEST_FORCE_END,
                 CONTEST_FREEZE,
                 CONTEST_UNFREEZE,
+                CONTEST_PAUSE,
+                CONTEST_RESUME,
                 DASHBOARD_ADMIN_READ,
                 PRINT_REQUEST_CREATE,
                 PRINT_REQUEST_UPDATE_STATUS,
@@ -75,6 +79,8 @@ class EntitlementTest {
                 CONTEST_FORCE_END,
                 CONTEST_FREEZE,
                 CONTEST_UNFREEZE,
+                CONTEST_PAUSE,
+                CONTEST_RESUME,
                 DASHBOARD_ADMIN_READ,
                 PRINT_REQUEST_CREATE,
                 PRINT_REQUEST_UPDATE_STATUS,

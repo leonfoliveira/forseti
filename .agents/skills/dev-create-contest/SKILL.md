@@ -32,8 +32,10 @@ curl -X POST http://localhost:8080/contests \
         "slug": "{slug}",
         "title": "New Contest",
         "languages": [
+          "C_17",
           "CPP_17",
           "JAVA_21",
+          "KOTLIN_2",
           "PYTHON_312",
           "NODE_22"
         ],

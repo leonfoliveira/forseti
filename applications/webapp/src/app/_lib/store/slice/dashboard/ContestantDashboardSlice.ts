@@ -63,6 +63,9 @@ export const ContestantDashboardSlice = createSlice({
         action.payload,
       );
     },
+    setContest(state, action: { payload: ContestResponseDTO }) {
+      state.contest = action.payload;
+    },
     freeze(state, action: { payload: ContestResponseDTO }) {
       state.contest = action.payload;
     },

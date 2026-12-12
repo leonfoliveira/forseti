@@ -115,6 +115,19 @@ describe("JudgeDashboardSlice", () => {
     expect(state.clarifications).toContainEqual(mockClarification);
   });
 
+  it("should set the contest", () => {
+    const contest = MockContestWithMembersAndProblemsDTO({
+      pausedAt: "2026-01-01T01:00:00.000Z",
+    });
+
+    const state = JudgeDashboardSlice.reducer(
+      stateWithData,
+      JudgeDashboardSlice.actions.setContest(contest),
+    );
+
+    expect(state.contest).toEqual(contest);
+  });
+
   it("should freeze the contest", () => {
     const mockContest = MockContestWithMembersAndProblemsDTO();
 

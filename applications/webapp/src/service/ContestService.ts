@@ -45,6 +45,18 @@ export class ContestService implements ContestWriter, ContestReader {
     return await this.contestRepository.unfreeze(contestId);
   }
 
+  async pause(
+    contestId: string,
+  ): Promise<ContestWithMembersAndProblemsResponseDTO> {
+    return await this.contestRepository.pause(contestId);
+  }
+
+  async resume(
+    contestId: string,
+  ): Promise<ContestWithMembersAndProblemsResponseDTO> {
+    return await this.contestRepository.resume(contestId);
+  }
+
   async forceStart(
     contestId: string,
   ): Promise<ContestWithMembersAndProblemsResponseDTO> {

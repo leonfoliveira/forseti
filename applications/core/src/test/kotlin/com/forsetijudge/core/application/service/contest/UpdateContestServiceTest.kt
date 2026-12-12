@@ -112,6 +112,48 @@ class UpdateContestServiceTest {
     }
 
     @Test
+    fun `updates the end time of a paused contest whose end time has passed`() {
+        val startAt = OffsetDateTime.now().minusHours(2).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        val contest =
+            MockEntityFactory.contest(
+                startAt = startAt,
+                endAt = OffsetDateTime.now().minusMinutes(10),
+                pausedAt = OffsetDateTime.now().minusMinutes(30),
+            )
+        val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
+        TestAuthentication.setMember(admin)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
+        whenever(contests.existsBySlugAndIdNot(contest.slug, contest.id)).thenReturn(false)
+        val newEndAt = OffsetDateTime.now().plusHours(1)
+        val command =
+            UpdateContestUseCase.Command(
+                contestId = contest.id,
+                slug = contest.slug,
+                title = contest.title,
+                languages = contest.languages,
+                startAt = startAt,
+                endAt = newEndAt,
+                autoFreezeAt = null,
+                ipCIDRs = emptyList(),
+                settings =
+                    UpdateContestUseCase.Command.Settings(
+                        autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
+                        isClarificationEnabled = true,
+                        isPrintRequestEnabled = true,
+                        isSpectatorEnabled = true,
+                    ),
+                members = emptyList(),
+                problems = emptyList(),
+            )
+
+        service.execute(command)
+
+        assertEquals(newEndAt, contest.endAt)
+        verify(contests).save(contest)
+    }
+
+    @Test
     fun `creates and updates problems with their checkers`() {
         val startAt = OffsetDateTime.now().plusHours(1).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
         val endAt = startAt.plusHours(1)

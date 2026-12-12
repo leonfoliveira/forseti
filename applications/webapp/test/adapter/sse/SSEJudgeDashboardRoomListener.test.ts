@@ -23,6 +23,8 @@ describe("SSEJudgeDashboardRoomListener", () => {
       CLARIFICATION_PUBLISHED: jest.fn(),
       CONTEST_UPDATED: jest.fn(),
       CONTEST_FROZEN: jest.fn(),
+      CONTEST_PAUSED: jest.fn(),
+      CONTEST_RESUMED: jest.fn(),
       CONTEST_UNFROZEN: jest.fn(),
     };
     const onDisconnect = jest.fn();

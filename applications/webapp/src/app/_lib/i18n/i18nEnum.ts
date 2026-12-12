@@ -15,6 +15,7 @@ export class I18nEnum {
           "_lib.util.i18nUtil.contestStatus.notStarted",
         [ContestStatus.IN_PROGRESS]:
           "_lib.util.i18nUtil.contestStatus.inProgress",
+        [ContestStatus.PAUSED]: "_lib.util.i18nUtil.contestStatus.paused",
         [ContestStatus.ENDED]: "_lib.util.i18nUtil.contestStatus.ended",
       } as Record<ContestStatus, ParseKeys>
     )[status];

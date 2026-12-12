@@ -38,6 +38,9 @@ jest.mock("@/app/_lib/component/feedback/ContestUpdatedBanner", () => ({
 jest.mock("@/app/_lib/component/feedback/FreezeBanner", () => ({
   FreezeBanner: () => <div data-testid="freeze-banner">Frozen</div>,
 }));
+jest.mock("@/app/_lib/component/feedback/PauseBanner", () => ({
+  PauseBanner: () => <div data-testid="pause-banner">Paused</div>,
+}));
 
 describe("SpectatorDashboardProvider", () => {
   let dashboardData: SpectatorDashboardResponseDTO;
@@ -130,6 +133,16 @@ describe("SpectatorDashboardProvider", () => {
     );
 
     expect(screen.getByTestId("freeze-banner")).toBeInTheDocument();
+  });
+
+  it("renders pause banner when contest is paused", async () => {
+    await renderDashboardProvider(
+      MockContestResponseDTO({
+        pausedAt: new Date().toISOString(),
+      }),
+    );
+
+    expect(screen.getByTestId("pause-banner")).toBeInTheDocument();
   });
 
   describe("receiveLeaderboardCell", () => {
@@ -278,6 +291,42 @@ describe("SpectatorDashboardProvider", () => {
       expect(
         screen.queryByTestId("contest-updated-banner"),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("receiveContestPaused", () => {
+    it("receives contest paused", async () => {
+      const { store } = await renderDashboardProvider();
+
+      const handler = getDashboardListener("CONTEST_PAUSED");
+      const pausedContest = MockContestResponseDTO({
+        pausedAt: new Date().toISOString(),
+      });
+
+      handler(pausedContest);
+
+      expect(store.getState().spectatorDashboard.contest).toEqual(
+        pausedContest,
+      );
+      expect(store.getState().contest).toEqual(pausedContest);
+      expect(useToast().info).toHaveBeenCalled();
+    });
+  });
+
+  describe("receiveContestResumed", () => {
+    it("receives contest resumed", async () => {
+      const { store } = await renderDashboardProvider();
+
+      const handler = getDashboardListener("CONTEST_RESUMED");
+      const resumedContest = MockContestResponseDTO();
+
+      handler(resumedContest);
+
+      expect(store.getState().spectatorDashboard.contest).toEqual(
+        resumedContest,
+      );
+      expect(store.getState().contest).toEqual(resumedContest);
+      expect(useToast().info).toHaveBeenCalled();
     });
   });
 

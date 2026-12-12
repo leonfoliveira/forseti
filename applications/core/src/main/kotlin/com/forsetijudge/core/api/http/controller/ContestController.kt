@@ -14,6 +14,8 @@ import com.forsetijudge.core.port.input.usecase.contest.FindContestBySlugUseCase
 import com.forsetijudge.core.port.input.usecase.contest.ForceEndContestUseCase
 import com.forsetijudge.core.port.input.usecase.contest.ForceStartContestUseCase
 import com.forsetijudge.core.port.input.usecase.contest.FreezeContestUseCase
+import com.forsetijudge.core.port.input.usecase.contest.PauseContestUseCase
+import com.forsetijudge.core.port.input.usecase.contest.ResumeContestUseCase
 import com.forsetijudge.core.port.input.usecase.contest.UnfreezeContestUseCase
 import com.forsetijudge.core.port.input.usecase.contest.UpdateContestUseCase
 import com.forsetijudge.core.util.SafeLogger
@@ -41,6 +43,8 @@ class ContestController(
     private val forceEndContestUseCase: ForceEndContestUseCase,
     private val freezeContestUseCase: FreezeContestUseCase,
     private val unfreezeContestUseCase: UnfreezeContestUseCase,
+    private val pauseContestUseCase: PauseContestUseCase,
+    private val resumeContestUseCase: ResumeContestUseCase,
     private val deleteContestUseCase: DeleteContestUseCase,
 ) {
     private val logger = SafeLogger(this::class)
@@ -196,6 +200,32 @@ class ContestController(
         val contest =
             unfreezeContestUseCase.execute(
                 UnfreezeContestUseCase.Command(contestId),
+            )
+        return ResponseEntity.ok(contest)
+    }
+
+    @PatchMapping("/contests/{contestId}:pause")
+    @RequiresEntitlement(Entitlement.CONTEST_PAUSE)
+    fun pause(
+        @PathVariable contestId: UUID,
+    ): ResponseEntity<ContestWithMembersAndProblemsResponseDTO> {
+        logger.info("[PATCH] /v1/contests/$contestId:pause")
+        val contest =
+            pauseContestUseCase.execute(
+                PauseContestUseCase.Command(contestId),
+            )
+        return ResponseEntity.ok(contest)
+    }
+
+    @PatchMapping("/contests/{contestId}:resume")
+    @RequiresEntitlement(Entitlement.CONTEST_RESUME)
+    fun resume(
+        @PathVariable contestId: UUID,
+    ): ResponseEntity<ContestWithMembersAndProblemsResponseDTO> {
+        logger.info("[PATCH] /v1/contests/$contestId:resume")
+        val contest =
+            resumeContestUseCase.execute(
+                ResumeContestUseCase.Command(contestId),
             )
         return ResponseEntity.ok(contest)
     }

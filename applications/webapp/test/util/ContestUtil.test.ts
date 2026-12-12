@@ -33,6 +33,33 @@ describe("ContestUtil", () => {
     ).toBe(ContestStatus.ENDED);
   });
 
+  it("returns PAUSED while a started contest is paused", () => {
+    expect(
+      ContestUtil.getStatus({
+        startAt: "2026-05-15T11:00:00.000Z",
+        endAt: "2026-05-15T13:00:00.000Z",
+        pausedAt: "2026-05-15T11:30:00.000Z",
+      }),
+    ).toBe(ContestStatus.PAUSED);
+  });
+
+  it("returns PAUSED instead of ENDED when the end passes during the pause", () => {
+    expect(
+      ContestUtil.getStatus({
+        startAt: "2026-05-15T10:00:00.000Z",
+        endAt: "2026-05-15T11:00:00.000Z",
+        pausedAt: "2026-05-15T10:30:00.000Z",
+      }),
+    ).toBe(ContestStatus.PAUSED);
+  });
+
+  it("is paused only when pausedAt is set", () => {
+    expect(ContestUtil.isPaused({ pausedAt: "2026-05-15T11:00:00.000Z" })).toBe(
+      true,
+    );
+    expect(ContestUtil.isPaused({})).toBe(false);
+  });
+
   it("is frozen only when frozenAt is set", () => {
     expect(ContestUtil.isFrozen({ frozenAt: "2026-05-15T11:00:00.000Z" })).toBe(
       true,

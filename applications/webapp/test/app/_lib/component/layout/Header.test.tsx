@@ -71,6 +71,21 @@ describe("Header", () => {
     expect(screen.queryByTestId("sign-out")).not.toBeInTheDocument();
   });
 
+  it("hides countdown clock when contest is paused", async () => {
+    (useContestStatusWatcher as jest.Mock).mockReturnValueOnce(
+      ContestStatus.PAUSED,
+    );
+
+    await renderWithProviders(<Header />, {
+      contest: MockContestResponseDTO({ title: "Spring contest" }),
+      session: MockSessionResponseDTO({
+        member: { id: "member-1", name: "Ada", type: MemberType.CONTESTANT },
+      }),
+    });
+
+    expect(screen.queryByTestId("countdown-clock")).not.toBeInTheDocument();
+  });
+
   it("hides countdown clock when contest has ended", async () => {
     (useContestStatusWatcher as jest.Mock).mockReturnValueOnce(
       ContestStatus.ENDED,

@@ -68,6 +68,7 @@ class CreateSubmissionService(
             .requireMemberToBelong()
             .requireMemberType(Member.Type.CONTESTANT, Member.Type.UNOFFICIAL_CONTESTANT)
             .requireContestActive(dateTimeUtil.now())
+            .requireContestNotPaused()
             .throwIfErrors()
 
         val problem =

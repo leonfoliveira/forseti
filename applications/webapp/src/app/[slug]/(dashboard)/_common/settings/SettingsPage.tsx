@@ -181,7 +181,8 @@ export function SettingsPage({ contest, leaderboard }: Props) {
         <Form onSubmit={form.handleSubmit(() => setIsConfirmDialogOpen(true))}>
           <Card className="mt-4 w-full">
             <CardContent>
-              {contestStatus === ContestStatus.IN_PROGRESS && (
+              {(contestStatus === ContestStatus.IN_PROGRESS ||
+                contestStatus === ContestStatus.PAUSED) && (
                 <Alert className="bg-warning/10 border-warning/30 mb-5">
                   <AlertCircleIcon className="stroke-warning" />
                   <AlertDescription className="text-foreground">

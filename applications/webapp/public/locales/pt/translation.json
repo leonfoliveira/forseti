@@ -16,6 +16,9 @@
         },
         "FreezeBanner": {
           "message": "Competição congelada"
+        },
+        "PauseBanner": {
+          "message": "Competição pausada: submissões, dúvidas e impressões estão desabilitadas"
         }
       },
       "layout": {
@@ -60,7 +63,9 @@
           "newClarification": "Nova dúvida",
           "clarificationPublished": "Um esclarecimento foi publicado",
           "contestFrozen": "A competição foi congelada",
-          "contestUnfrozen": "A competição foi descongelada"
+          "contestUnfrozen": "A competição foi descongelada",
+          "contestPaused": "A competição foi pausada",
+          "contestResumed": "A competição foi retomada"
         },
         "AuditorDashboardProvider": {
           "newFailedSubmission": "Nova submissão com falha",
@@ -68,7 +73,9 @@
           "newClarification": "Nova dúvida",
           "clarificationPublished": "Um esclarecimento foi publicado",
           "contestFrozen": "A competição foi congelada",
-          "contestUnfrozen": "A competição foi descongelada"
+          "contestUnfrozen": "A competição foi descongelada",
+          "contestPaused": "A competição foi pausada",
+          "contestResumed": "A competição foi retomada"
         },
         "ContestantDashboardProvider": {
           "memberSubmissionUpdate": "Problema {{letter}}: {{answer}}",
@@ -76,7 +83,9 @@
           "clarificationAnswered": "Dúvida respondida",
           "clarificationPublished": "Um esclarecimento foi publicado",
           "contestFrozen": "A competição foi congelada",
-          "contestUnfrozen": "A competição foi descongelada"
+          "contestUnfrozen": "A competição foi descongelada",
+          "contestPaused": "A competição foi pausada",
+          "contestResumed": "A competição foi retomada"
         },
         "JudgeDashboardProvider": {
           "newFailedSubmission": "Nova submissão com falha",
@@ -84,20 +93,26 @@
           "newClarification": "Nova dúvida",
           "clarificationPublished": "Um esclarecimento foi publicado",
           "contestFrozen": "A competição foi congelada",
-          "contestUnfrozen": "A competição foi descongelada"
+          "contestUnfrozen": "A competição foi descongelada",
+          "contestPaused": "A competição foi pausada",
+          "contestResumed": "A competição foi retomada"
         },
         "SpectatorDashboardProvider": {
           "newAnnouncement": "Novo aviso: {{text}}",
           "clarificationPublished": "Um esclarecimento foi publicado",
           "contestFrozen": "A competição foi congelada",
-          "contestUnfrozen": "A competição foi descongelada"
+          "contestUnfrozen": "A competição foi descongelada",
+          "contestPaused": "A competição foi pausada",
+          "contestResumed": "A competição foi retomada"
         },
         "StaffDashboardProvider": {
           "newAnnouncement": "Novo aviso: {{text}}",
           "newClarification": "Nova dúvida",
           "clarificationPublished": "Um esclarecimento foi publicado",
           "contestFrozen": "A competição foi congelada",
-          "contestUnfrozen": "A competição foi descongelada"
+          "contestUnfrozen": "A competição foi descongelada",
+          "contestPaused": "A competição foi pausada",
+          "contestResumed": "A competição foi retomada"
         }
       }
     },
@@ -106,6 +121,7 @@
         "contestStatus": {
           "notStarted": "Não Iniciada",
           "inProgress": "Em Andamento",
+          "paused": "Pausada",
           "ended": "Encerrada"
         },
         "memberType": {
@@ -408,7 +424,19 @@
             "forceStartDialogTitle": "Confirmação de Forçar Início",
             "forceEndDialogTitle": "Confirmação de Forçar Término",
             "forceStartDialogDescription": "Tem certeza de que deseja forçar o início da competição?",
-            "forceEndDialogDescription": "Tem certeza de que deseja forçar o término da competição?"
+            "forceEndDialogDescription": "Tem certeza de que deseja forçar o término da competição?",
+            "buttonPause": "Pausar",
+            "buttonResume": "Retomar",
+            "pauseDialogTitle": "Confirmação de Pausa",
+            "resumeDialogTitle": "Confirmação de Retomada",
+            "pauseDialogDescription": "Tem certeza de que deseja pausar a competição? Os competidores não poderão submeter, enviar dúvidas ou solicitar impressões até que ela seja retomada.",
+            "resumeDialogDescription": "Tem certeza de que deseja retomar a competição?",
+            "resumeEndedWarningTitle": "O horário de término da competição já passou",
+            "resumeEndedWarningDescription": "Retomar agora encerrará a competição imediatamente. Para mantê-la em andamento, atualize o horário de término para uma data futura antes de retomar.",
+            "pauseSuccess": "A competição foi pausada com sucesso",
+            "resumeSuccess": "A competição foi retomada com sucesso",
+            "pauseFailed": "Falha ao pausar a competição",
+            "resumeFailed": "Falha ao retomar a competição"
           },
           "SettingsPageMembersTab": {
             "loadMembersFailed": "Falha ao carregar membros do arquivo.",

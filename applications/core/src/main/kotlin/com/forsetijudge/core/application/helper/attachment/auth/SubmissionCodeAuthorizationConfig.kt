@@ -34,6 +34,7 @@ class SubmissionCodeAuthorizationConfig(
         ContestAuthorizer(contest, member)
             .requireMemberToBelong()
             .requireContestActive(now)
+            .requireContestNotPaused()
             .throwIfErrors()
     }
 

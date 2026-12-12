@@ -152,6 +152,44 @@ export class ActorOnSettingsPage extends Actor {
     await expect(freezeBanner).not.toBeVisible();
   }
 
+  async pause() {
+    const contestManagementActions = this.page.getByTestId(
+      "contest-management-actions",
+    );
+
+    const pauseButton = contestManagementActions.getByTestId(
+      "pause-toggle-button",
+    );
+    await pauseButton.scrollIntoViewIfNeeded();
+    await expect(pauseButton).toHaveText("Pause");
+    await pauseButton.click();
+    await this.confirmDialog();
+    await this.closeToasts();
+
+    const pauseBanner = this.page.getByTestId("pause-banner");
+    await pauseBanner.scrollIntoViewIfNeeded();
+    await expect(pauseBanner).toBeVisible();
+  }
+
+  async resume() {
+    const contestManagementActions = this.page.getByTestId(
+      "contest-management-actions",
+    );
+
+    const resumeButton = contestManagementActions.getByTestId(
+      "pause-toggle-button",
+    );
+    await resumeButton.scrollIntoViewIfNeeded();
+    await expect(resumeButton).toHaveText("Resume");
+    await resumeButton.click();
+    await expect(this.page.getByTestId("resume-ended-warning")).toHaveCount(0);
+    await this.confirmDialog();
+    await this.closeToasts();
+
+    const pauseBanner = this.page.getByTestId("pause-banner");
+    await expect(pauseBanner).not.toBeVisible();
+  }
+
   async forceStart() {
     const contestManagementActions = this.page.getByTestId(
       "contest-management-actions",

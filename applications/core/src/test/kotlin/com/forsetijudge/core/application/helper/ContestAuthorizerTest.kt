@@ -128,6 +128,27 @@ class ContestAuthorizerTest {
     }
 
     @Nested
+    inner class RequireContestNotPaused {
+        @Test
+        fun `requireContestNotPaused should throw ForbiddenException if contest is paused`() {
+            val contest = MockEntityFactory.contest(pausedAt = OffsetDateTime.now())
+
+            assertThrows(ForbiddenException::class.java) {
+                ContestAuthorizer(contest).requireContestNotPaused().throwIfErrors()
+            }
+        }
+
+        @Test
+        fun `requireContestNotPaused should not throw ForbiddenException if contest is not paused`() {
+            val contest = MockEntityFactory.contest()
+
+            assertDoesNotThrow {
+                ContestAuthorizer(contest).requireContestNotPaused().throwIfErrors()
+            }
+        }
+    }
+
+    @Nested
     inner class RequireMemberToBelong {
         @Test
         fun `requireMemberToBelong should throw InternalServerException if member is null`() {

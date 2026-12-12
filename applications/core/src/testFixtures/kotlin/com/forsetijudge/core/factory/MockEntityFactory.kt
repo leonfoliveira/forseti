@@ -22,6 +22,7 @@ object MockEntityFactory {
         endAt: OffsetDateTime = OffsetDateTime.now().plusHours(1),
         autoFreezeAt: OffsetDateTime? = null,
         frozenAt: OffsetDateTime? = null,
+        pausedAt: OffsetDateTime? = null,
         ipCIDRs: List<String> = emptyList(),
         settings: Contest.Settings = Contest.Settings(),
     ) = Contest(
@@ -34,6 +35,7 @@ object MockEntityFactory {
         endAt = endAt,
         autoFreezeAt = autoFreezeAt,
         frozenAt = frozenAt,
+        pausedAt = pausedAt,
         ipCIDRs = ipCIDRs,
         settings = settings,
     )

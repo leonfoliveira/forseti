@@ -111,6 +111,27 @@ class CreatePrintRequestServiceTest {
     }
 
     @Test
+    fun `should throw ForbiddenException when contest is paused`() {
+        TestAuthentication.setMember(member)
+        val pausedContest = MockEntityFactory.contest(pausedAt = OffsetDateTime.now())
+        val pausedMember = MockEntityFactory.member(type = Member.Type.CONTESTANT, contest = pausedContest)
+        val attachment =
+            MockEntityFactory.attachment(
+                contest = pausedContest,
+                member = pausedMember,
+                context = Attachment.Context.SUBMISSION_CODE,
+                isCommited = true,
+            )
+        whenever(contestRepository.findById(pausedContest.id)).thenReturn(pausedContest)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, pausedContest.id)).thenReturn(pausedMember)
+        whenever(attachmentRepository.findByIdAndContestId(attachment.id, pausedContest.id)).thenReturn(attachment)
+
+        assertThrows<ForbiddenException> {
+            service.execute(CreatePrintRequestUseCase.Command(contestId = pausedContest.id, attachmentId = attachment.id))
+        }
+    }
+
+    @Test
     fun `should throw ForbiddenException when print requests are disabled`() {
         givenContestAndMember()
         contest.settings.isPrintRequestEnabled = false
