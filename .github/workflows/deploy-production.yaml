@@ -197,9 +197,6 @@ jobs:
             --preferences '{"SkipMatching":true,"MinHealthyPercentage":100,"MaxHealthyPercentage":200,"InstanceWarmup":300,"ScaleInProtectedInstances":"Refresh","StandbyInstances":"Terminate"}' \
             || echo "::warning::Could not start an instance refresh of the Core hosts"
 
-      - name: Delete old autojudge AMIs
-        run: infrastructure/production/scripts/cleanup-amis.sh "$CFN_AutojudgeAmiId"
-
       - name: Install webapp dependencies
         working-directory: applications/webapp
         run: npm ci
@@ -226,3 +223,14 @@ jobs:
           aws cloudfront create-invalidation \
             --distribution-id "$CFN_WebappCloudfrontDistributionId" \
             --paths "/*"
+
+      # Last, so that a rollback can still use the AMI of the previous release,
+      # and not fatal, so that it never rolls back a complete deploy.
+      - name: Delete old autojudge AMIs
+        run: |
+          infrastructure/production/scripts/cleanup-amis.sh "$CFN_AutojudgeAmiId" \
+            || echo "::warning::Could not delete the old autojudge AMIs"
+
+      - name: Roll back deployed stacks
+        if: failure() || cancelled()
+        run: infrastructure/production/scripts/rollback.sh

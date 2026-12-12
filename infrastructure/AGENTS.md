@@ -21,8 +21,8 @@ This file applies to `infrastructure/` and everything below it.
     schedules), `14-alarms` (alerts SNS topic and CloudWatch alarms), and `15-audit`
     (CloudTrail, GuardDuty, IAM Access Analyzer, cost budget).
   - `scripts/`: `common.sh` (stack list, names, regions, parameter resolution),
-    `deploy-stack.sh`, `plan-stack.sh`, `destroy-all.sh`, `cleanup-amis.sh`, `pause.sh`,
-  and `resume.sh`.
+    `deploy-stack.sh`, `rollback.sh`, `plan-stack.sh`, `destroy-all.sh`, `cleanup-amis.sh`,
+    `pause.sh`, and `resume.sh`.
   - `packer/autojudge.pkr.hcl`: builds the Autojudge AMI with the sandbox images from
     `applications/autojudge/sandboxes/`.
   - `images/core_migration.Dockerfile`: the Flyway migration image.
@@ -68,30 +68,47 @@ or manually via `workflow_dispatch` for the latest release. The release tag beco
    whose launch template version (the ECS-optimized AMI) is outdated. Autojudge tasks
    only run on hosts with the new `AutojudgeAmiId` (a `memberOf` placement constraint),
    so the capacity provider launches new hosts and scales in the old, empty ones.
-6. Deregister the Autojudge AMIs that are no longer used.
-7. Build the webapp with the stack outputs and upload it to S3 and CloudFront.
+6. Build the webapp with the stack outputs and upload it to S3 and CloudFront.
+7. Deregister the Autojudge AMIs that are no longer used. This runs last, so a
+   rollback can still use the previous AMI, and only warns when it fails.
 
 `.github/workflows/plan-production.yaml` runs `plan-stack.sh` for every stack on each
 push to `main`: it creates a change set, prints its changes, and deletes it.
 
 ### Failure and rollback behavior
 
-The workflow has no automatic rollback across steps. GitHub Actions skips later steps
-after a failure, but earlier changes persist. CloudFormation rolls back the stack whose
-update failed, but not the stacks deployed before it. A stack whose creation failed
-(`ROLLBACK_COMPLETE`) is deleted and created again by the next run. In particular:
+Before changing a stack, `deploy-stack.sh` saves its deployed template and parameter
+values under `$RUNNER_TEMP/forseti-rollback/`. When a step fails or the run is
+cancelled, the last step runs `rollback.sh`, which updates every stack deployed in
+the run back to its saved template and parameters, in the reverse order of the deploy:
+
+- It first waits for a stack that is still being changed (a cancelled run leaves its
+  last update running) and continues the rollback of a stack in
+  `UPDATE_ROLLBACK_FAILED`. The stack whose update failed was already rolled back by
+  CloudFormation, so restoring it changes nothing.
+- Stacks the run created (including a `ROLLBACK_COMPLETE` stack, which
+  `deploy-stack.sh` deletes and creates again) are left in place; the next run updates
+  them, or deletes and creates again the ones whose creation failed.
+- A stack that cannot be restored does not stop the others; the step lists the stacks
+  to correct by hand and fails.
+
+Only CloudFormation stacks are restored. In particular:
 
 - The Flyway migration runs when the new Core task starts, and its database changes are
-  not reversed if Core or a later step fails.
+  not reversed, so the previous release must remain compatible with the new schema.
+- Images and the Autojudge AMI stay in ECR and EC2. Core hosts already replaced by the
+  instance refresh keep running; the restored launch template applies to the next
+  refresh.
+- The webapp is synced directly to S3 (including deletion of non-asset files), so a
+  failure during or after the upload leaves the new webapp files, served by the
+  restored stacks.
 - Core and Autojudge ECS services do not enable the deployment circuit breaker with
   rollback.
-- The webapp is synced directly to S3 (including deletion of non-asset files), so a
-  failed upload is not an atomic switch back to the previous release.
 
-Treat a failed run as potentially partially deployed. Inspect the failed step, the
-stack events, and production state, then recover or correct the affected resources
-manually before retrying. Re-running the release does not roll back the previous
-attempt.
+Keep `deploy-stack.sh` as the only way the workflow changes a stack, so every change
+is saved for the rollback, and keep steps after the stack deploys that must not roll
+back a complete deploy (like the AMI cleanup and the instance refresh) non-fatal.
+Re-running the release does not restore anything from a previous attempt.
 
 There is no rollback workflow. To roll back to the previous release, delete the latest
 GitHub release by hand (keeping its tag) and run the deploy workflow manually
