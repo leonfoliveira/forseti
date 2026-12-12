@@ -11,10 +11,10 @@ export type Submission = {
 };
 
 export enum SubmissionLanguage {
-  PYTHON_312 = "Python 3.12",
-  CPP_17 = "C++ 17",
-  JAVA_21 = "Java 21",
-  NODE_22 = "Node 22",
+  PYTHON_312 = "Python 3.12 (CPython)",
+  CPP_17 = "GNU G++17 13 (-O2)",
+  JAVA_21 = "Java 21 (OpenJDK)",
+  NODE_22 = "Node.js 22",
 }
 
 export enum SubmissionStatus {

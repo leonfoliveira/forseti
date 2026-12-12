@@ -75,7 +75,7 @@ describe("SubmissionsPage", () => {
       problem.letter,
     );
     expect(screen.getByTestId("submission-language")).toHaveTextContent(
-      "C++ 17",
+      "GNU G++17 13 (-O2)",
     );
     expect(screen.getByTestId("submission-status")).toHaveTextContent("Judged");
     expect(screen.getByTestId("submission-answer")).toHaveTextContent(

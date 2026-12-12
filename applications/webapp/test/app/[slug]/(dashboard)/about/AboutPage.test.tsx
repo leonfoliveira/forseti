@@ -18,7 +18,7 @@ describe("AboutPage", () => {
     });
 
     expect(screen.getByTestId("title")).toHaveTextContent("Spring contest");
-    expect(screen.getByTestId("language-CPP_17")).toHaveTextContent("C++ 17");
+    expect(screen.getByTestId("language-CPP_17")).toHaveTextContent("GNU G++17 13 (-O2)");
     expect(screen.getByTestId("auto-judge-disabled")).toBeInTheDocument();
     expect(screen.getByTestId("clarification-enabled")).toBeInTheDocument();
     expect(
