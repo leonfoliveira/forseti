@@ -27,10 +27,11 @@
         },
         "Header": {
           "brand": "Forseti",
-          "altLogo": "Logo do Forseti",
           "toggleTheme": "Alternar tema",
           "signOut": "Sair",
-          "signIn": "Entrar"
+          "signIn": "Entrar",
+          "countdownToStart": "Tempo até o início da competição",
+          "countdownToEnd": "Tempo restante da competição"
         },
         "Navbar": {
           "leaderboard": "Placar",
@@ -40,18 +41,41 @@
           "clarifications": "Esclarecimentos",
           "printRequests": "Pedidos de Impressão",
           "settings": "Configurações",
-          "about": "Sobre"
+          "about": "Sobre",
+          "label": "Páginas da competição"
+        },
+        "SkipLink": {
+          "message": "Pular para o conteúdo principal"
         }
       },
       "page": {
         "ErrorPage": {
           "message": "Ocorreu um erro inesperado no servidor.",
           "tryAgain": "Tente novamente."
+        },
+        "LoadingPage": {
+          "message": "Carregando"
         }
       },
       "shadcn": {
         "dialog": {
           "close": "Fechar"
+        },
+        "spinner": {
+          "label": "Carregando"
+        }
+      },
+      "display": {
+        "badge": {
+          "ProblemLetterBadge": {
+            "label": "Problema {{letter}}: {{title}}"
+          },
+          "ProblemStatusBadge": {
+            "accepted": "Resolvido no minuto {{minutes}}, tentativas erradas: {{wrong}}",
+            "refused": "Não resolvido, tentativas erradas: {{wrong}}",
+            "refusedJudging": "Não resolvido, tentativas erradas: {{wrong}}, em julgamento: {{judging}}",
+            "judging": "Tentativas em julgamento: {{judging}}"
+          }
         }
       }
     },
@@ -241,7 +265,8 @@
             "headerScore": "Pontuação",
             "headerPenalty": "Penalidade",
             "unnoficialName": "(Não oficial) {{name}}",
-            "help": "As classificações são determinadas por: 1) Total de problemas resolvidos (mais é melhor); 2) Tempo total de penalidade (menos é melhor); 3) Horário das submissões aceitas (mais cedo é melhor); 4) Nome (alfabético). A penalidade inclui o horário da submissão mais 20 minutos para cada resposta incorreta antes da aceitação."
+            "help": "As classificações são determinadas por: 1) Total de problemas resolvidos (mais é melhor); 2) Tempo total de penalidade (menos é melhor); 3) Horário das submissões aceitas (mais cedo é melhor); 4) Nome (alfabético). A penalidade inclui o horário da submissão mais 20 minutos para cada resposta incorreta antes da aceitação.",
+            "headerRank": "Posição"
           },
           "LeaderboardPageResolver": {
             "finalStandings": "Classificação Final",
@@ -257,7 +282,8 @@
             "headerContestant": "Competidor",
             "headerFile": "Arquivo",
             "headerStatus": "Status",
-            "buttonNewPrintRequest": "Novo Pedido de Impressão"
+            "buttonNewPrintRequest": "Novo Pedido de Impressão",
+            "headerActions": "Ações"
           },
           "PrintRequestsPageActions": {
             "printFailed": "Falha ao imprimir",
@@ -297,7 +323,8 @@
             "headerDescription": "Descrição",
             "downloadZIP": "ZIP",
             "downloadPDF": "PDF",
-            "help": "Aqui você pode visualizar todos os problemas da competição. Clique no botão PDF para baixar os enunciados dos problemas. Os limites de tempo e memória são exibidos para cada problema."
+            "help": "Aqui você pode visualizar todos os problemas da competição. Clique no botão PDF para baixar os enunciados dos problemas. Os limites de tempo e memória são exibidos para cada problema.",
+            "headerLetter": "Letra"
           }
         },
         "settings": {
@@ -450,7 +477,9 @@
             "tooltipRemove": "Remover",
             "buttonNewMember": "Novo Membro",
             "buttonClearAll": "Limpar Tudo",
-            "loadMembersDuplicatedLogins": "Membros não carregados: estes logins já estão em uso: {{logins}}."
+            "loadMembersDuplicatedLogins": "Membros não carregados: estes logins já estão em uso: {{logins}}.",
+            "cellLabel": "{{field}}, membro {{row}}",
+            "headerActions": "Ações"
           },
           "SettingsPageProblemsTab": {
             "downloadAttachmentFailed": "Falha ao baixar o anexo",
@@ -481,7 +510,8 @@
             "buttonNewProblem": "Novo Problema",
             "buttonLoadPackage": "Carregar Pacote",
             "buttonClearAll": "Limpar Tudo",
-            "loadProblemsFailed": "Falha ao carregar problemas do pacote."
+            "loadProblemsFailed": "Falha ao carregar problemas do pacote.",
+            "labelColor": "Cor do problema {{letter}}"
           },
           "SettingsPageProblemsHelp": {
             "count": "{{count}} de até {{max}} problemas.",
@@ -524,7 +554,8 @@
             "headerLanguage": "Linguagem",
             "headerStatus": "Status",
             "headerAnswer": "Resposta",
-            "help": "Visualize todas as submissões da competição aqui. As submissões são julgadas automaticamente e os resultados aparecem em tempo real. Você pode ver o status (julgando/julgado/falha) e a resposta (aceito/resposta incorreta/erro de compilação/erro em tempo de execução/tempo limite excedido/limite de memória excedido) para cada submissão."
+            "help": "Visualize todas as submissões da competição aqui. As submissões são julgadas automaticamente e os resultados aparecem em tempo real. Você pode ver o status (julgando/julgado/falha) e a resposta (aceito/resposta incorreta/erro de compilação/erro em tempo de execução/tempo limite excedido/limite de memória excedido) para cada submissão.",
+            "headerActions": "Ações"
           },
           "SubmissionsPageActionCreatePrintRequest": {
             "createSuccess": "Pedido de impressão criado com sucesso",

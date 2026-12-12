@@ -1,5 +1,6 @@
 import React from "react";
 
+import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
 import { Badge } from "@/app/_lib/component/shadcn/badge";
 import { useAppSelector } from "@/app/_lib/store/Store";
 
@@ -38,8 +39,19 @@ export function ProblemStatusBadge({
         {...props}
         className="text-success font-mono text-sm font-semibold"
       >
-        {Math.floor(diffMs / 1000 / 60)}
-        {wrongSubmissions > 0 && ` +${wrongSubmissions}`}
+        <span aria-hidden="true" data-testid="problem-status-value">
+          {Math.floor(diffMs / 1000 / 60)}
+          {wrongSubmissions > 0 && ` +${wrongSubmissions}`}
+        </span>
+        <span className="sr-only">
+          <FormattedMessage
+            id="_lib.component.display.badge.ProblemStatusBadge.accepted"
+            values={{
+              minutes: Math.floor(diffMs / 1000 / 60),
+              wrong: wrongSubmissions,
+            }}
+          />
+        </span>
       </Badge>
     );
   } else if (wrongSubmissions > 0 && judgingSubmissions === 0) {
@@ -50,7 +62,16 @@ export function ProblemStatusBadge({
         {...props}
         className="text-destructive font-mono text-sm font-semibold"
       >
-        {`+${wrongSubmissions}`}
+        <span
+          aria-hidden="true"
+          data-testid="problem-status-value"
+        >{`+${wrongSubmissions}`}</span>
+        <span className="sr-only">
+          <FormattedMessage
+            id="_lib.component.display.badge.ProblemStatusBadge.refused"
+            values={{ wrong: wrongSubmissions }}
+          />
+        </span>
       </Badge>
     );
   } else if (wrongSubmissions > 0 && judgingSubmissions > 0) {
@@ -61,7 +82,15 @@ export function ProblemStatusBadge({
         {...props}
         className="text-warning font-mono text-sm font-semibold"
       >
-        {`+${wrongSubmissions} (${judgingSubmissions})`}
+        <span aria-hidden="true" data-testid="problem-status-value">
+          {`+${wrongSubmissions} (${judgingSubmissions})`}
+        </span>
+        <span className="sr-only">
+          <FormattedMessage
+            id="_lib.component.display.badge.ProblemStatusBadge.refusedJudging"
+            values={{ wrong: wrongSubmissions, judging: judgingSubmissions }}
+          />
+        </span>
       </Badge>
     );
   } else if (wrongSubmissions === 0 && judgingSubmissions > 0) {
@@ -72,7 +101,16 @@ export function ProblemStatusBadge({
         {...props}
         className="text-warning font-mono text-sm font-semibold"
       >
-        {`(${judgingSubmissions})`}
+        <span
+          aria-hidden="true"
+          data-testid="problem-status-value"
+        >{`(${judgingSubmissions})`}</span>
+        <span className="sr-only">
+          <FormattedMessage
+            id="_lib.component.display.badge.ProblemStatusBadge.judging"
+            values={{ judging: judgingSubmissions }}
+          />
+        </span>
       </Badge>
     );
   } else {

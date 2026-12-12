@@ -62,4 +62,19 @@ describe("CountdownClock", () => {
     expect(screen.getByTestId("clock")).toHaveClass("text-destructive");
     expect(screen.getByTestId("clock")).not.toHaveClass("text-foreground");
   });
+
+  it("is a timer with a label for screen readers", async () => {
+    jest.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+
+    await renderWithProviders(
+      <CountdownClock
+        to={new Date("2026-01-01T00:01:02Z")}
+        label="Time remaining"
+      />,
+    );
+
+    expect(await screen.findByRole("timer")).toHaveTextContent(
+      /^Time remaining.*00:01:02$/,
+    );
+  });
 });

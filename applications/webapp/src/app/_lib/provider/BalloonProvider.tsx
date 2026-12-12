@@ -7,7 +7,10 @@ export function BalloonProvider() {
   const dispatch = useAppDispatch();
 
   return (
-    <div className="pointer-events-none fixed top-0 left-0 z-50 h-dvh w-dvw">
+    <div
+      className="pointer-events-none fixed top-0 left-0 z-50 h-dvh w-dvw"
+      aria-hidden="true"
+    >
       {balloons.map((balloon) => (
         <Balloon
           key={balloon.id}

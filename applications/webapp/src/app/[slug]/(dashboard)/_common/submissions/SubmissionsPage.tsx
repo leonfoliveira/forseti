@@ -139,6 +139,7 @@ export function SubmissionsPage({
     <Page
       title="[slug].(dashboard)._common.submissions.SubmissionsPage.pageTitle"
       description="[slug].(dashboard)._common.submissions.SubmissionsPage.pageDescription"
+      heading="_lib.component.layout.Navbar.submissions"
     >
       <div className="flex flex-col items-center">
         {/* Create Form */}
@@ -211,7 +212,13 @@ export function SubmissionsPage({
                   <TableHead className="text-right">
                     <FormattedMessage id="[slug].(dashboard)._common.submissions.SubmissionsPage.headerAnswer" />
                   </TableHead>
-                  {hasAnyAction && <TableHead></TableHead>}
+                  {hasAnyAction && (
+                    <TableHead>
+                      <span className="sr-only">
+                        <FormattedMessage id="[slug].(dashboard)._common.submissions.SubmissionsPage.headerActions" />
+                      </span>
+                    </TableHead>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>

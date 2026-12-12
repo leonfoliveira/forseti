@@ -116,6 +116,18 @@ CI runs `npm ci`, `npm run lint`, `npm run i18n:lint`, `npm run test:coverage`, 
   every dashboard provider.
 - Every button that trigger an async action should use the `AsyncButton` component to handle loading and error states consistently.
 
+## Accessibility
+
+The webapp targets WCAG 2.2 AA, including use with a screen reader and keyboard only.
+
+- Render every page through `Page`, which provides the `<main>` landmark the skip link targets and moves focus to it after navigation. Pass `heading` unless the page renders its own visible `<h1>`.
+- Give every icon-only control a translated `aria-label`; Lucide icons are `aria-hidden`, so a tooltip alone does not name a button. A tooltip trigger must be focusable (a button).
+- Do not convey information only through colour, symbols or position: add `sr-only` text (and `aria-hidden` on the symbols) as `ProblemStatusBadge` does.
+- Name every form control. `ControlledField` links its label, description and error; controls rendered without a visible label, such as table cells, need an `aria-label`.
+- Use `role="alert"` for urgent banners and `role="status"` for informational ones; toasts are already announced.
+- Use the theme tokens and keep text at 4.5:1 and control borders and focus rings at 3:1 in both themes; do not lower the opacity of text or focus-ring colours.
+- `npm run lint` applies `eslint-plugin-jsx-a11y` (strict). Add an `expectNoA11yViolations` check (`test/a11y/axe.ts`, jest-axe) to tests of new pages and shared components.
+
 ## Styling
 
 - Tailwind CSS 4 is configured through Vite.

@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { Footer } from "@/app/_lib/component/layout/Footer";
 import { Header } from "@/app/_lib/component/layout/Header";
+import { SkipLink } from "@/app/_lib/component/layout/SkipLink";
 import { ErrorPage } from "@/app/_lib/component/page/ErrorPage";
 import { LoadingPage } from "@/app/_lib/component/page/LoadingPage";
 import { useErrorHandlerRoot } from "@/app/_lib/hook/useErrorHandler";
@@ -106,6 +107,7 @@ export function ContestLayout() {
       }}
     >
       <div className="bg-muted flex min-h-screen flex-col">
+        <SkipLink />
         <Header />
         <div className="flex flex-1 flex-col">
           <Outlet />

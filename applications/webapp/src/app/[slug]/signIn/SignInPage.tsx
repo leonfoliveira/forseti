@@ -116,7 +116,9 @@ export default function SignInPage() {
             <Card className="gap-4 shadow-sm">
               <CardHeader>
                 <CardTitle className="text-lg" data-testid="title">
-                  <FormattedMessage id="[slug].signIn.SignInPage.title" />
+                  <h1>
+                    <FormattedMessage id="[slug].signIn.SignInPage.title" />
+                  </h1>
                 </CardTitle>
                 <CardDescription data-testid="subtitle">
                   <FormattedMessage id="[slug].signIn.SignInPage.subtitle" />
@@ -129,14 +131,20 @@ export default function SignInPage() {
                   name="login"
                   onChange={() => form.clearErrors()}
                   label="[slug].signIn.SignInPage.labelLogin"
-                  field={<Input data-testid="login" />}
+                  field={<Input autoComplete="username" data-testid="login" />}
                 />
                 <ControlledField
                   form={form}
                   name="password"
                   onChange={() => form.clearErrors()}
                   label="[slug].signIn.SignInPage.labelPassword"
-                  field={<Input type="password" data-testid="password" />}
+                  field={
+                    <Input
+                      type="password"
+                      autoComplete="current-password"
+                      data-testid="password"
+                    />
+                  }
                 />
               </CardContent>
               <Separator />

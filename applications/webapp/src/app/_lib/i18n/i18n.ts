@@ -25,4 +25,9 @@ i18n
     },
   });
 
+// Screen readers pick the voice from the page language, so keep it in sync with the translation in use
+i18n.on("languageChanged", (language) => {
+  document.documentElement.lang = language;
+});
+
 export default i18n;

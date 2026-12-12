@@ -50,9 +50,18 @@ export function ControlledField<TFieldValues extends FieldValues>({
           ? FormErrorMessage.decode(fieldState.error.message)
           : undefined;
 
+        const descriptionId = `${name}-description`;
+        const errorId = `${name}-error`;
+        const describedBy =
+          [description && descriptionId, error && errorId]
+            .filter(Boolean)
+            .join(" ") || undefined;
+
         const newProps = {
           ...fieldProps,
           id: name,
+          "aria-invalid": error ? true : undefined,
+          "aria-describedby": describedBy,
           onChange: (e: any) => {
             fieldProps.onChange(e);
           },
@@ -93,7 +102,7 @@ export function ControlledField<TFieldValues extends FieldValues>({
                   </FieldLabel>
                 )}
                 {description && (
-                  <FieldDescription>
+                  <FieldDescription id={descriptionId}>
                     <FormattedMessage
                       id={description}
                       values={descriptionValues}
@@ -101,7 +110,7 @@ export function ControlledField<TFieldValues extends FieldValues>({
                   </FieldDescription>
                 )}
                 {error && (
-                  <FieldError>
+                  <FieldError id={errorId}>
                     <FormattedMessage id={error.id} values={error.values} />
                   </FieldError>
                 )}
@@ -120,7 +129,7 @@ export function ControlledField<TFieldValues extends FieldValues>({
             {newField}
             <FieldContent>
               {description && (
-                <FieldDescription>
+                <FieldDescription id={descriptionId}>
                   <FormattedMessage
                     id={description}
                     values={descriptionValues}
@@ -128,7 +137,7 @@ export function ControlledField<TFieldValues extends FieldValues>({
                 </FieldDescription>
               )}
               {error && (
-                <FieldError>
+                <FieldError id={errorId}>
                   <FormattedMessage id={error.id} values={error.values} />
                 </FieldError>
               )}

@@ -3,6 +3,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import { LeaderboardPage } from "@/app/[slug]/(dashboard)/_common/leaderboard/LeaderboardPage";
 import { MemberType } from "@/domain/enumerate/MemberType";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
+import { expectNoA11yViolations } from "@/test/a11y/axe";
 import { MockDate } from "@/test/mock/MockDate";
 import {
   MockContestResponseDTO,
@@ -234,5 +235,23 @@ describe("LeaderboardPage", () => {
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId("revealer"));
     expect(screen.getByTestId("leaderboard-page-resolver")).toBeInTheDocument();
+  });
+
+  it("has no accessibility violations", async () => {
+    const leaderboard = MockLeaderboardResponseDTO();
+
+    const { container } = await renderWithProviders(
+      <LeaderboardPage
+        members={membersOf(leaderboard)}
+        problems={[MockProblemResponseDTO()]}
+        leaderboard={leaderboard}
+      />,
+      { session: MockSessionResponseDTO(), contest: MockContestResponseDTO() },
+    );
+
+    expect(
+      screen.getByRole("main", { name: "Leaderboard" }),
+    ).toBeInTheDocument();
+    await expectNoA11yViolations(container);
   });
 });

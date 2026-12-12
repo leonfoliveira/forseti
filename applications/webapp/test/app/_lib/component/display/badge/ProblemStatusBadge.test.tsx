@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 
 import { ProblemStatusBadge } from "@/app/_lib/component/display/badge/ProblemStatusBadge";
+import { MockContestResponseDTO } from "@/test/mock/response/MockDTOs";
 import { renderWithProviders } from "@/test/render-with-providers";
 
 describe("ProblemStatusBadge", () => {
@@ -76,5 +77,44 @@ describe("ProblemStatusBadge", () => {
     expect(screen.queryByTestId("badge-refused")).toBeNull();
     expect(screen.queryByTestId("badge-refused-judging")).toBeNull();
     expect(screen.queryByTestId("badge-judging")).toBeNull();
+  });
+
+  it.each([
+    [
+      { isAccepted: true, wrongSubmissions: 2, judgingSubmissions: 0 },
+      "Solved at minute 30, wrong attempts: 2",
+    ],
+    [
+      { isAccepted: false, wrongSubmissions: 3, judgingSubmissions: 0 },
+      "Not solved, wrong attempts: 3",
+    ],
+    [
+      { isAccepted: false, wrongSubmissions: 1, judgingSubmissions: 2 },
+      "Not solved, wrong attempts: 1, being judged: 2",
+    ],
+    [
+      { isAccepted: false, wrongSubmissions: 0, judgingSubmissions: 2 },
+      "Attempts being judged: 2",
+    ],
+  ])("describes %o in words for screen readers", async (cell, text) => {
+    await renderWithProviders(
+      <ProblemStatusBadge
+        {...cell}
+        acceptedAt={
+          cell.isAccepted
+            ? new Date(
+                new Date(MockContestResponseDTO().startAt).getTime() +
+                  30 * 60 * 1000,
+              ).toISOString()
+            : undefined
+        }
+      />,
+    );
+
+    expect(screen.getByText(text)).toHaveClass("sr-only");
+    expect(screen.getByTestId("problem-status-value")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
   });
 });

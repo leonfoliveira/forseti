@@ -5,6 +5,7 @@ import { useToast } from "@/app/_lib/hook/useToast";
 import { SettingsFormType } from "@/app/[slug]/(dashboard)/_common/settings/SettingsForm";
 import { SettingsPageMembersTab } from "@/app/[slug]/(dashboard)/_common/settings/SettingsPageMembersTab";
 import { MemberType } from "@/domain/enumerate/MemberType";
+import { expectNoA11yViolations } from "@/test/a11y/axe";
 import {
   renderHookWithProviders,
   renderWithProviders,
@@ -264,5 +265,24 @@ describe("SettingsPageMembersTab", () => {
 
     expect(form.current.getValues("members")).toEqual([]);
     expect(screen.getByTestId("clear-members-button")).toBeDisabled();
+  });
+
+  it("names each member field with its column and row", async () => {
+    const { result: form } = await renderHookWithProviders(() =>
+      useForm<SettingsFormType>(),
+    );
+    const { container } = await renderWithProviders(
+      <SettingsPageMembersTab form={form.current} />,
+    );
+
+    fireEvent.click(screen.getByTestId("add-member-button"));
+
+    expect(screen.getByLabelText("Login, member 1")).toBe(
+      screen.getByTestId("member-login"),
+    );
+    expect(screen.getByLabelText("Password, member 1")).toBe(
+      screen.getByTestId("member-password"),
+    );
+    await expectNoA11yViolations(container);
   });
 });

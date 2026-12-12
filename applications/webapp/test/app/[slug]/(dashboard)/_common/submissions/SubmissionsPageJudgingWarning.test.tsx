@@ -26,4 +26,14 @@ describe("SubmissionsPageJudgingWarning", () => {
       (await screen.findAllByText(/must be judged manually/))[0],
     ).toBeInTheDocument();
   });
+
+  it("is a focusable button named after the warning", async () => {
+    await renderWithProviders(
+      <SubmissionsPageJudgingWarning reason="review" />,
+    );
+
+    const warning = screen.getByTestId("submission-review-judging-warning");
+    expect(warning.tagName).toBe("BUTTON");
+    expect(warning).toHaveAccessibleName(/autojudge/i);
+  });
 });

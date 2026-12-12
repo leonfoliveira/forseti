@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom";
 
 import { randomUUID } from "crypto";
+import { toHaveNoViolations } from "jest-axe";
 import { TextDecoder, TextEncoder } from "util";
 
 // Native Node.js modules polyfills
@@ -23,6 +24,8 @@ if (!!window) {
     })),
   });
 }
+
+expect.extend(toHaveNoViolations);
 
 process.env.TZ = "UTC";
 jest.useFakeTimers();
@@ -117,6 +120,7 @@ jest.mock("@/app/_lib/component/shadcn/button", () => ({
   Button: ({ children, ...props }: any) => (
     <button {...props}>{children}</button>
   ),
+  buttonVariants: () => "",
 }));
 jest.mock("@/app/_lib/component/shadcn/spinner", () => ({
   Spinner: (props: any) => <span {...props} />,
@@ -175,8 +179,14 @@ jest.mock("@/app/_lib/component/shadcn/dialog", () => ({
 jest.mock("@/app/_lib/component/shadcn/field", () => ({
   Field: ({ children, ...props }: any) => <div {...props}>{children}</div>,
   FieldContent: ({ children }: any) => <div>{children}</div>,
-  FieldDescription: ({ children }: any) => <p>{children}</p>,
-  FieldError: ({ children }: any) => <p role="alert">{children}</p>,
+  FieldDescription: ({ children, ...props }: any) => (
+    <p {...props}>{children}</p>
+  ),
+  FieldError: ({ children, ...props }: any) => (
+    <p role="alert" {...props}>
+      {children}
+    </p>
+  ),
   FieldLabel: ({ children, ...props }: any) => (
     <label {...props}>{children}</label>
   ),

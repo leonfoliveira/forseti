@@ -10,4 +10,9 @@ describe("DisconnectionBanner", () => {
       "Connection to server lost. Live updates are unavailable. Attempting to reconnect...",
     );
   });
+
+  it("is announced to screen readers as an alert", async () => {
+    await renderWithProviders(<DisconnectionBanner />);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+  });
 });

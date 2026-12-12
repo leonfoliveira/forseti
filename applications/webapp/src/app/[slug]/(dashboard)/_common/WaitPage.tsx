@@ -119,9 +119,9 @@ export function WaitPage() {
               className="text-primary"
             />
           </div>
-          <p className="text-lg font-semibold">
+          <h1 className="text-lg font-semibold">
             <FormattedMessage id="[slug].(dashboard)._common.WaitPage.text1" />
-          </p>
+          </h1>
           <p className="text-muted-foreground text-sm">
             <FormattedMessage id="[slug].(dashboard)._common.WaitPage.text2" />
           </p>

@@ -11,7 +11,7 @@ export function ErrorPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="flex h-dvh flex-col items-center justify-center">
+    <main className="flex h-dvh flex-col items-center justify-center">
       <h1
         className="text-primary font-mono text-7xl font-bold tracking-tight"
         data-testid="code"
@@ -32,6 +32,6 @@ export function ErrorPage() {
         <RefreshCwIcon />
         <FormattedMessage id="_lib.component.page.ErrorPage.tryAgain" />
       </Button>
-    </div>
+    </main>
   );
 }

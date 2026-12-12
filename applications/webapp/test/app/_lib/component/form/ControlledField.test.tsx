@@ -6,6 +6,7 @@ import { ControlledField } from "@/app/_lib/component/form/ControlledField";
 import { Checkbox } from "@/app/_lib/component/shadcn/checkbox";
 import { Input } from "@/app/_lib/component/shadcn/input";
 import { Switch } from "@/app/_lib/component/shadcn/switch";
+import { expectNoA11yViolations } from "@/test/a11y/axe";
 import {
   renderHookWithProviders,
   renderWithProviders,
@@ -127,5 +128,54 @@ describe("ControlledField", () => {
     fireEvent.click(screen.getByTestId("agree-switch"));
 
     expect(result.current.getValues("agree")).toBe(true);
+  });
+
+  it("links the description and error to the field and marks it invalid", async () => {
+    const { result } = await renderHookWithProviders(() =>
+      useForm<{ title: string }>({ defaultValues: { title: "" } }),
+    );
+    await renderWithProviders(
+      <ControlledField
+        form={result.current}
+        name="title"
+        label="brand"
+        description="brand"
+        field={<Input data-testid="title-input" />}
+      />,
+    );
+
+    const input = screen.getByTestId("title-input");
+    expect(input).not.toHaveAttribute("aria-invalid");
+    expect(input).toHaveAttribute("aria-describedby", "title-description");
+
+    await act(async () => {
+      result.current.setError("title", {
+        message: FormErrorMessage.encode("brand", {}),
+      });
+    });
+
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAttribute(
+      "aria-describedby",
+      "title-description title-error",
+    );
+    expect(document.getElementById("title-error")).toHaveTextContent("Forseti");
+  });
+
+  it("has no accessibility violations", async () => {
+    const { result } = await renderHookWithProviders(() =>
+      useForm<{ title: string }>({ defaultValues: { title: "" } }),
+    );
+    const { container } = await renderWithProviders(
+      <ControlledField
+        form={result.current}
+        name="title"
+        label="brand"
+        description="brand"
+        field={<Input data-testid="title-input" />}
+      />,
+    );
+
+    await expectNoA11yViolations(container);
   });
 });

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useRef } from "react";
 import { useFieldArray, UseFormReturn, useWatch } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 
 import { AsyncButton } from "@/app/_lib/component/form/AsyncButton";
 import { ColorPicker } from "@/app/_lib/component/form/ColorPicker";
@@ -77,6 +78,7 @@ export function SettingsPageProblemsTab({
   form,
   isUpdateLoading,
 }: Props) {
+  const { t } = useTranslation();
   const errorHandler = useErrorHandler();
   const toast = useToast();
   const contestStatus = useContestStatusWatcher();
@@ -147,7 +149,7 @@ export function SettingsPageProblemsTab({
       <div className="flex flex-col gap-4" data-testid="settings-problems-tab">
         <div className="flex justify-end gap-2">
           <Input
-            className="hidden"
+            hidden
             ref={packageFileInputRef}
             type="file"
             accept=".zip,application/zip,application/x-zip-compressed"
@@ -200,7 +202,15 @@ export function SettingsPageProblemsTab({
               <ControlledField
                 form={form}
                 name={`problems.${index}.color`}
-                field={<ColorPicker data-testid="problem-color" />}
+                field={
+                  <ColorPicker
+                    aria-label={t(
+                      "[slug].(dashboard)._common.settings.SettingsPageProblemsTab.labelColor",
+                      { letter: String.fromCharCode(65 + index) },
+                    )}
+                    data-testid="problem-color"
+                  />
+                }
               />
             </ItemMedia>
             <ItemContent>
@@ -417,6 +427,9 @@ export function SettingsPageProblemsTab({
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
+                      aria-label={t(
+                        "[slug].(dashboard)._common.settings.SettingsPageProblemsTab.tooltipMoveUp",
+                      )}
                       type="button"
                       size="sm"
                       variant="outline"
@@ -434,6 +447,9 @@ export function SettingsPageProblemsTab({
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
+                      aria-label={t(
+                        "[slug].(dashboard)._common.settings.SettingsPageProblemsTab.tooltipMoveDown",
+                      )}
                       type="button"
                       size="sm"
                       variant="outline"
@@ -451,6 +467,9 @@ export function SettingsPageProblemsTab({
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
+                      aria-label={t(
+                        "[slug].(dashboard)._common.settings.SettingsPageProblemsTab.tooltipRemove",
+                      )}
                       type="button"
                       className="mt-5"
                       size="sm"

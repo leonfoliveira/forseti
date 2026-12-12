@@ -6,6 +6,7 @@ import { AutoJudgeMode } from "@/domain/enumerate/AutoJudgeMode";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { SubmissionAnswer } from "@/domain/enumerate/SubmissionAnswer";
 import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
+import { expectNoA11yViolations } from "@/test/a11y/axe";
 import {
   MockContestWithMembersAndProblemsDTO,
   MockMemberResponseDTO,
@@ -430,5 +431,28 @@ describe("SubmissionsPage", () => {
         screen.queryByTestId("submission-recommended-answer-accept"),
       ).not.toBeInTheDocument();
     });
+  });
+
+  it("has no accessibility violations", async () => {
+    const member = MockMemberResponseDTO();
+    const problem = MockProblemResponseDTO();
+
+    const { container } = await renderWithProviders(
+      <SubmissionsPage
+        submissions={[
+          MockSubmissionWithCodeResponseDTO({
+            memberId: member.id,
+            problemId: problem.id,
+          }),
+        ]}
+        memberSubmissions={[]}
+        members={[member]}
+        problems={[problem]}
+        onCreate={jest.fn()}
+      />,
+      { session: MockSessionResponseDTO() },
+    );
+
+    await expectNoA11yViolations(container);
   });
 });

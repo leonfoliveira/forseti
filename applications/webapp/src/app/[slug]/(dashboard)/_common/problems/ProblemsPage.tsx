@@ -135,6 +135,7 @@ export function ProblemsPage({
     <Page
       title="[slug].(dashboard)._common.problems.ProblemsPage.pageTitle"
       description="[slug].(dashboard)._common.problems.ProblemsPage.pageDescription"
+      heading="_lib.component.layout.Navbar.problems"
     >
       <Card className="gap-4 py-4">
         <CardContent>
@@ -143,6 +144,9 @@ export function ProblemsPage({
               <TableRow>
                 <TableHead>
                   <ArrowDownAZIcon size={16} />
+                  <span className="sr-only">
+                    <FormattedMessage id="[slug].(dashboard)._common.problems.ProblemsPage.headerLetter" />
+                  </span>
                 </TableHead>
                 <TableHead>
                   <FormattedMessage id="[slug].(dashboard)._common.problems.ProblemsPage.headerProblem" />

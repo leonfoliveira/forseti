@@ -5,7 +5,7 @@ import { FormattedMessage } from "@/app/_lib/component/i18n/FormattedMessage";
  */
 export default function ForbiddenPage() {
   return (
-    <div className="flex h-screen flex-col items-center justify-center">
+    <main className="flex h-screen flex-col items-center justify-center">
       <h1
         className="text-primary font-mono text-7xl font-bold tracking-tight"
         data-testid="code"
@@ -18,6 +18,6 @@ export default function ForbiddenPage() {
       >
         <FormattedMessage id="error.ForbiddenPage.text" />
       </h2>
-    </div>
+    </main>
   );
 }

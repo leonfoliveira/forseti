@@ -33,4 +33,17 @@ describe("AsyncButton", () => {
     expect(screen.queryByTestId("button-icon")).not.toBeInTheDocument();
     expect(screen.getByTestId("spinner")).toBeInTheDocument();
   });
+
+  it("tells screen readers it is busy while loading", async () => {
+    await renderWithProviders(
+      <AsyncButton data-testid="async-button" isLoading>
+        Save
+      </AsyncButton>,
+    );
+
+    expect(screen.getByTestId("async-button")).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+  });
 });

@@ -27,10 +27,11 @@
         },
         "Header": {
           "brand": "Forseti",
-          "altLogo": "Logo of Forseti",
           "toggleTheme": "Toggle theme",
           "signOut": "Sign out",
-          "signIn": "Sign in"
+          "signIn": "Sign in",
+          "countdownToStart": "Time until the contest starts",
+          "countdownToEnd": "Time remaining in the contest"
         },
         "Navbar": {
           "leaderboard": "Leaderboard",
@@ -40,18 +41,41 @@
           "clarifications": "Clarifications",
           "printRequests": "Print Requests",
           "settings": "Settings",
-          "about": "About"
+          "about": "About",
+          "label": "Contest pages"
+        },
+        "SkipLink": {
+          "message": "Skip to main content"
         }
       },
       "page": {
         "ErrorPage": {
           "message": "An unexpected error has occurred on the server.",
           "tryAgain": "Try again."
+        },
+        "LoadingPage": {
+          "message": "Loading"
         }
       },
       "shadcn": {
         "dialog": {
           "close": "Close"
+        },
+        "spinner": {
+          "label": "Loading"
+        }
+      },
+      "display": {
+        "badge": {
+          "ProblemLetterBadge": {
+            "label": "Problem {{letter}}: {{title}}"
+          },
+          "ProblemStatusBadge": {
+            "accepted": "Solved at minute {{minutes}}, wrong attempts: {{wrong}}",
+            "refused": "Not solved, wrong attempts: {{wrong}}",
+            "refusedJudging": "Not solved, wrong attempts: {{wrong}}, being judged: {{judging}}",
+            "judging": "Attempts being judged: {{judging}}"
+          }
         }
       }
     },
@@ -241,7 +265,8 @@
             "headerScore": "Score",
             "headerPenalty": "Penalty",
             "unnoficialName": "(Unofficial) {{name}}",
-            "help": "Rankings are determined by: 1) Total problems solved (more is better); 2) Total penalty time (less is better); 3) Time of accepted submissions (earlier is better); 4) Name (alphabetical). Penalty includes submission time plus 20 minutes for each wrong answer before acceptance."
+            "help": "Rankings are determined by: 1) Total problems solved (more is better); 2) Total penalty time (less is better); 3) Time of accepted submissions (earlier is better); 4) Name (alphabetical). Penalty includes submission time plus 20 minutes for each wrong answer before acceptance.",
+            "headerRank": "Rank"
           },
           "LeaderboardPageResolver": {
             "finalStandings": "Final Standings",
@@ -257,7 +282,8 @@
             "headerContestant": "Contestant",
             "headerFile": "File",
             "headerStatus": "Status",
-            "buttonNewPrintRequest": "New Print Request"
+            "buttonNewPrintRequest": "New Print Request",
+            "headerActions": "Actions"
           },
           "PrintRequestsPageActions": {
             "printFailed": "Failed to print",
@@ -297,7 +323,8 @@
             "headerDescription": "Description",
             "downloadZIP": "ZIP",
             "downloadPDF": "PDF",
-            "help": "Here you can view all contest problems. Click the PDF button to download problem statements. Time and memory limits are displayed for each problem."
+            "help": "Here you can view all contest problems. Click the PDF button to download problem statements. Time and memory limits are displayed for each problem.",
+            "headerLetter": "Letter"
           }
         },
         "settings": {
@@ -450,7 +477,9 @@
             "tooltipRemove": "Remove",
             "buttonNewMember": "New Member",
             "buttonClearAll": "Clear All",
-            "loadMembersDuplicatedLogins": "Members not loaded: these logins are already in use: {{logins}}."
+            "loadMembersDuplicatedLogins": "Members not loaded: these logins are already in use: {{logins}}.",
+            "cellLabel": "{{field}}, member {{row}}",
+            "headerActions": "Actions"
           },
           "SettingsPageProblemsTab": {
             "downloadAttachmentFailed": "Failed to download attachment",
@@ -481,7 +510,8 @@
             "buttonNewProblem": "New Problem",
             "buttonLoadPackage": "Load Package",
             "buttonClearAll": "Clear All",
-            "loadProblemsFailed": "Failed to load problems from the package."
+            "loadProblemsFailed": "Failed to load problems from the package.",
+            "labelColor": "Color of problem {{letter}}"
           },
           "SettingsPageProblemsHelp": {
             "count": "{{count}} of up to {{max}} problems.",
@@ -524,7 +554,8 @@
             "headerLanguage": "Language",
             "headerStatus": "Status",
             "headerAnswer": "Answer",
-            "help": "View all contest submissions here. Submissions are judged automatically and results appear in real-time. You can see the status (judging/judged/failed) and answer (accepted/wrong answer/compilation error/runtime error/time limit exceeded/memory limit exceeded) for each submission."
+            "help": "View all contest submissions here. Submissions are judged automatically and results appear in real-time. You can see the status (judging/judged/failed) and answer (accepted/wrong answer/compilation error/runtime error/time limit exceeded/memory limit exceeded) for each submission.",
+            "headerActions": "Actions"
           },
           "SubmissionsPageActionCreatePrintRequest": {
             "createSuccess": "Print request created successfully",

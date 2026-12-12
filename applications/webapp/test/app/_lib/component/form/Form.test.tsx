@@ -12,6 +12,6 @@ describe("Form", () => {
     expect(screen.getByTestId("form")).toContainElement(
       screen.getByLabelText("name"),
     );
-    expect(screen.getByTestId("form")).toHaveAttribute("role", "form");
+    expect(screen.getByTestId("form").tagName).toBe("FORM");
   });
 });

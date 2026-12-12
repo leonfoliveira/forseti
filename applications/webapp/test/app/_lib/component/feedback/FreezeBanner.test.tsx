@@ -10,4 +10,9 @@ describe("FreezeBanner", () => {
       "Contest frozen",
     );
   });
+
+  it("is announced to screen readers as a status", async () => {
+    await renderWithProviders(<FreezeBanner />);
+    expect(screen.getByRole("status")).toBeInTheDocument();
+  });
 });

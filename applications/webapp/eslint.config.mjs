@@ -2,6 +2,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import tseslintParser from "@typescript-eslint/parser";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
 import unusedImports from "eslint-plugin-unused-imports";
+import jsxA11y from "eslint-plugin-jsx-a11y";
 
 const eslintConfig = defineConfig([
   {
@@ -37,6 +38,14 @@ const eslintConfig = defineConfig([
       "react-hooks/refs": "off",
 
       "unused-imports/no-unused-imports": "error",
+    },
+  },
+  {
+    files: ["src/**/*.tsx"],
+    ...jsxA11y.flatConfigs.strict,
+    languageOptions: {
+      ...jsxA11y.flatConfigs.strict.languageOptions,
+      parser: tseslintParser,
     },
   },
   globalIgnores(["out/**", "build/**", "dist/**"]),
