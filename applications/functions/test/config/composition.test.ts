@@ -8,6 +8,7 @@ type Modules = {
   Composition: (typeof import("@/config/composition"))["Composition"];
   createPostgresPool: jest.Mock;
   CleanupUncommittedAttachmentsService: (typeof import("@/application/service/CleanupUncommittedAttachmentsService"))["CleanupUncommittedAttachmentsService"];
+  ExportContestService: (typeof import("@/application/service/ExportContestService"))["ExportContestService"];
   JsonLogger: (typeof import("@/adapter/logger/JsonLogger"))["JsonLogger"];
 };
 
@@ -29,6 +30,9 @@ function load(): Modules {
         typeof import("@/application/service/CleanupUncommittedAttachmentsService")
       >("@/application/service/CleanupUncommittedAttachmentsService")
         .CleanupUncommittedAttachmentsService,
+      ExportContestService: jest.requireActual<
+        typeof import("@/application/service/ExportContestService")
+      >("@/application/service/ExportContestService").ExportContestService,
       JsonLogger: jest.requireActual<
         typeof import("@/adapter/logger/JsonLogger")
       >("@/adapter/logger/JsonLogger").JsonLogger,
@@ -82,5 +86,16 @@ describe("Composition", () => {
     expect(() => Composition.cleanupUncommittedAttachmentsUseCase).toThrow(
       "ATTACHMENT_BUCKET_NAME",
     );
+  });
+
+  it("creates the export use case once, sharing the database pool", () => {
+    const { Composition, createPostgresPool, ExportContestService } = load();
+
+    const useCase = Composition.exportContestUseCase;
+
+    expect(useCase).toBeInstanceOf(ExportContestService);
+    expect(Composition.exportContestUseCase).toBe(useCase);
+    void Composition.cleanupUncommittedAttachmentsUseCase;
+    expect(createPostgresPool).toHaveBeenCalledTimes(1);
   });
 });

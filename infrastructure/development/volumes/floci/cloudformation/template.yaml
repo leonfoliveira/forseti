@@ -193,3 +193,28 @@ Resources:
           DB_USER: forseti
           DB_PASSWORD_SECRET_ARN: !Ref DatabasePassword
           DB_SSL: "false"
+
+  ExportContestFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: dev-export-contest
+      Role: !GetAtt FunctionsRole.Arn
+      PackageType: Image
+      Code:
+        ImageUri: forseti-functions:latest
+      ImageConfig:
+        Command:
+          - exportContest/index.handler
+      Timeout: 900
+      MemorySize: 1024
+      Environment:
+        Variables:
+          AWS_ENDPOINT_URL: http://floci:4566
+          AWS_S3_FORCE_PATH_STYLE: "true"
+          ATTACHMENT_BUCKET_NAME: !Ref CoreS3Bucket
+          DB_HOST: floci
+          DB_PORT: "7001"
+          DB_NAME: forseti
+          DB_USER: forseti
+          DB_PASSWORD_SECRET_ARN: !Ref DatabasePassword
+          DB_SSL: "false"

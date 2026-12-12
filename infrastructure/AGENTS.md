@@ -16,9 +16,9 @@ This file applies to `infrastructure/` and everything below it.
     CloudWatch RUM), `10-core` (Core behind an ALB and CloudFront, its Auto Scaling group
     and ECS capacity provider), `11-autojudge` (Autojudge, its Auto Scaling group, ECS
     capacity provider, and queue-based scaling), `12-webapp` (the webapp CloudFront
-    distribution), `13-functions` (the scheduled
-    Lambda functions of `applications/functions/` and their EventBridge Scheduler
-    schedules), `14-alarms` (alerts SNS topic and CloudWatch alarms), and `15-audit`
+    distribution), `13-functions` (the
+    Lambda functions of `applications/functions/` and the EventBridge Scheduler
+    schedules of the scheduled ones), `14-alarms` (alerts SNS topic and CloudWatch alarms), and `15-audit`
     (CloudTrail, GuardDuty, IAM Access Analyzer, cost budget).
   - `scripts/`: `common.sh` (stack list, names, regions, parameter resolution),
     `deploy-stack.sh`, `rollback.sh`, `plan-stack.sh`, `destroy-all.sh`, `cleanup-amis.sh`,
@@ -189,8 +189,10 @@ repository that can hold data, empty it in `destroy-all.sh`.
 - Send container output to a CloudWatch log group of the component
   (`/ecs/<AppName>-<Environment>-<component>`, 7-day retention) with the `awslogs`
   driver. Lambda functions log to `/aws/lambda/<function name>`, also kept 7 days.
-- Lambda functions use the functions image tagged `AppVersion`, are invoked by
-  EventBridge Scheduler (not EventBridge rules). See [applications/functions/AGENTS.md](../applications/functions/AGENTS.md)
+- Lambda functions use the functions image tagged `AppVersion`. Scheduled ones are
+  invoked by EventBridge Scheduler (not EventBridge rules); manual ones, like
+  `exportContest`, have no schedule. The core bucket's lifecycle rule expires their
+  exports (`exports/`) after 7 days. See [applications/functions/AGENTS.md](../applications/functions/AGENTS.md)
   to add one.
 - Keep templates under 51,200 bytes: `deploy-stack.sh` passes them inline, without an
   S3 bucket, and the check workflow fails above it. Keep the compact flow style

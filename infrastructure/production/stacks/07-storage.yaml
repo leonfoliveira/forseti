@@ -87,6 +87,15 @@ Resources:
             AllowedOrigins: [!Sub 'https://${DomainName}', !Sub 'https://*.${DomainName}']
             ExposedHeaders: [ETag]
             MaxAge: 3000
+      # Contest exports (applications/functions exportContest) are downloaded by hand and
+      # kept a week; an export that failed mid-upload leaves parts, removed after a day.
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-exports
+            Status: Enabled
+            Prefix: exports/
+            ExpirationInDays: 7
+            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 }
       Tags:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-core-bucket
