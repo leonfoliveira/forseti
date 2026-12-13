@@ -80,6 +80,11 @@ tests that pin the rule, and note in the pull request that the [user guide](http
   problem of the contest (`CreateSubmissionService`). Languages: `C_17`, `CPP_17`, `JAVA_21`, `KOTLIN_2`, `PYTHON_312`,
   `NODE_22`.
 - Status flow: `JUDGING` → `JUDGED` (with an answer) or `FAILED` (the autojudge could not judge it).
+  - Any error that keeps the autojudge from judging (downloading attachments from S3, starting the sandbox, a malformed
+    test case zip, a `CheckerError` or publishing the result) is re-raised after the failure metric is recorded
+    (`JudgeSubmissionService`), so the worker does not delete the message (`SubmissionWorker`): it is retried and,
+    after its retries (`maxReceiveCount`), reaches the failed queue and the submission becomes `FAILED`
+    (`FailSubmissionService`).
   - The contest's `autoJudgeMode` decides what happens with autojudge verdicts (`Contest.isAutoJudgeRecommendation`):
     - `ENABLED`: every verdict is final;
     - `RECOMMEND_AC_WA`: `ACCEPTED` and `WRONG_ANSWER` are recommendations; the other verdicts are final;
@@ -120,7 +125,7 @@ tests that pin the rule, and note in the pull request that the [user guide](http
     with empty stdin (`input` is the `.in`, `output` the submission's stdout), with fixed limits of 10 s of CPU
     time and 1024 MB, whatever the problem's (`application/helper/checker_runner.py`). Exit code 42 is
     `ACCEPTED`, 43 `WRONG_ANSWER`. A checker that does not compile, exits otherwise or exceeds its limits raises
-    `CheckerError`: the message is not deleted, is retried, reaches the DLQ and the submission becomes `FAILED`.
+    `CheckerError`, which fails the submission like any other autojudge error.
     The two containers never run code at the same time, so a host needs memory for one sandbox only. `CUSTOM`
     requires `checker` and `checkerLanguage`; the other checkers require them to be null;
   - maps the sandbox status: OK → compare output, TLE → `TIME_LIMIT_EXCEEDED`, MLE → `MEMORY_LIMIT_EXCEEDED`, anything
