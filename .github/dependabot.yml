@@ -10,6 +10,12 @@ updates:
     groups:
       core-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # CodeQL cannot analyse Kotlin 2.4.30 or later yet; remove once it can.
+      - dependency-name: "org.jetbrains.kotlin:*"
+        versions: [">= 2.4.30"]
+      - dependency-name: "org.jetbrains.kotlin.*"
+        versions: [">= 2.4.30"]
 
   - package-ecosystem: uv
     directory: /applications/autojudge
