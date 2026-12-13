@@ -22,7 +22,7 @@ inputs() {
     sandboxes) echo "applications/autojudge/sandboxes" ;;
     functions) echo "applications/functions/Dockerfile applications/functions/package.json applications/functions/package-lock.json applications/functions/tsconfig.json applications/functions/build.mjs applications/functions/src" ;;
     core) echo "applications/core :(exclude)applications/core/src/test" ;;
-    autojudge) echo "applications/autojudge/Dockerfile applications/autojudge/autojudge applications/autojudge/requirements.txt applications/autojudge/entrypoint.sh applications/autojudge/gunicorn.conf.py" ;;
+    autojudge) echo "applications/autojudge/Dockerfile applications/autojudge/autojudge applications/autojudge/pyproject.toml applications/autojudge/uv.lock applications/autojudge/entrypoint.sh applications/autojudge/gunicorn.conf.py" ;;
     webapp) echo "applications/webapp :(exclude)applications/webapp/test" ;;
     *) echo "unknown target: $1" >&2; exit 1 ;;
   esac

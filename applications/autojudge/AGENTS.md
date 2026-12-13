@@ -64,17 +64,27 @@ Keep imports absolute under `autojudge.*`; packages are namespace packages (no
 
 ## Setup and dependencies
 
-Use Python 3.12.11. The authoritative runtime and test dependencies are `requirements.txt`; `pyproject.toml` configures pytest, coverage, Black, isort, and Pyright.
+Use [uv](https://docs.astral.sh/uv/). `pyproject.toml` is the single source of the dependencies: runtime
+dependencies in `[project] dependencies`, development and test tools in the `dev` dependency group. `uv.lock` pins
+them, and CI, the Docker image (`--no-dev`) and local development all install from it. It also configures pytest,
+coverage, Black, isort, and Pyright.
 
 ```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+# Creates .venv with the Python version in .python-version (3.12.11) and installs the locked dependencies
+make install
+
+# Add or upgrade a dependency; both update uv.lock, which is committed
+uv add <package>==<version>
+uv add --dev <package>==<version>
+uv lock --upgrade-package <package>
 ```
 
-CI uses Python 3.12 and installs `requirements.txt`, so keep it and `uv.lock` aligned when dependencies change. Do not edit `htmlcov/` or other generated coverage output as source.
+Never edit `uv.lock` by hand. CI runs `uv sync --locked`, which fails when `uv.lock` does not match `pyproject.toml`.
+Do not edit `htmlcov/` or other generated coverage output as source.
 
 ## Common commands
+
+Every `make` target runs through `uv run`, in the project environment.
 
 ```bash
 # Install dependencies
@@ -86,19 +96,19 @@ make run
 # Run all tests and coverage
 make test
 # Equivalent:
-python3 -m pytest
+uv run python -m pytest
 
 # Run only unit tests
-python3 -m pytest test/unit
+uv run python -m pytest test/unit
 
 # Run integration tests
-python3 -m pytest test/integration
+uv run python -m pytest test/integration
 
 # Run one test module
-python3 -m pytest test/unit/application/service/test_judge_submission_service.py
+uv run python -m pytest test/unit/application/service/test_judge_submission_service.py
 
 # Run a single test
-python3 -m pytest test/unit/domain/test_judging.py::test_evaluate
+uv run python -m pytest test/unit/domain/test_judging.py::test_evaluate
 
 # Check lint/format without modifying files
 make lint
@@ -133,6 +143,11 @@ The script builds and tags the following images with `$VERSION` (default `latest
 Keep `LANGUAGE_CONFIGS` in `autojudge/adapter/docker/language_config.py` and the `Language` enum synchronized with the sandbox Dockerfiles and integration fixtures. Sandbox containers must remain networkless, non-privilege-enhancing, resource-limited, and process-limited.
 
 Isolate runs in control group mode (`--cg`): `DockerSandbox.start()` delegates the container's cgroup v2 hierarchy to Isolate, memory limits use `--cg-mem`, and memory limit exceeded comes from `cg-oom-killed`. Do not switch back to `--mem`, which limits address space and prevents the Java and Node runtimes from starting at 256 MB.
+
+Compilers run in the container outside Isolate, under `timeout --signal=KILL` with a wall time of
+`DockerSandbox.COMPILE_TIME_LIMIT_S`. `DockerSandbox.compile()` raises `CompilationError`
+(`port/output/sandbox/compilation_error.py`) only when the compiler ran and failed or was killed; the service
+turns only that into `COMPILATION_ERROR`, and any other error propagates so the submission is retried.
 
 Do not weaken Docker sandbox isolation casually. Changes to `DockerSandbox` must preserve container cleanup and result-status mapping for:
 
@@ -216,8 +231,8 @@ Integration test conventions:
 - isort uses the Black profile.
 - flake8 checks `autojudge/` through `make lint`.
 - Pyright type-checks `autojudge/` and `test/` (standard mode, settings in `[tool.pyright]`)
-  through `make lint` and `make format`, so CI fails on type errors. It uses the active Python
-  environment, so activate `.venv` first. Narrow optional values instead of silencing errors;
+  through `make lint` and `make format`, so CI fails on type errors. It uses the project environment
+  through `uv run`. Narrow optional values instead of silencing errors;
   keep `cast`/`# type: ignore` for untyped third-party APIs, with a comment.
 - Run `make format` after broad Python changes, then inspect the diff; it runs isort and Black but also flake8 and Pyright.
 - Preserve existing imports and formatting patterns. Avoid introducing new framework-specific abstractions for small changes.

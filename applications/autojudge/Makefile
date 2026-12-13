@@ -1,21 +1,22 @@
+# Every target runs in the project environment that `uv sync` creates in .venv
 install:
-	pip install -r requirements.txt
+	uv sync --locked
 
 run:
-	python3 -m autojudge
+	uv run python -m autojudge
 
 lint:
-	isort autojudge --check-only
-	flake8 autojudge
-	black autojudge --check
-	pyright
+	uv run isort autojudge --check-only
+	uv run flake8 autojudge
+	uv run black autojudge --check
+	uv run pyright
 
 format:
-	isort autojudge
-	black autojudge
-	flake8 autojudge
-	pyright
+	uv run isort autojudge
+	uv run black autojudge
+	uv run flake8 autojudge
+	uv run pyright
 
 .PHONY: test
 test:
-	python3 -m pytest
+	uv run python -m pytest

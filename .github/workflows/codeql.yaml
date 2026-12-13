@@ -96,7 +96,10 @@ jobs:
       - name: Setup Python Dependencies
         if: matrix.language == 'python'
         run: |
-          if [ -f applications/autojudge/requirements.txt ]; then pip install -r applications/autojudge/requirements.txt; fi
+          pip install uv
+          cd applications/autojudge
+          uv export --locked --no-dev --no-hashes --format requirements-txt > "$RUNNER_TEMP/autojudge-requirements.txt"
+          pip install -r "$RUNNER_TEMP/autojudge-requirements.txt"
 
       # --- JS/TS Specific Dependencies ---
       - name: Setup Node Dependencies

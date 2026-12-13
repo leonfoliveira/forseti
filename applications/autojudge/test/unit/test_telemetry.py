@@ -91,15 +91,17 @@ if not config["env"].otel_sdk_disabled:
     metrics.get_meter_provider().force_flush()
     get_logger_provider().force_flush()
 """
-        subprocess.run(
+        result = subprocess.run(
             [sys.executable, "-c", script],
             cwd=Path(__file__).resolve().parents[2],
             env=environment,
-            check=True,
             capture_output=True,
             text=True,
             timeout=30,
         )
+        # Shows why the worker failed, such as a missing dependency, instead of
+        # only its exit code
+        assert result.returncode == 0, result.stderr
     finally:
         server.shutdown()
         thread.join()

@@ -11,7 +11,7 @@ updates:
       core-minor-patch:
         update-types: [minor, patch]
 
-  - package-ecosystem: pip
+  - package-ecosystem: uv
     directory: /applications/autojudge
     schedule:
       interval: weekly
