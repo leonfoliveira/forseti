@@ -21,21 +21,21 @@ jobs:
         id: changes
         with:
           filters: |
-            deployments:
-              - 'deployments/**'
+            infrastructure:
+              - 'infrastructure/**'
             core:
               - 'applications/core/**'
             webapp:
               - 'applications/webapp/**'
             autojudge:
               - 'applications/autojudge/**'
-            documentation:
-              - '**/*.md'
+            functions:
+              - 'applications/functions/**'
             test:
               - 'test/**'
 
-      - name: Add deployments label
-        if: steps.changes.outputs.deployments == 'true'
+      - name: Add infrastructure label
+        if: steps.changes.outputs.infrastructure == 'true'
         uses: actions/github-script@v8
         with:
           script: |
@@ -43,7 +43,7 @@ jobs:
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
-              labels: ['deployments']
+              labels: ['infrastructure']
             })
 
       - name: Add core label
@@ -82,8 +82,8 @@ jobs:
               labels: ['autojudge']
             })
 
-      - name: Add documentation label
-        if: steps.changes.outputs.documentation == 'true'
+      - name: Add functions label
+        if: steps.changes.outputs.functions == 'true'
         uses: actions/github-script@v8
         with:
           script: |
@@ -91,7 +91,7 @@ jobs:
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
-              labels: ['documentation']
+              labels: ['functions']
             })
 
       - name: Add test label
