@@ -13,6 +13,7 @@ import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.input.usecase.submission.JudgeSubmissionUseCase
+import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.ExecutionRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
@@ -33,6 +34,7 @@ import org.mockito.kotlin.whenever
 import java.time.OffsetDateTime
 
 class JudgeSubmissionAnswerServiceTest {
+    private val contestRepository = mock<ContestRepository>()
     private val submissionRepository = mock<SubmissionRepository>()
     private val frozenSubmissionRepository = mock<FrozenSubmissionRepository>()
     private val executionRepository = mock<ExecutionRepository>()
@@ -40,6 +42,7 @@ class JudgeSubmissionAnswerServiceTest {
     private val metricsCollector = mock<MetricsCollector>()
     private val service =
         JudgeSubmissionAnswerService(
+            contestRepository,
             submissionRepository,
             frozenSubmissionRepository,
             executionRepository,
@@ -75,6 +78,7 @@ class JudgeSubmissionAnswerServiceTest {
         assertEquals(Submission.Answer.ACCEPTED, submission.answer)
         verify(submissionRepository).save(submission)
         verify(businessEventPublisher).publish(SubmissionEvent.Updated(submission.id))
+        verify(contestRepository).lockForShare(submission.contest)
         if (!isFrozen) {
             verify(frozenSubmissionRepository).save(any<FrozenSubmission>())
             verify(businessEventPublisher).publish(FrozenSubmissionEvent.Updated(submission.id))
