@@ -35,11 +35,11 @@ class AutoFreezeContestServiceTest {
             dateTimeUtil = TestDateTimeUtil.system(),
         )
 
-    private val contest = MockEntityFactory.contest()
+    private val contest = MockEntityFactory.contest(autoFreezeAt = OffsetDateTime.now().minusSeconds(1))
 
     @Test
     fun `should throw NotFoundException if contest does not exist`() {
-        whenever(contestRepository.findById(contest.id)).thenReturn(null)
+        whenever(contestRepository.findByIdForUpdate(contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.execute(AutoFreezeContestUseCase.Command(contestId = contest.id))
@@ -49,7 +49,36 @@ class AutoFreezeContestServiceTest {
     @Test
     fun `should skip auto freeze if contest is already frozen`() {
         val contest = MockEntityFactory.contest(frozenAt = OffsetDateTime.now().minusDays(1))
-        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findByIdForUpdate(contest.id)).thenReturn(contest)
+
+        service.execute(AutoFreezeContestUseCase.Command(contestId = contest.id))
+
+        verify(frozenSubmissionRepository, never()).saveAll(any<List<FrozenSubmission>>())
+        verify(contestRepository, never()).save(any())
+        verify(businessEventPublisher, never()).publish(any())
+    }
+
+    @Test
+    fun `should skip auto freeze if contest no longer has an auto freeze time`() {
+        val contest = MockEntityFactory.contest(autoFreezeAt = null)
+        whenever(contestRepository.findByIdForUpdate(contest.id)).thenReturn(contest)
+
+        service.execute(AutoFreezeContestUseCase.Command(contestId = contest.id))
+
+        verify(frozenSubmissionRepository, never()).saveAll(any<List<FrozenSubmission>>())
+        verify(contestRepository, never()).save(any())
+        verify(businessEventPublisher, never()).publish(any())
+    }
+
+    @Test
+    fun `should skip auto freeze if contest has ended`() {
+        // Force ended before the scheduled freeze
+        val contest =
+            MockEntityFactory.contest(
+                endAt = OffsetDateTime.now().minusMinutes(5),
+                autoFreezeAt = OffsetDateTime.now().minusSeconds(1),
+            )
+        whenever(contestRepository.findByIdForUpdate(contest.id)).thenReturn(contest)
 
         service.execute(AutoFreezeContestUseCase.Command(contestId = contest.id))
 
@@ -61,7 +90,7 @@ class AutoFreezeContestServiceTest {
     @Test
     fun `should auto freeze contest successfully`() {
         val submissions = listOf(MockEntityFactory.submission())
-        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
+        whenever(contestRepository.findByIdForUpdate(contest.id)).thenReturn(contest)
         whenever(submissionRepository.findAllByContestId(contest.id)).thenReturn(submissions)
 
         service.execute(AutoFreezeContestUseCase.Command(contestId = contest.id))

@@ -120,6 +120,26 @@ class LeaderboardCellBuilderTest {
 
         @ParameterizedTest
         @ValueSource(booleans = [true, false])
+        fun `should leave out cached cells of pairs that were not requested`(isFrozen: Boolean) {
+            val requestedCells =
+                pairs.map { (member, problem) ->
+                    MockModelFactory.leaderboardCell(memberId = member.id, problemId = problem.id)
+                }
+            // A deleted problem and a removed member whose cells are still cached
+            val deletedProblemCell =
+                MockModelFactory.leaderboardCell(memberId = member.id, problemId = MockEntityFactory.problem().id, isAccepted = true)
+            val removedMemberCell = MockModelFactory.leaderboardCell(memberId = MockEntityFactory.member().id, problemId = problem.id)
+            whenever(leaderboardCellCacheStore.getAll(contest.id, isFrozen))
+                .thenReturn(requestedCells + deletedProblemCell + removedMemberCell)
+
+            val cells = leaderboardCellBuilder.getAll(contest, pairs, isFrozen)
+
+            assertEquals(requestedCells, cells)
+            verifyNoInteractions(submissionRepository, frozenSubmissionRepository)
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = [true, false])
         fun `should build only missing cells and merge them with cached ones`(isFrozen: Boolean) {
             val cachedCell = MockModelFactory.leaderboardCell(memberId = member.id, problemId = problem.id)
             whenever(leaderboardCellCacheStore.getAll(contest.id, isFrozen)).thenReturn(listOf(cachedCell))

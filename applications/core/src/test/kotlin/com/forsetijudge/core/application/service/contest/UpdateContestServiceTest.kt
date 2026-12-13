@@ -4,12 +4,14 @@ import com.forsetijudge.core.application.TestAuthentication
 import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.application.helper.attachment.AttachmentCommiter
 import com.forsetijudge.core.application.helper.problem.TestCasesValidator
+import com.forsetijudge.core.application.helper.session.SessionDeleter
 import com.forsetijudge.core.domain.entity.Attachment
 import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.event.ContestEvent
+import com.forsetijudge.core.domain.event.LeaderboardEvent
 import com.forsetijudge.core.domain.exception.BusinessException
 import com.forsetijudge.core.domain.exception.ConflictException
 import com.forsetijudge.core.domain.exception.ForbiddenException
@@ -18,7 +20,6 @@ import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.dto.command.AttachmentCommandDTO
 import com.forsetijudge.core.port.input.usecase.contest.UpdateContestUseCase
 import com.forsetijudge.core.port.output.cryptography.Hasher
-import com.forsetijudge.core.port.output.queue.AutoFreezeQueueProducer
 import com.forsetijudge.core.port.output.repository.AttachmentRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
@@ -51,7 +52,7 @@ class UpdateContestServiceTest {
     private val hasher = mock<Hasher>()
     private val validator = mock<TestCasesValidator>()
     private val committer = mock<AttachmentCommiter>()
-    private val autoFreezeQueueProducer = mock<AutoFreezeQueueProducer>()
+    private val sessionDeleter = mock<SessionDeleter>()
     private val events = mock<BusinessEventPublisher>()
     private val service =
         UpdateContestService(
@@ -62,7 +63,7 @@ class UpdateContestServiceTest {
             hasher,
             validator,
             committer,
-            autoFreezeQueueProducer,
+            sessionDeleter,
             events,
             dateTimeUtil = TestDateTimeUtil.system(),
         )
@@ -109,6 +110,8 @@ class UpdateContestServiceTest {
         assertEquals(listOf(Submission.Language.JAVA_21), contest.languages)
         verify(contests).save(contest)
         verify(events).publish(ContestEvent.Updated(contest.id, admin.id))
+        verify(events, never()).publish(any<ContestEvent.AutoFreezeRescheduled>())
+        verify(events, never()).publish(any<LeaderboardEvent.Invalidated>())
     }
 
     @Test
@@ -196,7 +199,7 @@ class UpdateContestServiceTest {
                         UpdateContestUseCase.Command.Problem(
                             id = existing.id,
                             letter = 'A',
-                            color = existing.color,
+                            color = "#ABCDEF",
                             title = existing.title,
                             description = AttachmentCommandDTO(existing.description.id),
                             timeLimitMs = existing.timeLimitMs,
@@ -223,6 +226,9 @@ class UpdateContestServiceTest {
 
         assertEquals(Problem.CheckerType.FLOAT, existing.checkerType)
         assertEquals(1e-6, existing.floatTolerance)
+        assertEquals("#abcdef", existing.color)
+        // Cached cells carry the old color
+        verify(events).publish(LeaderboardEvent.Invalidated(contest.id))
         val saved = argumentCaptor<List<Problem>>()
         verify(problems, times(2)).saveAll(saved.capture())
         val created = saved.firstValue.single()
@@ -449,7 +455,99 @@ class UpdateContestServiceTest {
         assertTrue(saved.secondValue.isEmpty())
         assertEquals(listOf("alice"), response.members.map { it.login })
         assertTrue(response.members.none { it.id == removed.id })
+        verify(sessionDeleter).deleteByMember(removed)
     }
+
+    @Test
+    fun `updates member fields including the fixed IP`() {
+        val startAt = OffsetDateTime.now().plusHours(1).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        val contest = MockEntityFactory.contest(startAt = startAt, endAt = startAt.plusHours(1))
+        val existing = MockEntityFactory.member(contest = contest, login = "alice", ip = "192.0.2.1")
+        val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
+        TestAuthentication.setMember(admin)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
+        whenever(contests.existsBySlugAndIdNot(contest.slug, contest.id)).thenReturn(false)
+        whenever(members.findAllByContestId(contest.id)).thenReturn(listOf(existing))
+
+        service.execute(
+            command(contest).copy(
+                members =
+                    listOf(
+                        UpdateContestUseCase.Command.Member(
+                            id = existing.id,
+                            type = Member.Type.UNOFFICIAL_CONTESTANT,
+                            name = "Alice B.",
+                            login = "alice",
+                            ip = "192.0.2.2",
+                        ),
+                    ),
+            ),
+        )
+
+        assertEquals(Member.Type.UNOFFICIAL_CONTESTANT, existing.type)
+        assertEquals("Alice B.", existing.name)
+        assertEquals("192.0.2.2", existing.ip)
+        verify(members).saveAll(listOf(existing))
+        verify(sessionDeleter, never()).deleteByMember(any())
+    }
+
+    @Test
+    fun `invalidates the leaderboard when a problem is deleted or its letter changes`() {
+        val startAt = OffsetDateTime.now().minusHours(1).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        val contest = MockEntityFactory.contest(startAt = startAt, endAt = startAt.plusHours(3))
+        val kept = MockEntityFactory.problem(contest = contest, letter = 'A')
+        val deleted = MockEntityFactory.problem(contest = contest, letter = 'B')
+        val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
+        TestAuthentication.setMember(admin)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
+        whenever(contests.existsBySlugAndIdNot(contest.slug, contest.id)).thenReturn(false)
+        whenever(problems.findAllByContestId(contest.id)).thenReturn(listOf(kept, deleted))
+        val keptCommand =
+            UpdateContestUseCase.Command.Problem(
+                id = kept.id,
+                letter = kept.letter,
+                color = kept.color,
+                title = kept.title,
+                description = AttachmentCommandDTO(kept.description.id),
+                timeLimitMs = kept.timeLimitMs,
+                memoryLimitMb = kept.memoryLimitMb,
+                testCases = AttachmentCommandDTO(kept.testCases.id),
+                checkerType = kept.checkerType,
+                floatTolerance = kept.floatTolerance,
+            )
+
+        service.execute(command(contest).copy(problems = listOf(keptCommand)))
+        verify(problems).deleteAll(listOf(deleted))
+        verify(events).publish(LeaderboardEvent.Invalidated(contest.id))
+
+        whenever(problems.findAllByContestId(contest.id)).thenReturn(listOf(kept))
+        service.execute(command(contest).copy(problems = listOf(keptCommand.copy(letter = 'C'))))
+        assertEquals('C', kept.letter)
+        verify(events, times(2)).publish(LeaderboardEvent.Invalidated(contest.id))
+    }
+
+    private fun command(contest: Contest) =
+        UpdateContestUseCase.Command(
+            contestId = contest.id,
+            slug = contest.slug,
+            title = contest.title,
+            languages = contest.languages,
+            startAt = contest.startAt,
+            endAt = contest.endAt,
+            autoFreezeAt = contest.autoFreezeAt,
+            ipCIDRs = emptyList(),
+            settings =
+                UpdateContestUseCase.Command.Settings(
+                    autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
+                    isClarificationEnabled = true,
+                    isPrintRequestEnabled = true,
+                    isSpectatorEnabled = true,
+                ),
+            members = emptyList(),
+            problems = emptyList(),
+        )
 
     @Test
     fun `rejects root member additions and duplicate slug`() {
@@ -513,13 +611,18 @@ class UpdateContestServiceTest {
                 hasher,
                 validator,
                 committer,
-                autoFreezeQueueProducer,
+                sessionDeleter,
                 events,
                 dateTimeUtil = TestDateTimeUtil.fixed(now),
             )
 
-        private fun update(autoFreezeAt: OffsetDateTime) {
-            val contest = MockEntityFactory.contest(startAt = startAt, endAt = endAt, autoFreezeAt = null)
+        private fun update(
+            autoFreezeAt: OffsetDateTime?,
+            currentAutoFreezeAt: OffsetDateTime? = null,
+            newEndAt: OffsetDateTime = endAt,
+            slug: String = "sample-contest",
+        ): Contest {
+            val contest = MockEntityFactory.contest(startAt = startAt, endAt = endAt, autoFreezeAt = currentAutoFreezeAt)
             val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
             TestAuthentication.setMember(admin)
             whenever(contests.findById(contest.id)).thenReturn(contest)
@@ -528,11 +631,11 @@ class UpdateContestServiceTest {
             fixedService.execute(
                 UpdateContestUseCase.Command(
                     contestId = contest.id,
-                    slug = contest.slug,
+                    slug = slug,
                     title = contest.title,
                     languages = contest.languages,
                     startAt = startAt,
-                    endAt = endAt,
+                    endAt = newEndAt,
                     autoFreezeAt = autoFreezeAt,
                     ipCIDRs = emptyList(),
                     settings =
@@ -546,6 +649,7 @@ class UpdateContestServiceTest {
                     problems = emptyList(),
                 ),
             )
+            return contest
         }
 
         @ParameterizedTest
@@ -553,17 +657,45 @@ class UpdateContestServiceTest {
         fun `rejects a freeze time in the past or not before the end`(autoFreezeAt: String) {
             assertThrows<BusinessException> { update(OffsetDateTime.parse(autoFreezeAt)) }
 
-            verify(autoFreezeQueueProducer, never()).produce(any(), any())
+            verify(events, never()).publish(any())
             verify(contests, never()).save(any())
         }
 
         @Test
-        fun `schedules a freeze time in the future and before the end`() {
+        fun `rejects moving the end time to not after the unchanged freeze time`() {
+            val autoFreezeAt = endAt.minusHours(1)
+
+            assertThrows<BusinessException> {
+                update(autoFreezeAt = autoFreezeAt, currentAutoFreezeAt = autoFreezeAt, newEndAt = autoFreezeAt)
+            }
+
+            verify(events, never()).publish(any())
+            verify(contests, never()).save(any())
+        }
+
+        @Test
+        fun `reschedules a freeze time in the future and before the end`() {
             val autoFreezeAt = endAt.minusSeconds(1)
 
-            update(autoFreezeAt)
+            val contest = update(autoFreezeAt)
 
-            verify(autoFreezeQueueProducer).produce(any(), eq(autoFreezeAt))
+            verify(events).publish(ContestEvent.AutoFreezeRescheduled(contest.id, autoFreezeAt))
+        }
+
+        @Test
+        fun `reschedules the removal of the freeze time`() {
+            val contest = update(autoFreezeAt = null, currentAutoFreezeAt = endAt.minusHours(1))
+
+            verify(events).publish(ContestEvent.AutoFreezeRescheduled(contest.id, null))
+        }
+
+        @Test
+        fun `does not reschedule when the update fails after the freeze time checks`() {
+            whenever(contests.existsBySlugAndIdNot(eq("taken"), any())).thenReturn(true)
+
+            assertThrows<ConflictException> { update(autoFreezeAt = endAt.minusHours(1), slug = "taken") }
+
+            verify(events, never()).publish(any())
         }
     }
 

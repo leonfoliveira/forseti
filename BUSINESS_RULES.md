@@ -41,8 +41,8 @@ tests that pin the rule, and note in the pull request that the [user guide](http
   404 for them; only `/v1/sessions/me` and their own private SSE room, which no longer receives events, still work.
 - `ROOT` is identified by its type, not by having no contest: member lookups that also accept `ROOT`
   (`MemberRepository.findByIdAndContestIdOrRoot` and similar) match `contest_id = :contestId OR type = 'ROOT'`.
-- **Force start** sets `startAt = now` (only before the start). **Force end** sets `endAt = now` (only while active) and
-  clears a pause.
+- **Force start** sets `startAt = now` (only before the start). **Force end** sets `endAt = now` (only while active),
+  clears a pause and cancels the scheduled auto freeze (`ForceEndContestService`).
 - **Pause**: `ROOT`/`ADMIN` pause an active, not paused contest, setting `pausedAt = now` (`PauseContestService`).
   While paused, no submission, clarification or print request can be created, and contestants cannot upload code;
   answering clarifications, updating print requests and judging still work. If `endAt` passes while paused, the pause
@@ -62,12 +62,19 @@ tests that pin the rule, and note in the pull request that the [user guide](http
 ## Freeze
 
 - An `ADMIN` freezes manually (not after the end) or schedules `autoFreezeAt`, delivered through a delayed queue
-  (`FreezeContestService`, `AutoFreezeContestService`). `autoFreezeAt` must be in the future and strictly before `endAt`
-  (`UpdateContestService`). Freezing manually cancels a scheduled freeze. A frozen contest cannot have its freeze time
+  (`FreezeContestService`, `AutoFreezeContestService`). A new `autoFreezeAt` must be in the future, and `autoFreezeAt`
+  must always be strictly before `endAt`, also when an update changes only `endAt` (`UpdateContestService`). The
+  schedule is changed only after the update commits (`ContestAutoFreezeRescheduledEventListener`), so a failed update
+  leaves it untouched. Freezing manually cancels a scheduled freeze. A frozen contest cannot have its freeze time
   changed.
+- A scheduled freeze is skipped when the contest is already frozen, no longer has `autoFreezeAt` or has ended
+  (`AutoFreezeContestService`).
 - `frozen_submission` mirrors `submission` while the contest is not frozen. During the freeze:
   - new submissions are still copied, so others see them as **pending** (`JUDGING`);
   - verdict changes (autojudge, manual answer, re-judge, failure) are **not** copied, so verdicts stay hidden.
+  - Freezing and unfreezing lock the contest row (`ContestRepository.findByIdForUpdate`), and services saving a verdict
+    re-read the contest under a shared lock (`ContestRepository.lockForShare`) before deciding whether to copy it, so a
+    verdict saved concurrently with a freeze never leaks into the frozen table.
 - Contestants and spectators see the frozen leaderboard and frozen submission list; each contestant always sees their own
   submissions live. `ADMIN`, `JUDGE`, `STAFF` and `AUDITOR` see both leaderboards.
 - **Unfreeze** copies every submission with `updatedAt` after `frozenAt` into the frozen table, clears `frozenAt` and
@@ -98,7 +105,8 @@ tests that pin the rule, and note in the pull request that the [user guide](http
     which the new result replaces; a late result is rejected (`JudgeSubmissionAnswerService`). A failure for a
     submission no longer `JUDGING` is ignored (`FailSubmissionService`).
   - `JUDGE`/`ADMIN` can set an answer manually or re-judge (back to `JUDGING`, answer cleared) at any time. Both clear
-    `recommendedAnswer`.
+    `recommendedAnswer`. A re-judge, single or in bulk, refreshes the live leaderboard cells and sends the submissions
+    to the dashboards as updated before the autojudge answers.
   - New and re-judged submissions are sent to the autojudge unless `autoJudgeMode` is `DISABLED`.
   - `ROOT`/`ADMIN` can re-judge in bulk every submission of the contest matching all of the optional member,
     problem and status filters, unless `autoJudgeMode` is `DISABLED` (`ResubmitSubmissionsService`). Matching
@@ -108,7 +116,9 @@ tests that pin the rule, and note in the pull request that the [user guide](http
   `MEMORY_LIMIT_EXCEEDED`. The SQS messages are specified in `contracts/sqs/`.
 - The autojudge (`applications/autojudge/autojudge/application/service/judge_submission_service.py` and
   `domain/judging.py`):
-  - compiles once; a compilation failure is `COMPILATION_ERROR` with no test cases run;
+  - compiles once, with a wall time limit of 60 s (`DockerSandbox.COMPILE_TIME_LIMIT_S`); a compiler that exits
+    non-zero or is killed for exceeding the limit or the container memory is `COMPILATION_ERROR`, with no test cases
+    run. Any other error while compiling (such as a Docker error) fails the submission like other autojudge errors;
   - runs test cases in the order of `ls -v` / `sort -V` on their names (GNU coreutils `filevercmp`,
     `application/helper/version_sort.py`) and **stops at the first non-accepted one**;
   - stores the output of the runs as a zip with `<name>.in`, `<name>.ans`, `<name>.out`, `<name>.err` per run and a
@@ -154,6 +164,9 @@ Implemented in `application/helper/leaderboard/` and mirrored for live updates i
   `overallRank` covers all rows; `rank` covers only `CONTESTANT` rows and is empty for unofficial contestants.
 - Cells are cached in Redis (live and frozen separately). A change to scoring rules requires flushing the `leaderboard`
   and `frozen_leaderboard` caches on deploy, or old cells keep the old penalty.
+- A contest update that deletes a problem or changes a problem's letter or color evicts both caches after it commits
+  (`LeaderboardInvalidatedEventListener`), and rows only count the cells of the contest's current problems
+  (`LeaderboardCellBuilder.getAll`).
 
 ## Clarifications, announcements and print requests
 
@@ -206,7 +219,9 @@ Implemented in `application/helper/leaderboard/` and mirrored for live updates i
     rejects one whose data was never uploaded (`application/helper/attachment/AttachmentCommiter.kt`);
   - the webapp checks the same limit before uploading, for a quick error message.
 - An attachment must be committed within an hour of its last update (the default upload URL expiration,
-  `AWS_S3_SIGNED_UPLOAD_URL_EXPIRATION_SECONDS`, is also an hour). Every day at 01:00 UTC the
+  `AWS_S3_SIGNED_UPLOAD_URL_EXPIRATION_SECONDS`, is also an hour): core refuses to commit an older one
+  (`Params.ATTACHMENT_COMMIT_WINDOW_SECONDS`, `AttachmentCommiter`), so it never commits an attachment the cleanup may be
+  deleting. Every day at 01:00 UTC the
   `cleanupUncommittedAttachments` Lambda function (`applications/functions/`) deletes the S3 object of every
   attachment with `is_commited = false`, `deleted_at` null and an older `updated_at`, then soft deletes it
   (`deleted_at` and `updated_at` set, `version` incremented, only if still uncommitted), recording a Hibernate Envers
@@ -220,8 +235,14 @@ Implemented in `application/helper/leaderboard/` and mirrored for live updates i
 - Sessions last 6 hours by default and 15 minutes for `ROOT` (`SESSION_EXPIRATION_SECONDS`,
   `SESSION_ROOT_EXPIRATION_SECONDS`).
 - `ROOT` signs in with the password from the secret vault; other members with their hashed password.
+- Removing a member from a contest deletes their session (`UpdateContestService`); a session whose member no longer
+  exists answers 401 and clears the session and CSRF cookies (`AuthenticationFilter`).
 - For non-`ROOT` sessions, the request IP must be inside one of the contest's `ipCIDRs` (when any are set) and equal to
   the member's fixed `ip` (when set) (`api/http/middleware/AuthenticationFilter.kt`).
+- The request IP is the remote address or, behind `TRUSTED_PROXY_COUNT` proxies (2 in production: CloudFront, then the
+  load balancer), the `X-Forwarded-For` entry at that position counting from the right, the one the first proxy added;
+  entries the client sent are ignored. When the IP cannot be determined, requests are refused wherever an IP rule
+  applies.
 
 ## Known gaps
 

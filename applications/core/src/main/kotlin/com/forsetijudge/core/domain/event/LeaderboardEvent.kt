@@ -14,4 +14,14 @@ interface LeaderboardEvent : BusinessEvent {
         val contestId: UUID,
         val cell: Leaderboard.Cell,
     ) : LeaderboardEvent
+
+    /**
+     * Event triggered when the cached cells of a contest no longer match its problems, for example after a problem
+     * is deleted or its letter or color changes.
+     *
+     * @param contestId The ID of the contest whose live and frozen leaderboard caches are outdated.
+     */
+    data class Invalidated(
+        val contestId: UUID,
+    ) : LeaderboardEvent
 }

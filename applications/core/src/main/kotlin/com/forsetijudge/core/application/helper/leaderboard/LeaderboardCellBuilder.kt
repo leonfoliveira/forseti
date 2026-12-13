@@ -55,14 +55,19 @@ class LeaderboardCellBuilder(
      * @param contest The contest in which the problems were attempted.
      * @param pairs A list of pairs, each containing a member and a problem.
      * @param isFrozen A flag indicating whether the leaderboard is in a frozen state or live.
-     * @return A list of Leaderboard.Cell objects containing the relevant information for the leaderboard.
+     * @return The cells of the given pairs only, one for each pair.
      */
     fun getAll(
         contest: Contest,
         pairs: List<Pair<Member, Problem>>,
         isFrozen: Boolean,
     ): List<Leaderboard.Cell> {
-        val cachedCells = leaderboardCellCacheStore.getAll(contest.id, isFrozen)
+        // The cache may hold cells of members or problems that were removed since, which must not be counted
+        val requestedPairs = pairs.map { (member, problem) -> member.id to problem.id }.toSet()
+        val cachedCells =
+            leaderboardCellCacheStore
+                .getAll(contest.id, isFrozen)
+                .filter { it.memberId to it.problemId in requestedPairs }
         val cachedPairs = cachedCells.map { it.memberId to it.problemId }.toSet()
 
         val missingPairs = pairs.filter { (member, problem) -> member.id to problem.id !in cachedPairs }

@@ -5,12 +5,14 @@ import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.application.helper.ContestAuthorizer
 import com.forsetijudge.core.application.helper.attachment.AttachmentCommiter
 import com.forsetijudge.core.application.helper.problem.TestCasesValidator
+import com.forsetijudge.core.application.helper.session.SessionDeleter
 import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.entity.Attachment
 import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Problem
 import com.forsetijudge.core.domain.event.ContestEvent
+import com.forsetijudge.core.domain.event.LeaderboardEvent
 import com.forsetijudge.core.domain.exception.BusinessException
 import com.forsetijudge.core.domain.exception.ConflictException
 import com.forsetijudge.core.domain.exception.ForbiddenException
@@ -19,7 +21,6 @@ import com.forsetijudge.core.port.dto.response.contest.ContestWithMembersAndProb
 import com.forsetijudge.core.port.dto.response.contest.toWithMembersAndProblemsResponseDTO
 import com.forsetijudge.core.port.input.usecase.contest.UpdateContestUseCase
 import com.forsetijudge.core.port.output.cryptography.Hasher
-import com.forsetijudge.core.port.output.queue.AutoFreezeQueueProducer
 import com.forsetijudge.core.port.output.repository.AttachmentRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
@@ -43,7 +44,7 @@ class UpdateContestService(
     private val hasher: Hasher,
     private val testCasesValidator: TestCasesValidator,
     private val attachmentCommiter: AttachmentCommiter,
-    private val autoFreezeQueueProducer: AutoFreezeQueueProducer,
+    private val sessionDeleter: SessionDeleter,
     private val businessEventPublisher: BusinessEventPublisher,
     private val dateTimeUtil: DateTimeUtil,
 ) : UpdateContestUseCase {
@@ -110,21 +111,13 @@ class UpdateContestService(
                 throw ForbiddenException("Contest is already frozen and cannot have its freeze time updated")
             }
 
-            if (command.autoFreezeAt != null &&
-                (!command.autoFreezeAt.isBefore(command.endAt) || command.autoFreezeAt.isBefore(now))
-            ) {
+            if (command.autoFreezeAt != null && command.autoFreezeAt.isBefore(now)) {
                 throw BusinessException("Contest freeze time must be before the end time and in the future")
             }
-
-            if (contest.autoFreezeAt != null) {
-                autoFreezeQueueProducer.cancel(contest.id)
-            }
-            if (command.autoFreezeAt != null) {
-                autoFreezeQueueProducer.produce(
-                    AutoFreezeQueueProducer.Message(contestId = contest.id),
-                    command.autoFreezeAt,
-                )
-            }
+        }
+        // Also checked when only endAt changes, so the contest never ends before its scheduled freeze
+        if (command.autoFreezeAt != null && !command.autoFreezeAt.isBefore(command.endAt)) {
+            throw BusinessException("Contest freeze time must be before the end time and in the future")
         }
 
         if (command.slug.lowercase() in Params.CONTEST_FORBIDDEN_SLUGS) {
@@ -165,6 +158,13 @@ class UpdateContestService(
         val membersToDelete = existingMembers.filter { it.id !in membersToUpdateIds }
         deleteMembers(membersToDelete)
 
+        // Cached leaderboard cells carry the problem letter and color, and count deleted problems
+        val isLeaderboardOutdated =
+            problemsToUpdate.any { problemDTO ->
+                val problem = problemsHash[problemDTO.id]
+                problem != null && (problem.letter != problemDTO.letter || problem.color != problemDTO.color.lowercase())
+            }
+
         val createdMembers = membersToCreate.map { createMember(contest, it) }
         val createdProblems = problemsToCreate.map { createProblem(contest, it, committedAttachments) }
         memberRepository.saveAll(createdMembers)
@@ -180,7 +180,17 @@ class UpdateContestService(
         memberRepository.saveAll(updatedMembers)
         problemRepository.saveAll(updatedProblems)
         contestRepository.save(contest)
+
+        // Removed members are signed out only once nothing else can fail the update
+        membersToDelete.forEach { sessionDeleter.deleteByMember(it) }
         businessEventPublisher.publish(ContestEvent.Updated(contest.id, member.id))
+        // The schedule and the cache are changed after the commit, so a failed update leaves them untouched
+        if (isUpdatingAutoFreezeAt) {
+            businessEventPublisher.publish(ContestEvent.AutoFreezeRescheduled(contest.id, command.autoFreezeAt))
+        }
+        if (isLeaderboardOutdated || problemsToDelete.isNotEmpty()) {
+            businessEventPublisher.publish(LeaderboardEvent.Invalidated(contest.id))
+        }
 
         logger.info("Contest updated successfully with id: ${contest.id}")
         return contest.toWithMembersAndProblemsResponseDTO(
@@ -309,6 +319,7 @@ class UpdateContestService(
         member.type = memberDTO.type
         member.name = memberDTO.name
         member.login = memberDTO.login
+        member.ip = memberDTO.ip
         if (memberDTO.password != null) {
             member.password = hasher.hash(memberDTO.password)
         }
@@ -356,6 +367,7 @@ class UpdateContestService(
         }
 
         problem.letter = problemDTO.letter
+        problem.color = problemDTO.color.lowercase()
         problem.title = problemDTO.title
         problem.timeLimitMs = problemDTO.timeLimitMs
         problem.memoryLimitMb = problemDTO.memoryLimitMb
