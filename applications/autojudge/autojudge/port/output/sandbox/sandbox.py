@@ -13,7 +13,11 @@ class Sandbox(ABC):
 
     @abstractmethod
     def compile(self) -> None:
-        """Compile the code when its language requires it; raise when it fails."""
+        """Compile the code when its language requires it.
+
+        Raises `CompilationError` when the compiler rejects the code or exceeds the
+        compilation limits; any other error is a failure of the sandbox.
+        """
 
     @abstractmethod
     def run(

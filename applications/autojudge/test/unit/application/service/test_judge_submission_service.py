@@ -24,6 +24,7 @@ from autojudge.port.output.bucket.attachment_bucket import AttachmentBucket
 from autojudge.port.output.queue.submission_judged_queue_producer import (
     SubmissionJudgedQueueProducer,
 )
+from autojudge.port.output.sandbox.compilation_error import CompilationError
 from autojudge.port.output.sandbox.sandbox import Sandbox
 from autojudge.port.output.sandbox.sandbox_factory import SandboxFactory
 
@@ -156,7 +157,7 @@ def test_run_without_test_cases_stores_no_output(service, submission):
 
 
 def test_run_compilation_error(service, submission, sandbox):
-    sandbox.compile.side_effect = Exception("bad")
+    sandbox.compile.side_effect = CompilationError("bad")
 
     with patch.object(service, "_store_output") as store:
         result = service._run(submission, b"code", cases(("a", "1")))
@@ -165,6 +166,24 @@ def test_run_compilation_error(service, submission, sandbox):
     sandbox.run.assert_not_called()
     store.assert_not_called()
     sandbox.kill.assert_called_once()
+
+
+def test_run_raises_sandbox_errors_during_compilation(service, submission, sandbox):
+    # A Docker error is not a compilation error: the submission must be retried
+    sandbox.compile.side_effect = RuntimeError("container gone")
+
+    with (
+        patch(f"{SERVICE_MODULE}.sandbox_compile_duration") as compile_duration,
+        pytest.raises(RuntimeError, match="container gone"),
+    ):
+        service._run(submission, b"code", cases(("a", "1")))
+
+    sandbox.run.assert_not_called()
+    sandbox.kill.assert_called_once()
+    assert compile_duration.record.call_args.args[1] == {
+        "language": submission.language,
+        "result": "failed",
+    }
 
 
 def test_run_kills_sandbox_when_a_run_fails(service, submission, sandbox):
@@ -381,7 +400,7 @@ def test_run_custom_checker_is_not_run_for_failed_runs(
 def test_run_custom_checker_is_not_created_on_compilation_error(
     service, custom_submission, sandbox, custom_factory
 ):
-    sandbox.compile.side_effect = Exception("bad")
+    sandbox.compile.side_effect = CompilationError("bad")
 
     result = service._run(custom_submission, b"code", input_cases("1"), b"chk")
 
