@@ -57,6 +57,7 @@ export function SubmissionsPageActionJudge({
         contestId,
         submission.id,
         data.answer,
+        submission.version,
       );
 
       toast.success(

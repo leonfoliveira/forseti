@@ -26,7 +26,7 @@ export function SubmissionsPageActionResubmit({
   const toast = useToast();
   const dialog = useDialog();
 
-  async function resubmitSubmission(submissionId: string) {
+  async function resubmitSubmission(submissionId: string, version: number) {
     Composition.logger.debug(
       `Resubmitting submission with ID: ${submissionId}`,
     );
@@ -36,6 +36,7 @@ export function SubmissionsPageActionResubmit({
       const updatedSubmission = await Composition.submissionWriter.resubmit(
         contestId,
         submissionId,
+        version,
       );
 
       toast.success(
@@ -75,7 +76,7 @@ export function SubmissionsPageActionResubmit({
         title="[slug].(dashboard)._common.submissions.SubmissionsPageActionResubmit.resubmitDialogTitle"
         description="[slug].(dashboard)._common.submissions.SubmissionsPageActionResubmit.resubmitDialogDescription"
         onCancel={() => dialog.close()}
-        onConfirm={() => resubmitSubmission(submission.id)}
+        onConfirm={() => resubmitSubmission(submission.id, submission.version)}
         isLoading={resubmitState.isLoading}
       />
     </>

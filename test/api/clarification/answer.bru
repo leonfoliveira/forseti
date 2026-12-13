@@ -16,8 +16,13 @@ headers {
 
 body:json {
   {
+    "version": {{clarification_version}},
     "text": "New answer"
   }
+}
+
+vars:post-response {
+  clarification_version: res.body.version
 }
 
 settings {

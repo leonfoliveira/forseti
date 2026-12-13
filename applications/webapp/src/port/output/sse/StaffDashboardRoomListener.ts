@@ -1,4 +1,5 @@
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
+import { BalloonResponseDTO } from "@/port/dto/response/balloon/BalloonResponseDTO";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
 import { ContestResponseDTO } from "@/port/dto/response/contest/ContestResponseDTO";
 import { ContestUpdatedPayloadDTO } from "@/port/dto/response/contest/ContestUpdatedPayloadDTO";
@@ -32,6 +33,8 @@ export type StaffDashboardRoomEvents = {
   }) => void;
   PRINT_REQUEST_CREATED: (printRequest: PrintRequestResponseDTO) => void;
   PRINT_REQUEST_UPDATED: (printRequest: PrintRequestResponseDTO) => void;
+  BALLOON_CREATED: (balloon: BalloonResponseDTO) => void;
+  BALLOON_UPDATED: (balloon: BalloonResponseDTO) => void;
 };
 
 export interface StaffDashboardRoomListener {

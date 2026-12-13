@@ -95,6 +95,7 @@
         "autoJudgeMode",
         "isClarificationEnabled",
         "isPrintRequestEnabled",
+        "isBalloonEnabled",
         "isSpectatorEnabled"
       ],
       "properties": {
@@ -105,6 +106,10 @@
           "type": "boolean"
         },
         "isPrintRequestEnabled": {
+          "type": "boolean"
+        },
+        "isBalloonEnabled": {
+          "description": "Whether staff get a balloon queue: one balloon for each problem a contestant solves. When false, no balloon is created and the queue is hidden.",
           "type": "boolean"
         },
         "isSpectatorEnabled": {

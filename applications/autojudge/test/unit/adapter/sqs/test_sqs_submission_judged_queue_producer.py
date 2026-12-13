@@ -17,13 +17,14 @@ def test_publish_sends_the_judged_message():
     sqs = MagicMock()
 
     SQSSubmissionJudgedQueueProducer(sqs, "judged-queue").publish(
-        "sub-1", judge_result(answer=Answer.WRONG_ANSWER, output_id="d-1")
+        "sub-1", "judging-1", judge_result(answer=Answer.WRONG_ANSWER, output_id="d-1")
     )
 
     sent = sqs.send_message.call_args.kwargs
     assert sent["QueueUrl"] == "judged-queue"
     assert json.loads(sent["MessageBody"]) == {
         "submissionId": "sub-1",
+        "judgingId": "judging-1",
         "answer": "WRONG_ANSWER",
         "totalTestCases": 1,
         "approvedTestCases": 1,
@@ -43,7 +44,7 @@ def test_publish_propagates_trace_context():
         side_effect=lambda carrier: carrier.update(traceparent=traceparent),
     ):
         SQSSubmissionJudgedQueueProducer(sqs, "judged-queue").publish(
-            "sub-1", judge_result()
+            "sub-1", "judging-1", judge_result()
         )
 
     assert sqs.send_message.call_args.kwargs["MessageAttributes"] == {

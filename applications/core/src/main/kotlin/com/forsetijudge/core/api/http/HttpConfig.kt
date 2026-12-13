@@ -2,6 +2,7 @@ package com.forsetijudge.core.api.http
 
 import com.forsetijudge.core.api.http.dto.response.ErrorResponseBodyDTO
 import com.forsetijudge.core.api.http.middleware.AuthenticationFilter
+import com.forsetijudge.core.api.http.middleware.ServerTimeFilter
 import com.forsetijudge.core.api.http.middleware.SessionCsrfTokenRepository
 import jakarta.servlet.DispatcherType
 import org.springframework.beans.factory.annotation.Value
@@ -72,7 +73,7 @@ class HttpConfig(
                     .filter { it.isNotEmpty() }
                     .toTypedArray(),
             ).allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-            .exposedHeaders(HttpHeaders.CONTENT_DISPOSITION)
+            .exposedHeaders(HttpHeaders.CONTENT_DISPOSITION, ServerTimeFilter.HEADER)
             .allowCredentials(true)
     }
 

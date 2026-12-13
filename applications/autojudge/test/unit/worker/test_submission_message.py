@@ -11,6 +11,7 @@ from autojudge.worker.submission_message import SubmissionMessage
 def make_body(**overrides):
     body = {
         "submissionId": "sub-1",
+        "judgingId": "judging-1",
         "language": "PYTHON_312",
         "codeId": "code-1",
         "codeFilename": "main.py",

@@ -66,6 +66,7 @@ internal object MockMvcTestSupport {
                     autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                     isClarificationEnabled = true,
                     isPrintRequestEnabled = true,
+                    isBalloonEnabled = true,
                     isSpectatorEnabled = true,
                 ),
             ipCIDRs = listOf("192.168.0.1/24"),
@@ -90,6 +91,7 @@ internal object MockMvcTestSupport {
                     autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                     isClarificationEnabled = true,
                     isPrintRequestEnabled = true,
+                    isBalloonEnabled = true,
                     isSpectatorEnabled = true,
                 ),
             ipCIDRs = listOf("192.168.0.1/24"),
@@ -109,6 +111,7 @@ internal object MockMvcTestSupport {
             announcements = emptyList(),
             clarifications = emptyList(),
             printRequests = emptyList(),
+            balloons = emptyList(),
         )
 
     fun auditorDashboardResponse(id: UUID = UUID.randomUUID()) =
@@ -122,6 +125,7 @@ internal object MockMvcTestSupport {
             announcements = emptyList(),
             clarifications = emptyList(),
             printRequests = emptyList(),
+            balloons = emptyList(),
         )
 
     fun contestantDashboardResponse(id: UUID = UUID.randomUUID()) =
@@ -171,6 +175,7 @@ internal object MockMvcTestSupport {
             announcements = emptyList(),
             clarifications = emptyList(),
             printRequests = emptyList(),
+            balloons = emptyList(),
         )
 
     fun submissionResponse(

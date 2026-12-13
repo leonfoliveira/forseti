@@ -26,7 +26,6 @@ dependencies {
     implementation(libs.awsSdkSqs)
     implementation(libs.awsSdkSsm)
     implementation(libs.bcrypt)
-    implementation(libs.commonsNet)
     implementation(libs.hibernateEnvers)
     implementation(libs.hypersistenceUtilsHibernate70)
     implementation(libs.jacksonModuleKotlin)

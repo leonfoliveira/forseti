@@ -68,7 +68,7 @@ class ClarificationControllerTest {
             .perform(
                 patch("/v1/contests/${contest.id}/clarifications/${clarification.id}/answer")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("""{"text":"Test answer"}"""),
+                    .content("""{"version":1,"text":"Test answer"}"""),
             ).andExpect(status().isOk)
             .andExpect(jsonPath("$.id").value(clarification.id.toString()))
             .andExpect(jsonPath("$.text").value(clarification.text))
@@ -77,6 +77,7 @@ class ClarificationControllerTest {
             AnswerClarificationUseCase.Command(
                 contestId = contest.id,
                 clarificationId = clarification.id,
+                version = 1L,
                 text = "Test answer",
             ),
         )
@@ -90,7 +91,8 @@ class ClarificationControllerTest {
         mvc
             .perform(
                 patch("/v1/contests/${contest.id}/clarifications/${clarification.id}/publish")
-                    .contentType(MediaType.APPLICATION_JSON),
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""{"version":1}"""),
             ).andExpect(status().isOk)
             .andExpect(jsonPath("$.id").value(clarification.id.toString()))
             .andExpect(jsonPath("$.text").value(clarification.text))
@@ -99,6 +101,7 @@ class ClarificationControllerTest {
             PublishClarificationUseCase.Command(
                 contestId = contest.id,
                 clarificationId = clarification.id,
+                version = 1L,
             ),
         )
     }

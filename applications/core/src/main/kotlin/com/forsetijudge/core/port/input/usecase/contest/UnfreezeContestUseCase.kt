@@ -19,5 +19,6 @@ interface UnfreezeContestUseCase {
      */
     data class Command(
         val contestId: UUID,
+        val version: Long,
     )
 }

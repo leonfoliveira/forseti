@@ -193,9 +193,10 @@ describe("ClarificationsPageCard", () => {
       expect(Composition.clarificationWriter.answer).toHaveBeenCalledWith(
         "test-contest",
         clarification.id,
-        ClarificationAnswerForm.toInputDTO({
-          text: "This is an answer",
-        }),
+        ClarificationAnswerForm.toInputDTO(
+          { text: "This is an answer" },
+          clarification.version,
+        ),
       );
       expect(useToast().success).toHaveBeenCalled();
       expect(onAnswer).toHaveBeenCalledWith(newClarification);
@@ -230,9 +231,10 @@ describe("ClarificationsPageCard", () => {
       expect(Composition.clarificationWriter.answer).toHaveBeenCalledWith(
         "test-contest",
         clarification.id,
-        ClarificationAnswerForm.toInputDTO({
-          text: "This is an answer",
-        }),
+        ClarificationAnswerForm.toInputDTO(
+          { text: "This is an answer" },
+          clarification.version,
+        ),
       );
       expect(useToast().error).toHaveBeenCalled();
     });
@@ -260,6 +262,7 @@ describe("ClarificationsPageCard", () => {
     expect(Composition.clarificationWriter.publish).toHaveBeenCalledWith(
       "test-contest",
       clarification.id,
+      clarification.version,
     );
     expect(onPublish).toHaveBeenCalledWith(clarification);
   });
@@ -287,6 +290,7 @@ describe("ClarificationsPageCard", () => {
     expect(Composition.clarificationWriter.publish).toHaveBeenCalledWith(
       "test-contest",
       clarification.id,
+      clarification.version,
     );
     expect(useToast().error).toHaveBeenCalled();
   });

@@ -16,8 +16,13 @@ headers {
 
 body:json {
     {
+      "version": {{print_request_version}},
       "status": "COMPLETED"
     }
+}
+
+vars:post-response {
+  print_request_version: res.body.version
 }
 
 settings {

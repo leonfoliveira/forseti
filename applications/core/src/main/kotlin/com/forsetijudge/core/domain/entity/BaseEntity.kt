@@ -1,5 +1,6 @@
 package com.forsetijudge.core.domain.entity
 
+import com.forsetijudge.core.domain.exception.ConflictException
 import com.forsetijudge.core.util.IdGenerator
 import jakarta.persistence.Column
 import jakarta.persistence.EntityListeners
@@ -48,5 +49,18 @@ open class BaseEntity(
     @PostPersist
     protected open fun markNotNew() {
         isNew = false
+    }
+
+    /**
+     * Refuses a change made from an outdated copy of this entity, so it never overwrites changes made since. A change
+     * made concurrently from the same version is refused by JPA when it commits.
+     *
+     * @param expected The version of the copy the change was made from.
+     * @throws ConflictException If the entity changed since that version.
+     */
+    fun requireVersion(expected: Long) {
+        if (expected != version) {
+            throw ConflictException("The data was changed by someone else. Reload it and try again")
+        }
     }
 }

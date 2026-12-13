@@ -36,6 +36,7 @@ class SubmissionResubmittedEventListenerTest {
             SubmissionQueueProducer.Message(
                 contest.id,
                 submission.id,
+                submission.judgingId,
                 submission.language,
                 submission.code.id,
                 submission.code.filename,

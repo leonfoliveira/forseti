@@ -32,10 +32,12 @@ export class ClarificationService
   async publish(
     contestId: string,
     clarificationId: string,
+    version: number,
   ): Promise<ClarificationResponseDTO> {
     return await this.clarificationRepository.publish(
       contestId,
       clarificationId,
+      version,
     );
   }
 

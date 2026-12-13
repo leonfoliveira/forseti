@@ -17,9 +17,11 @@ interface ResubmitSubmissionUseCase {
      *
      * @param contestId The ID of the contest to which the submission belongs.
      * @param submissionId The ID of the submission to be rerun.
+     * @param version The version of the entity the change was made from; an outdated one is refused.
      */
     data class Command(
         val contestId: UUID,
         val submissionId: UUID,
+        val version: Long,
     )
 }

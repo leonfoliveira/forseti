@@ -24,12 +24,14 @@ export interface SubmissionRepository {
    * @param contestId ID of the contest
    * @param submissionId ID of the submission
    * @param answer New answer for the submission
+   * @param version Version of the submission the change was made from
    * @returns The updated submission with code
    */
   updateAnswer(
     contestId: string,
     submissionId: string,
     answer: SubmissionAnswer,
+    version: number,
   ): Promise<SubmissionWithCodeAndExecutionsResponseDTO>;
 
   /**
@@ -37,11 +39,13 @@ export interface SubmissionRepository {
    *
    * @param contestId ID of the contest
    * @param submissionId ID of the submission
+   * @param version Version of the submission the change was made from
    * @returns The resubmitted submission with code
    */
   resubmit(
     contestId: string,
     submissionId: string,
+    version: number,
   ): Promise<SubmissionWithCodeAndExecutionsResponseDTO>;
 
   /**

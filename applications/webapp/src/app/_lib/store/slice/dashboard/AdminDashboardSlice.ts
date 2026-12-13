@@ -3,6 +3,7 @@ import { createSlice } from "@reduxjs/toolkit";
 import { Composition } from "@/config/composition";
 import { MemberType } from "@/domain/enumerate/MemberType";
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
+import { BalloonResponseDTO } from "@/port/dto/response/balloon/BalloonResponseDTO";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
 import { ContestResponseDTO } from "@/port/dto/response/contest/ContestResponseDTO";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
@@ -23,7 +24,11 @@ export type AdminDashboardState = AdminDashboardResponseDTO & {
  */
 export type AdminDashboardPage = DashboardPage<
   AdminDashboardState,
-  "submissions" | "announcements" | "clarifications" | "printRequests"
+  | "submissions"
+  | "announcements"
+  | "clarifications"
+  | "printRequests"
+  | "balloons"
 >;
 
 /**
@@ -157,6 +162,13 @@ export const AdminDashboardSlice = createSlice({
         state.printRequests,
         action.payload,
         state.hasMore?.printRequests,
+      );
+    },
+    mergeBalloon(state, action: { payload: BalloonResponseDTO }) {
+      state.balloons = PaginationUtil.merge(
+        state.balloons,
+        action.payload,
+        state.hasMore?.balloons,
       );
     },
   },

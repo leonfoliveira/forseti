@@ -29,6 +29,9 @@ const DashboardLeaderboardPage = React.lazy(
 const DashboardPrintRequestsPage = React.lazy(
   () => import("./[slug]/(dashboard)/printRequests/PrintRequestsPage"),
 );
+const DashboardBalloonsPage = React.lazy(
+  () => import("./[slug]/(dashboard)/balloons/BalloonsPage"),
+);
 const DashboardProblemsPage = React.lazy(
   () => import("./[slug]/(dashboard)/problems/ProblemsPage"),
 );
@@ -88,6 +91,10 @@ export function Router() {
               <Route
                 path="/:slug/print-requests"
                 element={<DashboardPrintRequestsPage />}
+              />
+              <Route
+                path="/:slug/balloons"
+                element={<DashboardBalloonsPage />}
               />
             </Route>
           </Route>

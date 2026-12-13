@@ -34,11 +34,12 @@ describe("AxiosSubmissionRepository", () => {
         "contest-42",
         "submission-9",
         SubmissionAnswer.ACCEPTED,
+        7,
       ),
     ).resolves.toBe(submission);
     expect(client.patch).toHaveBeenCalledWith(
       "/v1/contests/contest-42/submissions/submission-9:update-answer",
-      { data: { answer: SubmissionAnswer.ACCEPTED } },
+      { data: { answer: SubmissionAnswer.ACCEPTED, version: 7 } },
     );
   });
 
@@ -48,10 +49,11 @@ describe("AxiosSubmissionRepository", () => {
     const repository = new AxiosSubmissionRepository(client as never);
 
     await expect(
-      repository.resubmit("contest-42", "submission-9"),
+      repository.resubmit("contest-42", "submission-9", 7),
     ).resolves.toBe(submission);
     expect(client.patch).toHaveBeenCalledWith(
       "/v1/contests/contest-42/submissions/submission-9:resubmit",
+      { data: { version: 7 } },
     );
   });
 

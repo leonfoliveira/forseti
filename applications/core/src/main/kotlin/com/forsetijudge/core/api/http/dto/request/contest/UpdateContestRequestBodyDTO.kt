@@ -11,6 +11,7 @@ import com.forsetijudge.core.domain.entity.Problem as ProblemEntity
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class UpdateContestRequestBodyDTO(
+    val version: Long,
     val slug: String,
     val title: String,
     val languages: List<Submission.Language>,
@@ -53,6 +54,7 @@ data class UpdateContestRequestBodyDTO(
         val autoJudgeMode: Contest.AutoJudgeMode,
         val isClarificationEnabled: Boolean,
         val isPrintRequestEnabled: Boolean,
+        val isBalloonEnabled: Boolean,
         val isSpectatorEnabled: Boolean,
     )
 }

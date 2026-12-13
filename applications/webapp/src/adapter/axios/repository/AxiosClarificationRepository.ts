@@ -34,9 +34,11 @@ export class AxiosClarificationRepository implements ClarificationRepository {
   async publish(
     contestId: string,
     clarificationId: string,
+    version: number,
   ): Promise<ClarificationResponseDTO> {
     const response = await this.axiosClient.patch<ClarificationResponseDTO>(
       `${this.basePath(contestId)}/${clarificationId}/publish`,
+      { data: { version } },
     );
     return response.data;
   }

@@ -6,12 +6,22 @@ meta {
 
 patch {
   url: {{api_url}}/v1/contests/{{contest_id}}:unfreeze
-  body: none
+  body: json
   auth: inherit
 }
 
 headers {
   "{{csrf_token_header}}": {{csrf_token}}
+}
+
+body:json {
+  {
+    "version": {{contest_version}}
+  }
+}
+
+vars:post-response {
+  contest_version: res.body.version
 }
 
 settings {

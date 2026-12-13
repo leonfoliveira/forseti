@@ -282,7 +282,9 @@ class DockerSandbox(Sandbox):
             raw_sock.sendall(stdin.encode())
         raw_sock.shutdown(socket.SHUT_WR)
 
-        raw_output = b""
+        # bytearray grows in place: appending to bytes copies the whole buffer each
+        # time, which takes quadratic time for outputs near the 10 MiB limit
+        raw_output = bytearray()
         while True:
             chunk = raw_sock.recv(4096)
             if not chunk:
@@ -290,7 +292,7 @@ class DockerSandbox(Sandbox):
             raw_output += chunk
         sock.close()
 
-        stdout_bytes, stderr_bytes = self._demux(raw_output)
+        stdout_bytes, stderr_bytes = self._demux(bytes(raw_output))
         exit_code = api.exec_inspect(exec_id)["ExitCode"]
 
         stdout = stdout_bytes.decode(errors="replace")

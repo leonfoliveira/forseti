@@ -7,6 +7,7 @@ import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.event.FrozenSubmissionEvent
 import com.forsetijudge.core.domain.event.SubmissionEvent
+import com.forsetijudge.core.domain.exception.ConflictException
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
@@ -20,9 +21,11 @@ import com.forsetijudge.core.util.IdGenerator
 import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
@@ -66,16 +69,19 @@ class ResubmitSubmissionServiceTest {
                 answer = null,
             )
         submission.recommendedAnswer = Submission.Answer.ACCEPTED
+        val previousJudgingId = submission.judgingId
         val judge = MockEntityFactory.member(contest = contest, type = Member.Type.JUDGE)
         TestAuthentication.setMember(judge)
         whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
         whenever(memberRepository.findByIdAndContestIdOrRoot(judge.id, contest.id)).thenReturn(judge)
 
-        val response = service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))
+        val response = service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id, 1L))
 
         assertEquals(Submission.Status.JUDGING, submission.status)
         assertNull(submission.answer)
         assertNull(submission.recommendedAnswer)
+        // A new attempt, so the result of the previous one is ignored
+        assertNotEquals(previousJudgingId, submission.judgingId)
         assertEquals(submission.id, response.id)
         verify(submissionRepository).save(submission)
         verify(businessEventPublisher).publish(SubmissionEvent.Resubmitted(submission.id))
@@ -99,7 +105,7 @@ class ResubmitSubmissionServiceTest {
         whenever(submissionRepository.findByIdAndContestId(any(), any())).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
-            service.execute(ResubmitSubmissionUseCase.Command(contest.id, IdGenerator.getUUID()))
+            service.execute(ResubmitSubmissionUseCase.Command(contest.id, IdGenerator.getUUID(), 1L))
         }
         verify(submissionRepository, never()).save(any())
         verify(businessEventPublisher, never()).publish(any())
@@ -120,7 +126,7 @@ class ResubmitSubmissionServiceTest {
         whenever(memberRepository.findByIdAndContestIdOrRoot(judge.id, contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
-            service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))
+            service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id, 1L))
         }
         verify(submissionRepository, never()).save(any())
         verify(businessEventPublisher, never()).publish(any())
@@ -141,7 +147,7 @@ class ResubmitSubmissionServiceTest {
         whenever(memberRepository.findByIdAndContestIdOrRoot(contestant.id, contest.id)).thenReturn(contestant)
 
         assertThrows(ForbiddenException::class.java) {
-            service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))
+            service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id, 1L))
         }
         verify(submissionRepository, never()).save(any())
         verify(businessEventPublisher, never()).publish(any())
@@ -162,7 +168,7 @@ class ResubmitSubmissionServiceTest {
         whenever(memberRepository.findByIdAndContestIdOrRoot(judge.id, contest.id)).thenReturn(judge)
 
         assertThrows(ForbiddenException::class.java) {
-            service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))
+            service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id, 1L))
         }
         verify(submissionRepository, never()).save(any())
         verify(businessEventPublisher, never()).publish(any())
@@ -183,9 +189,27 @@ class ResubmitSubmissionServiceTest {
         whenever(memberRepository.findByIdAndContestIdOrRoot(staff.id, contest.id)).thenReturn(staff)
 
         assertThrows(ForbiddenException::class.java) {
-            service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id))
+            service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id, 1L))
         }
         verify(submissionRepository, never()).save(any())
         verify(businessEventPublisher, never()).publish(any())
+    }
+
+    @Test
+    fun `rejects a change made from an outdated version`() {
+        val contest = MockEntityFactory.contest()
+        val problem = MockEntityFactory.problem(contest = contest)
+        val submission =
+            MockEntityFactory.submission(member = MockEntityFactory.member(contest = contest), problem = problem)
+        val judge = MockEntityFactory.member(contest = contest, type = Member.Type.JUDGE)
+        TestAuthentication.setMember(judge)
+        whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(judge.id, contest.id)).thenReturn(judge)
+
+        // Made from an outdated copy, so it would discard the verdict another judge set since
+        assertThrows<ConflictException> {
+            service.execute(ResubmitSubmissionUseCase.Command(contest.id, submission.id, 99L))
+        }
+        verify(submissionRepository, never()).save(any())
     }
 }

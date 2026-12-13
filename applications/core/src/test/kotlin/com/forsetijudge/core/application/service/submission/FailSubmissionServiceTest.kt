@@ -25,6 +25,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.time.OffsetDateTime
+import java.util.UUID
 
 class FailSubmissionServiceTest {
     private val contestRepository = mock<ContestRepository>()
@@ -51,7 +52,7 @@ class FailSubmissionServiceTest {
             MockEntityFactory.submission(status = Submission.Status.JUDGING, answer = null, problem = problem)
         whenever(submissionRepository.findById(submission.id)).thenReturn(submission)
 
-        service.execute(FailSubmissionUseCase.Command(submission.id))
+        service.execute(FailSubmissionUseCase.Command(submission.id, submission.judgingId))
 
         assertEquals(Submission.Status.FAILED, submission.status)
         verify(submissionRepository).save(submission)
@@ -81,7 +82,7 @@ class FailSubmissionServiceTest {
         // The re-read returns the freeze committed while this transaction waited for the lock
         doAnswer { contest.frozenAt = OffsetDateTime.now().minusSeconds(1) }.whenever(contestRepository).lockForShare(contest)
 
-        service.execute(FailSubmissionUseCase.Command(submission.id))
+        service.execute(FailSubmissionUseCase.Command(submission.id, submission.judgingId))
 
         verify(frozenSubmissionRepository, never()).save(any<FrozenSubmission>())
         verify(businessEventPublisher, never()).publish(any<FrozenSubmissionEvent.Updated>())
@@ -91,14 +92,25 @@ class FailSubmissionServiceTest {
     fun `does nothing if submission is not judging and errors when missing`() {
         val judged = MockEntityFactory.submission(status = Submission.Status.JUDGED)
         whenever(submissionRepository.findById(judged.id)).thenReturn(judged)
-        service.execute(FailSubmissionUseCase.Command(judged.id))
+        service.execute(FailSubmissionUseCase.Command(judged.id, judged.judgingId))
         verify(submissionRepository, never()).save(any())
         verify(businessEventPublisher, never()).publish(any())
 
-        val missingId = java.util.UUID.randomUUID()
+        val missingId = UUID.randomUUID()
         whenever(submissionRepository.findById(missingId)).thenReturn(null)
         assertThrows(NotFoundException::class.java) {
-            service.execute(FailSubmissionUseCase.Command(missingId))
+            service.execute(FailSubmissionUseCase.Command(missingId, UUID.randomUUID()))
         }
+    }
+
+    @Test
+    fun `ignores the failure of an earlier judging attempt`() {
+        val submission = MockEntityFactory.submission(status = Submission.Status.JUDGING, answer = null)
+        whenever(submissionRepository.findById(submission.id)).thenReturn(submission)
+
+        service.execute(FailSubmissionUseCase.Command(submission.id, UUID.randomUUID()))
+
+        assertEquals(Submission.Status.JUDGING, submission.status)
+        verify(submissionRepository, never()).save(any())
     }
 }

@@ -143,6 +143,7 @@ describe("SubmissionsPageActionsMenu", () => {
       settings: {
         ...MockContestWithMembersAndProblemsDTO().settings,
         isPrintRequestEnabled: true,
+        isBalloonEnabled: true,
       },
     });
     const submission = MockSubmissionWithCodeAndExecutionsResponseDTO();

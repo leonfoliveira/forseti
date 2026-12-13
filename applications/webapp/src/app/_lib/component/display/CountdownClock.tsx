@@ -3,6 +3,7 @@ import { HourglassIcon } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 
 import { FormattedDuration } from "@/app/_lib/component/i18n/FormattedDuration";
+import { ServerClock } from "@/util/ServerClock";
 
 type Props = React.HtmlHTMLAttributes<HTMLSpanElement> & {
   to: Date;
@@ -22,10 +23,10 @@ export function CountdownClock({ to, label, ...props }: Props) {
   const interval = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    setMs(Math.max(0, to.getTime() - new Date().getTime()));
+    setMs(Math.max(0, to.getTime() - ServerClock.now()));
 
     interval.current = setInterval(() => {
-      const diff = to.getTime() - new Date().getTime();
+      const diff = to.getTime() - ServerClock.now();
       if (diff === 0) {
         if (interval.current) clearInterval(interval.current);
       }

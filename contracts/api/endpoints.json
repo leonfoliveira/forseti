@@ -56,31 +56,37 @@
     {
       "method": "PATCH",
       "path": "/v1/contests/{contestId}:force-start",
+      "request": "request/version.schema.json",
       "response": "response/contest-with-members-and-problems.schema.json"
     },
     {
       "method": "PATCH",
       "path": "/v1/contests/{contestId}:force-end",
+      "request": "request/version.schema.json",
       "response": "response/contest-with-members-and-problems.schema.json"
     },
     {
       "method": "PATCH",
       "path": "/v1/contests/{contestId}:freeze",
+      "request": "request/version.schema.json",
       "response": "response/contest-with-members-and-problems.schema.json"
     },
     {
       "method": "PATCH",
       "path": "/v1/contests/{contestId}:unfreeze",
+      "request": "request/version.schema.json",
       "response": "response/contest-with-members-and-problems.schema.json"
     },
     {
       "method": "PATCH",
       "path": "/v1/contests/{contestId}:pause",
+      "request": "request/version.schema.json",
       "response": "response/contest-with-members-and-problems.schema.json"
     },
     {
       "method": "PATCH",
       "path": "/v1/contests/{contestId}:resume",
+      "request": "request/version.schema.json",
       "response": "response/contest-with-members-and-problems.schema.json"
     },
     {
@@ -167,6 +173,7 @@
     {
       "method": "PATCH",
       "path": "/v1/contests/{contestId}/clarifications/{clarificationId}/publish",
+      "request": "request/version.schema.json",
       "response": "response/clarification.schema.json"
     },
     {
@@ -231,6 +238,7 @@
     {
       "method": "PATCH",
       "path": "/v1/contests/{contestId}/submissions/{submissionId}:resubmit",
+      "request": "request/version.schema.json",
       "response": "response/submission-with-code-and-executions.schema.json"
     },
     {
@@ -261,6 +269,23 @@
       "path": "/v1/contests/{contestId}/print-requests/{printRequestId}/status",
       "request": "request/update-status-print-request.schema.json",
       "response": "response/print-request.schema.json"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/contests/{contestId}/balloons",
+      "query": {
+        "before": "Optional cursor: the id of the oldest item already received. Returns up to 50 items older than it, newest first; without it, the newest 50."
+      },
+      "response": {
+        "type": "array",
+        "items": "response/balloon.schema.json"
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/contests/{contestId}/balloons/{balloonId}:deliver",
+      "request": "request/version.schema.json",
+      "response": "response/balloon.schema.json"
     },
     {
       "method": "GET",

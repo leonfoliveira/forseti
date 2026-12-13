@@ -39,10 +39,11 @@ describe("AxiosClarificationRepository", () => {
     };
     const repository = new AxiosClarificationRepository(client as never);
 
-    await repository.publish("contest-1", clarification.id);
+    await repository.publish("contest-1", clarification.id, 7);
 
     expect(client.patch).toHaveBeenCalledWith(
       `/v1/contests/contest-1/clarifications/${clarification.id}/publish`,
+      { data: { version: 7 } },
     );
   });
 

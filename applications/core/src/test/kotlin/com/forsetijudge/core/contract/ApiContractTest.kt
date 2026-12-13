@@ -6,6 +6,7 @@ import com.forsetijudge.core.api.http.dto.request.authentication.AuthenticateRoo
 import com.forsetijudge.core.api.http.dto.request.authentication.AuthenticateToContestRequestBodyDTO
 import com.forsetijudge.core.api.http.dto.request.clarification.AnswerClarificationRequestBody
 import com.forsetijudge.core.api.http.dto.request.clarification.CreateClarificationRequestBody
+import com.forsetijudge.core.api.http.dto.request.common.VersionRequestBodyDTO
 import com.forsetijudge.core.api.http.dto.request.contest.CreateContestRequestBodyDTO
 import com.forsetijudge.core.api.http.dto.request.contest.UpdateContestRequestBodyDTO
 import com.forsetijudge.core.api.http.dto.request.printrequest.CreatePrintRequestRequestBodyDTO
@@ -35,6 +36,7 @@ import com.forsetijudge.core.port.dto.response.announcement.toResponseDTO
 import com.forsetijudge.core.port.dto.response.attachment.toDownloadSignedResponseDTO
 import com.forsetijudge.core.port.dto.response.attachment.toResponseDTO
 import com.forsetijudge.core.port.dto.response.attachment.toUploadSignedResponseDTO
+import com.forsetijudge.core.port.dto.response.balloon.toResponseDTO
 import com.forsetijudge.core.port.dto.response.clarification.toResponseDTO
 import com.forsetijudge.core.port.dto.response.contest.toResponseDTO
 import com.forsetijudge.core.port.dto.response.contest.toWithMembersAndProblemsResponseDTO
@@ -279,6 +281,7 @@ class ApiContractTest {
                 Arguments.of("request/resubmit-submissions.schema.json", ResubmitSubmissionsRequestBodyDTO::class),
                 Arguments.of("request/create-print-request.schema.json", CreatePrintRequestRequestBodyDTO::class),
                 Arguments.of("request/update-status-print-request.schema.json", UpdateStatusPrintRequestRequestBodyDTO::class),
+                Arguments.of("request/version.schema.json", VersionRequestBodyDTO::class),
             )
 
         /** Every response schema, with values covering its optional and nullable fields. */
@@ -382,6 +385,10 @@ class ApiContractTest {
             val problems = listOf(problem, floatProblem)
             val announcements = listOf(announcement)
             val printRequests = listOf(printRequest)
+            val balloon = MockEntityFactory.balloon(contest = contest, member = contestant, problem = problem, submission = judged)
+            val deliveredBalloon =
+                MockEntityFactory.balloon(contest = contest, member = contestant, problem = floatProblem, deliveredAt = now)
+            val balloons = listOf(balloon, deliveredBalloon)
 
             fun args(
                 path: String,
@@ -418,6 +425,7 @@ class ApiContractTest {
                 args(r + "announcement.schema.json", announcement.toResponseDTO()),
                 args(r + "clarification.schema.json", *clarifications.map { it.toResponseDTO() }.toTypedArray()),
                 args(r + "print-request.schema.json", printRequest.toResponseDTO()),
+                args(r + "balloon.schema.json", *balloons.map { it.toResponseDTO() }.toTypedArray()),
                 args(r + "leaderboard-cell.schema.json", acceptedCell.toResponseDTO(), pendingCell.toResponseDTO()),
                 args(r + "leaderboard.schema.json", leaderboard.toResponseDTO(), frozenLeaderboard.toResponseDTO()),
                 args(
@@ -438,6 +446,7 @@ class ApiContractTest {
                         announcements,
                         clarifications,
                         printRequests,
+                        balloons,
                     ).toResponseDTO(),
                 ),
                 args(
@@ -453,6 +462,7 @@ class ApiContractTest {
                         announcements,
                         clarifications,
                         printRequests,
+                        balloons,
                     ).toResponseDTO(),
                 ),
                 args(
@@ -481,6 +491,7 @@ class ApiContractTest {
                         announcements,
                         clarifications,
                         printRequests,
+                        balloons,
                     ).toResponseDTO(),
                 ),
                 args(

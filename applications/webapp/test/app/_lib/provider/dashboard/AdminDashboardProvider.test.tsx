@@ -10,6 +10,7 @@ import { SessionResponseDTO } from "@/port/dto/response/session/SessionResponseD
 import {
   MockAdminDashboardResponseDTO,
   MockAnnouncementResponseDTO,
+  MockBalloonResponseDTO,
   MockClarificationResponseDTO,
   MockContestResponseDTO,
   MockContestUpdatedPayloadDTO,
@@ -406,5 +407,21 @@ describe("AdminDashboardProvider", () => {
         expect.objectContaining(printRequest),
       );
     });
+  });
+
+  describe("receiveBalloon", () => {
+    it.each(["BALLOON_CREATED", "BALLOON_UPDATED"])(
+      "merges the balloon of %s into the queue",
+      async (event) => {
+        const { store } = await renderDashboardProvider();
+        const balloon = MockBalloonResponseDTO();
+
+        getListener(event)(balloon);
+
+        expect(store.getState().adminDashboard.balloons).toContainEqual(
+          expect.objectContaining(balloon),
+        );
+      },
+    );
   });
 });

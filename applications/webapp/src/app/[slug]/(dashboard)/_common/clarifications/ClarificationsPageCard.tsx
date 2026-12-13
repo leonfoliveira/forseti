@@ -78,7 +78,7 @@ export function ClarificationsPageCard({
       const newClarification = await Composition.clarificationWriter.answer(
         contestId,
         clarification.id,
-        ClarificationAnswerForm.toInputDTO(data),
+        ClarificationAnswerForm.toInputDTO(data, clarification.version),
       );
 
       toast.success(
@@ -111,6 +111,7 @@ export function ClarificationsPageCard({
         await Composition.clarificationWriter.publish(
           contestId,
           clarification.id,
+          clarification.version,
         );
 
       toast.success(

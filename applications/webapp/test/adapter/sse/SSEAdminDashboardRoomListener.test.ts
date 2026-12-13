@@ -28,6 +28,8 @@ describe("SSEAdminDashboardRoomListener", () => {
       CONTEST_UNFROZEN: jest.fn(),
       PRINT_REQUEST_CREATED: jest.fn(),
       PRINT_REQUEST_UPDATED: jest.fn(),
+      BALLOON_CREATED: jest.fn(),
+      BALLOON_UPDATED: jest.fn(),
     };
     const onDisconnect = jest.fn();
     const onReconnect = jest.fn();

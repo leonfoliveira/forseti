@@ -54,6 +54,8 @@ class ForceEndContestService(
             .requireContestActive(dateTimeUtil.now())
             .throwIfErrors()
 
+        contest.requireVersion(command.version)
+
         contest.endAt = dateTimeUtil.now()
         contest.pausedAt = null
         contestRepository.save(contest)

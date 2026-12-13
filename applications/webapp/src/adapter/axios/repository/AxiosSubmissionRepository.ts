@@ -30,12 +30,13 @@ export class AxiosSubmissionRepository implements SubmissionRepository {
     contestId: string,
     submissionId: string,
     answer: SubmissionAnswer,
+    version: number,
   ): Promise<SubmissionWithCodeAndExecutionsResponseDTO> {
     const response =
       await this.axiosClient.patch<SubmissionWithCodeAndExecutionsResponseDTO>(
         `${this.basePath(contestId)}/${submissionId}:update-answer`,
         {
-          data: { answer },
+          data: { answer, version },
         },
       );
     return response.data;
@@ -44,10 +45,12 @@ export class AxiosSubmissionRepository implements SubmissionRepository {
   async resubmit(
     contestId: string,
     submissionId: string,
+    version: number,
   ): Promise<SubmissionWithCodeAndExecutionsResponseDTO> {
     const response =
       await this.axiosClient.patch<SubmissionWithCodeAndExecutionsResponseDTO>(
         `${this.basePath(contestId)}/${submissionId}:resubmit`,
+        { data: { version } },
       );
     return response.data;
   }

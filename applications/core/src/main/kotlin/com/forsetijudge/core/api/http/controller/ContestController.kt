@@ -1,5 +1,6 @@
 package com.forsetijudge.core.api.http.controller
 
+import com.forsetijudge.core.api.http.dto.request.common.VersionRequestBodyDTO
 import com.forsetijudge.core.api.http.dto.request.contest.CreateContestRequestBodyDTO
 import com.forsetijudge.core.api.http.dto.request.contest.UpdateContestRequestBodyDTO
 import com.forsetijudge.core.api.util.RequiresEntitlement
@@ -99,6 +100,7 @@ class ContestController(
             updateContestUseCase.execute(
                 UpdateContestUseCase.Command(
                     contestId = contestId,
+                    version = body.version,
                     slug = body.slug,
                     title = body.title,
                     languages = body.languages,
@@ -111,6 +113,7 @@ class ContestController(
                             autoJudgeMode = body.settings.autoJudgeMode,
                             isClarificationEnabled = body.settings.isClarificationEnabled,
                             isPrintRequestEnabled = body.settings.isPrintRequestEnabled,
+                            isBalloonEnabled = body.settings.isBalloonEnabled,
                             isSpectatorEnabled = body.settings.isSpectatorEnabled,
                         ),
                     members =
@@ -156,11 +159,12 @@ class ContestController(
     @RequiresEntitlement(Entitlement.CONTEST_FORCE_START)
     fun forceStart(
         @PathVariable contestId: UUID,
+        @RequestBody body: VersionRequestBodyDTO,
     ): ResponseEntity<ContestWithMembersAndProblemsResponseDTO> {
         logger.info("[PUT] /v1/contests/$contestId:force-start")
         val contest =
             forceStartContestUseCase.execute(
-                ForceStartContestUseCase.Command(contestId),
+                ForceStartContestUseCase.Command(contestId, body.version),
             )
         return ResponseEntity.ok(contest)
     }
@@ -169,11 +173,12 @@ class ContestController(
     @RequiresEntitlement(Entitlement.CONTEST_FORCE_END)
     fun forceEnd(
         @PathVariable contestId: UUID,
+        @RequestBody body: VersionRequestBodyDTO,
     ): ResponseEntity<ContestWithMembersAndProblemsResponseDTO> {
         logger.info("[PUT] /v1/contests/$contestId:force-end")
         val contest =
             forceEndContestUseCase.execute(
-                ForceEndContestUseCase.Command(contestId),
+                ForceEndContestUseCase.Command(contestId, body.version),
             )
         return ResponseEntity.ok(contest)
     }
@@ -182,11 +187,12 @@ class ContestController(
     @RequiresEntitlement(Entitlement.CONTEST_FREEZE)
     fun freeze(
         @PathVariable contestId: UUID,
+        @RequestBody body: VersionRequestBodyDTO,
     ): ResponseEntity<ContestWithMembersAndProblemsResponseDTO> {
         logger.info("[PATCH] /v1/contests/$contestId:freeze")
         val contest =
             freezeContestUseCase.execute(
-                FreezeContestUseCase.Command(contestId),
+                FreezeContestUseCase.Command(contestId, body.version),
             )
         return ResponseEntity.ok(contest)
     }
@@ -195,11 +201,12 @@ class ContestController(
     @RequiresEntitlement(Entitlement.CONTEST_UNFREEZE)
     fun unfreeze(
         @PathVariable contestId: UUID,
+        @RequestBody body: VersionRequestBodyDTO,
     ): ResponseEntity<ContestWithMembersAndProblemsResponseDTO> {
         logger.info("[PATCH] /v1/contests/$contestId:unfreeze")
         val contest =
             unfreezeContestUseCase.execute(
-                UnfreezeContestUseCase.Command(contestId),
+                UnfreezeContestUseCase.Command(contestId, body.version),
             )
         return ResponseEntity.ok(contest)
     }
@@ -208,11 +215,12 @@ class ContestController(
     @RequiresEntitlement(Entitlement.CONTEST_PAUSE)
     fun pause(
         @PathVariable contestId: UUID,
+        @RequestBody body: VersionRequestBodyDTO,
     ): ResponseEntity<ContestWithMembersAndProblemsResponseDTO> {
         logger.info("[PATCH] /v1/contests/$contestId:pause")
         val contest =
             pauseContestUseCase.execute(
-                PauseContestUseCase.Command(contestId),
+                PauseContestUseCase.Command(contestId, body.version),
             )
         return ResponseEntity.ok(contest)
     }
@@ -221,11 +229,12 @@ class ContestController(
     @RequiresEntitlement(Entitlement.CONTEST_RESUME)
     fun resume(
         @PathVariable contestId: UUID,
+        @RequestBody body: VersionRequestBodyDTO,
     ): ResponseEntity<ContestWithMembersAndProblemsResponseDTO> {
         logger.info("[PATCH] /v1/contests/$contestId:resume")
         val contest =
             resumeContestUseCase.execute(
-                ResumeContestUseCase.Command(contestId),
+                ResumeContestUseCase.Command(contestId, body.version),
             )
         return ResponseEntity.ok(contest)
     }

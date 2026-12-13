@@ -8,6 +8,7 @@ import { StaffDashboardResponseDTO } from "@/port/dto/response/dashboard/StaffDa
 import { SessionResponseDTO } from "@/port/dto/response/session/SessionResponseDTO";
 import {
   MockAnnouncementResponseDTO,
+  MockBalloonResponseDTO,
   MockClarificationResponseDTO,
   MockContestResponseDTO,
   MockContestUpdatedPayloadDTO,
@@ -392,5 +393,21 @@ describe("StaffDashboardProvider", () => {
         expect.objectContaining(printRequest),
       );
     });
+  });
+
+  describe("receiveBalloon", () => {
+    it.each(["BALLOON_CREATED", "BALLOON_UPDATED"])(
+      "merges the balloon of %s into the queue",
+      async (event) => {
+        const { store } = await renderDashboardProvider();
+        const balloon = MockBalloonResponseDTO();
+
+        getListener(event)(balloon);
+
+        expect(store.getState().staffDashboard.balloons).toContainEqual(
+          expect.objectContaining(balloon),
+        );
+      },
+    );
   });
 });

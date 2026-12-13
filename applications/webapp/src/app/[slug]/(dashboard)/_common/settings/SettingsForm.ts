@@ -14,6 +14,7 @@ import { UpdateContestInputDTO } from "@/port/input/usecase/contest/ContestWrite
 import { ArrayUtil } from "@/util/ArrayUtil";
 import { DateTimeUtil } from "@/util/DateTimeUtil";
 import { FormErrorMessage } from "@/util/FormErrorMessage";
+import { ServerClock } from "@/util/ServerClock";
 import {
   TestCasesZipError,
   TestCasesZipResult,
@@ -75,6 +76,7 @@ export type SettingsFormType = {
       autoJudgeMode: AutoJudgeMode;
       isClarificationEnabled: boolean;
       isPrintRequestEnabled: boolean;
+      isBalloonEnabled: boolean;
       isSpectatorEnabled: boolean;
     };
   };
@@ -175,7 +177,7 @@ export class SettingsForm {
               }
 
               const startDate = new Date(value);
-              const currentTime = new Date();
+              const currentTime = ServerClock.date();
               if (startDate <= currentTime) {
                 return helpers.error("datetime-local.future");
               }
@@ -242,7 +244,7 @@ export class SettingsForm {
               const autoFreezeDate = new Date(value);
               const startValue = helpers.state.ancestors[0].startAt as string;
               const endValue = helpers.state.ancestors[0].endAt as string;
-              const now = new Date();
+              const now = ServerClock.date();
 
               if (startValue) {
                 const startDate = new Date(startValue);
@@ -288,10 +290,9 @@ export class SettingsForm {
           .allow("")
           .custom((value: string, helpers) => {
             const cidrs = ArrayUtil.fromString(value);
-            const cidrRegex =
-              /^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\/([0-9]|[1-2][0-9]|3[0-2])$/;
+            // IPv4 or IPv6 blocks, like core accepts
             for (const cidr of cidrs) {
-              if (!cidrRegex.test(cidr)) {
+              if (Joi.string().ip({ cidr: "required" }).validate(cidr).error) {
                 return helpers.error("ipCIDRs.invalid");
               }
             }
@@ -307,6 +308,7 @@ export class SettingsForm {
             .required(),
           isClarificationEnabled: Joi.boolean().required(),
           isPrintRequestEnabled: Joi.boolean().required(),
+          isBalloonEnabled: Joi.boolean().required(),
           isSpectatorEnabled: Joi.boolean().required(),
         }).required(),
       }).required(),
@@ -530,7 +532,8 @@ export class SettingsForm {
               } as Record<string, ParseKeys>),
             ip: Joi.string()
               .allow("")
-              .ip()
+              // A single IPv4 or IPv6 address, never a block
+              .ip({ cidr: "forbidden" })
               .messages({
                 "string.ip":
                   "[slug].(dashboard)._common.settings.SettingsForm.memberIpInvalid",
@@ -738,6 +741,7 @@ export class SettingsForm {
           autoJudgeMode: contest.settings.autoJudgeMode,
           isClarificationEnabled: contest.settings.isClarificationEnabled,
           isPrintRequestEnabled: contest.settings.isPrintRequestEnabled,
+          isBalloonEnabled: contest.settings.isBalloonEnabled,
           isSpectatorEnabled: contest.settings.isSpectatorEnabled,
         },
       },
@@ -746,8 +750,16 @@ export class SettingsForm {
     };
   }
 
-  static toInputDTO(form: SettingsFormType): UpdateContestInputDTO {
+  /**
+   * @param form The submitted form.
+   * @param version The version of the contest the form was loaded from.
+   */
+  static toInputDTO(
+    form: SettingsFormType,
+    version: number,
+  ): UpdateContestInputDTO {
     return {
+      version,
       slug: form.contest.slug,
       title: form.contest.title,
       languages: Object.keys(form.contest.languages).filter(
@@ -763,6 +775,7 @@ export class SettingsForm {
         autoJudgeMode: form.contest.settings.autoJudgeMode,
         isClarificationEnabled: form.contest.settings.isClarificationEnabled,
         isPrintRequestEnabled: form.contest.settings.isPrintRequestEnabled,
+        isBalloonEnabled: form.contest.settings.isBalloonEnabled,
         isSpectatorEnabled: form.contest.settings.isSpectatorEnabled,
       },
       members: form.members.map((member) => ({

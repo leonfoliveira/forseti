@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useAppSelector } from "@/app/_lib/store/Store";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
 import { ContestUtil } from "@/util/ContestUtil";
+import { ServerClock } from "@/util/ServerClock";
 
 /**
  * Custom hook to watch the current contest status.
@@ -17,7 +18,7 @@ export function useContestStatusWatcher() {
   useEffect(() => {
     setStatus(ContestUtil.getStatus(contest));
 
-    const now = Date.now();
+    const now = ServerClock.now();
     const start = new Date(contest.startAt).getTime();
     const end = new Date(contest.endAt).getTime();
 

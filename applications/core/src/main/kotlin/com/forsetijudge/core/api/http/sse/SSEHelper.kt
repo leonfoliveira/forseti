@@ -79,7 +79,7 @@ class SSEHelper(
     }
 
     /**
-     * Emit an event to a room. The id of the event is set to the timestamp of the message in milliseconds since epoch.
+     * Emit an event to a room. The id of the event is [SSEFanoutMessage.eventId].
      *
      * @param message The message to be sent, containing the event room, name and data.
      */
@@ -93,12 +93,8 @@ class SSEHelper(
                 emitter.send(
                     SseEmitter
                         .event()
-                        .id(
-                            message.createdAt
-                                .toInstant()
-                                .toEpochMilli()
-                                .toString(),
-                        ).name(message.eventName)
+                        .id(message.eventId)
+                        .name(message.eventName)
                         .data(message.data),
                 )
             } catch (e: Exception) {
@@ -122,26 +118,39 @@ class SSEHelper(
     ) {
         logger.info("Emitting missed messages to room $room after lastEventId $lastEventId")
 
+        // Event ids are <millis>-<message id>; ids of older versions have only the milliseconds
+        val lastMillis = lastEventId.substringBefore('-').toLongOrNull()
+        if (lastMillis == null) {
+            logger.info("Ignoring malformed lastEventId $lastEventId")
+            return
+        }
+        val lastMessageId = lastEventId.substringAfter('-', "").takeIf { it.isNotEmpty() }
+
+        // The client already received the last event: replay the others of its millisecond, which it may not have
+        // received, and every later one
         val messages =
-            redisSSERedisCacheStore.getAllMessagesByRoomAfterTimestamp(
-                room,
-                OffsetDateTime.ofInstant(
-                    Instant.ofEpochMilli(lastEventId.toLong()),
-                    ZoneOffset.UTC,
-                ),
-            )
+            redisSSERedisCacheStore
+                .getAllMessagesByRoomAfterTimestamp(
+                    room,
+                    OffsetDateTime.ofInstant(
+                        Instant.ofEpochMilli(lastMillis),
+                        ZoneOffset.UTC,
+                    ),
+                ).filter {
+                    if (lastMessageId == null) {
+                        it.createdAt.toInstant().toEpochMilli() > lastMillis
+                    } else {
+                        it.id.toString() != lastMessageId
+                    }
+                }
 
         messages.forEach {
             try {
                 emitter.send(
                     SseEmitter
                         .event()
-                        .id(
-                            it.createdAt
-                                .toInstant()
-                                .toEpochMilli()
-                                .toString(),
-                        ).name(it.eventName)
+                        .id(it.eventId)
+                        .name(it.eventName)
                         .data(it.data),
                 )
             } catch (e: Exception) {

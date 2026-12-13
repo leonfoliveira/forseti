@@ -1,8 +1,9 @@
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
+import { ServerClock } from "@/util/ServerClock";
 
 export class ContestUtil {
   /**
-   * Get the current status of a contest based on its start and end dates and whether it is paused.
+   * Get the current status of a contest based on its start and end dates, the server clock and whether it is paused.
    * A paused contest stays paused even past its end date, until it is resumed.
    *
    * @param contest An object containing `startAt` and `endAt` date strings and an optional `pausedAt`.
@@ -11,7 +12,8 @@ export class ContestUtil {
   static getStatus<
     TContest extends { startAt: string; endAt: string; pausedAt?: string },
   >(contest: TContest): ContestStatus {
-    const now = new Date();
+    // The server decides when the contest starts and ends, whatever the local clock says
+    const now = ServerClock.date();
     const startAt = new Date(contest.startAt);
     const endAt = new Date(contest.endAt);
 

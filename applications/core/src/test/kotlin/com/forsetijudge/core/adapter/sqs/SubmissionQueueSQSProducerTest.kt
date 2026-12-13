@@ -58,6 +58,7 @@ class SubmissionQueueSQSProducerTest(
             SubmissionQueueProducer.Message(
                 contestId = UUID.randomUUID(),
                 submissionId = submissionId,
+                judgingId = UUID.randomUUID(),
                 language = Submission.Language.entries.first(),
                 codeId = UUID.randomUUID(),
                 codeFilename = "main.txt",
@@ -85,6 +86,7 @@ class SubmissionQueueSQSProducerTest(
         SubmissionQueueProducer.Message(
             contestId = UUID.randomUUID(),
             submissionId = submissionId,
+            judgingId = UUID.randomUUID(),
             language = Submission.Language.entries.first(),
             codeId = UUID.randomUUID(),
             codeFilename = "main.txt",

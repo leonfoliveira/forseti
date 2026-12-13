@@ -19,5 +19,6 @@ interface ResumeContestUseCase {
      */
     data class Command(
         val contestId: UUID,
+        val version: Long,
     )
 }

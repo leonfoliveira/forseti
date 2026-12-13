@@ -6,12 +6,22 @@ meta {
 
 patch {
   url: {{api_url}}/v1/contests/{{contest_id}}/clarifications/{{clarification_id}}/publish
-  body: none
+  body: json
   auth: inherit
 }
 
 headers {
   "{{csrf_token_header}}": {{csrf_token}}
+}
+
+body:json {
+  {
+    "version": {{clarification_version}}
+  }
+}
+
+vars:post-response {
+  clarification_version: res.body.version
 }
 
 settings {

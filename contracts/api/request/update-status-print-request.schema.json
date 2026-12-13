@@ -6,15 +6,21 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "version",
     "status"
   ],
   "properties": {
+    "version": {
+      "$ref": "../common.schema.json#/$defs/version",
+      "description": "Version of the print request the change was made from. A different version is refused with 409 Conflict."
+    },
     "status": {
       "$ref": "../common.schema.json#/$defs/printRequestStatus"
     }
   },
   "examples": [
     {
+      "version": 1,
       "status": "COMPLETED"
     }
   ]

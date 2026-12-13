@@ -41,6 +41,7 @@ class UpdateContestUseCaseCommandTest {
     private val command =
         UpdateContestUseCase.Command(
             contestId = UUID.randomUUID(),
+            version = 1L,
             slug = "contest-1",
             title = "Contest",
             languages = listOf(Submission.Language.JAVA_21),
@@ -53,6 +54,7 @@ class UpdateContestUseCaseCommandTest {
                     autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                     isClarificationEnabled = true,
                     isPrintRequestEnabled = true,
+                    isBalloonEnabled = true,
                     isSpectatorEnabled = true,
                 ),
             members = listOf(member),
@@ -128,17 +130,17 @@ class UpdateContestUseCaseCommandTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["0.0.0.0/0", "192.168.1.0/24", "255.255.255.255/32"])
+    @ValueSource(strings = ["0.0.0.0/0", "192.168.1.0/24", "255.255.255.255/32", "2001:db8::/32", "::/0", "2001:db8::1/128"])
     fun `should accept valid ip CIDRs`(ipCIDR: String) {
         assertValid(command.copy(ipCIDRs = listOf(ipCIDR)))
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["192.168.1.0", "192.168.1.0/33", "256.0.0.0/8", "10.0.0/8", "invalid"])
+    @ValueSource(strings = ["192.168.1.0", "192.168.1.0/33", "256.0.0.0/8", "10.0.0/8", "invalid", "2001:db8::/129", "2001:db8::g/32"])
     fun `should reject invalid ip CIDRs`(ipCIDR: String) {
         assertViolations(
             command.copy(ipCIDRs = listOf(ipCIDR)),
-            "Invalid IPv4 CIDR format (expected format: xxx.xxx.xxx.xxx/xx)",
+            "'ipCIDRs' must be IPv4 or IPv6 CIDR blocks (for example 192.0.2.0/24 or 2001:db8::/32)",
         )
     }
 
@@ -146,7 +148,7 @@ class UpdateContestUseCaseCommandTest {
     fun `should reject ip CIDRs when any entry is invalid`() {
         assertViolations(
             command.copy(ipCIDRs = listOf("10.0.0.0/8", "invalid")),
-            "Invalid IPv4 CIDR format (expected format: xxx.xxx.xxx.xxx/xx)",
+            "'ipCIDRs' must be IPv4 or IPv6 CIDR blocks (for example 192.0.2.0/24 or 2001:db8::/32)",
         )
     }
 
@@ -247,17 +249,23 @@ class UpdateContestUseCaseCommandTest {
         )
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = ["192.168.0.1", "2001:db8::1", "::1"])
+    fun `should accept IPv4 and IPv6 member ips`(ip: String) {
+        assertValid(command.copy(members = listOf(member.copy(ip = ip))))
+    }
+
     @Test
     fun `should accept member without ip`() {
         assertValid(command.copy(members = listOf(member.copy(ip = null))))
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["256.0.0.1", "192.168.0", "192.168.0.1/24", "invalid"])
+    @ValueSource(strings = ["256.0.0.1", "192.168.0", "192.168.0.1/24", "invalid", "2001:db8::/32", "example.com"])
     fun `should reject invalid member ip`(ip: String) {
         assertViolations(
             command.copy(members = listOf(member.copy(ip = ip))),
-            "'members.ip' must be a valid IPv4 address",
+            "'members.ip' must be a valid IPv4 or IPv6 address",
         )
     }
 

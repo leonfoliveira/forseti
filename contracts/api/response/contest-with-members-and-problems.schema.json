@@ -124,6 +124,7 @@
         "autoJudgeMode": "ENABLED",
         "isClarificationEnabled": true,
         "isPrintRequestEnabled": true,
+        "isBalloonEnabled": true,
         "isSpectatorEnabled": true
       },
       "version": 1,

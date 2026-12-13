@@ -72,6 +72,7 @@ describe("Navbar", () => {
         settings: {
           ...MockContestResponseDTO().settings,
           isPrintRequestEnabled: false,
+          isBalloonEnabled: true,
         },
       }),
     });
@@ -143,5 +144,51 @@ describe("Navbar", () => {
     });
 
     await expectNoA11yViolations(container);
+  });
+
+  it.each([
+    MemberType.ROOT,
+    MemberType.ADMIN,
+    MemberType.STAFF,
+    MemberType.AUDITOR,
+  ])("shows the balloons tab to %s", async (type) => {
+    await renderWithProviders(<Navbar />, {
+      session: MockSessionResponseDTO({
+        member: { id: "member-1", name: "Member", type },
+      }),
+      contest: MockContestResponseDTO(),
+    });
+
+    expect(screen.getByTestId("tab-balloons")).toBeInTheDocument();
+  });
+
+  it.each([
+    MemberType.JUDGE,
+    MemberType.CONTESTANT,
+    MemberType.UNOFFICIAL_CONTESTANT,
+  ])("hides the balloons tab from %s", async (type) => {
+    await renderWithProviders(<Navbar />, {
+      session: MockSessionResponseDTO({
+        member: { id: "member-1", name: "Member", type },
+      }),
+      contest: MockContestResponseDTO(),
+    });
+
+    expect(screen.queryByTestId("tab-balloons")).not.toBeInTheDocument();
+  });
+
+  it("hides the balloons tab when the balloon queue is disabled", async () => {
+    const contest = MockContestResponseDTO();
+    await renderWithProviders(<Navbar />, {
+      session: MockSessionResponseDTO({
+        member: { id: "member-1", name: "Staff", type: MemberType.STAFF },
+      }),
+      contest: {
+        ...contest,
+        settings: { ...contest.settings, isBalloonEnabled: false },
+      },
+    });
+
+    expect(screen.queryByTestId("tab-balloons")).not.toBeInTheDocument();
   });
 });

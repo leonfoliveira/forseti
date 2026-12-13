@@ -54,6 +54,7 @@ def test_consumes_submission_examples(example):
     submission = SubmissionMessage(**example).to_domain()
 
     assert submission.submission_id == example["submissionId"]
+    assert submission.judging_id == example["judgingId"]
     assert submission.language in LANGUAGE_CONFIGS
 
 
@@ -137,8 +138,10 @@ def test_publishes_messages_valid_against_judged_contract(answer, with_output):
 
     sqs = MagicMock()
     SQSSubmissionJudgedQueueProducer(sqs, "judged-queue").publish(
-        submission.submission_id, result
+        submission.submission_id, submission.judging_id, result
     )
 
     body = json.loads(sqs.send_message.call_args.kwargs["MessageBody"])
     validator(SUBMISSION_JUDGED).validate(body)
+    # Core ignores results whose attempt is not the submission's current one
+    assert body["judgingId"] == SUBMISSION["examples"][0]["judgingId"]

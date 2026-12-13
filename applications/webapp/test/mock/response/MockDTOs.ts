@@ -20,6 +20,7 @@ import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/Announ
 import { AttachmentResponseDTO } from "@/port/dto/response/attachment/AttachmentResponseDTO";
 import { SignedDownloadAttachmentResponseDTO } from "@/port/dto/response/attachment/SignedDownloadAttachmentResponseDTO";
 import { SignedUploadAttachmentResponseDTO } from "@/port/dto/response/attachment/SignedUploadAttachmentResponseDTO";
+import { BalloonResponseDTO } from "@/port/dto/response/balloon/BalloonResponseDTO";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
 import { ContestResponseDTO } from "@/port/dto/response/contest/ContestResponseDTO";
 import { ContestUpdatedPayloadDTO } from "@/port/dto/response/contest/ContestUpdatedPayloadDTO";
@@ -100,6 +101,7 @@ export const MockContestResponseDTO = (
     autoJudgeMode: AutoJudgeMode.ENABLED,
     isClarificationEnabled: true,
     isPrintRequestEnabled: true,
+    isBalloonEnabled: true,
     isSpectatorEnabled: true,
   },
   version: 1,
@@ -327,6 +329,10 @@ function linkedDashboardEntities<
       },
     }),
     printRequest: MockPrintRequestResponseDTO({ memberId: member.id }),
+    balloon: MockBalloonResponseDTO({
+      memberId: member.id,
+      problemId: problem.id,
+    }),
     leaderboard: MockLeaderboardResponseDTO({
       rows: [
         {
@@ -371,6 +377,7 @@ export const MockAdminDashboardResponseDTO = (
     announcements: [linked.announcement],
     clarifications: [linked.clarification],
     printRequests: [linked.printRequest],
+    balloons: [linked.balloon],
     ...overrides,
   };
 };
@@ -464,6 +471,7 @@ export const MockAuditorDashboardResponseDTO = (
     announcements: [linked.announcement],
     clarifications: [linked.clarification],
     printRequests: [linked.printRequest],
+    balloons: [linked.balloon],
     ...overrides,
   };
 };
@@ -486,6 +494,7 @@ export const MockStaffDashboardResponseDTO = (
     announcements: [linked.announcement],
     clarifications: [linked.clarification],
     printRequests: [linked.printRequest],
+    balloons: [linked.balloon],
     ...overrides,
   };
 };
@@ -499,6 +508,21 @@ export const MockPrintRequestResponseDTO = (
   memberId: randomUUID(),
   attachment: MockAttachmentResponseDTO({ filename: "main.cpp" }),
   status: PrintRequestStatus.PENDING,
+  version: 1,
+  ...overrides,
+});
+
+export const MockBalloonResponseDTO = (
+  overrides: Partial<BalloonResponseDTO> = {},
+): BalloonResponseDTO => ({
+  id: randomUUID(),
+  createdAt,
+  updatedAt: createdAt,
+  memberId: randomUUID(),
+  problemId: randomUUID(),
+  submissionId: randomUUID(),
+  submittedAt: createdAt,
+  deliveredAt: null,
   version: 1,
   ...overrides,
 });
@@ -551,6 +575,7 @@ export const MockGetUploadSignedUrlRequest = (
 export const MockUpdateContestRequestDTO = (
   overrides: Partial<UpdateContestRequestDTO> = {},
 ): UpdateContestRequestDTO => ({
+  version: 1,
   slug: "test-slug",
   title: "Test contest",
   languages: [SubmissionLanguage.CPP_17],
@@ -562,6 +587,7 @@ export const MockUpdateContestRequestDTO = (
     isSpectatorEnabled: true,
     isClarificationEnabled: true,
     isPrintRequestEnabled: true,
+    isBalloonEnabled: true,
   },
   members: [
     { type: MemberType.CONTESTANT, name: "Ada Lovelace", login: "ada" },
@@ -596,6 +622,7 @@ export const MockCreatePrintRequestRequestDTO = (
 export const MockUpdateStatusPrintRequestRequestDTO = (
   overrides: Partial<UpdateStatusPrintRequestRequestDTO> = {},
 ): UpdateStatusPrintRequestRequestDTO => ({
+  version: 1,
   status: PrintRequestStatus.PENDING,
   ...overrides,
 });

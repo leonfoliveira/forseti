@@ -106,6 +106,13 @@ export class Actor {
     return new ActorOnPrintRequestsPage(this.page, this.member);
   }
 
+  async navigateToBalloonsPage(contest: Contest) {
+    await this.navigate(contest, "balloons");
+    const { ActorOnBalloonsPage } =
+      require("@/test/actor/ActorOnBalloonsPage") as typeof import("@/test/actor/ActorOnBalloonsPage");
+    return new ActorOnBalloonsPage(this.page, this.member);
+  }
+
   async navigateToSettings(contest: Contest) {
     await this.navigate(contest, "settings");
     const { ActorOnSettingsPage } =

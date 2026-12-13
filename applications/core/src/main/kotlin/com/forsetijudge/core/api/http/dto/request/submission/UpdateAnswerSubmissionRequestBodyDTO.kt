@@ -5,5 +5,6 @@ import com.forsetijudge.core.domain.entity.Submission
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class UpdateAnswerSubmissionRequestBodyDTO(
+    val version: Long,
     val answer: Submission.Answer,
 )

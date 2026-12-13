@@ -7,6 +7,7 @@ import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.event.FrozenSubmissionEvent
 import com.forsetijudge.core.domain.event.SubmissionEvent
+import com.forsetijudge.core.domain.exception.ConflictException
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
@@ -67,7 +69,7 @@ class UpdateSubmissionAnswerServiceTest {
 
         val response =
             service.execute(
-                UpdateSubmissionAnswerUseCase.Command(contest.id, submission.id, Submission.Answer.ACCEPTED),
+                UpdateSubmissionAnswerUseCase.Command(contest.id, submission.id, 1L, Submission.Answer.ACCEPTED),
             )
 
         assertEquals(Submission.Status.JUDGED, submission.status)
@@ -98,6 +100,7 @@ class UpdateSubmissionAnswerServiceTest {
                 UpdateSubmissionAnswerUseCase.Command(
                     contest.id,
                     IdGenerator.getUUID(),
+                    1L,
                     Submission.Answer.ACCEPTED,
                 ),
             )
@@ -120,6 +123,7 @@ class UpdateSubmissionAnswerServiceTest {
                 UpdateSubmissionAnswerUseCase.Command(
                     contest.id,
                     submission.id,
+                    1L,
                     Submission.Answer.ACCEPTED,
                 ),
             )
@@ -147,6 +151,7 @@ class UpdateSubmissionAnswerServiceTest {
                 UpdateSubmissionAnswerUseCase.Command(
                     contest.id,
                     submission.id,
+                    1L,
                     Submission.Answer.ACCEPTED,
                 ),
             )
@@ -174,6 +179,7 @@ class UpdateSubmissionAnswerServiceTest {
                 UpdateSubmissionAnswerUseCase.Command(
                     contest.id,
                     submission.id,
+                    1L,
                     Submission.Answer.ACCEPTED,
                 ),
             )
@@ -201,11 +207,31 @@ class UpdateSubmissionAnswerServiceTest {
                 UpdateSubmissionAnswerUseCase.Command(
                     contest.id,
                     submission.id,
+                    1L,
                     Submission.Answer.ACCEPTED,
                 ),
             )
         }
         verify(submissionRepository, never()).save(any())
         verify(businessEventPublisher, never()).publish(any())
+    }
+
+    @Test
+    fun `rejects a change made from an outdated version`() {
+        val contest = MockEntityFactory.contest()
+        val problem = MockEntityFactory.problem(contest = contest)
+        val submission = MockEntityFactory.submission(problem = problem)
+        val judge = MockEntityFactory.member(contest = contest, type = Member.Type.JUDGE)
+        TestAuthentication.setMember(judge)
+        whenever(submissionRepository.findByIdAndContestId(submission.id, contest.id)).thenReturn(submission)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(judge.id, contest.id)).thenReturn(judge)
+
+        // Made from an outdated copy, so it would overwrite the verdict another judge set since
+        assertThrows<ConflictException> {
+            service.execute(
+                UpdateSubmissionAnswerUseCase.Command(contest.id, submission.id, 99L, Submission.Answer.ACCEPTED),
+            )
+        }
+        verify(submissionRepository, never()).save(any())
     }
 }

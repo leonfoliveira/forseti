@@ -2,10 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://forsetijudge.com/contracts/api/request/update-contest.schema.json",
   "title": "UpdateContestRequestBodyDTO",
-  "description": "Replaces a contest's data, members and problems. Members and problems without id are created; missing ones are deleted.",
+  "description": "Replaces a contest's data, members and problems. Members and problems without id are created; missing ones are deleted. Refused with 409 when version is not the contest's current version.",
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "version",
     "slug",
     "title",
     "languages",
@@ -17,6 +18,10 @@
     "problems"
   ],
   "properties": {
+    "version": {
+      "description": "The version of the contest the update was made from.",
+      "$ref": "../common.schema.json#/$defs/version"
+    },
     "slug": {
       "type": "string"
     },
@@ -46,6 +51,7 @@
       ]
     },
     "ipCIDRs": {
+      "description": "IPv4 or IPv6 CIDR blocks the contest is restricted to; empty for none.",
       "type": "array",
       "items": {
         "type": "string"
@@ -91,6 +97,7 @@
             ]
           },
           "ip": {
+            "description": "IPv4 or IPv6 address the member must use.",
             "type": [
               "string",
               "null"
@@ -186,6 +193,7 @@
   },
   "examples": [
     {
+      "version": 1,
       "slug": "spring-cup",
       "title": "Spring Cup",
       "languages": [
@@ -201,6 +209,7 @@
         "autoJudgeMode": "ENABLED",
         "isClarificationEnabled": true,
         "isPrintRequestEnabled": true,
+        "isBalloonEnabled": true,
         "isSpectatorEnabled": true
       },
       "members": [

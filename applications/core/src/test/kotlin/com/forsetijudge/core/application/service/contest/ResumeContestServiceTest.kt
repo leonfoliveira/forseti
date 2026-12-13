@@ -5,6 +5,7 @@ import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.event.ContestEvent
+import com.forsetijudge.core.domain.exception.ConflictException
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -58,7 +60,7 @@ class ResumeContestServiceTest {
         whenever(members.findAllByContestId(contest.id)).thenReturn(listOf(contestant))
         whenever(problems.findAllByContestId(contest.id)).thenReturn(listOf(problem))
 
-        val response = service.execute(ResumeContestUseCase.Command(contest.id))
+        val response = service.execute(ResumeContestUseCase.Command(contest.id, 1L))
 
         assertNull(contest.pausedAt)
         assertNull(response.pausedAt)
@@ -79,7 +81,7 @@ class ResumeContestServiceTest {
             )
         setUp(contest)
 
-        val response = service.execute(ResumeContestUseCase.Command(contest.id))
+        val response = service.execute(ResumeContestUseCase.Command(contest.id, 1L))
 
         assertNull(contest.pausedAt)
         assertEquals(now, contest.endAt)
@@ -93,7 +95,7 @@ class ResumeContestServiceTest {
         val contest = MockEntityFactory.contest(startAt = now.minusHours(2), endAt = now, pausedAt = now.minusMinutes(30))
         setUp(contest)
 
-        service.execute(ResumeContestUseCase.Command(contest.id))
+        service.execute(ResumeContestUseCase.Command(contest.id, 1L))
 
         assertEquals(now, contest.endAt)
     }
@@ -105,7 +107,7 @@ class ResumeContestServiceTest {
         whenever(contests.findById(contestId)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
-            service.execute(ResumeContestUseCase.Command(contestId))
+            service.execute(ResumeContestUseCase.Command(contestId, 1L))
         }
         verify(contests, never()).save(any())
     }
@@ -119,7 +121,7 @@ class ResumeContestServiceTest {
         whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
-            service.execute(ResumeContestUseCase.Command(contest.id))
+            service.execute(ResumeContestUseCase.Command(contest.id, 1L))
         }
         verify(contests, never()).save(any())
     }
@@ -130,7 +132,7 @@ class ResumeContestServiceTest {
         setUp(contest, Member.Type.JUDGE)
 
         assertThrows(ForbiddenException::class.java) {
-            service.execute(ResumeContestUseCase.Command(contest.id))
+            service.execute(ResumeContestUseCase.Command(contest.id, 1L))
         }
         verify(contests, never()).save(any())
     }
@@ -141,8 +143,24 @@ class ResumeContestServiceTest {
         setUp(contest)
 
         assertThrows(ForbiddenException::class.java) {
-            service.execute(ResumeContestUseCase.Command(contest.id))
+            service.execute(ResumeContestUseCase.Command(contest.id, 1L))
         }
         verify(contests, never()).save(any())
+    }
+
+    @Test
+    fun `rejects a change made from an outdated version`() {
+        val endAt = now.plusHours(1)
+        val contest = MockEntityFactory.contest(startAt = now.minusHours(1), endAt = endAt, pausedAt = now.minusMinutes(5))
+        setUp(contest)
+        val contestant = MockEntityFactory.member(contest = contest)
+        val problem = MockEntityFactory.problem(contest = contest)
+        whenever(members.findAllByContestId(contest.id)).thenReturn(listOf(contestant))
+        whenever(problems.findAllByContestId(contest.id)).thenReturn(listOf(problem))
+
+        // Made from an outdated copy, so it would overwrite the changes made since
+        assertThrows<ConflictException> {
+            service.execute(ResumeContestUseCase.Command(contest.id, 99L))
+        }
     }
 }

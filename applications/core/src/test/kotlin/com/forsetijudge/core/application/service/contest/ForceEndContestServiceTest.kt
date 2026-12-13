@@ -4,6 +4,7 @@ import com.forsetijudge.core.application.TestAuthentication
 import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.event.ContestEvent
+import com.forsetijudge.core.domain.exception.ConflictException
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -50,7 +52,7 @@ class ForceEndContestServiceTest {
         whenever(members.findAllByContestId(contest.id)).thenReturn(listOf(contestant))
         whenever(problems.findAllByContestId(contest.id)).thenReturn(listOf(problem))
 
-        val response = service.execute(ForceEndContestUseCase.Command(contest.id))
+        val response = service.execute(ForceEndContestUseCase.Command(contest.id, 1L))
 
         assertEquals(contest.id, response.id)
         assertEquals(listOf(contestant.id), response.members.map { it.id })
@@ -70,7 +72,7 @@ class ForceEndContestServiceTest {
         whenever(contests.findById(contest.id)).thenReturn(contest)
         whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
 
-        val response = service.execute(ForceEndContestUseCase.Command(contest.id))
+        val response = service.execute(ForceEndContestUseCase.Command(contest.id, 1L))
 
         assertEquals(now, response.endAt)
         assertEquals(null, response.pausedAt)
@@ -85,7 +87,7 @@ class ForceEndContestServiceTest {
         whenever(contests.findById(contestId)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
-            service.execute(ForceEndContestUseCase.Command(contestId))
+            service.execute(ForceEndContestUseCase.Command(contestId, 1L))
         }
         verify(contests, never()).save(any())
     }
@@ -99,7 +101,7 @@ class ForceEndContestServiceTest {
         whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
-            service.execute(ForceEndContestUseCase.Command(contest.id))
+            service.execute(ForceEndContestUseCase.Command(contest.id, 1L))
         }
         verify(contests, never()).save(any())
     }
@@ -113,7 +115,7 @@ class ForceEndContestServiceTest {
         whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
 
         assertThrows(ForbiddenException::class.java) {
-            service.execute(ForceEndContestUseCase.Command(contest.id))
+            service.execute(ForceEndContestUseCase.Command(contest.id, 1L))
         }
         verify(contests, never()).save(any())
     }
@@ -127,7 +129,7 @@ class ForceEndContestServiceTest {
         whenever(members.findByIdAndContestIdOrRoot(contestant.id, contest.id)).thenReturn(contestant)
 
         assertThrows(ForbiddenException::class.java) {
-            service.execute(ForceEndContestUseCase.Command(contest.id))
+            service.execute(ForceEndContestUseCase.Command(contest.id, 1L))
         }
         verify(contests, never()).save(any())
     }
@@ -145,8 +147,26 @@ class ForceEndContestServiceTest {
         whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
 
         assertThrows(ForbiddenException::class.java) {
-            service.execute(ForceEndContestUseCase.Command(contest.id))
+            service.execute(ForceEndContestUseCase.Command(contest.id, 1L))
         }
         verify(contests, never()).save(any())
+    }
+
+    @Test
+    fun `rejects a change made from an outdated version`() {
+        val contest = MockEntityFactory.contest()
+        val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
+        TestAuthentication.setMember(admin)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
+        val contestant = MockEntityFactory.member(contest = contest)
+        val problem = MockEntityFactory.problem(contest = contest)
+        whenever(members.findAllByContestId(contest.id)).thenReturn(listOf(contestant))
+        whenever(problems.findAllByContestId(contest.id)).thenReturn(listOf(problem))
+
+        // Made from an outdated copy, so it would overwrite the changes made since
+        assertThrows<ConflictException> {
+            service.execute(ForceEndContestUseCase.Command(contest.id, 99L))
+        }
     }
 }

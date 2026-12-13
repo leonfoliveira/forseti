@@ -50,6 +50,7 @@ import {
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 import { ContestUtil } from "@/util/ContestUtil";
+import { ServerClock } from "@/util/ServerClock";
 
 type Props = {
   contest: ContestWithMembersAndProblemsResponseDTO;
@@ -80,7 +81,7 @@ export function SettingsPageContestTab({
   const isContestPaused = ContestUtil.isPaused(contest);
   // Resuming a contest whose end time passed during the pause ends it immediately
   const willResumeEndContest =
-    isContestPaused && new Date(contest.endAt) <= new Date();
+    isContestPaused && new Date(contest.endAt) <= ServerClock.date();
 
   async function toggleFreeze() {
     const method = isContestFrozen
@@ -99,7 +100,7 @@ export function SettingsPageContestTab({
     freezeState.start();
 
     try {
-      const updatedContest = await method(contest.id);
+      const updatedContest = await method(contest.id, contest.version);
 
       toast.success(successMessage);
       dispatch(AdminDashboardSlice.actions.setContest(updatedContest));
@@ -133,7 +134,7 @@ export function SettingsPageContestTab({
     pauseState.start();
 
     try {
-      const updatedContest = await method(contest.id);
+      const updatedContest = await method(contest.id, contest.version);
 
       toast.success(successMessage);
       dispatch(AdminDashboardSlice.actions.setContest(updatedContest));
@@ -170,7 +171,7 @@ export function SettingsPageContestTab({
     forceState.start();
 
     try {
-      const updatedContest = await method(contest.id);
+      const updatedContest = await method(contest.id, contest.version);
 
       toast.success(successMessage);
       dispatch(AdminDashboardSlice.actions.setContest(updatedContest));
@@ -339,6 +340,14 @@ export function SettingsPageContestTab({
             label="[slug].(dashboard)._common.settings.SettingsPageContestTab.labelIsPrintRequestEnabled"
             field={<Switch data-testid="contest-print-request-enabled" />}
             description="[slug].(dashboard)._common.settings.SettingsPageContestTab.descriptionIsPrintRequestEnabled"
+          />
+
+          <ControlledField
+            form={form}
+            name="contest.settings.isBalloonEnabled"
+            label="[slug].(dashboard)._common.settings.SettingsPageContestTab.labelIsBalloonEnabled"
+            field={<Switch data-testid="contest-balloon-enabled" />}
+            description="[slug].(dashboard)._common.settings.SettingsPageContestTab.descriptionIsBalloonEnabled"
           />
 
           <ControlledField

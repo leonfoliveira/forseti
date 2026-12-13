@@ -3,6 +3,7 @@ import addFormats from "ajv-formats";
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join, relative } from "path";
 
+import { ClarificationAnswerForm } from "@/app/[slug]/(dashboard)/_common/clarifications/ClarificationAnswerForm";
 import { AttachmentContext } from "@/domain/enumerate/AttachmentContext";
 import { AutoJudgeMode } from "@/domain/enumerate/AutoJudgeMode";
 import { MemberType } from "@/domain/enumerate/MemberType";
@@ -17,6 +18,7 @@ import {
   MockAttachmentResponseDTO,
   MockAuditorDashboardResponseDTO,
   MockAuthenticateRequestDTO,
+  MockBalloonResponseDTO,
   MockClarificationResponseDTO,
   MockContestantDashboardResponseDTO,
   MockContestResponseDTO,
@@ -166,6 +168,11 @@ describe("API contract", () => {
     ["response/announcement.schema.json", MockAnnouncementResponseDTO()],
     ["response/clarification.schema.json", MockClarificationResponseDTO()],
     ["response/print-request.schema.json", MockPrintRequestResponseDTO()],
+    ["response/balloon.schema.json", MockBalloonResponseDTO()],
+    [
+      "response/balloon.schema.json",
+      MockBalloonResponseDTO({ deliveredAt: "2026-01-01T12:10:00.000Z" }),
+    ],
     ["response/leaderboard-cell.schema.json", MockLeaderboardCellResponseDTO()],
     ["response/leaderboard.schema.json", MockLeaderboardResponseDTO()],
     ["response/session.schema.json", MockSessionResponseDTO()],
@@ -210,6 +217,15 @@ describe("API contract", () => {
       "request/update-status-print-request.schema.json",
       MockUpdateStatusPrintRequestRequestDTO(),
     ],
+    [
+      "request/answer-clarification.schema.json",
+      ClarificationAnswerForm.toInputDTO({ text: "No." }, 1),
+    ],
+    [
+      "request/update-answer-submission.schema.json",
+      { answer: SubmissionAnswer.ACCEPTED, version: 1 },
+    ],
+    ["request/version.schema.json", { version: 1 }],
   ])("has a mock valid against %s", (path, value) => {
     expectValid(path, value);
   });

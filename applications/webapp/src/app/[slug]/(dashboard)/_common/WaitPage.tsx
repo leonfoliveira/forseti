@@ -12,6 +12,7 @@ import { Composition } from "@/config/composition";
 import { routes } from "@/config/routes";
 import { ListenerStatus } from "@/domain/enumerate/ListenerStatus";
 import { ContestResponseDTO } from "@/port/dto/response/contest/ContestResponseDTO";
+import { ServerClock } from "@/util/ServerClock";
 
 /**
  * A page displayed when the contest has not started yet.
@@ -29,9 +30,9 @@ export function WaitPage() {
   );
 
   useEffect(() => {
-    const now = new Date();
+    // The server clock, so a wrong local clock does not enter the contest before core lets it
     const startAt = new Date(contestStartAt);
-    const timeout = startAt.getTime() - now.getTime();
+    const timeout = startAt.getTime() - ServerClock.now();
 
     const MAX_TIMEOUT = 2147483647;
 

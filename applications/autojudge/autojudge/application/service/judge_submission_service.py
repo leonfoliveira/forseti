@@ -110,7 +110,7 @@ class JudgeSubmissionService(JudgeSubmissionUseCase):
                         f"Publishing result for submission {submission.submission_id}"
                     )
                     self.submission_judged_queue_producer.publish(
-                        submission.submission_id, result
+                        submission.submission_id, submission.judging_id, result
                     )
             except Exception as ex:
                 logger.exception(

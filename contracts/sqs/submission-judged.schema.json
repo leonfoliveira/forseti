@@ -7,6 +7,7 @@
   "additionalProperties": false,
   "required": [
     "submissionId",
+    "judgingId",
     "answer",
     "totalTestCases",
     "approvedTestCases",
@@ -17,6 +18,11 @@
   ],
   "properties": {
     "submissionId": { "type": "string", "format": "uuid" },
+    "judgingId": {
+      "description": "The judging attempt of the submission message this result answers.",
+      "type": "string",
+      "format": "uuid"
+    },
     "answer": {
       "enum": [
         "ACCEPTED",
@@ -37,6 +43,7 @@
   "examples": [
     {
       "submissionId": "019b0000-0000-7000-8000-000000000002",
+      "judgingId": "019b0000-0000-7000-8000-0000000000a1",
       "answer": "ACCEPTED",
       "totalTestCases": 10,
       "approvedTestCases": 10,
@@ -47,6 +54,7 @@
     },
     {
       "submissionId": "019b0000-0000-7000-8000-000000000002",
+      "judgingId": "019b0000-0000-7000-8000-0000000000a2",
       "answer": "COMPILATION_ERROR",
       "totalTestCases": 10,
       "approvedTestCases": 0,

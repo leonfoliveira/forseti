@@ -14,7 +14,8 @@
     "submissions",
     "announcements",
     "clarifications",
-    "printRequests"
+    "printRequests",
+    "balloons"
   ],
   "properties": {
     "contest": {
@@ -61,6 +62,13 @@
       "items": {
         "$ref": "print-request.schema.json"
       }
+    },
+    "balloons": {
+      "description": "The newest balloons, empty when the balloon queue is disabled.",
+      "type": "array",
+      "items": {
+        "$ref": "balloon.schema.json"
+      }
     }
   },
   "examples": [
@@ -85,6 +93,7 @@
           "autoJudgeMode": "ENABLED",
           "isClarificationEnabled": true,
           "isPrintRequestEnabled": true,
+          "isBalloonEnabled": true,
           "isSpectatorEnabled": true
         },
         "version": 1
@@ -244,6 +253,19 @@
             "version": 1
           },
           "status": "PENDING",
+          "version": 1
+        }
+      ],
+      "balloons": [
+        {
+          "id": "019b0000-0000-7000-8000-000000000090",
+          "createdAt": "2026-01-01T12:05:00.000Z",
+          "updatedAt": "2026-01-01T12:05:00.000Z",
+          "memberId": "019b0000-0000-7000-8000-000000000010",
+          "problemId": "019b0000-0000-7000-8000-000000000020",
+          "submissionId": "019b0000-0000-7000-8000-000000000030",
+          "submittedAt": "2026-01-01T12:00:00.000Z",
+          "deliveredAt": null,
           "version": 1
         }
       ]

@@ -23,16 +23,10 @@ class Params {
         val CONTEST_FORBIDDEN_SLUGS = setOf("assets", "error", "locales", "public")
         const val CONTEST_TITLE_MAX_LENGTH = 200
         const val CONTEST_LANGUAGES_MIN_LENGTH = 1
-        const val CONTEST_IP_CIDR_PATTERN =
-            "^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.){3}" +
-                "([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])/([0-9]|[1-2][0-9]|3[0-2])$"
         const val MEMBER_NAME_MAX_LENGTH = 50
         const val MEMBER_LOGIN_MAX_LENGTH = 30
         const val MEMBER_LOGIN_PATTERN = "^[a-zA-Z0-9_-]+$"
         const val MEMBER_PASSWORD_MAX_LENGTH = 30
-        const val MEMBER_IP_PATTERN =
-            "^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)" +
-                "\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$"
         const val CONTEST_MEMBERS_MAX_COUNT = 500
         const val CONTEST_PROBLEMS_MAX_COUNT = 20
         const val PROBLEM_COLOR_PATTERN = "^#[0-9a-fA-F]{6}$"

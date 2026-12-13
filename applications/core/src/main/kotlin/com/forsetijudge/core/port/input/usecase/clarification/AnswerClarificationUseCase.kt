@@ -28,6 +28,7 @@ interface AnswerClarificationUseCase {
     data class Command(
         val contestId: UUID,
         val clarificationId: UUID,
+        val version: Long,
         @field:NotBlank(message = "'text' must not be blank")
         @field:Size(
             max = Params.CLARIFICATION_ANSWER_TEXT_MAX_LENGTH,

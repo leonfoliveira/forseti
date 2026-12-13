@@ -6,12 +6,22 @@ meta {
 
 patch {
   url: {{api_url}}/v1/contests/{{contest_id}}/submissions/{{submission_id}}:resubmit
-  body: none
+  body: json
   auth: inherit
 }
 
 headers {
   "{{csrf_token_header}}": {{csrf_token}}
+}
+
+body:json {
+  {
+    "version": {{submission_version}}
+  }
+}
+
+vars:post-response {
+  submission_version: res.body.version
 }
 
 settings {

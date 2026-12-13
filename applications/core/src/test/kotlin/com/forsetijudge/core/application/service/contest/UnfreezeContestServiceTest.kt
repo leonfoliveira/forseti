@@ -5,6 +5,7 @@ import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.domain.entity.FrozenSubmission
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.event.ContestEvent
+import com.forsetijudge.core.domain.exception.ConflictException
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
@@ -60,7 +61,7 @@ class UnfreezeContestServiceTest {
         whenever(contestRepository.findByIdForUpdate(contest.id)).thenReturn(null)
 
         assertThrows<NotFoundException> {
-            service.execute(UnfreezeContestUseCase.Command(contestId = contest.id))
+            service.execute(UnfreezeContestUseCase.Command(contestId = contest.id, version = 1L))
         }
     }
 
@@ -71,7 +72,7 @@ class UnfreezeContestServiceTest {
         whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(null)
 
         assertThrows<NotFoundException> {
-            service.execute(UnfreezeContestUseCase.Command(contestId = contest.id))
+            service.execute(UnfreezeContestUseCase.Command(contestId = contest.id, version = 1L))
         }
     }
 
@@ -84,7 +85,7 @@ class UnfreezeContestServiceTest {
         )
 
         assertThrows<ForbiddenException> {
-            service.execute(UnfreezeContestUseCase.Command(contestId = contest.id))
+            service.execute(UnfreezeContestUseCase.Command(contestId = contest.id, version = 1L))
         }
     }
 
@@ -97,7 +98,7 @@ class UnfreezeContestServiceTest {
         )
 
         assertThrows<ForbiddenException> {
-            service.execute(UnfreezeContestUseCase.Command(contestId = contest.id))
+            service.execute(UnfreezeContestUseCase.Command(contestId = contest.id, version = 1L))
         }
     }
 
@@ -111,7 +112,7 @@ class UnfreezeContestServiceTest {
         )
 
         assertThrows<ForbiddenException> {
-            service.execute(UnfreezeContestUseCase.Command(contestId = unfrozenContest.id))
+            service.execute(UnfreezeContestUseCase.Command(contestId = unfrozenContest.id, version = 1L))
         }
     }
 
@@ -125,7 +126,7 @@ class UnfreezeContestServiceTest {
             updatedSubmissions,
         )
 
-        val result = service.execute(UnfreezeContestUseCase.Command(contestId = contest.id))
+        val result = service.execute(UnfreezeContestUseCase.Command(contestId = contest.id, version = 1L))
 
         assertEquals(contest.id, result.id)
         assertFalse(contest.isFrozen(now = OffsetDateTime.now()))
@@ -138,5 +139,21 @@ class UnfreezeContestServiceTest {
                 this is ContestEvent.Unfrozen && this.contestId == contest.id
             },
         )
+    }
+
+    @Test
+    fun `rejects a change made from an outdated version`() {
+        TestAuthentication.setMember(member)
+        whenever(contestRepository.findByIdForUpdate(contest.id)).thenReturn(contest)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
+        val updatedSubmissions = listOf(MockEntityFactory.submission())
+        whenever(submissionRepository.findAllByContestAndUpdatedAtAfter(contest.id, contest.frozenAt!!)).thenReturn(
+            updatedSubmissions,
+        )
+
+        // Made from an outdated copy, so it would overwrite the changes made since
+        assertThrows<ConflictException> {
+            service.execute(UnfreezeContestUseCase.Command(contestId = contest.id, version = 99L))
+        }
     }
 }

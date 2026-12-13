@@ -37,19 +37,26 @@ export class SubmissionService implements SubmissionWriter, SubmissionReader {
     contestId: string,
     submissionId: string,
     answer: SubmissionAnswer,
+    version: number,
   ): Promise<SubmissionWithCodeAndExecutionsResponseDTO> {
     return await this.submissionRepository.updateAnswer(
       contestId,
       submissionId,
       answer,
+      version,
     );
   }
 
   async resubmit(
     contestId: string,
     submissionId: string,
+    version: number,
   ): Promise<SubmissionWithCodeAndExecutionsResponseDTO> {
-    return await this.submissionRepository.resubmit(contestId, submissionId);
+    return await this.submissionRepository.resubmit(
+      contestId,
+      submissionId,
+      version,
+    );
   }
 
   async resubmitAll(

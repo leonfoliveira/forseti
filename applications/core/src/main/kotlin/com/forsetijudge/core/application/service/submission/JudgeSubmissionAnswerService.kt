@@ -9,9 +9,9 @@ import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.entity.freeze
 import com.forsetijudge.core.domain.event.FrozenSubmissionEvent
 import com.forsetijudge.core.domain.event.SubmissionEvent
-import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.input.usecase.submission.JudgeSubmissionUseCase
+import com.forsetijudge.core.port.output.repository.AttachmentRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.ExecutionRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
@@ -28,6 +28,7 @@ class JudgeSubmissionAnswerService(
     private val submissionRepository: SubmissionRepository,
     private val frozenSubmissionRepository: FrozenSubmissionRepository,
     private val executionRepository: ExecutionRepository,
+    private val attachmentRepository: AttachmentRepository,
     private val businessEventPublisher: BusinessEventPublisher,
     private val metricsCollector: MetricsCollector,
     private val dateTimeUtil: DateTimeUtil,
@@ -50,8 +51,26 @@ class JudgeSubmissionAnswerService(
             submissionRepository.findById(command.submissionId)
                 ?: throw NotFoundException("Could not find submission with id: ${command.submissionId}")
 
+        // Late, stale and duplicate results are expected (a judge answered first, a re-judge started a new attempt,
+        // SQS delivered the message twice), so they are skipped and their message deleted instead of retried
         if (submission.status != Submission.Status.JUDGING) {
-            throw ForbiddenException("Submission with id: ${command.submissionId} is not in JUDGING status")
+            logger.info("Submission with id: ${command.submissionId} is not in JUDGING status. Skipping late result.")
+            return
+        }
+
+        if (submission.judgingId != command.judgingId) {
+            logger.info(
+                "Result of judging attempt ${command.judgingId} is not the current attempt ${submission.judgingId} " +
+                    "of submission with id: ${command.submissionId}. Skipping stale result.",
+            )
+            return
+        }
+
+        if (command.outputId != null &&
+            attachmentRepository.findByIdAndContestId(command.outputId, submission.contest.id) != null
+        ) {
+            logger.info("Result with output id: ${command.outputId} was already recorded. Skipping duplicate result.")
+            return
         }
 
         if (submission.contest.isAutoJudgeRecommendation(command.answer)) {
@@ -96,6 +115,8 @@ class JudgeSubmissionAnswerService(
                 filename = "output-${command.outputId}.zip",
                 contentType = Params.ATTACHMENT_CONTEXT_EXECUTION_OUTPUT_CONTENT_TYPE,
                 context = Attachment.Context.EXECUTION_OUTPUT,
+                // Uploaded by the autojudge before the result is sent, so the uncommitted attachment cleanup keeps it
+                isCommited = true,
                 createdAt = dateTimeUtil.now(),
                 updatedAt = dateTimeUtil.now(),
             )

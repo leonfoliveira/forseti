@@ -1,0 +1,34 @@
+meta {
+  name: deliver
+  type: http
+  seq: 2
+}
+
+patch {
+  url: {{api_url}}/v1/contests/{{contest_id}}/balloons/{{balloon_id}}:deliver
+  body: json
+  auth: inherit
+}
+
+headers {
+  "{{csrf_token_header}}": {{csrf_token}}
+}
+
+body:json {
+  {
+    "version": {{balloon_version}}
+  }
+}
+
+vars:post-response {
+  balloon_version: res.body.version
+}
+
+docs {
+  Marks a balloon as delivered (ROOT, ADMIN and STAFF). Run `list` first to pick the newest balloon and its version.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

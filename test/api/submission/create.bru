@@ -30,6 +30,7 @@ vars:pre-request {
 }
 
 vars:post-response {
+  submission_version: res.body.version
   submission_id: res.body.id
   submission_code_id: res.body.code.id
 }

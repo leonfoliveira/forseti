@@ -42,6 +42,7 @@ describe("SettingsForm", () => {
         autoJudgeMode: AutoJudgeMode.ENABLED,
         isClarificationEnabled: true,
         isPrintRequestEnabled: true,
+        isBalloonEnabled: true,
         isSpectatorEnabled: true,
       },
     },
@@ -325,6 +326,22 @@ describe("SettingsForm", () => {
         validate({
           ...validData,
           contest: { ...validData.contest, ipCIDRs: "192.168.1.1" },
+        }),
+      ).toBe("[slug].(dashboard)._common.settings.SettingsForm.ipCIDRsInvalid");
+      // Core accepts IPv6 blocks too, for clients that reach it over IPv6
+      expect(
+        validate({
+          ...validData,
+          contest: {
+            ...validData.contest,
+            ipCIDRs: "192.168.0.0/24, 2001:db8::/32",
+          },
+        }),
+      ).toBeUndefined();
+      expect(
+        validate({
+          ...validData,
+          contest: { ...validData.contest, ipCIDRs: "2001:db8::/129" },
         }),
       ).toBe("[slug].(dashboard)._common.settings.SettingsForm.ipCIDRsInvalid");
     });
@@ -934,6 +951,21 @@ describe("SettingsForm", () => {
         ).toBe(
           "[slug].(dashboard)._common.settings.SettingsForm.memberIpInvalid",
         );
+        expect(
+          validate({
+            ...validData,
+            members: [{ ...baseMember, ip: "2001:db8::7" }],
+          }),
+        ).toBeUndefined();
+        // Core accepts only a single address, not a block
+        expect(
+          validate({
+            ...validData,
+            members: [{ ...baseMember, ip: "192.168.0.0/24" }],
+          }),
+        ).toBe(
+          "[slug].(dashboard)._common.settings.SettingsForm.memberIpInvalid",
+        );
       });
     });
   });
@@ -1242,7 +1274,7 @@ describe("SettingsForm", () => {
       expect(form.problems[0].checkerType).toBe(ProblemCheckerType.FLOAT);
       expect(form.problems[0].floatTolerance).toBe("0.0001");
 
-      const inputDTO = SettingsForm.toInputDTO(form);
+      const inputDTO = SettingsForm.toInputDTO(form, 1);
       expect(inputDTO.problems[0].checkerType).toBe(ProblemCheckerType.FLOAT);
       expect(inputDTO.problems[0].floatTolerance).toBe(0.0001);
     });
@@ -1265,7 +1297,7 @@ describe("SettingsForm", () => {
 
       const newChecker = new File(["int main() {}"], "checker.cpp");
       form.problems[0].newChecker = [newChecker];
-      const inputDTO = SettingsForm.toInputDTO(form);
+      const inputDTO = SettingsForm.toInputDTO(form, 1);
       expect(inputDTO.problems[0]).toMatchObject({
         checkerType: ProblemCheckerType.CUSTOM,
         floatTolerance: null,
@@ -1286,7 +1318,7 @@ describe("SettingsForm", () => {
       const form = SettingsForm.fromResponseDTO(responseDTO);
       form.problems[0].checkerType = ProblemCheckerType.TOKENS;
 
-      const inputDTO = SettingsForm.toInputDTO(form);
+      const inputDTO = SettingsForm.toInputDTO(form, 1);
 
       expect(inputDTO.problems[0].checker).toBeNull();
       expect(inputDTO.problems[0].checkerLanguage).toBeNull();
@@ -1296,9 +1328,10 @@ describe("SettingsForm", () => {
 
   describe("toInputDTO", () => {
     it("should convert the response DTO to the input DTO", () => {
-      const responseDTO = SettingsForm.toInputDTO(validData);
+      const responseDTO = SettingsForm.toInputDTO(validData, 1);
 
       expect(responseDTO).toEqual({
+        version: 1,
         slug: validData.contest.slug,
         title: validData.contest.title,
         languages: [

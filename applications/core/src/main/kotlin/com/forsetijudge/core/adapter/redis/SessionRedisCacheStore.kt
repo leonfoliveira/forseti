@@ -57,6 +57,14 @@ class SessionRedisCacheStore(
         return session
     }
 
+    override fun getByMemberId(memberId: UUID): Session? {
+        val memberKey = "${MEMBER_STORE_KEY}:$memberId"
+        logger.info("Retrieving session with member key $memberKey")
+
+        val sessionId = redisTemplate.opsForValue().get(memberKey) ?: return null
+        return get(UUID.fromString(sessionId))
+    }
+
     override fun evict(session: Session) {
         val key = "${STORE_KEY}:${session.id}"
         val memberKey = "${MEMBER_STORE_KEY}:${session.member.id}"

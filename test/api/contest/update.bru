@@ -16,6 +16,7 @@ headers {
 
 body:json {
   {
+    "version": {{contest_version}},
     "id": "{{contest_id}}",
     "slug": "{{$randomWord}}",
     "title": "{{$randomWords}}",
@@ -32,6 +33,7 @@ body:json {
       "autoJudgeMode": "ENABLED",
       "isClarificationEnabled": true,
       "isPrintRequestEnabled": true,
+      "isBalloonEnabled": true,
       "isSpectatorEnabled": true
     },
     "members": [
@@ -95,6 +97,7 @@ body:json {
 }
 
 vars:post-response {
+  contest_version: res.body.version
   problem_id: res.body.problems[0].id
 }
 

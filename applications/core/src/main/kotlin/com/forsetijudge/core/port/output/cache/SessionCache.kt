@@ -15,6 +15,11 @@ interface SessionCache {
     fun get(id: UUID): Session?
 
     /**
+     * Retrieves the session of the member with the given ID. Returns null if the member has no session.
+     */
+    fun getByMemberId(memberId: UUID): Session?
+
+    /**
      * Evicts the given session from the cache. If the session does not exist in the cache, this method does nothing.
      */
     fun evict(session: Session)

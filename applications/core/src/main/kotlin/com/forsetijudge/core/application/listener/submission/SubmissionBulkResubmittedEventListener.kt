@@ -54,6 +54,7 @@ class SubmissionBulkResubmittedEventListener(
                 SubmissionQueueProducer.Message(
                     contestId = contest.id,
                     submissionId = submission.id,
+                    judgingId = submission.judgingId,
                     language = submission.language,
                     codeId = submission.code.id,
                     codeFilename = submission.code.filename,

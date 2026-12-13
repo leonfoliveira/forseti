@@ -24,6 +24,7 @@ interface SubmissionQueueProducer {
      *
      * @param contestId The ID of the contest to which the submission belongs.
      * @param submissionId The ID of the submission.
+     * @param judgingId The ID of the judging attempt, echoed by the autojudge in its result.
      * @param language The programming language used for the submission.
      * @param codeId The ID of the code attachment.
      * @param codeFilename The filename of the code attachment.
@@ -39,6 +40,7 @@ interface SubmissionQueueProducer {
     data class Message(
         val contestId: UUID,
         val submissionId: UUID,
+        val judgingId: UUID,
         val language: Submission.Language,
         val codeId: UUID,
         val codeFilename: String,

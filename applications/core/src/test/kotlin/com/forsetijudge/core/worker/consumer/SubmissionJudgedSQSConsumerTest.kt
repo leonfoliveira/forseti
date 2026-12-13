@@ -18,10 +18,12 @@ class SubmissionJudgedSQSConsumerTest {
     @Test
     fun `should call judgeSubmissionUseCase when listen is called with valid body`() {
         val submissionId = java.util.UUID.randomUUID()
+        val judgingId = java.util.UUID.randomUUID()
         val answer = Submission.Answer.ACCEPTED
         val body =
             SubmissionJudgedSQSConsumer.Body(
                 submissionId = submissionId,
+                judgingId = judgingId,
                 answer = answer,
                 totalTestCases = 10,
                 approvedTestCases = 10,
@@ -36,6 +38,7 @@ class SubmissionJudgedSQSConsumerTest {
         verify(judgeSubmissionUseCase).execute(
             JudgeSubmissionUseCase.Command(
                 submissionId = submissionId,
+                judgingId = judgingId,
                 answer = answer,
                 totalTestCases = 10,
                 approvedTestCases = 10,

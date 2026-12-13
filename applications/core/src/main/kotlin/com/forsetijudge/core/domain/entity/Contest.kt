@@ -89,6 +89,9 @@ class Contest(
         // Whether members can request a printout of a submission code.
         @Column(name = "is_print_request_enabled", nullable = false)
         var isPrintRequestEnabled: Boolean = true,
+        // Whether staff get a balloon queue with one balloon for each problem a contestant solves.
+        @Column(name = "is_balloon_enabled", nullable = false)
+        var isBalloonEnabled: Boolean = true,
         // Whether spectators are allowed to view the contest and its problems without logging in.
         @Column(name = "is_spectator_enabled", nullable = false)
         var isSpectatorEnabled: Boolean = true,

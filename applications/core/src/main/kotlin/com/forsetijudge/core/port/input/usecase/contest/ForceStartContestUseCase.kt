@@ -16,8 +16,10 @@ interface ForceStartContestUseCase {
      * Command for forcing the start of a contest.
      *
      * @param contestId The ID of the contest to force start.
+     * @param version The version of the entity the change was made from; an outdated one is refused.
      */
     data class Command(
         val contestId: UUID,
+        val version: Long,
     )
 }

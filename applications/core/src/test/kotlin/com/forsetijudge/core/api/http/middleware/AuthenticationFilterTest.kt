@@ -352,6 +352,80 @@ class AuthenticationFilterTest {
         verify(filterChain, never()).doFilter(any(), any())
     }
 
+    @Test
+    fun `should apply the contest IP rules to its SSE rooms`() {
+        val contestId = UUID.randomUUID()
+        val restrictedContest = MockEntityFactory.contest(ipCIDRs = listOf("192.0.2.0/24"))
+        val request =
+            request(
+                uri = "/v1/sse/contests/$contestId/dashboard/spectator",
+                remoteAddr = "198.51.100.10",
+            )
+        val filterChain = mock<FilterChain>()
+
+        whenever(findContestByIdUseCase.execute(FindContestByIdUseCase.Command(id = contestId)))
+            .thenReturn(restrictedContest.toResponseDTO())
+
+        assertThrows(ForbiddenException::class.java) {
+            filter.doFilter(request, MockHttpServletResponse(), filterChain)
+        }
+
+        verify(filterChain, never()).doFilter(any(), any())
+    }
+
+    @Test
+    fun `should accept an IPv6 client inside an IPv6 block of the contest`() {
+        val restrictedContest = MockEntityFactory.contest(ipCIDRs = listOf("192.0.2.0/24", "2001:db8::/32"))
+        val request =
+            request(
+                uri = "/v1/contests/slug/test-contest/problems",
+                remoteAddr = "2001:db8::42",
+            )
+        val response = MockHttpServletResponse()
+        val filterChain = mock<FilterChain>()
+
+        whenever(findContestBySlugUseCase.execute(any())).thenReturn(restrictedContest.toResponseDTO())
+
+        filter.doFilter(request, response, filterChain)
+
+        verify(filterChain).doFilter(request, response)
+    }
+
+    @Test
+    fun `should refuse with 403 an IPv6 client of a contest restricted to IPv4 blocks`() {
+        val restrictedContest = MockEntityFactory.contest(ipCIDRs = listOf("192.0.2.0/24"))
+        val request =
+            request(
+                uri = "/v1/contests/slug/test-contest/problems",
+                remoteAddr = "2001:db8::42",
+            )
+        val filterChain = mock<FilterChain>()
+
+        whenever(findContestBySlugUseCase.execute(any())).thenReturn(restrictedContest.toResponseDTO())
+
+        // SubnetUtils threw IllegalArgumentException for IPv6 addresses, answered as 500
+        assertThrows(ForbiddenException::class.java) {
+            filter.doFilter(request, MockHttpServletResponse(), filterChain)
+        }
+
+        verify(filterChain, never()).doFilter(any(), any())
+    }
+
+    @Test
+    fun `should compare the fixed IPv6 address of a member whatever its notation`() {
+        val request = request(sessionId = UUID.randomUUID().toString(), remoteAddr = "2001:db8:0:0:0:0:0:7")
+        val response = MockHttpServletResponse()
+        val filterChain = mock<FilterChain>()
+
+        whenever(findSessionByIdUseCase.execute(any())).thenReturn(MockModelFactory.session())
+        whenever(findMemberByIdUseCase.execute(any()))
+            .thenReturn(MockEntityFactory.member(ip = "2001:db8::7").toWithLoginResponseDTO())
+
+        filter.doFilter(request, response, filterChain)
+
+        verify(filterChain).doFilter(request, response)
+    }
+
     private fun request(
         uri: String = "/v1/health",
         remoteAddr: String = "127.0.0.1",

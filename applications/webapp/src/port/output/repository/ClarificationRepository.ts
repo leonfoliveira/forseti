@@ -32,10 +32,12 @@ export interface ClarificationRepository {
    *
    * @param contestId The ID of the contest to which the clarification belongs.
    * @param clarificationId The ID of the clarification being published.
+   * @param version The version of the clarification it was published from.
    */
   publish(
     contestId: string,
     clarificationId: string,
+    version: number,
   ): Promise<ClarificationResponseDTO>;
 
   /**

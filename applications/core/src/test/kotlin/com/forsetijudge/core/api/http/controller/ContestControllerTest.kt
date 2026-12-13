@@ -115,6 +115,7 @@ class ContestControllerTest {
                     .content(
                         """
                         {
+                          "version":1,
                           "slug":"spring-cup",
                           "title":"Spring Cup",
                           "languages":["CPP_17"],
@@ -125,6 +126,7 @@ class ContestControllerTest {
                             "autoJudgeMode": "ENABLED",
                             "isClarificationEnabled":true,
                             "isPrintRequestEnabled":true,
+                            "isBalloonEnabled":true,
                             "isSpectatorEnabled":true
                           },
                           "members":[{"id":"$memberId","type":"ADMIN","name":"Coach","login":"coach","password":"pw"}],
@@ -138,6 +140,7 @@ class ContestControllerTest {
         verify(update).execute(
             UpdateContestUseCase.Command(
                 contestId = contestId,
+                version = 1L,
                 slug = "spring-cup",
                 title = "Spring Cup",
                 languages = listOf(Submission.Language.CPP_17),
@@ -150,6 +153,7 @@ class ContestControllerTest {
                         autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                         isClarificationEnabled = true,
                         isPrintRequestEnabled = true,
+                        isBalloonEnabled = true,
                         isSpectatorEnabled = true,
                     ),
                 members =
@@ -201,15 +205,15 @@ class ContestControllerTest {
         whenever(forceEnd.execute(any())).thenReturn(response)
 
         mvc
-            .perform(patch("/v1/contests/$contestId:force-start"))
+            .perform(patch("/v1/contests/$contestId:force-start").contentType(MediaType.APPLICATION_JSON).content("""{"version":1}"""))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.id").value(contestId.toString()))
-        verify(forceStart).execute(ForceStartContestUseCase.Command(contestId))
+        verify(forceStart).execute(ForceStartContestUseCase.Command(contestId, 1L))
 
         mvc
-            .perform(patch("/v1/contests/$contestId:force-end"))
+            .perform(patch("/v1/contests/$contestId:force-end").contentType(MediaType.APPLICATION_JSON).content("""{"version":1}"""))
             .andExpect(status().isOk)
-        verify(forceEnd).execute(ForceEndContestUseCase.Command(contestId))
+        verify(forceEnd).execute(ForceEndContestUseCase.Command(contestId, 1L))
     }
 
     @Test
@@ -219,16 +223,16 @@ class ContestControllerTest {
         whenever(unfreeze.execute(any())).thenReturn(response)
 
         mvc
-            .perform(patch("/v1/contests/$contestId:freeze"))
+            .perform(patch("/v1/contests/$contestId:freeze").contentType(MediaType.APPLICATION_JSON).content("""{"version":1}"""))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.id").value(contestId.toString()))
-        verify(freeze).execute(FreezeContestUseCase.Command(contestId))
+        verify(freeze).execute(FreezeContestUseCase.Command(contestId, 1L))
 
         mvc
-            .perform(patch("/v1/contests/$contestId:unfreeze"))
+            .perform(patch("/v1/contests/$contestId:unfreeze").contentType(MediaType.APPLICATION_JSON).content("""{"version":1}"""))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.id").value(contestId.toString()))
-        verify(unfreeze).execute(UnfreezeContestUseCase.Command(contestId))
+        verify(unfreeze).execute(UnfreezeContestUseCase.Command(contestId, 1L))
     }
 
     @Test
@@ -238,16 +242,16 @@ class ContestControllerTest {
         whenever(resume.execute(any())).thenReturn(response)
 
         mvc
-            .perform(patch("/v1/contests/$contestId:pause"))
+            .perform(patch("/v1/contests/$contestId:pause").contentType(MediaType.APPLICATION_JSON).content("""{"version":1}"""))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.id").value(contestId.toString()))
-        verify(pause).execute(PauseContestUseCase.Command(contestId))
+        verify(pause).execute(PauseContestUseCase.Command(contestId, 1L))
 
         mvc
-            .perform(patch("/v1/contests/$contestId:resume"))
+            .perform(patch("/v1/contests/$contestId:resume").contentType(MediaType.APPLICATION_JSON).content("""{"version":1}"""))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.id").value(contestId.toString()))
-        verify(resume).execute(ResumeContestUseCase.Command(contestId))
+        verify(resume).execute(ResumeContestUseCase.Command(contestId, 1L))
     }
 
     @Test

@@ -62,6 +62,8 @@ class UnfreezeContestService(
             .requireMemberType(Member.Type.ROOT, Member.Type.ADMIN)
             .throwIfErrors()
 
+        contest.requireVersion(command.version)
+
         if (!contest.isFrozen(dateTimeUtil.now())) {
             throw ForbiddenException("Contest with id ${command.contestId} is not frozen")
         }

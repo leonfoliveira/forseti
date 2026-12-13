@@ -89,6 +89,7 @@ class SqsContractTest {
             SubmissionQueueProducer.Message(
                 contestId = UUID.randomUUID(),
                 submissionId = UUID.randomUUID(),
+                judgingId = UUID.randomUUID(),
                 language = language,
                 codeId = UUID.randomUUID(),
                 codeFilename = "main.code",
@@ -117,6 +118,7 @@ class SqsContractTest {
             SubmissionQueueProducer.Message(
                 contestId = UUID.randomUUID(),
                 submissionId = UUID.randomUUID(),
+                judgingId = UUID.randomUUID(),
                 language = Submission.Language.CPP_17,
                 codeId = UUID.randomUUID(),
                 codeFilename = "main.cpp",
@@ -145,6 +147,7 @@ class SqsContractTest {
             SubmissionQueueProducer.Message(
                 contestId = UUID.randomUUID(),
                 submissionId = UUID.randomUUID(),
+                judgingId = UUID.randomUUID(),
                 language = Submission.Language.PYTHON_312,
                 codeId = UUID.randomUUID(),
                 codeFilename = "main.py",
@@ -209,6 +212,7 @@ class SqsContractTest {
             verify(judgeSubmissionUseCase).execute(
                 JudgeSubmissionUseCase.Command(
                     submissionId = UUID.fromString(example.get("submissionId").asString()),
+                    judgingId = UUID.fromString(example.get("judgingId").asString()),
                     answer = Submission.Answer.valueOf(example.get("answer").asString()),
                     totalTestCases = example.get("totalTestCases").asInt(),
                     approvedTestCases = example.get("approvedTestCases").asInt(),
@@ -238,6 +242,7 @@ class SqsContractTest {
             verify(failSubmissionUseCase).execute(
                 FailSubmissionUseCase.Command(
                     submissionId = UUID.fromString(example.get("submissionId").asString()),
+                    judgingId = UUID.fromString(example.get("judgingId").asString()),
                 ),
             )
         }

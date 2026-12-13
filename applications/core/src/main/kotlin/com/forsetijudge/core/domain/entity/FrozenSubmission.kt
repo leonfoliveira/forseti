@@ -55,6 +55,8 @@ class FrozenSubmission(
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "code_id", nullable = false)
     val code: Attachment,
+    @Column("judging_id", nullable = false)
+    var judgingId: UUID,
 ) {
     fun unfreeze(): Submission =
         Submission(
@@ -71,6 +73,7 @@ class FrozenSubmission(
             answer = this.answer,
             recommendedAnswer = this.recommendedAnswer,
             code = this.code,
+            judgingId = this.judgingId,
         )
 }
 
@@ -89,4 +92,5 @@ fun Submission.freeze(): FrozenSubmission =
         answer = this.answer,
         recommendedAnswer = this.recommendedAnswer,
         code = this.code,
+        judgingId = this.judgingId,
     )

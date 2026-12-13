@@ -14,6 +14,12 @@ export class ApiAdapter {
   private session: Session | null = null;
 
   async createContest(contest: Contest): Promise<string> {
+    return (await this.postContest(contest)).id;
+  }
+
+  private async postContest(
+    contest: Contest,
+  ): Promise<{ id: string; version: number }> {
     try {
       const session = await this.getSession();
       const response = await axios.post(
@@ -35,7 +41,7 @@ export class ApiAdapter {
         },
       );
 
-      return response.data.id;
+      return { id: response.data.id, version: response.data.version };
     } catch (error) {
       console.error("Error creating contest:", error);
       throw error;
@@ -46,12 +52,14 @@ export class ApiAdapter {
     contest: Contest,
     members: Member[],
   ): Promise<string> {
-    const contestId = await this.createContest(contest);
+    const created = await this.postContest(contest);
+    const contestId = created.id;
     const headers = await this.authHeaders();
 
-    await axios.put(
+    const updated = await axios.put(
       `${config.API_URL}/v1/contests/${contestId}`,
       {
+        version: created.version,
         slug: contest.slug,
         title: contest.title,
         languages: contest.languages.map((language) =>
@@ -65,6 +73,7 @@ export class ApiAdapter {
           autoJudgeMode: "ENABLED",
           isClarificationEnabled: true,
           isPrintRequestEnabled: true,
+          isBalloonEnabled: true,
           isSpectatorEnabled: true,
         },
         members: members.map((member) => ({
@@ -79,7 +88,7 @@ export class ApiAdapter {
     );
     await axios.patch(
       `${config.API_URL}/v1/contests/${contestId}:force-start`,
-      null,
+      { version: updated.data.version },
       { headers },
     );
 
