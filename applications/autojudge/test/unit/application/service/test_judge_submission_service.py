@@ -213,20 +213,41 @@ def test_store_output_uploads_zip_attachment(service, bucket):
     bucket.upload.assert_called_once_with("output-1", b"zip")
 
 
-def test_execute_records_failure_metric(service, submission, bucket, producer):
+def test_execute_records_failure_metric_and_raises(
+    service, submission, bucket, producer
+):
     bucket.download.side_effect = RuntimeError("boom")
 
     with (
         patch(f"{SERVICE_MODULE}.submissions_failed") as failed,
         patch(f"{SERVICE_MODULE}.submissions_in_progress") as in_progress,
     ):
-        service.execute(submission)
+        with pytest.raises(RuntimeError, match="boom"):
+            service.execute(submission)
 
     failed.add.assert_called_once_with(
         1, {"language": submission.language, "error_type": "RuntimeError"}
     )
     assert [c.args[0] for c in in_progress.add.call_args_list] == [1, -1]
     producer.publish.assert_not_called()
+
+
+def test_execute_raises_publish_errors_so_the_submission_fails(
+    service, submission, producer
+):
+    producer.publish.side_effect = RuntimeError("sqs down")
+
+    with (
+        patch.object(service, "_download", return_value=(b"code", [], None)),
+        patch.object(service, "_run", return_value=judge_result()),
+        patch(f"{SERVICE_MODULE}.submissions_failed") as failed,
+    ):
+        with pytest.raises(RuntimeError, match="sqs down"):
+            service.execute(submission)
+
+    failed.add.assert_called_once_with(
+        1, {"language": submission.language, "error_type": "RuntimeError"}
+    )
 
 
 def test_execute_records_answer_metrics(service, submission):

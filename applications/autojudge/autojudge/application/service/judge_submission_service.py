@@ -9,7 +9,6 @@ from autojudge.domain.answer import Answer
 from autojudge.domain.checker import (
     CUSTOM_CHECKER_MEMORY_LIMIT_MB,
     CUSTOM_CHECKER_TIME_LIMIT_MS,
-    CheckerError,
     CheckerType,
 )
 from autojudge.domain.judge_result import JudgeResult, TestCaseOutput
@@ -59,8 +58,10 @@ class JudgeSubmissionService(JudgeSubmissionUseCase):
     def execute(self, submission: Submission) -> None:
         """Download a submission and its test cases, then publish the result.
 
-        Raises `CheckerError` when the problem's CUSTOM checker cannot judge, so
-        the message is not deleted and, after its retries, the submission fails.
+        Records the failure and re-raises any error that prevents judging (such
+        as an S3 download, a sandbox, a malformed test case zip, a `CheckerError`
+        from the problem's CUSTOM checker or the result publish), so the message
+        is not deleted and, after its retries, the submission fails.
         """
 
         attributes = {"language": submission.language}
@@ -123,8 +124,7 @@ class JudgeSubmissionService(JudgeSubmissionUseCase):
                         "error_type": type(ex).__name__,
                     },
                 )
-                if isinstance(ex, CheckerError):
-                    raise
+                raise
             finally:
                 submissions_in_progress.add(-1, attributes)
 
