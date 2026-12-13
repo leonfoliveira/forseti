@@ -5,6 +5,10 @@ class Params {
         const val ANNOUNCEMENT_TEXT_MAX_LENGTH = 500
         const val ATTACHMENT_FILENAME_MAX_LENGTH = 255
         const val ATTACHMENT_MAX_SIZE_BYTES = 10L * 1024 * 1024
+
+        // An attachment must be committed within this time of its last update; the daily cleanup of the functions
+        // application deletes older uncommitted ones
+        const val ATTACHMENT_COMMIT_WINDOW_SECONDS = 60L * 60
         const val ATTACHMENT_CONTENT_TYPE_PATTERN = "[^/]+/[^/]+"
         const val ATTACHMENT_CONTENT_TYPE_MAX_LENGTH = 30
         const val ATTACHMENT_CONTEXT_PROBLEM_DESCRIPTION_CONTENT_TYPE = "application/pdf"
