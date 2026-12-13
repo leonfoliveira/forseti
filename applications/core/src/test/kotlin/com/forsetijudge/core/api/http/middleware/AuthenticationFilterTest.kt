@@ -42,7 +42,12 @@ class AuthenticationFilterTest {
     private val csrfCookieBuilder = mock<CsrfCookieBuilder>()
     private val handlerExceptionResolver = mock<HandlerExceptionResolver>()
 
-    private val filter =
+    private val filter = filter(trustedProxyCount = 0)
+
+    // Production: CloudFront appends the viewer address, then the load balancer appends the CloudFront address
+    private val proxiedFilter = filter(trustedProxyCount = 2)
+
+    private fun filter(trustedProxyCount: Int) =
         AuthenticationFilter(
             findContestBySlugUseCase,
             findContestByIdUseCase,
@@ -51,6 +56,7 @@ class AuthenticationFilterTest {
             sessionCookieBuilder,
             csrfCookieBuilder,
             handlerExceptionResolver,
+            trustedProxyCount,
         )
 
     @BeforeEach
@@ -76,7 +82,7 @@ class AuthenticationFilterTest {
         val sessionId = UUID.randomUUID()
         val forwardedIp = "192.0.2.10"
         val request = request(sessionId = sessionId.toString())
-        request.addHeader("X-Forwarded-For", forwardedIp)
+        request.addHeader("X-Forwarded-For", "203.0.113.99, $forwardedIp, 198.51.100.1")
 
         val response = MockHttpServletResponse()
         val filterChain = mock<FilterChain>()
@@ -91,7 +97,7 @@ class AuthenticationFilterTest {
             null
         }.whenever(filterChain).doFilter(any(), any())
 
-        filter.doFilter(request, response, filterChain)
+        proxiedFilter.doFilter(request, response, filterChain)
 
         verify(findSessionByIdUseCase).execute(
             FindSessionByIdUseCase.Command(sessionId = sessionId),
@@ -140,7 +146,7 @@ class AuthenticationFilterTest {
                 uri = "/v1/contests/slug/test-contest/problems",
                 remoteAddr = "198.51.100.10",
             )
-        request.addHeader("X-Forwarded-For", "192.0.2.42")
+        request.addHeader("X-Forwarded-For", "192.0.2.42, 198.51.100.1")
 
         val response = MockHttpServletResponse()
         val filterChain = mock<FilterChain>()
@@ -148,7 +154,7 @@ class AuthenticationFilterTest {
         whenever(findContestBySlugUseCase.execute(any()))
             .thenReturn(allowedContest.toResponseDTO())
 
-        filter.doFilter(request, response, filterChain)
+        proxiedFilter.doFilter(request, response, filterChain)
 
         verify(findContestBySlugUseCase).execute(
             FindContestBySlugUseCase.Command(slug = "test-contest"),
@@ -224,6 +230,126 @@ class AuthenticationFilterTest {
         verify(filterChain, never()).doFilter(any(), any())
         verify(sessionCookieBuilder, never()).buildCleanCookie()
         verify(csrfCookieBuilder, never()).buildCleanCookie()
+    }
+
+    @Test
+    fun `should ignore X-Forwarded-For entries sent by the client`() {
+        val restrictedContest = MockEntityFactory.contest(ipCIDRs = listOf("192.0.2.0/24"))
+        val request =
+            request(
+                uri = "/v1/contests/slug/test-contest/problems",
+                remoteAddr = "10.0.0.1",
+            )
+        // The client forged the first entry; CloudFront and the load balancer appended the last two
+        request.addHeader("X-Forwarded-For", "192.0.2.42, 198.51.100.10, 10.0.0.2")
+        val filterChain = mock<FilterChain>()
+
+        whenever(findContestBySlugUseCase.execute(any()))
+            .thenReturn(restrictedContest.toResponseDTO())
+
+        assertThrows(ForbiddenException::class.java) {
+            proxiedFilter.doFilter(request, MockHttpServletResponse(), filterChain)
+        }
+
+        verify(filterChain, never()).doFilter(any(), any())
+    }
+
+    @Test
+    fun `should ignore X-Forwarded-For without trusted proxies`() {
+        val restrictedContest = MockEntityFactory.contest(ipCIDRs = listOf("192.0.2.0/24"))
+        val request =
+            request(
+                uri = "/v1/contests/slug/test-contest/problems",
+                remoteAddr = "198.51.100.10",
+            )
+        request.addHeader("X-Forwarded-For", "192.0.2.42")
+        val filterChain = mock<FilterChain>()
+
+        whenever(findContestBySlugUseCase.execute(any()))
+            .thenReturn(restrictedContest.toResponseDTO())
+
+        assertThrows(ForbiddenException::class.java) {
+            filter.doFilter(request, MockHttpServletResponse(), filterChain)
+        }
+
+        verify(filterChain, never()).doFilter(any(), any())
+    }
+
+    @Test
+    fun `should reject request whose IP cannot be determined when the contest restricts IPs`() {
+        val restrictedContest = MockEntityFactory.contest(ipCIDRs = listOf("192.0.2.0/24"))
+        val request =
+            request(
+                uri = "/v1/contests/slug/test-contest/problems",
+                remoteAddr = "192.0.2.15",
+            )
+        // Only one proxy appended an entry, so the request did not come through CloudFront
+        request.addHeader("X-Forwarded-For", "192.0.2.15")
+        val filterChain = mock<FilterChain>()
+
+        whenever(findContestBySlugUseCase.execute(any()))
+            .thenReturn(restrictedContest.toResponseDTO())
+
+        assertThrows(ForbiddenException::class.java) {
+            proxiedFilter.doFilter(request, MockHttpServletResponse(), filterChain)
+        }
+
+        verify(filterChain, never()).doFilter(any(), any())
+    }
+
+    @Test
+    fun `should accept request whose IP cannot be determined when no IP rule applies`() {
+        val request = request(sessionId = UUID.randomUUID().toString())
+        val filterChain = mock<FilterChain>()
+        var authenticationDuringChain: Authentication? = null
+
+        whenever(findSessionByIdUseCase.execute(any())).thenReturn(MockModelFactory.session())
+        whenever(findMemberByIdUseCase.execute(any())).thenReturn(MockEntityFactory.member().toWithLoginResponseDTO())
+        doAnswer {
+            authenticationDuringChain = SecurityContextHolder.getContext().authentication
+            null
+        }.whenever(filterChain).doFilter(any(), any())
+
+        proxiedFilter.doFilter(request, MockHttpServletResponse(), filterChain)
+
+        verify(filterChain).doFilter(any(), any())
+        assertNull((authenticationDuringChain as SessionAuthentication).ip)
+    }
+
+    @Test
+    fun `should reject member with fixed IP when the IP cannot be determined`() {
+        val request = request(sessionId = UUID.randomUUID().toString())
+        val filterChain = mock<FilterChain>()
+
+        whenever(findSessionByIdUseCase.execute(any())).thenReturn(MockModelFactory.session())
+        whenever(findMemberByIdUseCase.execute(any()))
+            .thenReturn(MockEntityFactory.member(ip = "192.0.2.15").toWithLoginResponseDTO())
+
+        assertThrows(ForbiddenException::class.java) {
+            proxiedFilter.doFilter(request, MockHttpServletResponse(), filterChain)
+        }
+
+        verify(filterChain, never()).doFilter(any(), any())
+    }
+
+    @Test
+    fun `should reject session of a removed member and clear cookies`() {
+        val request = request(sessionId = UUID.randomUUID().toString())
+        val response = MockHttpServletResponse()
+        val filterChain = mock<FilterChain>()
+
+        whenever(sessionCookieBuilder.buildCleanCookie()).thenReturn("session_id=; Path=/; Max-Age=0")
+        whenever(csrfCookieBuilder.buildCleanCookie()).thenReturn("csrf_token=; Path=/; Max-Age=0")
+        whenever(findSessionByIdUseCase.execute(any())).thenReturn(MockModelFactory.session())
+        whenever(findMemberByIdUseCase.execute(any())).thenThrow(NotFoundException("Could not find member"))
+
+        assertThrows(UnauthorizedException::class.java) {
+            filter.doFilter(request, response, filterChain)
+        }
+
+        verify(sessionCookieBuilder).buildCleanCookie()
+        verify(csrfCookieBuilder).buildCleanCookie()
+        verify(filterChain, never()).doFilter(any(), any())
     }
 
     private fun request(
