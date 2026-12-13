@@ -91,6 +91,8 @@ class ResubmitSubmissionsService(
             SubmissionEvent.BulkResubmitted(contestId = contest.id, submissionIds = submissions.map { it.id }),
         )
 
+        // Waits for a concurrent freeze or unfreeze, so the frozen copy follows the committed freeze state
+        contestRepository.lockForShare(contest)
         if (!contest.isFrozen(dateTimeUtil.now())) {
             frozenSubmissionRepository.saveAll(submissions.map { it.freeze() })
             // One event per leaderboard cell is enough, since the listener refreshes the whole cell

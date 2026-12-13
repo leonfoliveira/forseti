@@ -25,6 +25,18 @@ interface ContestEvent : BusinessEvent {
     ) : ContestEvent
 
     /**
+     * Event triggered when an update changes or removes the contest's scheduled freeze. Handled after the update
+     * commits, so the schedule always matches the saved `autoFreezeAt`.
+     *
+     * @property contestId The contest whose freeze was rescheduled.
+     * @property autoFreezeAt The new freeze time, or null when the scheduled freeze was removed.
+     */
+    data class AutoFreezeRescheduled(
+        val contestId: UUID,
+        val autoFreezeAt: OffsetDateTime?,
+    ) : ContestEvent
+
+    /**
      * Event triggered when a contest is force started, after its start time is set to now.
      *
      * @property contestId The contest that was force started.

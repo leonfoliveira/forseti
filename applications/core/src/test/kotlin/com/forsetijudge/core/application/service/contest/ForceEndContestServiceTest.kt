@@ -8,6 +8,7 @@ import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.input.usecase.contest.ForceEndContestUseCase
+import com.forsetijudge.core.port.output.queue.AutoFreezeQueueProducer
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.ProblemRepository
@@ -28,9 +29,11 @@ class ForceEndContestServiceTest {
     private val contests = mock<ContestRepository>()
     private val members = mock<MemberRepository>()
     private val problems = mock<ProblemRepository>()
+    private val autoFreezeQueueProducer = mock<AutoFreezeQueueProducer>()
     private val events = mock<BusinessEventPublisher>()
     private val now = OffsetDateTime.now()
-    private val service = ForceEndContestService(contests, members, problems, events, dateTimeUtil = TestDateTimeUtil.fixed(now))
+    private val service =
+        ForceEndContestService(contests, members, problems, autoFreezeQueueProducer, events, dateTimeUtil = TestDateTimeUtil.fixed(now))
 
     @AfterEach
     fun clearAuthentication() = TestAuthentication.clear()
@@ -54,6 +57,8 @@ class ForceEndContestServiceTest {
         assertEquals(listOf(problem.id), response.problems.map { it.id })
         assertEquals(now, contest.endAt)
         verify(contests).save(contest)
+        // An ended contest must not be frozen later by its schedule
+        verify(autoFreezeQueueProducer).cancel(contest.id)
         verify(events).publish(ContestEvent.Updated(contest.id, admin.id))
     }
 

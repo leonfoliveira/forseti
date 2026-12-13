@@ -12,6 +12,7 @@ import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.input.usecase.submission.JudgeSubmissionUseCase
+import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.ExecutionRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
@@ -23,6 +24,7 @@ import java.util.UUID
 
 @Service
 class JudgeSubmissionAnswerService(
+    private val contestRepository: ContestRepository,
     private val submissionRepository: SubmissionRepository,
     private val frozenSubmissionRepository: FrozenSubmissionRepository,
     private val executionRepository: ExecutionRepository,
@@ -68,6 +70,8 @@ class JudgeSubmissionAnswerService(
 
         submissionRepository.save(submission)
         businessEventPublisher.publish(SubmissionEvent.Updated(submission.id))
+        // Waits for a concurrent freeze or unfreeze, so the frozen copy follows the committed freeze state
+        contestRepository.lockForShare(submission.contest)
         if (!submission.contest.isFrozen(dateTimeUtil.now())) {
             frozenSubmissionRepository.save(submission.freeze())
             businessEventPublisher.publish(FrozenSubmissionEvent.Updated(submission.id))

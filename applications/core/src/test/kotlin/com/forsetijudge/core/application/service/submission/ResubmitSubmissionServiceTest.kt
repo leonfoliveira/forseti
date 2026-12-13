@@ -11,6 +11,7 @@ import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.port.input.usecase.submission.ResubmitSubmissionUseCase
+import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.ExecutionRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
@@ -32,6 +33,7 @@ import org.mockito.kotlin.whenever
 import java.time.OffsetDateTime
 
 class ResubmitSubmissionServiceTest {
+    private val contestRepository = mock<ContestRepository>()
     private val submissionRepository = mock<SubmissionRepository>()
     private val executionRepository = mock<ExecutionRepository>()
     private val frozenSubmissionRepository = mock<FrozenSubmissionRepository>()
@@ -39,6 +41,7 @@ class ResubmitSubmissionServiceTest {
     private val businessEventPublisher = mock<BusinessEventPublisher>()
     private val service =
         ResubmitSubmissionService(
+            contestRepository,
             submissionRepository,
             executionRepository,
             frozenSubmissionRepository,
@@ -76,6 +79,9 @@ class ResubmitSubmissionServiceTest {
         assertEquals(submission.id, response.id)
         verify(submissionRepository).save(submission)
         verify(businessEventPublisher).publish(SubmissionEvent.Resubmitted(submission.id))
+        // Refreshes the live leaderboard and the dashboards before the autojudge answers
+        verify(businessEventPublisher).publish(SubmissionEvent.Updated(submission.id))
+        verify(contestRepository).lockForShare(contest)
         if (!isFrozen) {
             verify(frozenSubmissionRepository).save(any<FrozenSubmission>())
             verify(businessEventPublisher).publish(FrozenSubmissionEvent.Updated(submission.id))

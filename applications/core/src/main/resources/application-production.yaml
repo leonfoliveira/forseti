@@ -64,6 +64,9 @@ aws:
 
 # Security configuration
 security:
+  ip:
+    # Proxies in front of core that append the client address to X-Forwarded-For (CloudFront and the load balancer)
+    trusted-proxy-count: ${TRUSTED_PROXY_COUNT:2}
   cookie:
     domain: ${COOKIE_DOMAIN:forsetijudge.com}
     secure: ${COOKIE_SECURE:true}

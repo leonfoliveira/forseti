@@ -14,6 +14,7 @@ from autojudge.adapter.docker.docker_sandbox_factory import (
 from autojudge.adapter.docker.isolate_meta import IsolateMeta
 from autojudge.domain.language import Language
 from autojudge.domain.run_result import RunStatus
+from autojudge.port.output.sandbox.compilation_error import CompilationError
 
 
 @pytest.fixture
@@ -109,22 +110,52 @@ def test_factory_creates_sandbox_from_versioned_image(program, docker_client):
 
 
 def test_compile_skipped_without_compile_command(sandbox):
-    with patch.object(sandbox, "_exec") as exec_:
+    with patch.object(sandbox, "_exec_raw") as exec_raw:
         sandbox.compile()
 
-    exec_.assert_not_called()
+    exec_raw.assert_not_called()
 
 
-def test_compile_executes_command(docker_client):
+@pytest.fixture
+def java_sandbox(docker_client):
     program = builders.program(
         language=Language.JAVA_21, filename="Main.java", code=b""
     )
-    sandbox = DockerSandbox(docker_client, program, "latest")
+    return DockerSandbox(docker_client, program, "latest")
 
-    with patch.object(sandbox, "_exec") as exec_:
-        sandbox.compile()
 
-    exec_.assert_called_once_with(cmd=["javac", "Main.java"])
+def test_compile_executes_command_under_a_time_limit(java_sandbox):
+    with patch.object(java_sandbox, "_exec_raw", return_value=(0, "", "")) as exec_raw:
+        java_sandbox.compile()
+
+    exec_raw.assert_called_once_with(
+        ["timeout", "--signal=KILL", "60", "javac", "Main.java"]
+    )
+
+
+def test_compile_raises_compilation_error_when_the_compiler_fails(java_sandbox):
+    with (
+        patch.object(java_sandbox, "_exec_raw", return_value=(1, "", "error: ';'")),
+        pytest.raises(CompilationError, match="error: ';'"),
+    ):
+        java_sandbox.compile()
+
+
+def test_compile_raises_compilation_error_when_the_compiler_is_killed(java_sandbox):
+    with (
+        patch.object(java_sandbox, "_exec_raw", return_value=(137, "", "")),
+        pytest.raises(CompilationError, match="exceeded 60 s"),
+    ):
+        java_sandbox.compile()
+
+
+def test_compile_propagates_docker_errors(java_sandbox):
+    # Only a compiler that ran is a compilation error
+    with (
+        patch.object(java_sandbox, "_exec_raw", side_effect=ConnectionError("gone")),
+        pytest.raises(ConnectionError),
+    ):
+        java_sandbox.compile()
 
 
 def test_kill_removes_container(sandbox):

@@ -528,6 +528,8 @@ Resources:
             - { Name: SESSION_EXPIRATION_SECONDS, Value: '43200' }
             - { Name: SESSION_ROOT_EXPIRATION_SECONDS, Value: '900' }
             - { Name: API_PORT, Value: '8080' }
+            # CloudFront and the load balancer each append to X-Forwarded-For; core reads the client IP from the entry CloudFront adds
+            - { Name: TRUSTED_PROXY_COUNT, Value: '2' }
             - { Name: JAVA_TOOL_OPTIONS, Value: !Sub '-XX:MaxRAM=${CoreTaskMemory}m -XX:MaxRAMPercentage=65' }
           Secrets:
             - { Name: DB_PASSWORD, ValueFrom: !Ref CoreDBPasswordArn }

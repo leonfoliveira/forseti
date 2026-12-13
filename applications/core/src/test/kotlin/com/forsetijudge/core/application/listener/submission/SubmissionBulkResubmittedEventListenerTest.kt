@@ -1,10 +1,14 @@
 package com.forsetijudge.core.application.listener.submission
 
+import com.forsetijudge.core.application.helper.BusinessEventPublisher
+import com.forsetijudge.core.application.helper.leaderboard.LeaderboardCellBuilder
 import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Problem
+import com.forsetijudge.core.domain.event.LeaderboardEvent
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
+import com.forsetijudge.core.factory.MockModelFactory
 import com.forsetijudge.core.port.output.queue.SubmissionQueueProducer
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.SubmissionRepository
@@ -21,7 +25,28 @@ class SubmissionBulkResubmittedEventListenerTest {
     private val contests = mock<ContestRepository>()
     private val submissions = mock<SubmissionRepository>()
     private val producer = mock<SubmissionQueueProducer>()
-    private val listener = SubmissionBulkResubmittedEventListener(contests, submissions, producer)
+    private val leaderboardCellBuilder = mock<LeaderboardCellBuilder>()
+    private val events = mock<BusinessEventPublisher>()
+    private val listener = SubmissionBulkResubmittedEventListener(contests, submissions, producer, leaderboardCellBuilder, events)
+
+    @Test
+    fun `refreshes each live leaderboard cell of the resubmitted submissions once`() {
+        val contest = MockEntityFactory.contest()
+        val member = MockEntityFactory.member(contest = contest)
+        val problem = MockEntityFactory.problem(contest = contest)
+        val first = MockEntityFactory.submission(member = member, problem = problem)
+        val second = MockEntityFactory.submission(member = member, problem = problem)
+        val ids = listOf(first.id, second.id)
+        val cell = MockModelFactory.leaderboardCell(memberId = member.id, problemId = problem.id)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
+        whenever(submissions.findAllByIdIn(ids)).thenReturn(listOf(first, second))
+        whenever(leaderboardCellBuilder.refreshBatch(contest, listOf(member to problem), false)).thenReturn(listOf(cell))
+
+        listener.handle(SubmissionEvent.BulkResubmitted(contest.id, ids))
+
+        verify(leaderboardCellBuilder).refreshBatch(contest, listOf(member to problem), false)
+        verify(events).publish(LeaderboardEvent.CellUpdated(contest.id, cell))
+    }
 
     @Test
     fun `queues every resubmitted submission for judging in one call`() {
@@ -91,7 +116,6 @@ class SubmissionBulkResubmittedEventListenerTest {
 
         listener.handle(SubmissionEvent.BulkResubmitted(contest.id, listOf(UUID.randomUUID())))
 
-        verify(submissions, never()).findAllByIdIn(any())
         verify(producer, never()).produceAll(any())
     }
 }

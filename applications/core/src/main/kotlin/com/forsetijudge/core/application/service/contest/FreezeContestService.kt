@@ -43,7 +43,8 @@ class FreezeContestService(
         logger.info("Freezing contest with id: ${command.contestId} by member with id: $contextMemberId")
 
         val contest =
-            contestRepository.findById(command.contestId)
+            // Locked so verdicts being saved finish deciding their frozen copy before the freeze (see lockForShare)
+            contestRepository.findByIdForUpdate(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id ${command.contestId}")
         val member =
             memberRepository.findByIdAndContestIdOrRoot(contextMemberId, command.contestId)

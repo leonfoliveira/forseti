@@ -12,6 +12,7 @@ import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.dto.response.submission.SubmissionWithCodeAndExecutionsResponseDTO
 import com.forsetijudge.core.port.dto.response.submission.toWithCodeAndExecutionResponseDTO
 import com.forsetijudge.core.port.input.usecase.submission.ResubmitSubmissionUseCase
+import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.ExecutionRepository
 import com.forsetijudge.core.port.output.repository.FrozenSubmissionRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
@@ -23,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class ResubmitSubmissionService(
+    private val contestRepository: ContestRepository,
     private val submissionRepository: SubmissionRepository,
     private val executionRepository: ExecutionRepository,
     private val frozenSubmissionRepository: FrozenSubmissionRepository,
@@ -62,6 +64,10 @@ class ResubmitSubmissionService(
 
         submissionRepository.save(submission)
         businessEventPublisher.publish(SubmissionEvent.Resubmitted(submission.id))
+        // Refreshes the live leaderboard cell and the dashboards before the autojudge answers
+        businessEventPublisher.publish(SubmissionEvent.Updated(submission.id))
+        // Waits for a concurrent freeze or unfreeze, so the frozen copy follows the committed freeze state
+        contestRepository.lockForShare(submission.contest)
         if (!submission.contest.isFrozen(dateTimeUtil.now())) {
             frozenSubmissionRepository.save(submission.freeze())
             businessEventPublisher.publish(FrozenSubmissionEvent.Updated(submission.id))

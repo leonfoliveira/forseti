@@ -9,6 +9,7 @@ import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.dto.response.contest.ContestWithMembersAndProblemsResponseDTO
 import com.forsetijudge.core.port.dto.response.contest.toWithMembersAndProblemsResponseDTO
 import com.forsetijudge.core.port.input.usecase.contest.ForceEndContestUseCase
+import com.forsetijudge.core.port.output.queue.AutoFreezeQueueProducer
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.MemberRepository
 import com.forsetijudge.core.port.output.repository.ProblemRepository
@@ -22,6 +23,7 @@ class ForceEndContestService(
     private val contestRepository: ContestRepository,
     private val memberRepository: MemberRepository,
     private val problemRepository: ProblemRepository,
+    private val autoFreezeQueueProducer: AutoFreezeQueueProducer,
     private val businessEventPublisher: BusinessEventPublisher,
     private val dateTimeUtil: DateTimeUtil,
 ) : ForceEndContestUseCase {
@@ -55,6 +57,8 @@ class ForceEndContestService(
         contest.endAt = dateTimeUtil.now()
         contest.pausedAt = null
         contestRepository.save(contest)
+        // An ended contest is never frozen by its schedule
+        autoFreezeQueueProducer.cancel(contestId = contest.id)
         businessEventPublisher.publish(ContestEvent.Updated(contest.id, member.id))
 
         logger.info("Contest force ended successfully")

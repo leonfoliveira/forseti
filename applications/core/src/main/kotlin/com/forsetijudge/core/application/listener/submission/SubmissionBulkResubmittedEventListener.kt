@@ -1,5 +1,8 @@
 package com.forsetijudge.core.application.listener.submission
 
+import com.forsetijudge.core.application.helper.BusinessEventPublisher
+import com.forsetijudge.core.application.helper.leaderboard.LeaderboardCellBuilder
+import com.forsetijudge.core.domain.event.LeaderboardEvent
 import com.forsetijudge.core.domain.event.SubmissionEvent
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.output.queue.SubmissionQueueProducer
@@ -17,6 +20,8 @@ class SubmissionBulkResubmittedEventListener(
     private val contestRepository: ContestRepository,
     private val submissionRepository: SubmissionRepository,
     private val submissionQueueProducer: SubmissionQueueProducer,
+    private val leaderboardCellBuilder: LeaderboardCellBuilder,
+    private val businessEventPublisher: BusinessEventPublisher,
 ) {
     private val logger = SafeLogger(this::class)
 
@@ -28,6 +33,16 @@ class SubmissionBulkResubmittedEventListener(
         val contest =
             contestRepository.findById(event.contestId)
                 ?: throw NotFoundException("Could not find contest with id: ${event.contestId}")
+        val submissions = submissionRepository.findAllByIdIn(event.submissionIds)
+
+        // The re-judged submissions are pending again, so their live cells change before the autojudge answers
+        val cells =
+            leaderboardCellBuilder.refreshBatch(
+                contest = contest,
+                pairs = submissions.map { it.member to it.problem }.distinctBy { (member, problem) -> member.id to problem.id },
+                isFrozen = false,
+            )
+        cells.forEach { businessEventPublisher.publish(LeaderboardEvent.CellUpdated(contest.id, it)) }
 
         if (!contest.isAutoJudgeEnabled()) {
             logger.info("Auto-judge is disabled for contest with id: ${contest.id}. Skipping submission queue production.")
@@ -35,7 +50,7 @@ class SubmissionBulkResubmittedEventListener(
         }
 
         val messages =
-            submissionRepository.findAllByIdIn(event.submissionIds).map { submission ->
+            submissions.map { submission ->
                 SubmissionQueueProducer.Message(
                     contestId = contest.id,
                     submissionId = submission.id,

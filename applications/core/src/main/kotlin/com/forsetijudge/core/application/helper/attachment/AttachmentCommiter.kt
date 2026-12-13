@@ -8,6 +8,7 @@ import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.port.output.bucket.AttachmentBucket
 import com.forsetijudge.core.port.output.repository.AttachmentRepository
+import com.forsetijudge.core.util.DateTimeUtil
 import com.forsetijudge.core.util.SafeLogger
 import org.springframework.stereotype.Component
 import java.util.UUID
@@ -16,6 +17,7 @@ import java.util.UUID
 class AttachmentCommiter(
     private val attachmentRepository: AttachmentRepository,
     private val attachmentBucket: AttachmentBucket,
+    private val dateTimeUtil: DateTimeUtil,
 ) {
     private val logger = SafeLogger(this::class)
 
@@ -85,6 +87,11 @@ class AttachmentCommiter(
         }
         if (attachment.context != context) {
             throw ForbiddenException("Attachment with id ${attachment.id} has invalid context ${attachment.context}")
+        }
+        // Past the window, the cleanup may be deleting the object at this moment, so it must be uploaded again
+        val commitDeadline = attachment.updatedAt.plusSeconds(Params.ATTACHMENT_COMMIT_WINDOW_SECONDS)
+        if (dateTimeUtil.now().isAfter(commitDeadline)) {
+            throw BusinessException("Attachment with id ${attachment.id} has expired and must be uploaded again")
         }
 
         val size =

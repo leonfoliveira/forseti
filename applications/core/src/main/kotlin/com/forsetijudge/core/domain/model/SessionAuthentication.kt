@@ -7,7 +7,7 @@ import java.util.UUID
 
 class SessionAuthentication(
     val session: Session,
-    val ip: String,
+    val ip: String?,
 ) : Authentication {
     override fun getAuthorities(): Collection<GrantedAuthority> =
         Entitlement.forType(session.member.type).map {

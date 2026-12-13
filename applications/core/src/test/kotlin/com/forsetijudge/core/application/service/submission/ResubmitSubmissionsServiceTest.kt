@@ -90,6 +90,7 @@ class ResubmitSubmissionsServiceTest {
         assertTrue(response.all { it.status == Submission.Status.JUDGING })
         verify(submissionRepository).saveAll(submissions)
         verify(businessEventPublisher).publish(SubmissionEvent.BulkResubmitted(contest.id, submissions.map { it.id }))
+        verify(contestRepository).lockForShare(contest)
         if (!isFrozen) {
             val frozen = argumentCaptor<List<FrozenSubmission>>()
             verify(frozenSubmissionRepository).saveAll(frozen.capture())

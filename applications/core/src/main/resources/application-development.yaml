@@ -62,6 +62,8 @@ aws:
 
 # Security configuration
 security:
+  ip:
+    trusted-proxy-count: ${TRUSTED_PROXY_COUNT:0}
   cookie:
     domain: ${COOKIE_DOMAIN:*}
     secure: ${COOKIE_SECURE:false}

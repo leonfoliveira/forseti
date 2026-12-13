@@ -24,6 +24,7 @@ from autojudge.port.output.bucket.attachment_bucket import AttachmentBucket
 from autojudge.port.output.queue.submission_judged_queue_producer import (
     SubmissionJudgedQueueProducer,
 )
+from autojudge.port.output.sandbox.compilation_error import CompilationError
 from autojudge.port.output.sandbox.sandbox_factory import SandboxFactory
 from autojudge.util.id_generator import generate_id
 from autojudge.util.metrics import (
@@ -175,11 +176,15 @@ class JudgeSubmissionService(JudgeSubmissionUseCase):
             with tracer.start_as_current_span("sandbox_start"):
                 sandbox.start()
             compile_started_at = time.perf_counter()
-            compile_result = "ok"
+            # "failed" when the sandbox itself fails, unless set below
+            compile_result = "failed"
             try:
                 with tracer.start_as_current_span("sandbox_compile"):
                     sandbox.compile()
-            except Exception as ex:
+                compile_result = "ok"
+            except CompilationError as ex:
+                # Other errors are failures of the sandbox, not of the code: they
+                # propagate, so the submission is retried and eventually fails
                 compile_result = "error"
                 logger.info(
                     f"Compilation error for submission {submission.submission_id}: {ex}"

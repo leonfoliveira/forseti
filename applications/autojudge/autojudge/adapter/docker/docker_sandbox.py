@@ -14,6 +14,7 @@ from autojudge.adapter.docker.isolate_meta import IsolateMeta
 from autojudge.adapter.docker.language_config import LANGUAGE_CONFIGS
 from autojudge.domain.program import Program
 from autojudge.domain.run_result import RunResult, RunStatus
+from autojudge.port.output.sandbox.compilation_error import CompilationError
 from autojudge.port.output.sandbox.sandbox import Sandbox
 from autojudge.util.parse_util import _to_float_or_none, _to_int_or_none
 
@@ -24,6 +25,11 @@ class DockerSandbox(Sandbox):
     """A Docker container running Isolate for one program."""
 
     CONTAINER_MEMORY_OVERHEAD_MB = 128
+    # Wall time of a compilation: compilers run outside Isolate, so without it a
+    # slow compilation would hold the worker past the queue's visibility timeout
+    COMPILE_TIME_LIMIT_S = 60
+    # `timeout` kills the compiler's process group with SIGKILL, and exits 128 + 9
+    KILLED_EXIT_CODE = 137
     OUTPUT_LIMIT_KB = 10240
     BOX_PATH = "/var/local/lib/isolate/0/box"
     CGROUP_SETUP_SCRIPT = (
@@ -105,7 +111,12 @@ class DockerSandbox(Sandbox):
         logger.info(f"Container started for {self.program.name}")
 
     def compile(self):
-        """Compile the program when its language requires it."""
+        """Compile the program when its language requires it.
+
+        Raises `CompilationError` when the compiler exits non-zero or is killed for
+        exceeding `COMPILE_TIME_LIMIT_S` or the container memory; Docker errors
+        propagate unchanged.
+        """
 
         compile_command = (
             self.config.create_compile_command(self.program.filename)
@@ -119,7 +130,21 @@ class DockerSandbox(Sandbox):
             )
             return
         logger.info(f"Compiling {self.program.name}")
-        self._exec(cmd=compile_command)
+        exit_code, stdout, stderr = self._exec_raw(
+            [
+                "timeout",
+                "--signal=KILL",
+                str(self.COMPILE_TIME_LIMIT_S),
+                *compile_command,
+            ]
+        )
+        if exit_code == self.KILLED_EXIT_CODE:
+            raise CompilationError(
+                f"Compilation exceeded {self.COMPILE_TIME_LIMIT_S} s "
+                "or the memory limit"
+            )
+        if exit_code != 0:
+            raise CompilationError(stderr or stdout)
         logger.info(f"Compilation finished for {self.program.name}")
 
     def run(

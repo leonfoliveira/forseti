@@ -33,11 +33,21 @@ class AutoFreezeContestService(
         logger.info("Auto freezing contest with id: ${command.contestId}")
 
         val contest =
-            contestRepository.findById(command.contestId)
+            // Locked so verdicts being saved finish deciding their frozen copy before the freeze (see lockForShare)
+            contestRepository.findByIdForUpdate(command.contestId)
                 ?: throw NotFoundException("Could not find contest with id ${command.contestId}")
 
         if (contest.isFrozen(dateTimeUtil.now())) {
             logger.info("Contest with id: ${command.contestId} is already frozen. Skipping auto freeze.")
+            return
+        }
+        // A schedule left behind by a force end or a removed freeze time must not freeze the contest
+        if (contest.autoFreezeAt == null) {
+            logger.info("Contest with id: ${command.contestId} no longer has an auto freeze time. Skipping auto freeze.")
+            return
+        }
+        if (contest.hasEnded(dateTimeUtil.now())) {
+            logger.info("Contest with id: ${command.contestId} has already ended. Skipping auto freeze.")
             return
         }
 

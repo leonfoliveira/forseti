@@ -180,6 +180,11 @@ repository that can hold data, empty it in `destroy-all.sh`.
   README status badge). The Core hosts only accept the ECS
   dynamic host ports (32768-65535) from the ALB. Core and Autojudge egress is limited to
   HTTPS, plus PostgreSQL and Redis from Core to the database and cache security groups.
+- Core reads the client IP, for the contest IP rules, from `X-Forwarded-For`, skipping
+  the entries its trusted proxies append: CloudFront appends the viewer address and the
+  ALB the CloudFront address, so the core task sets `TRUSTED_PROXY_COUNT` to 2. Keep it in
+  step with the number of proxies in front of Core, and keep the ALB's
+  `X-Forwarded-For` processing mode at `append`.
 - Rate limits are AWS WAF rules in `03-firewall`, not application code.
 - Resources with a fixed physical name cannot be replaced by CloudFormation: when a
   change requires replacement (for example a new subnet group for RDS or ElastiCache,
