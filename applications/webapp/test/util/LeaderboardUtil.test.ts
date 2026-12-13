@@ -99,6 +99,35 @@ describe("LeaderboardUtil", () => {
       expect(result.rows[0].cells[0].penalty).toBe(1);
     });
 
+    it("should update the pending and wrong submission counts of the cell", () => {
+      const leaderboard = MockLeaderboardResponseDTO();
+      const row = leaderboard.rows[0];
+      const cell = row.cells[0];
+      cell.judgingSubmissions = 0;
+      cell.wrongSubmissions = 0;
+
+      const result = LeaderboardUtil.merge(
+        leaderboard,
+        MockLeaderboardCellResponseDTO({
+          problemId: cell.problemId,
+          memberId: row.memberId,
+          isAccepted: false,
+          acceptedAt: undefined,
+          wrongSubmissions: 2,
+          judgingSubmissions: 1,
+          penalty: 0,
+        }),
+        context,
+        logger,
+      );
+
+      const merged = result.rows
+        .find((it) => it.memberId === row.memberId)!
+        .cells.find((it) => it.problemId === cell.problemId)!;
+      expect(merged.judgingSubmissions).toBe(1);
+      expect(merged.wrongSubmissions).toBe(2);
+    });
+
     it("should only count accepted cells in the row score and penalty", () => {
       const leaderboard = MockLeaderboardResponseDTO();
       const row = leaderboard.rows[0];

@@ -57,6 +57,7 @@ export class LeaderboardUtil {
     cell.isAccepted = leaderboardCell.isAccepted;
     cell.acceptedAt = leaderboardCell.acceptedAt;
     cell.wrongSubmissions = leaderboardCell.wrongSubmissions;
+    cell.judgingSubmissions = leaderboardCell.judgingSubmissions;
     cell.penalty = leaderboardCell.penalty;
 
     row.score = row.cells.filter((it) => it.isAccepted).length;
