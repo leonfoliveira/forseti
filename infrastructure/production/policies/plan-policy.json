@@ -1,0 +1,29 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AssumeCdkLookupRole",
+      "Effect": "Allow",
+      "Action": "sts:AssumeRole",
+      "Resource": "arn:aws:iam::*:role/cdk-forseti-lookup-role-*"
+    },
+    {
+      "Sid": "CloudFormationDiscovery",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:DescribeStacks",
+        "cloudformation:ListStacks"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ContextLookups",
+      "Effect": "Allow",
+      "Action": [
+        "route53:ListHostedZonesByName",
+        "ec2:DescribeManagedPrefixLists"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

@@ -1,173 +1,158 @@
 #!/usr/bin/env bash
 #
-# Shared definitions of the production CloudFormation stacks, sourced by the
-# other scripts.
+# Shared definitions of the production stacks, sourced by the other scripts.
 #
-# Every template is deployed as the stack forseti-production-<file name>. A stack
-# consumes the outputs of the previous ones through parameters with the same
-# names; values that no stack outputs (the domain, the release version, the AMI)
-# come from CFN_<parameter name> environment variables.
+# Production is the AWS CDK app in infrastructure/production, deployed as
+# two CloudFormation stacks: forseti-production in AWS_REGION, with every
+# resource, and forseti-production-edge in us-east-1, with the certificate and
+# web ACL CloudFront reads from that region.
 
-stacks_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../stacks" && pwd)"
+scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck disable=SC2034 # used by the scripts that source this file
+cdk_dir="$(cd "$scripts_dir/.." && pwd)"
 export AWS_REGION="${AWS_REGION:-us-east-2}"
 export AWS_PAGER=""
 
-# In deploy order.
+main_stack="forseti-production"
 # shellcheck disable=SC2034 # used by the scripts that source this file
-stacks=(01-params 02-domain 03-firewall 04-network 05-security 06-repositories 07-storage 08-messaging 09-telemetry 10-core 11-autojudge 12-webapp 13-functions 14-alarms 15-audit)
-stack_prefix="forseti-production-"
-# The tags deploy-stack.sh puts on every stack.
+edge_stack="forseti-production-edge"
 # shellcheck disable=SC2034 # used by the scripts that source this file
-stack_tags=(Project=forseti Environment=production)
+edge_region="us-east-1"
+# The domain the stacks serve (domainName in cdk.json), whose public hosted
+# zone already exists.
+domain_name="$(jq -r .context.domainName "$cdk_dir/cdk.json")"
 
-# Where deploy-stack.sh saves the state of each stack before changing it, for
-# rollback.sh. Only set in GitHub Actions, where RUNNER_TEMP is emptied for
-# every job: one run never restores the state saved by another.
-rollback_dir="${RUNNER_TEMP:+$RUNNER_TEMP/forseti-rollback}"
+# The CDK bootstrap qualifier (@aws-cdk/core:bootstrapQualifier in cdk.json).
+cdk_qualifier="forseti"
 
-stack_name() {
-  echo "${stack_prefix}$1"
-}
-
-# CloudFront only accepts ACM certificates and web ACLs from us-east-1.
-stack_region() {
-  case "$1" in
-  02-domain | 03-firewall) echo us-east-1 ;;
-  *) echo "$AWS_REGION" ;;
-  esac
-}
-
-# Prints the status of a stack, or NONE if it does not exist.
+# Prints the status of a stack (in AWS_REGION unless a region is given), or
+# NONE if it does not exist.
 stack_status() {
   aws cloudformation describe-stacks \
-    --region "$(stack_region "$1")" \
-    --stack-name "$(stack_name "$1")" \
+    --region "${2:-$AWS_REGION}" \
+    --stack-name "$1" \
     --query 'Stacks[0].StackStatus' \
     --output text 2>/dev/null || echo NONE
 }
 
-# Saves the deployed template and parameter values of a stack to
-# $rollback_dir/<stack>/ and appends the stack to $rollback_dir/deployed, so
-# rollback.sh can restore it. A stack that does not exist yet (or whose
-# creation failed) has nothing to restore: it is appended to
-# $rollback_dir/created instead. Only the first call for a stack counts.
-save_stack_state() {
-  local stack="$1" status="$2" dir name region
-  [ -n "$rollback_dir" ] || return 0
-  dir="$rollback_dir/$stack"
-  [ ! -e "$dir" ] || return 0
-  mkdir -p "$dir"
-
-  if [ "$status" = NONE ] || [ "$status" = ROLLBACK_COMPLETE ]; then
-    echo "$stack" >>"$rollback_dir/created"
-    return
-  fi
-
-  name="$(stack_name "$stack")"
-  region="$(stack_region "$stack")"
-  echo "Saving the deployed state of $name for rollback"
-  # TemplateBody is a string for YAML templates and an object for JSON ones.
-  aws cloudformation get-template --region "$region" --stack-name "$name" \
-    --template-stage Original --output json |
-    jq -r '.TemplateBody | if type == "string" then . else tojson end' >"$dir/template"
-  aws cloudformation describe-stacks --region "$region" --stack-name "$name" --output json |
-    jq '.Stacks[0].Parameters // [] | map({ParameterKey, ParameterValue})' >"$dir/parameters.json"
-  echo "$stack" >>"$rollback_dir/deployed"
-}
-
-# Prints a JSON object with the outputs of every deployed production stack.
-live_outputs() {
-  local region
-  for region in $(printf '%s\n' "$AWS_REGION" us-east-1 | sort -u); do
-    aws cloudformation describe-stacks --region "$region" --output json |
-      jq --arg prefix "$stack_prefix" '[.Stacks[] | select(.StackName | startswith($prefix)) | .Outputs // [] | .[]]'
-  done | jq -s 'add | map({key: .OutputKey, value: .OutputValue}) | from_entries'
-}
-
-# Prints the outputs of one stack as a JSON object.
+# Prints the outputs of a stack as a JSON object, or {} if it does not exist.
 stack_outputs() {
   aws cloudformation describe-stacks \
-    --region "$(stack_region "$1")" \
-    --stack-name "$(stack_name "$1")" \
-    --output json |
-    jq '.Stacks[0].Outputs // [] | map({key: .OutputKey, value: .OutputValue}) | from_entries'
+    --region "${2:-$AWS_REGION}" \
+    --stack-name "$1" \
+    --output json 2>/dev/null |
+    jq '.Stacks[0].Outputs // [] | map({key: .OutputKey, value: .OutputValue}) | from_entries' ||
+    echo '{}'
 }
 
-# Prints the parameter names a template declares, one per line.
-template_parameters() {
-  aws cloudformation get-template-summary \
-    --region "$(stack_region "$1")" \
-    --template-body "file://$stacks_dir/$1.yaml" \
-    --query 'Parameters[].ParameterKey' \
-    --output text | tr '\t' '\n'
+# Prints one output of the main stack, or nothing.
+main_output() {
+  stack_outputs "$main_stack" | jq -r --arg name "$1" '.[$name] // empty'
 }
 
-# Resolves a parameter: CFN_<name> from the environment wins over the outputs
-# of the deployed stacks (given as a JSON object). Prints nothing if neither
-# has it.
-resolve_parameter() {
-  local name="$1" outputs="$2" env_name="CFN_$1"
-  if [ -n "${!env_name:-}" ]; then
-    echo "${!env_name}"
-  else
-    jq -r --arg name "$name" '.[$name] // empty' <<<"$outputs"
+# Prints the value of a parameter of the main stack, or nothing if the stack or
+# the parameter does not exist.
+main_parameter() {
+  aws cloudformation describe-stacks \
+    --stack-name "$main_stack" \
+    --output json 2>/dev/null |
+    jq -r --arg name "$1" '.Stacks[0].Parameters // [] | .[] | select(.ParameterKey == $name) | .ParameterValue'
+}
+
+# Production is paused while it runs no Core task (CoreMinCount 0).
+is_paused() {
+  [ "$(main_parameter CoreMinCount)" = 0 ]
+}
+
+# Prints the ID of the domain's public Route 53 hosted zone.
+hosted_zone_id() {
+  local zone
+  zone="$(aws route53 list-hosted-zones-by-name --dns-name "$domain_name" \
+    --query "HostedZones[?Name=='${domain_name}.' && !Config.PrivateZone].Id | [0]" \
+    --output text)"
+  if [ -z "$zone" ] || [ "$zone" = None ]; then
+    echo "No public hosted zone found for $domain_name" >&2
+    return 1
+  fi
+  echo "${zone#/hostedzone/}"
+}
+
+# Prints the ID of the CloudFront origin-facing managed prefix list.
+cloudfront_prefix_list_id() {
+  local id
+  id="$(aws ec2 describe-managed-prefix-lists \
+    --filters Name=prefix-list-name,Values=com.amazonaws.global.cloudfront.origin-facing \
+    --query 'PrefixLists[0].PrefixListId' --output text)"
+  if [ -z "$id" ] || [ "$id" = None ]; then
+    echo "No CloudFront origin-facing prefix list found in $AWS_REGION" >&2
+    return 1
+  fi
+  echo "$id"
+}
+
+# Fills the array cdk_context with the -c arguments of the values the CDK app
+# requires and no file holds: the release (APP_VERSION), the autojudge AMI
+# (AUTOJUDGE_AMI_ID), the hosted zone, the prefix list, and the optional
+# ALERT_EMAIL. Other settings are in infrastructure/production/cdk.json.
+cdk_context=()
+resolve_cdk_context() {
+  local zone prefix_list
+  : "${APP_VERSION:?APP_VERSION is required}" "${AUTOJUDGE_AMI_ID:?AUTOJUDGE_AMI_ID is required}"
+  zone="$(hosted_zone_id)"
+  prefix_list="$(cloudfront_prefix_list_id)"
+  cdk_context=(
+    -c "hostedZoneId=$zone"
+    -c "cloudFrontPrefixListId=$prefix_list"
+    -c "appVersion=$APP_VERSION"
+    -c "autojudgeAmiId=$AUTOJUDGE_AMI_ID"
+    -c "region=$AWS_REGION"
+  )
+  if [ -n "${ALERT_EMAIL:-}" ]; then
+    cdk_context+=(-c "alertEmail=$ALERT_EMAIL")
   fi
 }
 
-# Prints the value of a parameter of a deployed stack, or nothing if the stack
-# or the parameter does not exist.
-stack_parameter() {
-  aws cloudformation describe-stacks \
-    --region "$(stack_region "$1")" \
-    --stack-name "$(stack_name "$1")" \
-    --output json 2>/dev/null |
-    jq -r --arg name "$2" '.Stacks[0].Parameters // [] | .[] | select(.ParameterKey == $name) | .ParameterValue'
+# Runs the CDK CLI of infrastructure/production (installed with npm ci).
+cdk() {
+  (cd "$cdk_dir" && npx cdk "$@")
 }
 
-# Production is paused while 10-core runs no Core task (CoreMinCount 0).
-is_paused() {
-  [ "$(stack_parameter 10-core CoreMinCount)" = 0 ]
+# Prints the name of the CDK bootstrap repository the images are pushed to.
+assets_repository() {
+  echo "cdk-$cdk_qualifier-container-assets-$(aws sts get-caller-identity --query Account --output text)-$AWS_REGION"
 }
 
-# Updates a stack with its deployed template and parameters, except one
-# parameter set to a new value, and waits for the update to finish.
-set_stack_parameter() {
-  local stack="$1" key="$2" value="$3" name region parameters output
-  name="$(stack_name "$stack")"
-  region="$(stack_region "$stack")"
-  parameters="$(aws cloudformation describe-stacks --region "$region" --stack-name "$name" \
+# Updates the main stack with its deployed template and parameters, except
+# CoreMinCount and AutojudgeMinCount, and waits for the update to finish.
+set_min_counts() {
+  local core="$1" autojudge="$2" parameters output
+  parameters="$(aws cloudformation describe-stacks --stack-name "$main_stack" \
     --query 'Stacks[0].Parameters[].ParameterKey' --output json |
-    jq -c --arg key "$key" --arg value "$value" 'map(
-      if . == $key then {ParameterKey: ., ParameterValue: $value}
+    jq -c --arg core "$core" --arg autojudge "$autojudge" 'map(
+      if . == "CoreMinCount" then {ParameterKey: ., ParameterValue: $core}
+      elif . == "AutojudgeMinCount" then {ParameterKey: ., ParameterValue: $autojudge}
       else {ParameterKey: ., UsePreviousValue: true} end)')"
 
-  echo "Setting $key=$value in $name"
-  if ! output="$(aws cloudformation update-stack --region "$region" --stack-name "$name" \
-    --use-previous-template --capabilities CAPABILITY_NAMED_IAM \
+  echo "Setting CoreMinCount=$core and AutojudgeMinCount=$autojudge in $main_stack"
+  if ! output="$(aws cloudformation update-stack --stack-name "$main_stack" \
+    --use-previous-template --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM \
     --parameters "$parameters" 2>&1)"; then
     if grep -q 'No updates are to be performed' <<<"$output"; then
-      echo "$name already has $key=$value"
+      echo "$main_stack already has these counts"
       return
     fi
     echo "$output" >&2
     return 1
   fi
-  aws cloudformation wait stack-update-complete --region "$region" --stack-name "$name"
-}
-
-# Sets CoreMinCount in 10-core and AutojudgeMinCount in 11-autojudge.
-set_min_counts() {
-  set_stack_parameter 10-core CoreMinCount "$1"
-  set_stack_parameter 11-autojudge AutojudgeMinCount "$2"
+  aws cloudformation wait stack-update-complete --stack-name "$main_stack"
 }
 
 # Sets the state (ENABLED or DISABLED) of every schedule of the scheduled
-# functions (13-functions), which need the database and the NAT instance.
-# update-schedule replaces the whole schedule, so each one is read first.
+# functions, which need the database and the NAT instance. update-schedule
+# replaces the whole schedule, so each one is read first.
 set_function_schedules() {
   local state="$1" group schedule
-  [ "$(stack_status 13-functions)" != NONE ] || return 0
-  group="$(stack_outputs 13-functions | jq -r '.FunctionsScheduleGroupName // empty')"
+  group="$(main_output FunctionsScheduleGroupName)"
   [ -n "$group" ] || return 0
   for schedule in $(aws scheduler list-schedules --group-name "$group" \
     --query 'Schedules[].Name' --output text); do
@@ -182,42 +167,25 @@ set_function_schedules() {
   done
 }
 
-# Enables or disables (enable or disable) the actions of every alarm of
-# 14-alarms, which would otherwise notify while production is paused.
+# Enables or disables (enable or disable) the actions of the alarms that notify
+# the alerts topic, which would otherwise report the stopped services. The
+# Autojudge scaling alarms are left alone.
 set_alarm_actions() {
-  local action="$1" alarms
-  [ "$(stack_status 14-alarms)" != NONE ] || return 0
-  alarms="$(aws cloudformation describe-stack-resources \
-    --region "$(stack_region 14-alarms)" \
-    --stack-name "$(stack_name 14-alarms)" \
-    --query "StackResources[?ResourceType=='AWS::CloudWatch::Alarm'].PhysicalResourceId" \
+  local action="$1" topic alarms
+  topic="$(aws sns list-topics --query "Topics[?ends_with(TopicArn, ':$main_stack-alarms-topic')].TopicArn | [0]" \
     --output text)"
+  [ -n "$topic" ] && [ "$topic" != None ] || return 0
+  alarms="$(aws cloudwatch describe-alarms --alarm-name-prefix "$main_stack-" \
+    --query "MetricAlarms[?contains(AlarmActions, '$topic')].AlarmName" --output text)"
   [ -n "$alarms" ] && [ "$alarms" != None ] || return 0
-  echo "Setting the actions of the alarms of 14-alarms to $action"
+  echo "Setting the actions of the alerting alarms to $action"
   # shellcheck disable=SC2086 # one argument per alarm name
   aws cloudwatch "$action-alarm-actions" --alarm-names $alarms
 }
 
-# Stops the CloudTrail trail of an audit stack and empties its bucket, which
-# CloudFormation cannot delete otherwise. Takes the stack outputs as JSON.
-empty_audit_trail() {
-  local trail bucket
-  trail="$(jq -r '.TrailName // empty' <<<"$1")"
-  [ -z "$trail" ] || aws cloudtrail stop-logging --name "$trail"
-  bucket="$(jq -r '.TrailBucketName // empty' <<<"$1")"
-  if [ -n "$bucket" ]; then
-    echo "Emptying s3://$bucket"
-    aws s3 rm "s3://$bucket" --recursive --only-show-errors
-  fi
-}
-
-# Prints the ID of the NAT instance of 04-network.
+# Prints the ID of the NAT instance.
 nat_instance_id() {
-  aws cloudformation describe-stack-resource \
-    --region "$(stack_region 04-network)" \
-    --stack-name "$(stack_name 04-network)" \
-    --logical-resource-id NatInstance \
-    --query 'StackResourceDetail.PhysicalResourceId' --output text
+  main_output NatInstanceId
 }
 
 # Prints the state of an EC2 instance (pending, running, stopping, stopped...).

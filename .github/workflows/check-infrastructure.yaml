@@ -25,6 +25,19 @@ jobs:
             infrastructure:
               - 'infrastructure/production/**'
               - '.github/workflows/check-infrastructure.yaml'
+              - '.github/workflows/*-production.yaml'
+
+      - name: Setup Node.js
+        if: steps.changes.outputs.infrastructure == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: infrastructure/production/package-lock.json
+
+      - name: Install dependencies
+        if: steps.changes.outputs.infrastructure == 'true'
+        run: npm ci
 
       - name: Set up Python
         if: steps.changes.outputs.infrastructure == 'true'
@@ -32,31 +45,26 @@ jobs:
         with:
           python-version: "3.x"
 
-      - name: Lint CloudFormation templates
+      - name: Install cfn-lint
         if: steps.changes.outputs.infrastructure == 'true'
-        run: |
-          python -m pip install cfn-lint
-          cfn-lint stacks/*.yaml
+        run: python -m pip install cfn-lint
 
-      - name: Check template sizes
+      # tsc, ESLint, Prettier, then cdk synth with placeholder context values (no
+      # credentials needed) and cfn-lint on the templates.
+      - name: Lint
         if: steps.changes.outputs.infrastructure == 'true'
-        run: |
-          # deploy-stack.sh passes templates inline, which CloudFormation caps at 51,200 bytes.
-          status=0
-          for template in stacks/*.yaml; do
-            size="$(wc -c <"$template")"
-            if [ "$size" -gt 51200 ]; then
-              echo "::error file=infrastructure/production/$template::$template has $size bytes, over the 51,200-byte limit"
-              status=1
-            fi
-          done
-          exit "$status"
+        run: npm run lint
+
+      - name: Test
+        if: steps.changes.outputs.infrastructure == 'true'
+        run: npm test
 
       - name: Lint scripts
         if: steps.changes.outputs.infrastructure == 'true'
         run: shellcheck -x scripts/*.sh
 
       - name: Report status
+        working-directory: .
         run: |
           if [[ "${{ steps.changes.outputs.infrastructure }}" == "true" ]]; then
             echo "Infrastructure checks completed successfully"

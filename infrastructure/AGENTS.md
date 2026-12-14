@@ -4,165 +4,165 @@ This file applies to `infrastructure/` and everything below it.
 
 ## Layout
 
-- `production/`: CloudFormation definition of the AWS production environment.
-  - `stacks/<NN>-<name>.yaml`: one template per stack, deployed as the stack
-    `forseti-production-<NN>-<name>`: `01-params` (Secrets Manager passwords, the cache
-    AUTH token, and the CloudFront origin secret), `02-domain` (wildcard ACM certificate,
-    in `us-east-1`), `03-firewall` (AWS WAF web ACL of the Core distribution, in
-    `us-east-1`), `04-network` (VPC, two public and two private subnets, NAT instance, S3
-    gateway endpoint), `05-security` (security groups and the permissions boundary ARN),
-    `06-repositories`, `07-storage` (buckets, RDS, ElastiCache, DNS
-    records), `08-messaging`, `09-telemetry` (ADOT collector configuration and policy,
-    CloudWatch RUM), `10-core` (Core behind an ALB and CloudFront, its Auto Scaling group
-    and ECS capacity provider), `11-autojudge` (Autojudge, its Auto Scaling group, ECS
-    capacity provider, and queue-based scaling), `12-webapp` (the webapp CloudFront
-    distribution), `13-functions` (the
-    Lambda functions of `applications/functions/` and the EventBridge Scheduler
-    schedules of the scheduled ones), `14-alarms` (alerts SNS topic and CloudWatch alarms), and `15-audit`
-    (CloudTrail, GuardDuty, IAM Access Analyzer, cost budget).
-  - `scripts/`: `common.sh` (stack list, names, regions, parameter resolution),
-    `deploy-stack.sh`, `rollback.sh`, `plan-stack.sh`, `destroy-all.sh`, `cleanup-amis.sh`,
-    `pause.sh`, and `resume.sh`.
+- `production/`: the AWS CDK app (TypeScript) that defines the AWS production
+  environment; see its [AGENTS.md](production/AGENTS.md). It deploys two
+  CloudFormation stacks:
+  - `forseti-production-edge`, in `us-east-1`: the wildcard ACM certificate and the AWS
+    WAF web ACL of the Core distribution, which CloudFront only accepts from that region.
+  - `forseti-production`, in `us-east-2`: everything else, as one construct per
+    component in `lib/components/`: `Params` (Secrets Manager passwords, the cache AUTH
+    token, and the CloudFront origin secret), `Network` (VPC, two public and two private
+    subnets, NAT instance, S3 gateway endpoint), `Security` (security groups),
+    `Storage` (buckets, RDS, ElastiCache, DNS records), `Messaging`, `Telemetry` (ADOT
+    collector configuration and policy, CloudWatch RUM), `Core` (Core behind an ALB and
+    CloudFront, its Auto Scaling group and ECS capacity provider), `Autojudge`
+    (Autojudge, its Auto Scaling group, ECS capacity provider, and queue-based scaling),
+    `Webapp` (the webapp CloudFront distribution), `Functions` (the Lambda functions of
+    `applications/functions/` and the EventBridge Scheduler schedules of the scheduled
+    ones), `Alarms` (alerts SNS topic and CloudWatch alarms), and `Audit` (CloudTrail,
+    GuardDuty, IAM Access Analyzer, cost budget).
+
+  Besides the CDK app (`bin/`, `lib/`, `test/`, `cdk.json`), it holds what the deploy
+  uses around it:
+  - `scripts/`: `common.sh` (stack names, regions, CDK context lookups), `deploy.sh`,
+    `plan.sh`, `pause.sh`, `resume.sh`, `destroy-all.sh`, `cleanup-amis.sh`, and
+    `cleanup-images.sh`.
   - `packer/autojudge.pkr.hcl`: builds the Autojudge AMI with the sandbox images from
     `applications/autojudge/sandboxes/`.
-  - `images/core_migration.Dockerfile`: the Flyway migration image.
-  - `deploy-policy.json` and `plan-policy.json`: IAM policies of the GitHub Actions users.
-  - `permissions-boundary.json`: the `forseti-permissions-boundary` policy, created by
-    hand, that every stack role must carry; the deploy policy only lets the deploy user
-    create and change roles that have it.
+  - `images/core_migration.Dockerfile`: the Flyway migration image, built by the CDK app
+    with the migrations folder as the named build context `migration`.
+  - `policies/`: the IAM policies created by hand.
+    - `deploy-policy.json`: the policy of the GitHub Actions deploy user, which is also
+      the execution policy of the CDK bootstrap (what CloudFormation may do).
+    - `plan-policy.json`: the policy of the plan user.
+    - `permissions-boundary.json`: the `forseti-permissions-boundary` policy that every
+      stack role must carry; the deploy policy only allows creating and changing roles
+      that have it.
 - `development/`: telemetry-free Docker Compose stack for local development (Floci
   emulates AWS; its CloudFormation template also defines the scheduled functions as
   Lambda functions on the `forseti-functions` image, unscheduled).
 - `regression/`: telemetry-free Docker Compose stack used by `test/regression/`.
 - [README.md](README.md): required steps before the first production deploy.
 
-## How stacks are wired
+## How the stacks are wired
 
-A stack consumes the outputs of the previous ones through parameters with the same
-names: an output `CoreImage` of `06-repositories` fills the `CoreImage` parameter of
-`10-core`. `deploy-stack.sh` resolves each parameter a template declares from
-the `CFN_<name>` environment variable, or else from the outputs of the deployed
-`forseti-production-*` stacks (in `us-east-2` and `us-east-1`); parameters with neither
-keep their template default. Values no stack outputs come from the workflow:
-`CFN_DomainName`, `CFN_HostedZoneId` (looked up in Route 53),
-`CFN_CloudFrontPrefixListId` (the `com.amazonaws.global.cloudfront.origin-facing`
-managed prefix list, looked up in EC2), `CFN_AppVersion` (the release tag),
-`CFN_AutojudgeAmiId` (built by Packer), and `CFN_AlertEmail` (the `ALERT_EMAIL`
-GitHub variable). After a deploy the script
-exports the stack outputs as `CFN_<output name>` for the later workflow steps.
+Components receive each other's constructs as props. The main stack reads the
+certificate and web ACL of the edge stack through weak references
+(`Fn::GetStackOutput`, no exports), so CDK deploys the edge stack first. Settings live
+in the CDK context (`production/cdk.json`, validated by
+`production/lib/shared/config.ts`). `deploy.sh` and `plan.sh` pass the values no file
+holds with `-c`: `hostedZoneId` (looked up in Route 53), `cloudFrontPrefixListId` (the
+`com.amazonaws.global.cloudfront.origin-facing` managed prefix list, looked up in EC2),
+`appVersion` (the release tag), `autojudgeAmiId` (built by Packer), and `alertEmail`
+(the `ALERT_EMAIL` GitHub variable). After a deploy, `deploy.sh` exports the outputs of
+`forseti-production` as `CFN_<output name>` for the later workflow steps.
+
+`CoreMinCount` and `AutojudgeMinCount` are CloudFormation parameters, not settings:
+`pause.sh` and `resume.sh` change them with the deployed template, and `cdk deploy` keeps
+their deployed values.
+
+The CDK app builds the Core, migration, Autojudge, and functions images (Docker image
+assets) and `cdk deploy` pushes them to the repository of the CDK bootstrap,
+`cdk-forseti-container-assets-<account>-<region>`, tagged with the hash of their sources:
+an image whose sources did not change is not built again.
 
 ## How production is deployed
 
 `.github/workflows/deploy-production.yaml` runs when a GitHub release is published,
 or manually via `workflow_dispatch` for the latest release. The release tag becomes the
-`AppVersion` parameter and the tag of every image and sandbox image. It runs, in order:
+`appVersion` setting (the version the applications report) and the tag of the sandbox
+images. It runs, in order:
 
-1. Deploy `01-params`, `02-domain`, `03-firewall`, `04-network`, `05-security`, and
-   `06-repositories`.
-2. Build and push the Core, Autojudge, migration, and functions images. ECR tags are immutable, so
-   an image whose release tag already exists is not built again.
-3. Build the Autojudge AMI with Packer and pass its ID as `AutojudgeAmiId`.
-4. Deploy `07-storage`, `08-messaging`, `09-telemetry`, `10-core`, `11-autojudge`,
-   `12-webapp`, `13-functions`, `14-alarms`, and `15-audit`. The Core task runs the Flyway migration container before Core starts.
-5. Start an instance refresh of the Core Auto Scaling group, which replaces only hosts
+1. Install the dependencies of the CDK app and the webapp, before anything changes in
+   AWS.
+2. Build the Autojudge AMI with Packer, in the default VPC, and pass its ID as
+   `autojudgeAmiId`.
+3. `deploy.sh`: `cdk deploy --all` builds and pushes the images whose sources changed,
+   then deploys `forseti-production-edge` and `forseti-production`. The Core task runs
+   the Flyway migration container before Core starts.
+4. Start an instance refresh of the Core Auto Scaling group, which replaces only hosts
    whose launch template version (the ECS-optimized AMI) is outdated. Autojudge tasks
-   only run on hosts with the new `AutojudgeAmiId` (a `memberOf` placement constraint),
+   only run on hosts with the new `autojudgeAmiId` (a `memberOf` placement constraint),
    so the capacity provider launches new hosts and scales in the old, empty ones.
-6. Build the webapp with the stack outputs and upload it to S3 and CloudFront.
-7. Deregister the Autojudge AMIs that are no longer used. This runs last, so a
-   rollback can still use the previous AMI, and only warns when it fails.
+5. Build the webapp with the stack outputs and upload it to S3 and CloudFront.
+6. Delete the images no longer used by the deployed stack and the Autojudge AMIs no
+   longer used. These run last and only warn when they fail.
 
-`.github/workflows/plan-production.yaml` runs `plan-stack.sh` for every stack on each
-push to `main`: it creates a change set, prints its changes, and deletes it.
+`.github/workflows/plan-production.yaml` runs `plan.sh` on each push to `main`: a
+`cdk diff` of the synthesized templates against the deployed ones, with the deployed
+release and AMI, through the read-only CDK lookup role.
 
-### Failure and rollback behavior
+### Failure behavior
 
-Before changing a stack, `deploy-stack.sh` saves its deployed template and parameter
-values under `$RUNNER_TEMP/forseti-rollback/`. When a step fails or the run is
-cancelled, the last step runs `rollback.sh`, which updates every stack deployed in
-the run back to its saved template and parameters, in the reverse order of the deploy:
+CloudFormation rolls back a stack whose deploy fails, and CDK deploys
+`forseti-production` only after `forseti-production-edge` succeeded. Nothing else is
+restored:
 
-- It first waits for a stack that is still being changed (a cancelled run leaves its
-  last update running) and continues the rollback of a stack in
-  `UPDATE_ROLLBACK_FAILED`. The stack whose update failed was already rolled back by
-  CloudFormation, so restoring it changes nothing.
-- Stacks the run created (including a `ROLLBACK_COMPLETE` stack, which
-  `deploy-stack.sh` deletes and creates again) are left in place; the next run updates
-  them, or deletes and creates again the ones whose creation failed.
-- A stack that cannot be restored does not stop the others; the step lists the stacks
-  to correct by hand and fails.
-
-Only CloudFormation stacks are restored. In particular:
-
+- When `forseti-production` fails, `forseti-production-edge` keeps its new version.
+  Keep edge changes compatible with the previous main stack.
+- A failure after the stacks are deployed (the webapp build or upload) leaves the new
+  stacks in place; re-run the job.
 - The Flyway migration runs when the new Core task starts, and its database changes are
   not reversed, so the previous release must remain compatible with the new schema.
-- Images and the Autojudge AMI stay in ECR and EC2. Core hosts already replaced by the
-  instance refresh keep running; the restored launch template applies to the next
-  refresh.
-- The webapp is synced directly to S3 (including deletion of non-asset files), so a
-  failure during or after the upload leaves the new webapp files, served by the
-  restored stacks.
+- Images and AMIs stay in ECR and EC2 until the cleanup steps of a successful deploy.
 - Core and Autojudge ECS services do not enable the deployment circuit breaker with
   rollback.
 
-Keep `deploy-stack.sh` as the only way the workflow changes a stack, so every change
-is saved for the rollback, and keep steps after the stack deploys that must not roll
-back a complete deploy (like the AMI cleanup and the instance refresh) non-fatal.
-Re-running the release does not restore anything from a previous attempt.
-
 There is no rollback workflow. To roll back to the previous release, delete the latest
 GitHub release by hand (keeping its tag) and run the deploy workflow manually
-(`workflow_dispatch`), which deploys whatever is now the latest release. Database migrations are not reverted, so the previous version
-must remain compatible with the current schema.
+(`workflow_dispatch`), which deploys whatever is now the latest release. Its images are
+built again if they were deleted. Database migrations are not reverted, so the previous
+version must remain compatible with the current schema.
 
-Never add steps that need a human or a local file; the workflow is the only deploy path.
+Keep `deploy.sh` as the only way the workflow changes the stacks, and keep steps after
+it that must not fail a complete deploy (like the cleanups and the instance refresh)
+non-fatal. Never add steps that need a human or a local file; the workflow is the only
+deploy path.
 
 `.github/workflows/destroy-production.yaml` (manual, with a typed confirmation) runs
-`production/scripts/destroy-all.sh`, which deletes the stacks in reverse order,
-removes the scale-in protection of the Auto Scaling group hosts and empties the buckets
-and ECR repositories first, and deregisters the Packer AMIs.
+`production/scripts/destroy-all.sh`, which deletes `forseti-production` and then
+`forseti-production-edge`, after removing the scale-in protection of the Auto Scaling
+group hosts, emptying the buckets, and turning off the database deletion protection,
+and then deletes the images in the bootstrap repository and the Packer AMIs. The CDK
+bootstrap stacks are kept.
 
 `.github/workflows/pause-production.yaml` (manual, with a typed confirmation, plus a
-daily run that only acts while paused) runs `production/scripts/pause.sh`: it sets
-`CoreMinCount` of `10-core` and `AutojudgeMinCount` of `11-autojudge` to `0` with
-`update-stack --use-previous-template` (after disabling the actions of the `14-alarms`
-alarms), then disables the schedules of `13-functions` (`FunctionsScheduleGroupName`) and stops
-the database and the NAT instance.
-Production is paused while `CoreMinCount` is `0`; the deploy workflow refuses to run
-then. `.github/workflows/resume-production.yaml` runs `production/scripts/resume.sh`,
-which starts them again, enables the schedules, restores the counts, and enables the
-alarm actions. When adding a resource that can be
-stopped, stop it in `pause.sh` and start it in `resume.sh`. When adding a component or
-a resource whose failure needs attention (a queue, a data store, a function), add its
-alarms to `14-alarms`, notifying `AlertsTopic` on ALARM and OK. When
-adding a stack, add it to `stacks` in `common.sh` and to the deploy and plan workflows;
-when it is not deployed in `AWS_REGION`, update `stack_region`. When adding a bucket or
-repository that can hold data, empty it in `destroy-all.sh`.
+daily run that only acts while paused) runs `production/scripts/pause.sh`: it disables
+the actions of the alarms that notify the alerts topic, sets `CoreMinCount` and
+`AutojudgeMinCount` to `0` with `update-stack --use-previous-template`, disables the
+schedules of the functions (`FunctionsScheduleGroupName`), and stops the database and
+the NAT instance. Production is paused while `CoreMinCount` is `0`; the deploy workflow
+refuses to run then. `.github/workflows/resume-production.yaml` runs
+`production/scripts/resume.sh`, which starts them again, enables the schedules, restores
+the counts, and enables the alarm actions. When adding a resource that can be stopped,
+stop it in `pause.sh` and start it in `resume.sh`. When adding a component or a resource
+whose failure needs attention (a queue, a data store, a function), add its alarms to
+`Alarms`, notifying the alerts topic on ALARM and OK. When adding a bucket that can hold
+data, empty it in `destroy-all.sh`.
 
 ## Conventions
 
-- Every template takes `AppName` and `Environment` (defaults `forseti` and
-  `production`). Resource names are `<AppName>-<Environment>-<component>-<resource>`,
-  for example `forseti-production-core-instance-role`. ECR repositories omit the
-  environment (`forseti-<image>`) because they are shared by the stack.
+- Resource names are `<appName>-<environment>-<component>-<resource>` (settings,
+  defaults `forseti` and `production`), for example
+  `forseti-production-core-instance-role`.
 - Set the `Name` tag to the resource name.
-- Pass values between stacks through outputs and parameters with the same name; do not
-  use `Fn::ImportValue`, so a stack can be replaced without unexporting its values.
-- Every parameter and output has a `Description`. Keep outputs in sync with what the
-  workflows read (`CoreImage`, `CoreMigrationImage`, `AutojudgeImage`, `CoreEndpoint`,
-  `WebappEndpoint`, `FunctionsImage`, `WebappBucketName`, `WebappCloudfrontDistributionId`,
-  `RumAppMonitorId`, `RumIdentityPoolId`, `CoreDBDomain`, `CoreCacheDomain`,
-  `CoreAutoScalingGroupName`, and, in `destroy-all.sh`, `AutojudgeAutoScalingGroupName`,
-  `CoreDBInstanceIdentifier`, `TrailName`, `TrailBucketName`, and, in `common.sh`,
-  `FunctionsScheduleGroupName`) and with the
-  parameters of the later stacks.
+- Keep production in the two stacks: add a component to `forseti-production`, not a
+  new stack. Do not use `Fn::ImportValue` or exports.
+- Every parameter and output has a `Description`. Keep the outputs of
+  `forseti-production` in sync with what the workflows and scripts read (`CoreEndpoint`,
+  `WebappEndpoint`, `WebappBucketName`, `WebappCloudfrontDistributionId`,
+  `RumAppMonitorId`, `RumIdentityPoolId`, `CoreAutoScalingGroupName`,
+  `AutojudgeAutoScalingGroupName`, `CoreDBInstanceIdentifier`, `CoreBucketName`,
+  `TrailName`, `FunctionsScheduleGroupName`, `NatInstanceId`, `AppVersion`, and
+  `AutojudgeAmiId`).
 - Use Secrets Manager for secrets and inject them into tasks with ECS `Secrets`. Never
   put secret values in `Environment`, outputs, workflows, or docs.
-- Scope IAM actions and resources as narrowly as the service allows. Templates that
-  name IAM resources need `CAPABILITY_NAMED_IAM`, which `deploy-stack.sh` grants.
-- Every IAM role sets `PermissionsBoundary: !Ref PermissionsBoundaryArn` (an output of
-  `05-security`) and is named `forseti-production-*`; the deploy user cannot create it
-  otherwise. When a role needs an action that `permissions-boundary.json` does not
+- Scope IAM actions and resources as narrowly as the service allows.
+- Every IAM role is named `forseti-production-*` and carries the
+  `forseti-permissions-boundary` (`ForsetiStack` applies it to every role); the CDK
+  execution role cannot create it otherwise. When a resource type needs an action the
+  deploy policy does not allow, add it to `production/policies/deploy-policy.json` and tell the user to
+  update the policy in AWS by hand. When a role needs an action that `production/policies/permissions-boundary.json` does not
   allow, add it there too and tell the user to update the policy in AWS by hand.
 - EC2 instances and launch templates require IMDSv2 with a hop limit of 1 and encrypted
   EBS volumes. Data stores are encrypted at rest; buckets deny requests without TLS.
@@ -185,25 +185,22 @@ repository that can hold data, empty it in `destroy-all.sh`.
   ALB the CloudFront address, so the core task sets `TRUSTED_PROXY_COUNT` to 2. Keep it in
   step with the number of proxies in front of Core, and keep the ALB's
   `X-Forwarded-For` processing mode at `append`.
-- Rate limits are AWS WAF rules in `03-firewall`, not application code.
+- Rate limits are AWS WAF rules in `Firewall` (the edge stack), not application code.
 - Resources with a fixed physical name cannot be replaced by CloudFormation: when a
   change requires replacement (for example a new subnet group for RDS or ElastiCache,
   or an ECS service switching from a launch type to a capacity provider), rename them in
   the same change.
-- Container images are tagged with `AppVersion`, never `latest`.
+- Container images are Docker image assets of the CDK app, tagged with the hash of
+  their sources, never `latest`.
 - Send container output to a CloudWatch log group of the component
   (`/ecs/<AppName>-<Environment>-<component>`, 7-day retention) with the `awslogs`
   driver. Lambda functions log to `/aws/lambda/<function name>`, also kept 7 days.
-- Lambda functions use the functions image tagged `AppVersion`. Scheduled ones are
+- Lambda functions use the functions image, each with its own handler. Scheduled ones are
   invoked by EventBridge Scheduler (not EventBridge rules); manual ones, like
   `exportContest`, have no schedule. The core bucket's lifecycle rule expires their
   exports (`exports/`) after 7 days. See [applications/functions/AGENTS.md](../applications/functions/AGENTS.md)
   to add one.
-- Keep templates under 51,200 bytes: `deploy-stack.sh` passes them inline, without an
-  S3 bucket, and the check workflow fails above it. Keep the compact flow style
-  (`- { Name: X, Value: Y }`); formatters that expand it can add kilobytes. When a
-  template nears the limit, split it into stacks by component.
-- Do not commit `manifest.json` (Packer output) or credentials.
+- Do not commit `manifest.json` (Packer output), `cdk.out/`, or credentials.
 
 ## Cross-service contracts
 
@@ -218,18 +215,21 @@ update the telemetry documentation.
 
 ## Validation
 
-Run from `infrastructure/production`. These are the same checks as
-`.github/workflows/check-infrastructure.yaml` and need no AWS credentials:
+These are the same checks as `.github/workflows/check-infrastructure.yaml` and need no
+AWS credentials, only cfn-lint (`pip install cfn-lint`) and shellcheck. From
+`infrastructure/production`:
 
 ```bash
-cfn-lint stacks/*.yaml
+npm ci
+npm run lint   # tsc, ESLint, Prettier, cdk synth and cfn-lint
+npm test
 shellcheck -x scripts/*.sh
-wc -c stacks/*.yaml  # each at most 51,200 bytes
 ```
 
-Do not run `deploy-stack.sh` or `destroy-all.sh`, or create, update, or delete stacks,
-against production. `plan-stack.sh` only creates and deletes change sets; run it only if
-the user provides AWS credentials and asks for it. Report checks you could not run.
+Do not run `deploy.sh`, `destroy-all.sh`, `pause.sh`, `resume.sh`, `cdk deploy`, or
+`cdk destroy`, or create, update, or delete stacks, against production. `plan.sh` only
+reads; run it only if the user provides AWS credentials and asks for it. Report checks
+you could not run.
 
 For the Compose stacks, see the [developer guide](https://claude.ai/artifact/FsDd3aqoUUV1BgcewQQMD4) and
 [test/regression/AGENTS.md](../test/regression/AGENTS.md); do not remove volumes without

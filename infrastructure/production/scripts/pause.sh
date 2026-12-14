@@ -2,11 +2,11 @@
 #
 # Pauses production to save costs, keeping every resource and its data:
 #
-# 1. Disables the actions of the alarms of 14-alarms, which would report the
-#    stopped services.
-# 2. Sets CoreMinCount (10-core) and AutojudgeMinCount (11-autojudge) to 0, which
-#    stops every Core and Autojudge task; the capacity providers then terminate
-#    the hosts.
+# 1. Disables the actions of the alarms that notify the alerts topic, which
+#    would report the stopped services.
+# 2. Sets the CoreMinCount and AutojudgeMinCount parameters of forseti-production
+#    to 0, which stops every Core and Autojudge task; the capacity providers then
+#    terminate the hosts.
 # 3. Disables the schedules of the scheduled functions, which need the
 #    database and the NAT instance.
 # 4. Stops the database. RDS starts a stopped instance again after 7 days, so
@@ -35,8 +35,8 @@ set_alarm_actions disable
 set_min_counts 0 0
 
 # The capacity providers remove hosts with no tasks within about 15 minutes.
-groups="$(stack_outputs 10-core | jq -r '.CoreAutoScalingGroupName // empty')
-$(stack_outputs 11-autojudge | jq -r '.AutojudgeAutoScalingGroupName // empty')"
+groups="$(main_output CoreAutoScalingGroupName)
+$(main_output AutojudgeAutoScalingGroupName)"
 for group in $groups; do
   for ((attempt = 1; ; attempt++)); do
     count="$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$group" \
@@ -56,7 +56,7 @@ done
 
 set_function_schedules DISABLED
 
-database="$(stack_outputs 07-storage | jq -r '.CoreDBInstanceIdentifier // empty')"
+database="$(main_output CoreDBInstanceIdentifier)"
 if [ -n "$database" ]; then
   case "$(database_status "$database")" in
   stopped | stopping)
@@ -71,6 +71,7 @@ if [ -n "$database" ]; then
 fi
 
 nat="$(nat_instance_id)"
+[ -n "$nat" ] || { echo "$main_stack is not deployed"; exit 1; }
 case "$(instance_state "$nat")" in
 stopped | stopping)
   echo "NAT instance $nat is already stopped"
