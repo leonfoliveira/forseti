@@ -35,38 +35,44 @@ export class ContestService implements ContestWriter, ContestReader {
 
   async freeze(
     contestId: string,
+    version: number,
   ): Promise<ContestWithMembersAndProblemsResponseDTO> {
-    return await this.contestRepository.freeze(contestId);
+    return await this.contestRepository.freeze(contestId, version);
   }
 
   async unfreeze(
     contestId: string,
+    version: number,
   ): Promise<ContestWithMembersAndProblemsResponseDTO> {
-    return await this.contestRepository.unfreeze(contestId);
+    return await this.contestRepository.unfreeze(contestId, version);
   }
 
   async pause(
     contestId: string,
+    version: number,
   ): Promise<ContestWithMembersAndProblemsResponseDTO> {
-    return await this.contestRepository.pause(contestId);
+    return await this.contestRepository.pause(contestId, version);
   }
 
   async resume(
     contestId: string,
+    version: number,
   ): Promise<ContestWithMembersAndProblemsResponseDTO> {
-    return await this.contestRepository.resume(contestId);
+    return await this.contestRepository.resume(contestId, version);
   }
 
   async forceStart(
     contestId: string,
+    version: number,
   ): Promise<ContestWithMembersAndProblemsResponseDTO> {
-    return await this.contestRepository.forceStart(contestId);
+    return await this.contestRepository.forceStart(contestId, version);
   }
 
   async forceEnd(
     contestId: string,
+    version: number,
   ): Promise<ContestWithMembersAndProblemsResponseDTO> {
-    return await this.contestRepository.forceEnd(contestId);
+    return await this.contestRepository.forceEnd(contestId, version);
   }
 
   /**

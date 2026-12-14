@@ -1,6 +1,7 @@
 package com.forsetijudge.core.domain.model.dashboard
 
 import com.forsetijudge.core.domain.entity.Announcement
+import com.forsetijudge.core.domain.entity.Balloon
 import com.forsetijudge.core.domain.entity.Clarification
 import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Execution
@@ -23,6 +24,7 @@ import com.forsetijudge.core.domain.model.Leaderboard
  * @property announcements The list of announcements related to the contest.
  * @property clarifications The list of clarifications related to the contest.
  * @property printRequests The list of print requests related to the contest.
+ * @property balloons The newest balloons of the queue, empty when the balloon queue is disabled.
  */
 data class AdminDashboard(
     val contest: Contest,
@@ -35,4 +37,5 @@ data class AdminDashboard(
     val announcements: List<Announcement>,
     val clarifications: List<Clarification>,
     val printRequests: List<PrintRequest>,
+    val balloons: List<Balloon>,
 )

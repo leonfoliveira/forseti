@@ -215,7 +215,7 @@ def test_execute_downloads_runs_and_publishes(service, submission, bucket, produ
         ("tc-1",),
     ]
     assert run.call_args.args == (submission, b"code", cases(("in", "out")), None)
-    producer.publish.assert_called_once_with("sub-1", final)
+    producer.publish.assert_called_once_with("sub-1", "judging-1", final)
 
 
 def test_store_output_uploads_zip_attachment(service, bucket):

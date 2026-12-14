@@ -1,4 +1,5 @@
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
+import { BalloonResponseDTO } from "@/port/dto/response/balloon/BalloonResponseDTO";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
 import { ContestResponseDTO } from "@/port/dto/response/contest/ContestResponseDTO";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
@@ -17,4 +18,5 @@ export type AdminDashboardResponseDTO = {
   announcements: AnnouncementResponseDTO[];
   clarifications: ClarificationResponseDTO[];
   printRequests: PrintRequestResponseDTO[];
+  balloons: BalloonResponseDTO[];
 };

@@ -11,6 +11,7 @@ from autojudge.domain.submission import Submission
 def submission(**overrides) -> Submission:
     data: dict[str, Any] = dict(
         submission_id="sub-1",
+        judging_id="judging-1",
         language=Language.PYTHON_312,
         code_id="code-1",
         code_filename="main.py",

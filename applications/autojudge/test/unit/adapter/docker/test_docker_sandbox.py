@@ -296,3 +296,44 @@ def test_run_copies_files_and_passes_args(sandbox):
         assert file.read() == b"1 2"
     assert result.status == RunStatus.RE
     assert result.exit_code == 42
+
+
+class FakeSocket:
+    """Returns data in the 4 KiB chunks DockerSandbox asks for."""
+
+    def __init__(self, data: bytes):
+        self.data = memoryview(data)
+        self.position = 0
+
+    def sendall(self, _data):
+        pass
+
+    def shutdown(self, _how):
+        pass
+
+    def recv(self, size: int) -> bytes:
+        chunk = bytes(self.data[self.position : self.position + size])
+        self.position += len(chunk)
+        return chunk
+
+
+def test_exec_raw_reads_large_output_in_linear_time(sandbox, docker_client):
+    import time
+
+    stdout = b"x" * (20 * 1024 * 1024)
+    sock = MagicMock()
+    sock._sock = FakeSocket(frame(1, stdout) + frame(2, b"err"))
+    docker_client.api.exec_create.return_value = {"Id": "exec"}
+    docker_client.api.exec_start.return_value = sock
+    docker_client.api.exec_inspect.return_value = {"ExitCode": 0}
+
+    started = time.perf_counter()
+    exit_code, out, err = sandbox._exec_raw(["cat"])
+    elapsed = time.perf_counter() - started
+
+    assert exit_code == 0
+    assert len(out) == len(stdout)
+    assert err == "err"
+    # Appending each chunk to bytes copied the whole buffer every time, taking
+    # several seconds for 20 MiB
+    assert elapsed < 2

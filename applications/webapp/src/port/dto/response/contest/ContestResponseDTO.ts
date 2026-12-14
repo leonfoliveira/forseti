@@ -18,6 +18,7 @@ export type ContestResponseDTO = {
     autoJudgeMode: AutoJudgeMode;
     isClarificationEnabled: boolean;
     isPrintRequestEnabled: boolean;
+    isBalloonEnabled: boolean;
     isSpectatorEnabled: boolean;
   };
   version: number;

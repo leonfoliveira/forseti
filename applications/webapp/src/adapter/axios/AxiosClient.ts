@@ -8,6 +8,7 @@ import { ServerException } from "@/domain/exception/ServerException";
 import { ServiceUnavailableException } from "@/domain/exception/ServiceUnavailableException";
 import { UnauthorizedException } from "@/domain/exception/UnauthorizedException";
 import { Logger } from "@/port/output/logger/Logger";
+import { ServerClock } from "@/util/ServerClock";
 
 export class AxiosClient {
   static readonly CSRF_COOKIE_NAME = "csrf_token";
@@ -113,6 +114,7 @@ export class AxiosClient {
     path: string,
     requestConfig: AxiosRequestConfig = {},
   ): Promise<AxiosResponse<TBody>> {
+    const requestStartMs = Date.now();
     try {
       this.injectCsrfToken(requestConfig);
 
@@ -130,6 +132,7 @@ export class AxiosClient {
       this.logger.debug(
         `Received response: ${response.status} for ${method} ${url}`,
       );
+      this.syncServerClock(response, requestStartMs);
 
       return response;
     } catch (error) {
@@ -140,6 +143,7 @@ export class AxiosClient {
 
         if (response) {
           this.logger.debug(`Received error response: ${response.status}`);
+          this.syncServerClock(response, requestStartMs);
 
           const status = response.status;
           const message =
@@ -167,6 +171,21 @@ export class AxiosClient {
       }
       throw error;
     }
+  }
+
+  /**
+   * Updates the server clock from the time header core adds to every response.
+   *
+   * @param response The response received.
+   * @param requestStartMs The local time when the request was sent.
+   */
+  private syncServerClock(
+    response: Pick<AxiosResponse, "headers">,
+    requestStartMs: number,
+  ) {
+    const serverTime = response.headers?.[ServerClock.HEADER];
+    if (serverTime === undefined || serverTime === null) return;
+    ServerClock.sync(Number(serverTime), requestStartMs, Date.now());
   }
 
   /**

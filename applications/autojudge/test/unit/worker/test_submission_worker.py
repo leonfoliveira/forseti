@@ -15,6 +15,7 @@ WORKER_MODULE = "autojudge.worker.submission_worker"
 
 BODY = {
     "submissionId": "sub-1",
+    "judgingId": "judging-1",
     "language": "PYTHON_312",
     "codeId": "c",
     "codeFilename": "main.py",
@@ -184,3 +185,50 @@ def test_receive_messages_without_messages_does_not_protect_task(
     worker._receive_messages()
 
     protection.protect.assert_not_called()
+
+
+def test_extends_the_visibility_while_judging(sqs, use_case, protection):
+    worker = SubmissionWorker(
+        sqs,
+        "test-submission-queue",
+        use_case,
+        protection,
+        visibility_extension_interval_s=0.01,
+    )
+    use_case.execute.side_effect = lambda _submission: time.sleep(0.2)
+    sqs.receive_message.return_value = {
+        "Messages": [{"Body": json.dumps(BODY), "ReceiptHandle": "rh"}]
+    }
+
+    worker._receive_messages()
+
+    # A judging longer than the visibility timeout must not be redelivered
+    sqs.change_message_visibility.assert_called_with(
+        QueueUrl="test-submission-queue", ReceiptHandle="rh", VisibilityTimeout=300
+    )
+    calls = sqs.change_message_visibility.call_count
+    assert calls >= 2
+    time.sleep(0.05)
+    assert sqs.change_message_visibility.call_count == calls
+
+
+def test_failed_visibility_extension_does_not_stop_the_judging(
+    sqs, use_case, protection
+):
+    worker = SubmissionWorker(
+        sqs,
+        "test-submission-queue",
+        use_case,
+        protection,
+        visibility_extension_interval_s=0.01,
+    )
+    sqs.change_message_visibility.side_effect = RuntimeError("throttled")
+    use_case.execute.side_effect = lambda _submission: time.sleep(0.05)
+    sqs.receive_message.return_value = {
+        "Messages": [{"Body": json.dumps(BODY), "ReceiptHandle": "rh"}]
+    }
+
+    worker._receive_messages()
+
+    assert sqs.change_message_visibility.called
+    sqs.delete_message.assert_called_once()

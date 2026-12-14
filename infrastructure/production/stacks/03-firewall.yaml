@@ -18,8 +18,8 @@ Parameters:
 
   CoreSignInRateLimit:
     Type: Number
-    Description: Maximum sign-in requests (POST to a path ending in :sign-in) from one IP address in 5 minutes; above it the IP gets 429 responses on sign-in
-    Default: 100
+    Description: Maximum sign-in requests (POST to a path ending in :sign-in) from one IP address in 5 minutes; above it the IP gets 429 responses on sign-in. Contest venues put every contestant behind one IP and they all sign in at the start, so keep it above the contestants of the largest venue (a contest has up to 500 members) or allow the venue in CoreAllowedIpCidrs
+    Default: 1000
     MinValue: 10
 
   CoreRateLimit:
@@ -30,7 +30,7 @@ Parameters:
 
   CoreAllowedIpCidrs:
     Type: CommaDelimitedList
-    Description: IPv4 CIDR blocks, comma-separated, that skip every rule (for example a contest venue's public IP as 203.0.113.10/32); empty for none
+    Description: IPv4 CIDR blocks, comma-separated, that skip every rule, the rate limits included (for example a contest venue's public IP as 203.0.113.10/32, so its contestants can all sign in at the start); empty for none
     Default: ''
 
 Rules:

@@ -65,6 +65,8 @@ class AnswerClarificationService(
             .requireMemberType(Member.Type.ROOT, Member.Type.ADMIN, Member.Type.JUDGE)
             .throwIfErrors()
 
+        clarification.requireVersion(command.version)
+
         if (!contest.settings.isClarificationEnabled) {
             throw ForbiddenException("Clarifications are not enabled for this contest")
         }

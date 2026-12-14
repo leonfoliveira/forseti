@@ -40,12 +40,13 @@ describe("AxiosContestRepository", () => {
 
       const result =
         operation === "freeze"
-          ? repository.freeze("contest-42")
-          : repository.unfreeze("contest-42");
+          ? repository.freeze("contest-42", 7)
+          : repository.unfreeze("contest-42", 7);
 
       await expect(result).resolves.toBe(contest);
       expect(client.patch).toHaveBeenCalledWith(
         `/v1/contests/contest-42:${operation}`,
+        { data: { version: 7 } },
       );
     },
   );
@@ -59,12 +60,13 @@ describe("AxiosContestRepository", () => {
 
       const result =
         operation === "pause"
-          ? repository.pause("contest-42")
-          : repository.resume("contest-42");
+          ? repository.pause("contest-42", 7)
+          : repository.resume("contest-42", 7);
 
       await expect(result).resolves.toBe(contest);
       expect(client.patch).toHaveBeenCalledWith(
         `/v1/contests/contest-42:${operation}`,
+        { data: { version: 7 } },
       );
     },
   );
@@ -77,12 +79,13 @@ describe("AxiosContestRepository", () => {
       const repository = new AxiosContestRepository(client as never);
       const result =
         operation === "force-start"
-          ? repository.forceStart("contest-42")
-          : repository.forceEnd("contest-42");
+          ? repository.forceStart("contest-42", 7)
+          : repository.forceEnd("contest-42", 7);
 
       await expect(result).resolves.toBe(contest);
       expect(client.patch).toHaveBeenCalledWith(
         `/v1/contests/contest-42:${operation}`,
+        { data: { version: 7 } },
       );
     },
   );

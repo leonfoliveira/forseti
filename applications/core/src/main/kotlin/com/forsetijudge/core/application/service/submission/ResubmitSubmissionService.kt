@@ -4,7 +4,6 @@ import com.forsetijudge.core.application.helper.AuthenticationHelper
 import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.application.helper.ContestAuthorizer
 import com.forsetijudge.core.domain.entity.Member
-import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.entity.freeze
 import com.forsetijudge.core.domain.event.FrozenSubmissionEvent
 import com.forsetijudge.core.domain.event.SubmissionEvent
@@ -58,9 +57,9 @@ class ResubmitSubmissionService(
             .requireMemberType(Member.Type.ROOT, Member.Type.ADMIN, Member.Type.JUDGE)
             .throwIfErrors()
 
-        submission.status = Submission.Status.JUDGING
-        submission.answer = null
-        submission.recommendedAnswer = null
+        submission.requireVersion(command.version)
+
+        submission.startJudging()
 
         submissionRepository.save(submission)
         businessEventPublisher.publish(SubmissionEvent.Resubmitted(submission.id))

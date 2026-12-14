@@ -3,6 +3,7 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import { useToast } from "@/app/_lib/hook/useToast";
 import { PrintRequestsPageActions } from "@/app/[slug]/(dashboard)/_common/printRequests/PrintRequestsPageActions";
 import { Composition } from "@/config/composition";
+import { PrintRequestStatus } from "@/domain/enumerate/PrintRequestStatus";
 import { MockPrintRequestResponseDTO } from "@/test/mock/response/MockDTOs";
 import { renderWithProviders } from "@/test/render-with-providers";
 
@@ -92,6 +93,11 @@ describe("PrintRequestsPageActions", () => {
     await act(async () => {
       fireEvent.click(screen.getByTestId("complete-print-request-button"));
     });
+    expect(Composition.printRequestWriter.updateStatus).toHaveBeenCalledWith(
+      expect.anything(),
+      printRequest.id,
+      { status: PrintRequestStatus.COMPLETED, version: printRequest.version },
+    );
     expect(onUpdate).toHaveBeenCalledWith(printRequest);
   });
 

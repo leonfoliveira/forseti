@@ -17,6 +17,7 @@ import { Composition } from "@/config/composition";
 import { ListenerStatus } from "@/domain/enumerate/ListenerStatus";
 import { SubmissionStatus } from "@/domain/enumerate/SubmissionStatus";
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
+import { BalloonResponseDTO } from "@/port/dto/response/balloon/BalloonResponseDTO";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
 import { ContestUpdatedPayloadDTO } from "@/port/dto/response/contest/ContestUpdatedPayloadDTO";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
@@ -79,6 +80,8 @@ export function AdminDashboardProvider({
             CONTEST_UNFROZEN: receiveContestUnfrozen,
             PRINT_REQUEST_CREATED: receivePrintRequest,
             PRINT_REQUEST_UPDATED: receivePrintRequest,
+            BALLOON_CREATED: receiveBalloon,
+            BALLOON_UPDATED: receiveBalloon,
           },
           () => setListenerStatus(ListenerStatus.FAILURE),
           () => setListenerStatus(ListenerStatus.CONNECTED),
@@ -232,6 +235,11 @@ export function AdminDashboardProvider({
   function receivePrintRequest(printRequest: PrintRequestResponseDTO) {
     Composition.logger.debug(`Received print request: ${printRequest.id}`);
     dispatch(AdminDashboardSlice.actions.mergePrintRequest(printRequest));
+  }
+
+  function receiveBalloon(balloon: BalloonResponseDTO) {
+    Composition.logger.debug(`Received balloon: ${balloon.id}`);
+    dispatch(AdminDashboardSlice.actions.mergeBalloon(balloon));
   }
 
   function receiveContestPaused(

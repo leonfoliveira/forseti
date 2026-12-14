@@ -9,6 +9,8 @@ class Submission:
     """A submission to be judged."""
 
     submission_id: str
+    judging_id: str
+    """The judging attempt, echoed in the result so core ignores stale attempts."""
     language: Language
     code_id: str
     """The attachment holding the code to be run."""

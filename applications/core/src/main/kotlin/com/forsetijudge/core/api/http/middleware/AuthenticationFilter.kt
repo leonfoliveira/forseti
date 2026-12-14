@@ -12,11 +12,11 @@ import com.forsetijudge.core.port.input.usecase.contest.FindContestByIdUseCase
 import com.forsetijudge.core.port.input.usecase.contest.FindContestBySlugUseCase
 import com.forsetijudge.core.port.input.usecase.member.FindMemberByIdUseCase
 import com.forsetijudge.core.port.input.usecase.session.FindSessionByIdUseCase
+import com.forsetijudge.core.util.IpAddressUtil
 import com.forsetijudge.core.util.SafeLogger
 import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
-import org.apache.commons.net.util.SubnetUtils
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Lazy
 import org.springframework.http.HttpHeaders
@@ -62,6 +62,7 @@ class AuthenticationFilter(
     companion object {
         private val CONTEST_SLUG_PATTERN = Pattern.compile("^/v1/contests/slug/([^/:]+).*$")
         private val CONTEST_ID_PATTERN = Pattern.compile("^/v1/contests/([^/:]+).*$")
+        private val SSE_CONTEST_ID_PATTERN = Pattern.compile("^/v1/sse/contests/([^/:]+).*$")
     }
 
     @Transactional(readOnly = true)
@@ -101,7 +102,7 @@ class AuthenticationFilter(
                             // The member was removed from the contest after signing in
                             throw UnauthorizedException("Session member no longer exists")
                         }
-                    if (member.ip != null && member.ip != ip) {
+                    if (member.ip != null && (ip == null || !IpAddressUtil.isSameAddress(member.ip, ip))) {
                         safeLogger.info(
                             "Unauthorized IP access attempt: Member ID ${member.id} is trying to access from IP $ip, but is restricted to IP ${member.ip}.",
                         )
@@ -157,7 +158,12 @@ class AuthenticationFilter(
             )
         }
 
-        val idMatcher = CONTEST_ID_PATTERN.matcher(request.requestURI)
+        // SSE rooms of a contest stream its data, so they follow its IP rules too
+        val idMatcher =
+            CONTEST_ID_PATTERN
+                .matcher(request.requestURI)
+                .takeIf { it.matches() }
+                ?: SSE_CONTEST_ID_PATTERN.matcher(request.requestURI)
         if (idMatcher.matches()) {
             val idStr = idMatcher.group(1)
             val id =
@@ -227,13 +233,8 @@ class AuthenticationFilter(
             throw ForbiddenException("Could not find contest with ID: ${contest.id}")
         }
 
-        if (contest.ipCIDRs.none { cidr ->
-                SubnetUtils(cidr)
-                    .apply { isInclusiveHostCount = true }
-                    .info
-                    .isInRange(ip)
-            }
-        ) {
+        // IPv4 and IPv6 alike; an address outside every block, of any version, is refused
+        if (contest.ipCIDRs.none { cidr -> IpAddressUtil.isInRange(cidr, ip) }) {
             safeLogger.info("Unauthorized IP access attempt: IP $ip is not allowed for contest ID ${contest.id}.")
             throw ForbiddenException("Could not find contest with ID: ${contest.id}")
         }

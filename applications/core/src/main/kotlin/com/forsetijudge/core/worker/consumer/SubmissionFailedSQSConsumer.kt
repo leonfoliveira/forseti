@@ -28,11 +28,13 @@ class SubmissionFailedSQSConsumer(
         failSubmissionUseCase.execute(
             FailSubmissionUseCase.Command(
                 submissionId = parsedBody.submissionId,
+                judgingId = parsedBody.judgingId,
             ),
         )
     }
 
     data class Body(
         val submissionId: UUID,
+        val judgingId: UUID,
     )
 }

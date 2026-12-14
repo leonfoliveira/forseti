@@ -16,7 +16,9 @@
       "CONTEST_RESUMED": "response/contest-with-members-and-problems.schema.json",
       "CONTEST_UNFROZEN": "sse/contest-unfrozen-admin.schema.json",
       "PRINT_REQUEST_CREATED": "response/print-request.schema.json",
-      "PRINT_REQUEST_UPDATED": "response/print-request.schema.json"
+      "PRINT_REQUEST_UPDATED": "response/print-request.schema.json",
+      "BALLOON_CREATED": "response/balloon.schema.json",
+      "BALLOON_UPDATED": "response/balloon.schema.json"
     },
     "judge-dashboard": {
       "ANNOUNCEMENT_CREATED": "response/announcement.schema.json",
@@ -46,7 +48,9 @@
       "CONTEST_RESUMED": "response/contest.schema.json",
       "CONTEST_UNFROZEN": "sse/contest-unfrozen-staff.schema.json",
       "PRINT_REQUEST_CREATED": "response/print-request.schema.json",
-      "PRINT_REQUEST_UPDATED": "response/print-request.schema.json"
+      "PRINT_REQUEST_UPDATED": "response/print-request.schema.json",
+      "BALLOON_CREATED": "response/balloon.schema.json",
+      "BALLOON_UPDATED": "response/balloon.schema.json"
     },
     "auditor-dashboard": {
       "ANNOUNCEMENT_CREATED": "response/announcement.schema.json",
@@ -63,7 +67,9 @@
       "CONTEST_RESUMED": "response/contest.schema.json",
       "CONTEST_UNFROZEN": "sse/contest-unfrozen-judge.schema.json",
       "PRINT_REQUEST_CREATED": "response/print-request.schema.json",
-      "PRINT_REQUEST_UPDATED": "response/print-request.schema.json"
+      "PRINT_REQUEST_UPDATED": "response/print-request.schema.json",
+      "BALLOON_CREATED": "response/balloon.schema.json",
+      "BALLOON_UPDATED": "response/balloon.schema.json"
     },
     "contestant-dashboard": {
       "ANNOUNCEMENT_CREATED": "response/announcement.schema.json",

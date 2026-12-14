@@ -68,6 +68,7 @@ describe("SubmissionsPageRecommendedAnswer", () => {
       contest.id,
       submission.id,
       SubmissionAnswer.WRONG_ANSWER,
+      submission.version,
     );
     expect(useToast().success).toHaveBeenCalled();
     expect(onAccept).toHaveBeenCalledWith(updatedSubmission);

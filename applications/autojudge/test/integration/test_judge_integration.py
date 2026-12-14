@@ -237,6 +237,7 @@ def test_judge_publishes_expected_answer(
 
     body = {
         "submissionId": submission_id,
+        "judgingId": str(uuid.uuid4()),
         "language": language,
         "codeId": code_id,
         "codeFilename": code_path.name,
@@ -254,6 +255,7 @@ def test_judge_publishes_expected_answer(
     result = receive_judged(sqs, submission_id)
 
     assert result["submissionId"] == submission_id
+    assert result["judgingId"] == body["judgingId"]
     assert result["answer"] == expected
 
 
@@ -281,6 +283,7 @@ def judge_with_custom_checker(
     submission_id = str(uuid.uuid4())
     body = {
         "submissionId": submission_id,
+        "judgingId": str(uuid.uuid4()),
         "language": Language.PYTHON_312,
         "codeId": ids["code"],
         "codeFilename": code_path.name,

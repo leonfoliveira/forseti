@@ -18,6 +18,7 @@ create table if not exists contest
     auto_judge_mode          text      not null default 'ENABLED',
     is_clarification_enabled boolean   not null default false,
     is_print_request_enabled boolean   not null default false,
+    is_balloon_enabled       boolean   not null default false,
     is_spectator_enabled     boolean   not null default false
 );
 
@@ -59,6 +60,8 @@ create table if not exists contest_aud
     is_clarification_enabled_mod boolean   not null default false,
     is_print_request_enabled     boolean   not null default false,
     is_print_request_enabled_mod boolean   not null default false,
+    is_balloon_enabled           boolean   not null default false,
+    is_balloon_enabled_mod       boolean   not null default false,
     is_spectator_enabled         boolean   not null default false,
     is_spectator_enabled_mod     boolean   not null default false,
     primary key (rev, id),

@@ -16,8 +16,13 @@ headers {
 
 body:json {
   {
+    "version": {{submission_version}},
     "answer": "ACCEPTED"
   }
+}
+
+vars:post-response {
+  submission_version: res.body.version
 }
 
 settings {

@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.stereotype.Component
 import tools.jackson.databind.ObjectMapper
+import java.time.Duration
 import java.time.OffsetDateTime
 
 @Component
@@ -47,11 +48,13 @@ class SSERedisCacheStore(
                     .toDouble(),
             )
 
+        // Inactive rooms get no new message to clean them, so their key expires with its newest message
+        redisTemplate.expire(key, Duration.ofSeconds(ttlSeconds))
         clean(message.room)
     }
 
     /**
-     * Retrieves all SSEFanoutMessage for a given room that were cached after the specified timestamp.
+     * Retrieves all SSEFanoutMessage for a given room that were cached at or after the specified timestamp.
      *
      * @param room The room identifier to filter messages.
      * @param timestamp The timestamp to filter messages that were cached after this time.

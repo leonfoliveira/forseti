@@ -3,6 +3,8 @@ package com.forsetijudge.core.domain.model
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.model.Entitlement.ANNOUNCEMENT_CREATE
 import com.forsetijudge.core.domain.model.Entitlement.ATTACHMENT_CREATE
+import com.forsetijudge.core.domain.model.Entitlement.BALLOON_DELIVER
+import com.forsetijudge.core.domain.model.Entitlement.BALLOON_LIST
 import com.forsetijudge.core.domain.model.Entitlement.CLARIFICATION_ANSWER
 import com.forsetijudge.core.domain.model.Entitlement.CLARIFICATION_CREATE
 import com.forsetijudge.core.domain.model.Entitlement.CLARIFICATION_PUBLISH
@@ -45,6 +47,8 @@ class EntitlementTest {
                 PRINT_REQUEST_LIST,
                 SUBMISSION_LIST_FULL,
                 ANNOUNCEMENT_CREATE,
+                BALLOON_LIST,
+                BALLOON_DELIVER,
                 ATTACHMENT_CREATE,
                 CLARIFICATION_ANSWER,
                 CLARIFICATION_PUBLISH,
@@ -79,6 +83,8 @@ class EntitlementTest {
                 PRINT_REQUEST_LIST,
                 SUBMISSION_LIST_FULL,
                 ANNOUNCEMENT_CREATE,
+                BALLOON_LIST,
+                BALLOON_DELIVER,
                 ATTACHMENT_CREATE,
                 CLARIFICATION_ANSWER,
                 CLARIFICATION_PUBLISH,
@@ -130,6 +136,8 @@ class EntitlementTest {
             setOf(
                 PRINT_REQUEST_LIST,
                 SUBMISSION_LIST_WITH_CODE,
+                BALLOON_LIST,
+                BALLOON_DELIVER,
                 ATTACHMENT_CREATE,
                 DASHBOARD_STAFF_READ,
                 PRINT_REQUEST_CREATE,
@@ -148,6 +156,7 @@ class EntitlementTest {
             setOf(
                 PRINT_REQUEST_LIST,
                 SUBMISSION_LIST_FULL,
+                BALLOON_LIST,
                 DASHBOARD_AUDITOR_READ,
                 SESSION_READ,
                 SESSION_DELETE,

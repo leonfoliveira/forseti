@@ -15,6 +15,7 @@ interface JudgeSubmissionUseCase {
      * Command for updating the answer of a submission after it has been judged.
      *
      * @param submissionId The ID of the submission to be updated.
+     * @param judgingId The ID of the judging attempt this result belongs to.
      * @param answer The new answer to be set for the submission.
      * @param totalTestCases The total number of test cases for the submission.
      * @param approvedTestCases The number of test cases that passed for the submission.
@@ -25,6 +26,7 @@ interface JudgeSubmissionUseCase {
      */
     data class Command(
         val submissionId: UUID,
+        val judgingId: UUID,
         val answer: Submission.Answer,
         val totalTestCases: Int,
         val approvedTestCases: Int,

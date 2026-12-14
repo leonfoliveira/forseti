@@ -41,6 +41,7 @@ describe("SubmissionsPageActionJudge", () => {
       contest.id,
       submission.id,
       SubmissionAnswer.ACCEPTED,
+      submission.version,
     );
     expect(useToast().success).toHaveBeenCalled();
     expect(onJudge).toHaveBeenCalledWith(updatedSubmission);

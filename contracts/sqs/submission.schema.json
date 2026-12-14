@@ -8,6 +8,7 @@
   "required": [
     "contestId",
     "submissionId",
+    "judgingId",
     "language",
     "codeId",
     "codeFilename",
@@ -23,6 +24,11 @@
   "properties": {
     "contestId": { "type": "string", "format": "uuid" },
     "submissionId": { "type": "string", "format": "uuid" },
+    "judgingId": {
+      "description": "The judging attempt. It changes on every re-judge; the autojudge echoes it in its result, and core ignores results and failures of attempts other than the current one.",
+      "type": "string",
+      "format": "uuid"
+    },
     "language": { "enum": ["C_17", "CPP_17", "JAVA_21", "KOTLIN_2", "PYTHON_312", "NODE_22"] },
     "codeId": { "type": "string", "format": "uuid" },
     "codeFilename": { "type": "string", "minLength": 1 },
@@ -70,6 +76,7 @@
     {
       "contestId": "019b0000-0000-7000-8000-000000000001",
       "submissionId": "019b0000-0000-7000-8000-000000000002",
+      "judgingId": "019b0000-0000-7000-8000-0000000000a1",
       "language": "CPP_17",
       "codeId": "019b0000-0000-7000-8000-000000000003",
       "codeFilename": "main.cpp",
@@ -85,6 +92,7 @@
     {
       "contestId": "019b0000-0000-7000-8000-000000000001",
       "submissionId": "019b0000-0000-7000-8000-000000000005",
+      "judgingId": "019b0000-0000-7000-8000-0000000000a2",
       "language": "PYTHON_312",
       "codeId": "019b0000-0000-7000-8000-000000000003",
       "codeFilename": "main.py",
@@ -100,6 +108,7 @@
     {
       "contestId": "019b0000-0000-7000-8000-000000000001",
       "submissionId": "019b0000-0000-7000-8000-000000000006",
+      "judgingId": "019b0000-0000-7000-8000-0000000000a3",
       "language": "JAVA_21",
       "codeId": "019b0000-0000-7000-8000-000000000003",
       "codeFilename": "Main.java",

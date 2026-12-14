@@ -10,7 +10,8 @@ export type PaginatedList =
   | "memberSubmissions"
   | "announcements"
   | "clarifications"
-  | "printRequests";
+  | "printRequests"
+  | "balloons";
 
 /**
  * Whether each paginated list of a dashboard may have older items not loaded yet.
@@ -140,6 +141,7 @@ export class PaginationUtil {
       "announcements",
       "clarifications",
       "printRequests",
+      "balloons",
     ].includes(key);
   }
 }

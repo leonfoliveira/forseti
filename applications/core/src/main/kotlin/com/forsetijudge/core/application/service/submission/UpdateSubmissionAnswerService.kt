@@ -60,6 +60,8 @@ class UpdateSubmissionAnswerService(
             .requireMemberType(Member.Type.ROOT, Member.Type.ADMIN, Member.Type.JUDGE)
             .throwIfErrors()
 
+        submission.requireVersion(command.version)
+
         submission.status = Submission.Status.JUDGED
         submission.answer = command.answer
         submission.recommendedAnswer = null

@@ -50,6 +50,8 @@ class UpdateStatusPrintRequestService(
             .requireMemberType(Member.Type.ROOT, Member.Type.ADMIN, Member.Type.STAFF)
             .throwIfErrors()
 
+        printRequest.requireVersion(command.version)
+
         if (!contest.settings.isPrintRequestEnabled) {
             throw ForbiddenException("Print requests are not enabled for this contest")
         }

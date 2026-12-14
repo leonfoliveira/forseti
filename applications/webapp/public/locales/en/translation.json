@@ -42,7 +42,8 @@
           "printRequests": "Print Requests",
           "settings": "Settings",
           "about": "About",
-          "label": "Contest pages"
+          "label": "Contest pages",
+          "balloons": "Balloons"
         },
         "SkipLink": {
           "message": "Skip to main content"
@@ -81,6 +82,11 @@
           "error": "Could not load older items.",
           "retry": "Try again"
         }
+      }
+    },
+    "hook": {
+      "useErrorHandler": {
+        "conflict": "Someone else changed this since you loaded it. Reload the page and try again"
       }
     },
     "provider": {
@@ -350,7 +356,7 @@
             "autoFreezeAtBeforeStart": "Auto freeze date must be after the start date",
             "autoFreezeAtAfterEnd": "Auto freeze date must be before the end date",
             "autoFreezeAtFuture": "Auto freeze date must be in the future",
-            "ipCIDRsInvalid": "IP CIDRs are invalid",
+            "ipCIDRsInvalid": "IP CIDRs must be IPv4 or IPv6 blocks, such as 192.0.2.0/24 or 2001:db8::/32",
             "problemColorRequired": "Problem color is required",
             "problemColorInvalid": "Problem color is invalid",
             "problemTitleRequired": "Problem title is required",
@@ -391,11 +397,12 @@
             "memberLoginTooLong": "Member login must be at most 30 characters long",
             "memberPasswordRequired": "Member password is required",
             "memberPasswordTooLong": "Member password must be at most 30 characters long",
-            "memberIpInvalid": "Member IP is invalid"
+            "memberIpInvalid": "Member IP must be an IPv4 or IPv6 address"
           },
           "SettingsPage": {
             "saveSuccess": "Settings saved successfully",
             "saveError": "Failed to save settings",
+            "saveConflict": "The contest could not be saved: its slug is already used by another contest, or someone else changed the contest since you opened it. Check the slug, or reload the page and apply your changes again",
             "pageTitle": "Settings",
             "pageDescription": "Manage contest settings",
             "contestTab": "Contest",
@@ -442,6 +449,8 @@
             "descriptionIsClarificationEnabled": "Enable or disable the clarification feature.",
             "labelIsPrintRequestEnabled": "Print Request Enabled",
             "descriptionIsPrintRequestEnabled": "Enable or disable the print request feature.",
+            "labelIsBalloonEnabled": "Balloons Enabled",
+            "descriptionIsBalloonEnabled": "Give staff a balloon queue with one balloon for each problem a contestant solves.",
             "labelIsSpectatorEnabled": "Spectator Enabled",
             "descriptionIsSpectatorEnabled": "Enable or disable the spectator feature.",
             "buttonFreeze": "Freeze",
@@ -641,6 +650,24 @@
           "pageDescription": "Wait for the contest to start",
           "text1": "The contest has not started yet. Please wait for the contest to start.",
           "text2": "The page will automatically reload when the contest starts."
+        },
+        "balloons": {
+          "BalloonsPage": {
+            "title": "Balloons",
+            "subtitle": "Deliver a balloon of the problem's color for each problem a contestant solves.",
+            "headerSubmittedAt": "Solved At",
+            "headerContestant": "Contestant",
+            "headerProblem": "Problem",
+            "headerStatus": "Status",
+            "headerActions": "Actions",
+            "statusPending": "Pending",
+            "statusDelivered": "Delivered",
+            "empty": "No balloons yet."
+          },
+          "BalloonsPageDeliverButton": {
+            "deliver": "Deliver",
+            "deliverFailed": "Failed to mark the balloon as delivered"
+          }
         }
       },
       "about": {

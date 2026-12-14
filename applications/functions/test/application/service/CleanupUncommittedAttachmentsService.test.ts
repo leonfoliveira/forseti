@@ -44,8 +44,9 @@ describe("CleanupUncommittedAttachmentsService", () => {
       failed: 0,
       softDeleted: 2,
     });
+    // Twice the one-hour commit window, so a commit in progress at its end is never deleted
     expect(repository.findUncommittedIdsUpdatedBefore).toHaveBeenCalledWith(
-      new Date("2026-12-08T00:00:00Z"),
+      new Date("2026-12-07T23:00:00Z"),
       null,
       500,
     );

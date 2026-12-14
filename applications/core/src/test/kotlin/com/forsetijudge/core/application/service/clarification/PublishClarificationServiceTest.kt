@@ -4,6 +4,7 @@ import com.forsetijudge.core.application.TestAuthentication
 import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.event.ClarificationEvent
+import com.forsetijudge.core.domain.exception.ConflictException
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
@@ -39,6 +40,7 @@ class PublishClarificationServiceTest {
         PublishClarificationUseCase.Command(
             contestId = contest.id,
             clarificationId = clarification.id,
+            version = 1L,
         )
 
     @AfterEach
@@ -168,5 +170,20 @@ class PublishClarificationServiceTest {
         assertEquals(true, clarification.isPublic)
         verify(clarificationRepository).save(clarification)
         verify(businessEventPublisher).publish(ClarificationEvent.Published(clarification.id))
+    }
+
+    @Test
+    fun `rejects a change made from an outdated version`() {
+        TestAuthentication.setMember(member)
+        whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, command.contestId)).thenReturn(member)
+        whenever(clarificationRepository.findByIdAndContestId(command.clarificationId, command.contestId)).thenReturn(
+            clarification,
+        )
+
+        // Made from an outdated copy, so it would overwrite the changes made since
+        assertThrows<ConflictException> {
+            service.execute(command.copy(version = 99L))
+        }
     }
 }

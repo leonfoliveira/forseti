@@ -11,6 +11,7 @@ import com.forsetijudge.core.port.dto.response.dashboard.AuditorDashboardRespons
 import com.forsetijudge.core.port.dto.response.dashboard.toResponseDTO
 import com.forsetijudge.core.port.input.usecase.dashboard.BuildAuditorDashboardUseCase
 import com.forsetijudge.core.port.output.repository.AnnouncementRepository
+import com.forsetijudge.core.port.output.repository.BalloonRepository
 import com.forsetijudge.core.port.output.repository.ClarificationRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.ExecutionRepository
@@ -32,6 +33,7 @@ class BuildAuditorDashboardService(
     private val submissionRepository: SubmissionRepository,
     private val clarificationRepository: ClarificationRepository,
     private val printRequestRepository: PrintRequestRepository,
+    private val balloonRepository: BalloonRepository,
     private val leaderboardBuilder: LeaderboardBuilder,
 ) : BuildAuditorDashboardUseCase {
     private val logger = SafeLogger(this::class)
@@ -79,6 +81,12 @@ class BuildAuditorDashboardService(
                 announcements = announcementRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE),
                 clarifications = clarifications,
                 printRequests = printRequests,
+                balloons =
+                    if (contest.settings.isBalloonEnabled) {
+                        balloonRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)
+                    } else {
+                        emptyList()
+                    },
             )
 
         return dashboard.toResponseDTO()

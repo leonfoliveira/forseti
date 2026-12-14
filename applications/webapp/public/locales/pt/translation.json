@@ -42,7 +42,8 @@
           "printRequests": "Pedidos de Impressão",
           "settings": "Configurações",
           "about": "Sobre",
-          "label": "Páginas da competição"
+          "label": "Páginas da competição",
+          "balloons": "Balões"
         },
         "SkipLink": {
           "message": "Pular para o conteúdo principal"
@@ -81,6 +82,11 @@
           "error": "Não foi possível carregar os itens mais antigos.",
           "retry": "Tentar novamente"
         }
+      }
+    },
+    "hook": {
+      "useErrorHandler": {
+        "conflict": "Outra pessoa alterou isto desde que você carregou. Recarregue a página e tente novamente"
       }
     },
     "provider": {
@@ -350,7 +356,7 @@
             "autoFreezeAtBeforeStart": "A data de congelamento automático deve ser posterior à data de início",
             "autoFreezeAtAfterEnd": "A data de congelamento automático deve ser anterior à data de término",
             "autoFreezeAtFuture": "A data de congelamento automático deve estar no futuro",
-            "ipCIDRsInvalid": "Os CIDRs de IP são inválidos",
+            "ipCIDRsInvalid": "Os CIDRs de IP devem ser blocos IPv4 ou IPv6, como 192.0.2.0/24 ou 2001:db8::/32",
             "problemColorRequired": "A cor do problema é obrigatória",
             "problemColorInvalid": "A cor do problema é inválida",
             "problemTitleRequired": "O título do problema é obrigatório",
@@ -391,11 +397,12 @@
             "memberLoginTooLong": "O login do membro deve ter no máximo 30 caracteres",
             "memberPasswordRequired": "A senha do membro é obrigatória",
             "memberPasswordTooLong": "A senha do membro deve ter no máximo 30 caracteres",
-            "memberIpInvalid": "O IP do membro é inválido"
+            "memberIpInvalid": "O IP do membro deve ser um endereço IPv4 ou IPv6"
           },
           "SettingsPage": {
             "saveSuccess": "Configurações salvas com sucesso",
             "saveError": "Falha ao salvar as configurações",
+            "saveConflict": "Não foi possível salvar a competição: o slug já é usado por outra competição, ou outra pessoa alterou a competição desde que você a abriu. Verifique o slug, ou recarregue a página e aplique suas alterações novamente",
             "pageTitle": "Configurações",
             "pageDescription": "Gerenciar configurações da competição",
             "contestTab": "Competição",
@@ -442,6 +449,8 @@
             "descriptionIsClarificationEnabled": "Habilitar ou desabilitar as clarificações",
             "labelIsPrintRequestEnabled": "Pedidos de Impressão Habilitados",
             "descriptionIsPrintRequestEnabled": "Habilitar ou desabilitar as solicitações de impressão",
+            "labelIsBalloonEnabled": "Balões Habilitados",
+            "descriptionIsBalloonEnabled": "Dar à equipe uma fila de balões, com um balão para cada problema que um competidor resolve.",
             "labelIsSpectatorEnabled": "Espectadores Habilitados",
             "descriptionIsSpectatorEnabled": "Habilitar ou desabilitar o acesso de espectadores",
             "buttonFreeze": "Congelar",
@@ -641,6 +650,24 @@
           "pageDescription": "Aguarde o início da competição",
           "text1": "A competição ainda não começou. Por favor, aguarde o início da competição.",
           "text2": "A página será recarregada automaticamente quando a competição começar."
+        },
+        "balloons": {
+          "BalloonsPage": {
+            "title": "Balões",
+            "subtitle": "Entregue um balão da cor do problema para cada problema que um competidor resolve.",
+            "headerSubmittedAt": "Resolvido em",
+            "headerContestant": "Competidor",
+            "headerProblem": "Problema",
+            "headerStatus": "Status",
+            "headerActions": "Ações",
+            "statusPending": "Pendente",
+            "statusDelivered": "Entregue",
+            "empty": "Nenhum balão ainda."
+          },
+          "BalloonsPageDeliverButton": {
+            "deliver": "Entregar",
+            "deliverFailed": "Falha ao marcar o balão como entregue"
+          }
         }
       },
       "about": {

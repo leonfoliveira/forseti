@@ -11,6 +11,9 @@ enum class Entitlement {
 
     ATTACHMENT_CREATE,
 
+    BALLOON_LIST,
+    BALLOON_DELIVER,
+
     CLARIFICATION_CREATE,
     CLARIFICATION_ANSWER,
     CLARIFICATION_PUBLISH,
@@ -55,6 +58,8 @@ enum class Entitlement {
                     setOf(
                         ANNOUNCEMENT_CREATE,
                         ATTACHMENT_CREATE,
+                        BALLOON_LIST,
+                        BALLOON_DELIVER,
                         CLARIFICATION_ANSWER,
                         CLARIFICATION_PUBLISH,
                         CONTEST_LIST,
@@ -82,6 +87,8 @@ enum class Entitlement {
                     setOf(
                         ANNOUNCEMENT_CREATE,
                         ATTACHMENT_CREATE,
+                        BALLOON_LIST,
+                        BALLOON_DELIVER,
                         CLARIFICATION_ANSWER,
                         CLARIFICATION_PUBLISH,
                         CONTEST_UPDATE,
@@ -119,6 +126,8 @@ enum class Entitlement {
                 Member.Type.STAFF to
                     setOf(
                         ATTACHMENT_CREATE,
+                        BALLOON_LIST,
+                        BALLOON_DELIVER,
                         DASHBOARD_STAFF_READ,
                         PRINT_REQUEST_CREATE,
                         PRINT_REQUEST_UPDATE_STATUS,
@@ -129,6 +138,7 @@ enum class Entitlement {
                     ),
                 Member.Type.AUDITOR to
                     setOf(
+                        BALLOON_LIST,
                         DASHBOARD_AUDITOR_READ,
                         PRINT_REQUEST_LIST,
                         SESSION_READ,

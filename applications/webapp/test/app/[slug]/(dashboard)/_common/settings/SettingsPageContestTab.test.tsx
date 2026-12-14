@@ -60,6 +60,7 @@ describe("SettingsPageContestTab", () => {
     });
     fireEvent.click(screen.getByTestId("contest-clarification-enabled"));
     fireEvent.click(screen.getByTestId("contest-print-request-enabled"));
+    fireEvent.click(screen.getByTestId("contest-balloon-enabled"));
     fireEvent.click(screen.getByTestId("contest-spectator-enabled"));
 
     expect(form.current.getValues()).toEqual(
@@ -85,6 +86,7 @@ describe("SettingsPageContestTab", () => {
             autoJudgeMode: AutoJudgeMode.RECOMMEND_ALL,
             isClarificationEnabled: true,
             isPrintRequestEnabled: true,
+            isBalloonEnabled: true,
             isSpectatorEnabled: true,
           },
         }),
@@ -127,7 +129,10 @@ describe("SettingsPageContestTab", () => {
       );
     });
 
-    expect(Composition.contestWriter.freeze).toHaveBeenCalledWith(contest.id);
+    expect(Composition.contestWriter.freeze).toHaveBeenCalledWith(
+      contest.id,
+      contest.version,
+    );
     expect(useToast().success).toHaveBeenCalled();
     const { members, problems, ...contestFields } = updatedContest;
     expect(store.getState().adminDashboard.contest).toEqual(contestFields);
@@ -167,7 +172,10 @@ describe("SettingsPageContestTab", () => {
       );
     });
 
-    expect(Composition.contestWriter.freeze).toHaveBeenCalledWith(contest.id);
+    expect(Composition.contestWriter.freeze).toHaveBeenCalledWith(
+      contest.id,
+      contest.version,
+    );
     expect(useToast().error).toHaveBeenCalled();
   });
 
@@ -208,7 +216,10 @@ describe("SettingsPageContestTab", () => {
       );
     });
 
-    expect(Composition.contestWriter.unfreeze).toHaveBeenCalledWith(contest.id);
+    expect(Composition.contestWriter.unfreeze).toHaveBeenCalledWith(
+      contest.id,
+      contest.version,
+    );
     expect(useToast().success).toHaveBeenCalled();
     const { members, problems, ...contestFields } = updatedContest;
     expect(store.getState().adminDashboard.contest).toEqual(contestFields);
@@ -248,7 +259,10 @@ describe("SettingsPageContestTab", () => {
       );
     });
 
-    expect(Composition.contestWriter.unfreeze).toHaveBeenCalledWith(contest.id);
+    expect(Composition.contestWriter.unfreeze).toHaveBeenCalledWith(
+      contest.id,
+      contest.version,
+    );
     expect(useToast().error).toHaveBeenCalled();
   });
 
@@ -327,6 +341,7 @@ describe("SettingsPageContestTab", () => {
 
     expect(Composition.contestWriter.forceStart).toHaveBeenCalledWith(
       contest.id,
+      contest.version,
     );
     expect(useToast().success).toHaveBeenCalled();
     const { members, problems, ...contestFields } = updatedContest;
@@ -367,6 +382,7 @@ describe("SettingsPageContestTab", () => {
 
     expect(Composition.contestWriter.forceStart).toHaveBeenCalledWith(
       contest.id,
+      contest.version,
     );
     expect(useToast().error).toHaveBeenCalled();
   });
@@ -404,7 +420,10 @@ describe("SettingsPageContestTab", () => {
       );
     });
 
-    expect(Composition.contestWriter.forceEnd).toHaveBeenCalledWith(contest.id);
+    expect(Composition.contestWriter.forceEnd).toHaveBeenCalledWith(
+      contest.id,
+      contest.version,
+    );
     expect(useToast().success).toHaveBeenCalled();
     const { members, problems, ...contestFields } = updatedContest;
     expect(store.getState().adminDashboard.contest).toEqual(contestFields);
@@ -442,7 +461,10 @@ describe("SettingsPageContestTab", () => {
       );
     });
 
-    expect(Composition.contestWriter.forceEnd).toHaveBeenCalledWith(contest.id);
+    expect(Composition.contestWriter.forceEnd).toHaveBeenCalledWith(
+      contest.id,
+      contest.version,
+    );
     expect(useToast().error).toHaveBeenCalled();
   });
 
@@ -529,7 +551,10 @@ describe("SettingsPageContestTab", () => {
         );
       });
 
-      expect(Composition.contestWriter.pause).toHaveBeenCalledWith(contest.id);
+      expect(Composition.contestWriter.pause).toHaveBeenCalledWith(
+        contest.id,
+        contest.version,
+      );
       expect(useToast().success).toHaveBeenCalled();
       const { members, problems, ...contestFields } = updatedContest;
       expect(store.getState().adminDashboard.contest).toEqual(contestFields);
@@ -569,7 +594,10 @@ describe("SettingsPageContestTab", () => {
 
       await openAndConfirm();
 
-      expect(Composition.contestWriter.pause).toHaveBeenCalledWith(contest.id);
+      expect(Composition.contestWriter.pause).toHaveBeenCalledWith(
+        contest.id,
+        contest.version,
+      );
       expect(useToast().error).toHaveBeenCalled();
     });
 
@@ -605,7 +633,10 @@ describe("SettingsPageContestTab", () => {
         );
       });
 
-      expect(Composition.contestWriter.resume).toHaveBeenCalledWith(contest.id);
+      expect(Composition.contestWriter.resume).toHaveBeenCalledWith(
+        contest.id,
+        contest.version,
+      );
       expect(useToast().success).toHaveBeenCalled();
       expect(store.getState().contest).toEqual(updatedContest);
     });
@@ -639,7 +670,10 @@ describe("SettingsPageContestTab", () => {
 
       await openAndConfirm();
 
-      expect(Composition.contestWriter.resume).toHaveBeenCalledWith(contest.id);
+      expect(Composition.contestWriter.resume).toHaveBeenCalledWith(
+        contest.id,
+        contest.version,
+      );
       expect(useToast().error).toHaveBeenCalled();
     });
 

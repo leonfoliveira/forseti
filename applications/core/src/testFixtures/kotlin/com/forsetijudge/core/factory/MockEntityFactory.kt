@@ -2,6 +2,7 @@ package com.forsetijudge.core.factory
 
 import com.forsetijudge.core.domain.entity.Announcement
 import com.forsetijudge.core.domain.entity.Attachment
+import com.forsetijudge.core.domain.entity.Balloon
 import com.forsetijudge.core.domain.entity.Clarification
 import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Execution
@@ -195,5 +196,24 @@ object MockEntityFactory {
         member = member,
         attachment = attachment,
         status = status,
+    )
+
+    fun balloon(
+        id: UUID = UUID.randomUUID(),
+        contest: Contest = contest(),
+        member: Member = member(contest = contest),
+        problem: Problem = problem(contest = contest),
+        submission: Submission =
+            submission(member = member, problem = problem, answer = Submission.Answer.ACCEPTED),
+        deliveredAt: OffsetDateTime? = null,
+        version: Long = 1L,
+    ) = Balloon(
+        id = id,
+        contest = contest,
+        member = member,
+        problem = problem,
+        submission = submission,
+        deliveredAt = deliveredAt,
+        version = version,
     )
 }

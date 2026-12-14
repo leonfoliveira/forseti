@@ -22,6 +22,7 @@ interface UpdateStatusPrintRequestUseCase {
     data class Command(
         val contestId: UUID,
         val printRequestId: UUID,
+        val version: Long,
         val status: PrintRequest.Status,
     )
 }

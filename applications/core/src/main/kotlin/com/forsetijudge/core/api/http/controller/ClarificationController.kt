@@ -2,6 +2,7 @@ package com.forsetijudge.core.api.http.controller
 
 import com.forsetijudge.core.api.http.dto.request.clarification.AnswerClarificationRequestBody
 import com.forsetijudge.core.api.http.dto.request.clarification.CreateClarificationRequestBody
+import com.forsetijudge.core.api.http.dto.request.common.VersionRequestBodyDTO
 import com.forsetijudge.core.api.util.RequiresEntitlement
 import com.forsetijudge.core.domain.model.Entitlement
 import com.forsetijudge.core.port.dto.response.clarification.ClarificationResponseDTO
@@ -73,6 +74,7 @@ class ClarificationController(
                 AnswerClarificationUseCase.Command(
                     contestId = contestId,
                     clarificationId = clarificationId,
+                    version = body.version,
                     text = body.text,
                 ),
             )
@@ -84,6 +86,7 @@ class ClarificationController(
     fun publish(
         @PathVariable contestId: UUID,
         @PathVariable clarificationId: UUID,
+        @RequestBody body: VersionRequestBodyDTO,
     ): ResponseEntity<ClarificationResponseDTO> {
         logger.info("[POST] /v1/contests/{contestId}/clarifications/{clarificationId}/publish")
         val clarification =
@@ -91,6 +94,7 @@ class ClarificationController(
                 PublishClarificationUseCase.Command(
                     contestId = contestId,
                     clarificationId = clarificationId,
+                    version = body.version,
                 ),
             )
         return ResponseEntity.ok(clarification)

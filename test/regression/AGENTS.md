@@ -6,7 +6,7 @@ This file applies to `test/regression/` and all of its Playwright specifications
 
 - End-to-end regression suite for the Forseti contest workflow.
 - Runs against the dedicated telemetry-free Docker Compose regression environment (`infrastructure/regression/`), not just a unit or mocked application.
-- The default scenario creates a contest, adds role members, starts the contest, creates submissions and print requests, judges submissions, answers clarifications, and ends/freeze states.
+- The default scenario creates a contest, adds role members, starts the contest, creates submissions and print requests, judges submissions, answers clarifications, delivers the balloon of a solved problem, and ends/freeze states.
 - Node.js 26 and Playwright Chromium are used in CI.
 
 ## Local setup
@@ -124,7 +124,7 @@ The default web base URL is `http://localhost:5173`. The default API base URL is
 - `test/access.spec.ts`: independent role-access scenarios (dashboard tabs per
   role and the settings page by URL), set up through `ApiAdapter`.
 - `test/actor/`: page actors and role-specific page interactions.
-- `test/entity/`: typed contest, member, problem, submission, leaderboard, announcement, clarification, and print-request data.
+- `test/entity/`: typed contest, member, problem, submission, leaderboard, announcement, clarification, print-request, and balloon data.
 - `test/util/ApiAdapter.ts`: root sign-in and API setup, including
   `createStartedContest` for scenarios whose setup is not under test.
 - `test/util/DateUtil.ts`: date formatting helpers.

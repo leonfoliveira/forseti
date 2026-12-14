@@ -29,6 +29,7 @@ class SubmissionJudgedSQSConsumer(
         judgeSubmissionUseCase.execute(
             JudgeSubmissionUseCase.Command(
                 submissionId = parsedBody.submissionId,
+                judgingId = parsedBody.judgingId,
                 answer = parsedBody.answer,
                 totalTestCases = parsedBody.totalTestCases,
                 approvedTestCases = parsedBody.approvedTestCases,
@@ -42,6 +43,7 @@ class SubmissionJudgedSQSConsumer(
 
     data class Body(
         val submissionId: UUID,
+        val judgingId: UUID,
         val answer: Submission.Answer,
         val totalTestCases: Int,
         val approvedTestCases: Int,

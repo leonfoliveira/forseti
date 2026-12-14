@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/response/balloon.schema.json",
+  "title": "BalloonResponseDTO",
+  "description": "A balloon staff deliver to a contestant for the first accepted submission of a problem.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "createdAt",
+    "updatedAt",
+    "memberId",
+    "problemId",
+    "submissionId",
+    "submittedAt",
+    "version"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "../common.schema.json#/$defs/uuid"
+    },
+    "createdAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "updatedAt": {
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "memberId": {
+      "description": "The contestant who solved the problem.",
+      "$ref": "../common.schema.json#/$defs/uuid"
+    },
+    "problemId": {
+      "description": "The solved problem; its letter and color identify the balloon.",
+      "$ref": "../common.schema.json#/$defs/uuid"
+    },
+    "submissionId": {
+      "description": "The first accepted submission of the contestant on the problem.",
+      "$ref": "../common.schema.json#/$defs/uuid"
+    },
+    "submittedAt": {
+      "description": "When the accepted submission was made.",
+      "$ref": "../common.schema.json#/$defs/dateTime"
+    },
+    "deliveredAt": {
+      "description": "When staff delivered the balloon, or null while it waits in the queue.",
+      "anyOf": [
+        {
+          "$ref": "../common.schema.json#/$defs/dateTime"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "version": {
+      "$ref": "../common.schema.json#/$defs/version"
+    }
+  },
+  "examples": [
+    {
+      "id": "019b0000-0000-7000-8000-000000000090",
+      "createdAt": "2026-01-01T12:05:00.000Z",
+      "updatedAt": "2026-01-01T12:05:00.000Z",
+      "memberId": "019b0000-0000-7000-8000-000000000010",
+      "problemId": "019b0000-0000-7000-8000-000000000020",
+      "submissionId": "019b0000-0000-7000-8000-000000000030",
+      "submittedAt": "2026-01-01T12:00:00.000Z",
+      "deliveredAt": null,
+      "version": 1
+    }
+  ]
+}

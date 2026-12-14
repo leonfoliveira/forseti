@@ -10,6 +10,8 @@ import com.forsetijudge.core.domain.exception.ServiceUnavailableException
 import com.forsetijudge.core.domain.exception.UnauthorizedException
 import com.forsetijudge.core.util.SafeLogger
 import jakarta.validation.ConstraintViolationException
+import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
@@ -221,6 +223,28 @@ class GlobalExceptionHandler {
         return ResponseEntity
             .status(ex.statusCode)
             .body(ErrorResponseBodyDTO(ex.reason ?: "Request failed"))
+    }
+
+    /**
+     * Handles concurrent changes to the same entity, detected by its version (409).
+     */
+    @ExceptionHandler(OptimisticLockingFailureException::class)
+    fun handleOptimisticLockingFailureException(ex: OptimisticLockingFailureException): ResponseEntity<ErrorResponseBodyDTO> {
+        logger.info("Concurrent update conflict, message: ${ex.message}")
+        return ResponseEntity
+            .status(HttpStatus.CONFLICT)
+            .body(ErrorResponseBodyDTO("The data was changed by someone else. Reload it and try again"))
+    }
+
+    /**
+     * Handles database constraint violations, such as a unique value created twice at once (409).
+     */
+    @ExceptionHandler(DataIntegrityViolationException::class)
+    fun handleDataIntegrityViolationException(ex: DataIntegrityViolationException): ResponseEntity<ErrorResponseBodyDTO> {
+        logger.info("Data integrity conflict, message: ${ex.message}")
+        return ResponseEntity
+            .status(HttpStatus.CONFLICT)
+            .body(ErrorResponseBodyDTO("The data conflicts with existing data. Reload it and try again"))
     }
 
     /**

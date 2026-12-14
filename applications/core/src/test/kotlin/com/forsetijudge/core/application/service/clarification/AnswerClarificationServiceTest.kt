@@ -5,6 +5,7 @@ import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.domain.entity.Clarification
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.event.ClarificationEvent
+import com.forsetijudge.core.domain.exception.ConflictException
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
@@ -41,6 +42,7 @@ class AnswerClarificationServiceTest {
         AnswerClarificationUseCase.Command(
             contestId = IdGenerator.getUUID(),
             clarificationId = IdGenerator.getUUID(),
+            version = 1L,
             text = "This is the answer to the clarification.",
         )
     val member = MockEntityFactory.member()
@@ -190,5 +192,23 @@ class AnswerClarificationServiceTest {
                 assertEquals(ClarificationEvent.Answered(clarification.id), event)
             },
         )
+    }
+
+    @Test
+    fun `rejects a change made from an outdated version`() {
+        val contest = MockEntityFactory.contest(id = command.contestId)
+        val member = MockEntityFactory.member(type = Member.Type.ADMIN, contest = contest)
+        val clarification = MockEntityFactory.clarification(contest = contest, answer = null)
+        TestAuthentication.setMember(member)
+        whenever(contestRepository.findById(command.contestId)).thenReturn(contest)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(member.id, contest.id)).thenReturn(member)
+        whenever(clarificationRepository.findByIdAndContestId(command.clarificationId, contest.id)).thenReturn(
+            clarification,
+        )
+
+        // Made from an outdated copy, so it would overwrite the changes made since
+        assertThrows<ConflictException> {
+            service.execute(command.copy(version = 99L))
+        }
     }
 }

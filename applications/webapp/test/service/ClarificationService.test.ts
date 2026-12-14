@@ -43,11 +43,12 @@ describe("ClarificationService", () => {
     };
     const service = new ClarificationService(repository as never);
 
-    const result = await service.publish("contest-1", "clarification-1");
+    const result = await service.publish("contest-1", "clarification-1", 3);
 
     expect(repository.publish).toHaveBeenCalledWith(
       "contest-1",
       "clarification-1",
+      3,
     );
     expect(result).toEqual(clarification);
   });

@@ -43,6 +43,14 @@ class FailSubmissionService(
             return
         }
 
+        if (submission.judgingId != command.judgingId) {
+            logger.info(
+                "Failure of judging attempt ${command.judgingId} is not the current attempt " +
+                    "${submission.judgingId} of submission with id: ${submission.id}. Skipping failing submission.",
+            )
+            return
+        }
+
         submission.status = Submission.Status.FAILED
 
         submissionRepository.save(submission)

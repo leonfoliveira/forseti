@@ -68,6 +68,7 @@ class PrintRequestController(
                 UpdateStatusPrintRequestUseCase.Command(
                     contestId = contestId,
                     printRequestId = printRequestId,
+                    version = body.version,
                     status = body.status,
                 ),
             )

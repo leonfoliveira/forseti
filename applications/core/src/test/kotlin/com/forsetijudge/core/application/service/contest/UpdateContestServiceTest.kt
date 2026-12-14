@@ -5,6 +5,7 @@ import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.application.helper.attachment.AttachmentCommiter
 import com.forsetijudge.core.application.helper.problem.TestCasesValidator
 import com.forsetijudge.core.application.helper.session.SessionDeleter
+import com.forsetijudge.core.application.helper.session.SessionUpdater
 import com.forsetijudge.core.domain.entity.Attachment
 import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
@@ -53,6 +54,7 @@ class UpdateContestServiceTest {
     private val validator = mock<TestCasesValidator>()
     private val committer = mock<AttachmentCommiter>()
     private val sessionDeleter = mock<SessionDeleter>()
+    private val sessionUpdater = mock<SessionUpdater>()
     private val events = mock<BusinessEventPublisher>()
     private val service =
         UpdateContestService(
@@ -64,6 +66,7 @@ class UpdateContestServiceTest {
             validator,
             committer,
             sessionDeleter,
+            sessionUpdater,
             events,
             dateTimeUtil = TestDateTimeUtil.system(),
         )
@@ -84,6 +87,7 @@ class UpdateContestServiceTest {
         val command =
             UpdateContestUseCase.Command(
                 contestId = contest.id,
+                version = contest.version,
                 slug = "updated",
                 title = "Updated title",
                 languages = listOf(Submission.Language.JAVA_21),
@@ -96,6 +100,7 @@ class UpdateContestServiceTest {
                         autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                         isClarificationEnabled = true,
                         isPrintRequestEnabled = true,
+                        isBalloonEnabled = true,
                         isSpectatorEnabled = true,
                     ),
                 members = emptyList(),
@@ -132,6 +137,7 @@ class UpdateContestServiceTest {
         val command =
             UpdateContestUseCase.Command(
                 contestId = contest.id,
+                version = contest.version,
                 slug = contest.slug,
                 title = contest.title,
                 languages = contest.languages,
@@ -144,6 +150,7 @@ class UpdateContestServiceTest {
                         autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                         isClarificationEnabled = true,
                         isPrintRequestEnabled = true,
+                        isBalloonEnabled = true,
                         isSpectatorEnabled = true,
                     ),
                 members = emptyList(),
@@ -179,6 +186,7 @@ class UpdateContestServiceTest {
         val command =
             UpdateContestUseCase.Command(
                 contestId = contest.id,
+                version = contest.version,
                 slug = contest.slug,
                 title = contest.title,
                 languages = contest.languages,
@@ -191,6 +199,7 @@ class UpdateContestServiceTest {
                         autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                         isClarificationEnabled = true,
                         isPrintRequestEnabled = true,
+                        isBalloonEnabled = true,
                         isSpectatorEnabled = true,
                     ),
                 members = emptyList(),
@@ -282,6 +291,7 @@ class UpdateContestServiceTest {
         val command =
             UpdateContestUseCase.Command(
                 contestId = contest.id,
+                version = contest.version,
                 slug = contest.slug,
                 title = contest.title,
                 languages = contest.languages,
@@ -294,6 +304,7 @@ class UpdateContestServiceTest {
                         autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                         isClarificationEnabled = true,
                         isPrintRequestEnabled = true,
+                        isBalloonEnabled = true,
                         isSpectatorEnabled = true,
                     ),
                 members = emptyList(),
@@ -363,6 +374,7 @@ class UpdateContestServiceTest {
         val command =
             UpdateContestUseCase.Command(
                 contestId = contest.id,
+                version = contest.version,
                 slug = contest.slug,
                 title = contest.title,
                 languages = contest.languages,
@@ -375,6 +387,7 @@ class UpdateContestServiceTest {
                         autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                         isClarificationEnabled = true,
                         isPrintRequestEnabled = true,
+                        isBalloonEnabled = true,
                         isSpectatorEnabled = true,
                     ),
                 members = emptyList(),
@@ -419,6 +432,7 @@ class UpdateContestServiceTest {
         val command =
             UpdateContestUseCase.Command(
                 contestId = contest.id,
+                version = contest.version,
                 slug = contest.slug,
                 title = contest.title,
                 languages = contest.languages,
@@ -431,6 +445,7 @@ class UpdateContestServiceTest {
                         autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                         isClarificationEnabled = true,
                         isPrintRequestEnabled = true,
+                        isBalloonEnabled = true,
                         isSpectatorEnabled = true,
                     ),
                 members =
@@ -490,6 +505,107 @@ class UpdateContestServiceTest {
         assertEquals("192.0.2.2", existing.ip)
         verify(members).saveAll(listOf(existing))
         verify(sessionDeleter, never()).deleteByMember(any())
+        // The member's session carries the type, which changed
+        verify(sessionUpdater).updateMember(existing)
+    }
+
+    @Test
+    fun `keeps the session of members whose type and name did not change`() {
+        val startAt = OffsetDateTime.now().plusHours(1).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        val contest = MockEntityFactory.contest(startAt = startAt, endAt = startAt.plusHours(1))
+        val existing = MockEntityFactory.member(contest = contest, login = "alice", type = Member.Type.CONTESTANT)
+        val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
+        TestAuthentication.setMember(admin)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
+        whenever(members.findAllByContestId(contest.id)).thenReturn(listOf(existing))
+
+        service.execute(
+            command(contest).copy(
+                members =
+                    listOf(
+                        UpdateContestUseCase.Command.Member(
+                            id = existing.id,
+                            type = existing.type,
+                            name = existing.name,
+                            login = "alice2",
+                        ),
+                    ),
+            ),
+        )
+
+        verify(sessionUpdater, never()).updateMember(any())
+    }
+
+    @Test
+    fun `rejects renaming a member to the root login`() {
+        val startAt = OffsetDateTime.now().plusHours(1).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        val contest = MockEntityFactory.contest(startAt = startAt, endAt = startAt.plusHours(1))
+        val existing = MockEntityFactory.member(contest = contest, login = "alice")
+        val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
+        TestAuthentication.setMember(admin)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
+        whenever(members.findAllByContestId(contest.id)).thenReturn(listOf(existing))
+
+        assertThrows<ForbiddenException> {
+            service.execute(
+                command(contest).copy(
+                    members =
+                        listOf(
+                            UpdateContestUseCase.Command.Member(
+                                id = existing.id,
+                                type = existing.type,
+                                name = existing.name,
+                                login = Member.ROOT_LOGIN,
+                            ),
+                        ),
+                ),
+            )
+        }
+
+        assertEquals("alice", existing.login)
+        verify(contests, never()).save(any())
+    }
+
+    @Test
+    fun `rejects an update made from an outdated version of the contest`() {
+        val startAt = OffsetDateTime.now().plusHours(1).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        val contest = MockEntityFactory.contest(startAt = startAt, endAt = startAt.plusHours(1))
+        contest.version = 3
+        val existing = MockEntityFactory.member(contest = contest, login = "alice")
+        val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
+        TestAuthentication.setMember(admin)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
+        whenever(members.findAllByContestId(contest.id)).thenReturn(listOf(existing))
+
+        // Saved from a copy without the member another administrator added since
+        assertThrows<ConflictException> {
+            service.execute(command(contest).copy(version = 2, members = emptyList()))
+        }
+
+        verify(members, never()).deleteAll(any())
+        verify(sessionDeleter, never()).deleteByMember(any())
+        verify(contests, never()).save(any())
+    }
+
+    @Test
+    fun `changes the contest version even when only its members change`() {
+        val startAt = OffsetDateTime.now().plusHours(1).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        val contest = MockEntityFactory.contest(startAt = startAt, endAt = startAt.plusHours(1))
+        contest.updatedAt = OffsetDateTime.now().minusHours(1)
+        val previousUpdatedAt = contest.updatedAt
+        val admin = MockEntityFactory.member(contest = contest, type = Member.Type.ADMIN)
+        TestAuthentication.setMember(admin)
+        whenever(contests.findById(contest.id)).thenReturn(contest)
+        whenever(members.findByIdAndContestIdOrRoot(admin.id, contest.id)).thenReturn(admin)
+
+        service.execute(command(contest))
+
+        // A dirty contest row makes JPA increment its version
+        assertTrue(contest.updatedAt.isAfter(previousUpdatedAt))
+        verify(contests).save(contest)
     }
 
     @Test
@@ -531,6 +647,7 @@ class UpdateContestServiceTest {
     private fun command(contest: Contest) =
         UpdateContestUseCase.Command(
             contestId = contest.id,
+            version = contest.version,
             slug = contest.slug,
             title = contest.title,
             languages = contest.languages,
@@ -543,6 +660,7 @@ class UpdateContestServiceTest {
                     autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                     isClarificationEnabled = true,
                     isPrintRequestEnabled = true,
+                    isBalloonEnabled = true,
                     isSpectatorEnabled = true,
                 ),
             members = emptyList(),
@@ -559,6 +677,7 @@ class UpdateContestServiceTest {
         val command =
             UpdateContestUseCase.Command(
                 contestId = contest.id,
+                version = contest.version,
                 slug = "next",
                 title = "Next contest",
                 languages = listOf(Submission.Language.CPP_17),
@@ -571,6 +690,7 @@ class UpdateContestServiceTest {
                         autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                         isClarificationEnabled = true,
                         isPrintRequestEnabled = true,
+                        isBalloonEnabled = true,
                         isSpectatorEnabled = true,
                     ),
                 members =
@@ -612,6 +732,7 @@ class UpdateContestServiceTest {
                 validator,
                 committer,
                 sessionDeleter,
+                sessionUpdater,
                 events,
                 dateTimeUtil = TestDateTimeUtil.fixed(now),
             )
@@ -631,6 +752,7 @@ class UpdateContestServiceTest {
             fixedService.execute(
                 UpdateContestUseCase.Command(
                     contestId = contest.id,
+                    version = contest.version,
                     slug = slug,
                     title = contest.title,
                     languages = contest.languages,
@@ -643,6 +765,7 @@ class UpdateContestServiceTest {
                             autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                             isClarificationEnabled = true,
                             isPrintRequestEnabled = true,
+                            isBalloonEnabled = true,
                             isSpectatorEnabled = true,
                         ),
                     members = emptyList(),
@@ -708,6 +831,7 @@ class UpdateContestServiceTest {
         val command =
             UpdateContestUseCase.Command(
                 contestId,
+                1L,
                 "slug",
                 "Title",
                 listOf(Submission.Language.CPP_17),
@@ -719,6 +843,7 @@ class UpdateContestServiceTest {
                     autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                     isClarificationEnabled = true,
                     isPrintRequestEnabled = true,
+                    isBalloonEnabled = true,
                     isSpectatorEnabled = true,
                 ),
                 emptyList(),

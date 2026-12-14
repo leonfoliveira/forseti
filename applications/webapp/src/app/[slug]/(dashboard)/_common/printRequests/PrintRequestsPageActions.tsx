@@ -58,7 +58,7 @@ export function PrintRequestsPageActions({ printRequest, onUpdate }: Props) {
         await Composition.printRequestWriter.updateStatus(
           contestId,
           printRequest.id,
-          { status },
+          { status, version: printRequest.version },
         );
       onUpdate(updatedPrintRequest);
       loadableState.finish();

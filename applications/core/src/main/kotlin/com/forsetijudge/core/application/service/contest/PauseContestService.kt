@@ -55,6 +55,8 @@ class PauseContestService(
             .requireContestNotPaused()
             .throwIfErrors()
 
+        contest.requireVersion(command.version)
+
         contest.pausedAt = now
         contestRepository.save(contest)
         businessEventPublisher.publish(ContestEvent.Paused(contest.id))

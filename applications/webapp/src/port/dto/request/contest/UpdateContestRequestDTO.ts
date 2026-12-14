@@ -5,6 +5,10 @@ import { SubmissionLanguage } from "@/domain/enumerate/SubmissionLanguage";
 import { AttachmentResponseDTO } from "@/port/dto/response/attachment/AttachmentResponseDTO";
 
 export type UpdateContestRequestDTO = {
+  /**
+   * The version of the contest the update was made from; core refuses an outdated one with a conflict.
+   */
+  version: number;
   slug: string;
   title: string;
   languages: SubmissionLanguage[];
@@ -16,6 +20,7 @@ export type UpdateContestRequestDTO = {
     autoJudgeMode: AutoJudgeMode;
     isClarificationEnabled: boolean;
     isPrintRequestEnabled: boolean;
+    isBalloonEnabled: boolean;
     isSpectatorEnabled: boolean;
   };
   members: {

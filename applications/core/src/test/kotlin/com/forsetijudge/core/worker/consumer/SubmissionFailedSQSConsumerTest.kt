@@ -18,12 +18,13 @@ class SubmissionFailedSQSConsumerTest {
     @Test
     fun `should call failSubmissionUseCase when listen is called with valid body`() {
         val submissionId = IdGenerator.getUUID()
-        val body = SubmissionFailedSQSConsumer.Body(submissionId)
+        val judgingId = IdGenerator.getUUID()
+        val body = SubmissionFailedSQSConsumer.Body(submissionId, judgingId)
 
         consumer.handle(objectMapper.writeValueAsString(body))
 
         verify(failSubmissionUseCase).execute(
-            FailSubmissionUseCase.Command(submissionId),
+            FailSubmissionUseCase.Command(submissionId, judgingId),
         )
     }
 }

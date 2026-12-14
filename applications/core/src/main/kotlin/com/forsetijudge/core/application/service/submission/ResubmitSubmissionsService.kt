@@ -4,7 +4,6 @@ import com.forsetijudge.core.application.helper.AuthenticationHelper
 import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.application.helper.ContestAuthorizer
 import com.forsetijudge.core.domain.entity.Member
-import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.domain.entity.freeze
 import com.forsetijudge.core.domain.event.FrozenSubmissionEvent
 import com.forsetijudge.core.domain.event.SubmissionEvent
@@ -81,11 +80,7 @@ class ResubmitSubmissionsService(
             return emptyList()
         }
 
-        submissions.forEach {
-            it.status = Submission.Status.JUDGING
-            it.answer = null
-            it.recommendedAnswer = null
-        }
+        submissions.forEach { it.startJudging() }
         submissionRepository.saveAll(submissions)
         businessEventPublisher.publish(
             SubmissionEvent.BulkResubmitted(contestId = contest.id, submissionIds = submissions.map { it.id }),

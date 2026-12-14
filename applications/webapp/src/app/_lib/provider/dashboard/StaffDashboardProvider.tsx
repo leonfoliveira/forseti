@@ -16,6 +16,7 @@ import { useAppDispatch, useAppSelector } from "@/app/_lib/store/Store";
 import { Composition } from "@/config/composition";
 import { ListenerStatus } from "@/domain/enumerate/ListenerStatus";
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
+import { BalloonResponseDTO } from "@/port/dto/response/balloon/BalloonResponseDTO";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
 import { ContestResponseDTO } from "@/port/dto/response/contest/ContestResponseDTO";
 import { ContestUpdatedPayloadDTO } from "@/port/dto/response/contest/ContestUpdatedPayloadDTO";
@@ -76,6 +77,8 @@ export function StaffDashboardProvider({
             CONTEST_UNFROZEN: receiveContestUnfrozen,
             PRINT_REQUEST_CREATED: receivePrintRequest,
             PRINT_REQUEST_UPDATED: receivePrintRequest,
+            BALLOON_CREATED: receiveBalloon,
+            BALLOON_UPDATED: receiveBalloon,
           },
           () => setListenerStatus(ListenerStatus.FAILURE),
           () => setListenerStatus(ListenerStatus.CONNECTED),
@@ -200,6 +203,11 @@ export function StaffDashboardProvider({
   function receivePrintRequest(printRequest: PrintRequestResponseDTO) {
     Composition.logger.debug(`Received print request: ${printRequest.id}`);
     dispatch(StaffDashboardSlice.actions.mergePrintRequest(printRequest));
+  }
+
+  function receiveBalloon(balloon: BalloonResponseDTO) {
+    Composition.logger.debug(`Received balloon: ${balloon.id}`);
+    dispatch(StaffDashboardSlice.actions.mergeBalloon(balloon));
   }
 
   function receiveContestPaused(contest: ContestResponseDTO) {

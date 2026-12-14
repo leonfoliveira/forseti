@@ -14,6 +14,7 @@ import {
 import { Announcement } from "@/test/entity/Announcement";
 import { Clarification } from "@/test/entity/Clarification";
 import { PrintRequest, PrintRequestStatus } from "@/test/entity/PrintRequest";
+import { Balloon, BalloonStatus } from "@/test/entity/Balloon";
 
 /**
  * This test covers the default behaviour of a contest
@@ -204,6 +205,13 @@ test("Default contest behaviour", async ({ page }) => {
     await adminActor.signOut(contest);
   });
 
+  // One balloon per contestant and problem, kept when the judge changes the verdict and resubmits
+  const balloon: Balloon = {
+    member: contestantMember,
+    problem: problem,
+    status: BalloonStatus.PENDING,
+  };
+
   await test.step("Contestant submits, requests prints, asks a clarification and checks the dashboard", async () => {
     await contestantActor.signIn(contest);
     await contestantActor.checkHeader(contest);
@@ -223,7 +231,9 @@ test("Default contest behaviour", async ({ page }) => {
     await contestantActonOnLeaderboard.checkLeaderboard(leaderboard);
     const contestantActonOnClarificationsPage =
       await contestantActonOnLeaderboard.navigateToClarificationsPage(contest);
-    await contestantActonOnClarificationsPage.createClarification(clarification);
+    await contestantActonOnClarificationsPage.createClarification(
+      clarification,
+    );
     const contestantActonOnAnnouncements =
       await contestantActonOnLeaderboard.navigateToAnnouncements(contest);
     await contestantActonOnAnnouncements.checkAnnouncements([announcement]);
@@ -283,6 +293,17 @@ test("Default contest behaviour", async ({ page }) => {
     await staffActorOnPrintRequestsPage.completePrintRequest(1);
     submissionPrintRequest.status = PrintRequestStatus.COMPLETED;
     await staffActorOnPrintRequestsPage.signOut(contest);
+  });
+
+  await test.step("Staff delivers the balloon of the solved problem", async () => {
+    await staffActor.signIn(contest);
+    const staffActorOnBalloonsPage =
+      await staffActor.navigateToBalloonsPage(contest);
+    await staffActorOnBalloonsPage.checkBalloons([balloon]);
+    await staffActorOnBalloonsPage.deliverBalloon(0);
+    balloon.status = BalloonStatus.DELIVERED;
+    await staffActorOnBalloonsPage.checkBalloons([balloon]);
+    await staffActorOnBalloonsPage.signOut(contest);
   });
 
   await test.step("Admin resubmits every submission", async () => {

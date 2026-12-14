@@ -36,6 +36,7 @@ describe("SubmissionsPageActionResubmit", () => {
     expect(Composition.submissionWriter.resubmit).toHaveBeenCalledWith(
       contest.id,
       submission.id,
+      submission.version,
     );
     expect(onResubmit).toHaveBeenCalledWith(updatedSubmission);
     expect(onClose).toHaveBeenCalled();

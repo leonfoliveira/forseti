@@ -181,6 +181,11 @@ Do not weaken Docker sandbox isolation casually. Changes to `DockerSandbox` must
   (local, regression) it does nothing, and agent failures are only logged.
 - `gunicorn.conf.py` stops the worker on shutdown and waits up to `graceful_timeout`
   for the current submission; keep it below the ECS `StopTimeout` of the container.
+- While a message is being judged, `SubmissionWorker` extends its SQS visibility timeout from a background
+  thread (`visibility_extension_interval_s`, every 60 s by default, to 300 s), so a long judging is never delivered
+  to another worker. A failed extension is only logged; the judging goes on.
+- Echo the message's `judgingId` in the judged message: core uses it to skip results of an earlier judging
+  attempt.
 - `SubmissionWorker._handle_body()` must validate messages through `SubmissionMessage` before judging;
   an invalid message (for example an unknown language) is not deleted, so it reaches the dead-letter queue.
 - Trace context extraction and propagation must remain intact across SQS receive/process/send paths.

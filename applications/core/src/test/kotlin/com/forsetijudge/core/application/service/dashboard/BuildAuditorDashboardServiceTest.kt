@@ -3,6 +3,7 @@ package com.forsetijudge.core.application.service.dashboard
 import com.forsetijudge.core.application.TestAuthentication
 import com.forsetijudge.core.application.helper.leaderboard.LeaderboardBuilder
 import com.forsetijudge.core.domain.Params
+import com.forsetijudge.core.domain.entity.Contest
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
@@ -10,6 +11,7 @@ import com.forsetijudge.core.factory.MockEntityFactory
 import com.forsetijudge.core.factory.MockModelFactory
 import com.forsetijudge.core.port.input.usecase.dashboard.BuildAuditorDashboardUseCase
 import com.forsetijudge.core.port.output.repository.AnnouncementRepository
+import com.forsetijudge.core.port.output.repository.BalloonRepository
 import com.forsetijudge.core.port.output.repository.ClarificationRepository
 import com.forsetijudge.core.port.output.repository.ContestRepository
 import com.forsetijudge.core.port.output.repository.ExecutionRepository
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -39,6 +42,7 @@ class BuildAuditorDashboardServiceTest {
     private val submissionRepository = mock<SubmissionRepository>()
     private val clarificationRepository = mock<ClarificationRepository>()
     private val printRequestRepository = mock<PrintRequestRepository>()
+    private val balloonRepository = mock<BalloonRepository>()
     private val leaderboardBuilder = mock<LeaderboardBuilder>()
     private val service =
         BuildAuditorDashboardService(
@@ -50,6 +54,7 @@ class BuildAuditorDashboardServiceTest {
             submissionRepository,
             clarificationRepository,
             printRequestRepository,
+            balloonRepository,
             leaderboardBuilder,
         )
 
@@ -149,5 +154,22 @@ class BuildAuditorDashboardServiceTest {
             service.execute(BuildAuditorDashboardUseCase.Command(contest.id))
         }
         verify(leaderboardBuilder, never()).get(any(), any())
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `includes the balloon queue only when it is enabled`(isBalloonEnabled: Boolean) {
+        val contest = MockEntityFactory.contest(settings = Contest.Settings(isBalloonEnabled = isBalloonEnabled))
+        val member = MockEntityFactory.member(contest = contest, type = Member.Type.AUDITOR)
+        TestAuthentication.setMember(member)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
+        whenever(memberRepository.findByIdAndContestId(member.id, contest.id)).thenReturn(member)
+        whenever(leaderboardBuilder.get(eq(contest), any())).thenReturn(MockModelFactory.leaderboard(contestId = contest.id))
+        val balloon = MockEntityFactory.balloon(contest = contest)
+        whenever(balloonRepository.findPageByContestId(contest.id, null, Params.PAGE_SIZE)).thenReturn(listOf(balloon))
+
+        val result = service.execute(BuildAuditorDashboardUseCase.Command(contest.id))
+
+        assertEquals(if (isBalloonEnabled) listOf(balloon.id) else emptyList(), result.balloons.map { it.id })
     }
 }

@@ -69,19 +69,22 @@ describe("SubmissionService", () => {
         "contest-42",
         "submission-7",
         SubmissionAnswer.WRONG_ANSWER,
+        3,
       ),
     ).resolves.toBe(submission);
-    await expect(service.resubmit("contest-42", "submission-7")).resolves.toBe(
-      submission,
-    );
+    await expect(
+      service.resubmit("contest-42", "submission-7", 3),
+    ).resolves.toBe(submission);
     expect(repository.updateAnswer).toHaveBeenCalledWith(
       "contest-42",
       "submission-7",
       SubmissionAnswer.WRONG_ANSWER,
+      3,
     );
     expect(repository.resubmit).toHaveBeenCalledWith(
       "contest-42",
       "submission-7",
+      3,
     );
 
     const filters = { memberId: "member-1", status: SubmissionStatus.FAILED };

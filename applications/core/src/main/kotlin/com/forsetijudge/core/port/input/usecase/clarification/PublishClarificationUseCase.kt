@@ -21,5 +21,6 @@ interface PublishClarificationUseCase {
     data class Command(
         val contestId: UUID,
         val clarificationId: UUID,
+        val version: Long,
     )
 }

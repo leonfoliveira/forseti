@@ -3,6 +3,7 @@ import { S3BucketRepository } from "@/adapter/axios/bucket/S3BucketRepository";
 import { AxiosAnnouncementRepository } from "@/adapter/axios/repository/AxiosAnnouncementRepository";
 import { AxiosAttachmentRepository } from "@/adapter/axios/repository/AxiosAttachmentRepository";
 import { AxiosAuthenticationRepository } from "@/adapter/axios/repository/AxiosAuthenticationRepository";
+import { AxiosBalloonRepository } from "@/adapter/axios/repository/AxiosBalloonRepository";
 import { AxiosClarificationRepository } from "@/adapter/axios/repository/AxiosClarificationRepository";
 import { AxiosContestRepository } from "@/adapter/axios/repository/AxiosContestRepository";
 import { AxiosDashboardRepository } from "@/adapter/axios/repository/AxiosDashboardRepository";
@@ -24,6 +25,8 @@ import { AnnouncementWriter } from "@/port/input/usecase/announcement/Announceme
 import { AttachmentReader } from "@/port/input/usecase/attachment/AttachmentReader";
 import { AttachmentWriter } from "@/port/input/usecase/attachment/AttachmentWriter";
 import { AuthenticationWriter } from "@/port/input/usecase/authentication/AuthenticationWriter";
+import { BalloonReader } from "@/port/input/usecase/balloon/BalloonReader";
+import { BalloonWriter } from "@/port/input/usecase/balloon/BalloonWriter";
 import { ClarificationReader } from "@/port/input/usecase/clarification/ClarificationReader";
 import { ClarificationWriter } from "@/port/input/usecase/clarification/ClarificationWriter";
 import { ContestReader } from "@/port/input/usecase/contest/ContestReader";
@@ -48,6 +51,7 @@ import { StaffDashboardRoomListener } from "@/port/output/sse/StaffDashboardRoom
 import { AnnouncementService } from "@/service/AnnouncementService";
 import { AttachmentService } from "@/service/AttachmentService";
 import { AuthenticationService } from "@/service/AuthenticationService";
+import { BalloonService } from "@/service/BalloonService";
 import { ClarificationService } from "@/service/ClarificationService";
 import { ContestService } from "@/service/ContestService";
 import { DashboardService } from "@/service/DashboardService";
@@ -73,6 +77,7 @@ const keyValueRepository = new LocalStorageKeyValueRepository(logger);
 const submissionRepository = new AxiosSubmissionRepository(axiosClient);
 const bucketRepository = new S3BucketRepository();
 const printRequestRepository = new AxiosPrintRequestRepository(axiosClient);
+const balloonRepository = new AxiosBalloonRepository(axiosClient);
 
 // Services
 const attachmentService = new AttachmentService(
@@ -93,6 +98,7 @@ const submissionService = new SubmissionService(
 );
 const announcementService = new AnnouncementService(announcementRepository);
 const printRequestService = new PrintRequestService(printRequestRepository);
+const balloonService = new BalloonService(balloonRepository);
 
 // SSE Listeners
 const adminDashboardRoomListener = new SSEAdminDashboardRoomListener(
@@ -155,6 +161,8 @@ const Composition: {
   memberPrivateRoomListener: MemberPrivateRoomListener;
   printRequestReader: PrintRequestReader;
   printRequestWriter: PrintRequestWriter;
+  balloonReader: BalloonReader;
+  balloonWriter: BalloonWriter;
 } = {
   attachmentReader: attachmentService,
   attachmentWriter: attachmentService,
@@ -182,6 +190,8 @@ const Composition: {
   memberPrivateRoomListener: memberPrivateRoomListener,
   printRequestReader: printRequestService,
   printRequestWriter: printRequestService,
+  balloonReader: balloonService,
+  balloonWriter: balloonService,
 };
 
 export { Composition };

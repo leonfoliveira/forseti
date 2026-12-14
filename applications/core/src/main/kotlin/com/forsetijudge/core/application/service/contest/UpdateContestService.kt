@@ -6,6 +6,7 @@ import com.forsetijudge.core.application.helper.ContestAuthorizer
 import com.forsetijudge.core.application.helper.attachment.AttachmentCommiter
 import com.forsetijudge.core.application.helper.problem.TestCasesValidator
 import com.forsetijudge.core.application.helper.session.SessionDeleter
+import com.forsetijudge.core.application.helper.session.SessionUpdater
 import com.forsetijudge.core.domain.Params
 import com.forsetijudge.core.domain.entity.Attachment
 import com.forsetijudge.core.domain.entity.Contest
@@ -45,6 +46,7 @@ class UpdateContestService(
     private val testCasesValidator: TestCasesValidator,
     private val attachmentCommiter: AttachmentCommiter,
     private val sessionDeleter: SessionDeleter,
+    private val sessionUpdater: SessionUpdater,
     private val businessEventPublisher: BusinessEventPublisher,
     private val dateTimeUtil: DateTimeUtil,
 ) : UpdateContestUseCase {
@@ -78,6 +80,9 @@ class UpdateContestService(
             .requireMemberType(Member.Type.ROOT, Member.Type.ADMIN)
             .requireContestNotEnded(dateTimeUtil.now())
             .throwIfErrors()
+
+        // The whole contest is replaced, so an update made from an outdated copy would undo the changes made since
+        contest.requireVersion(command.version)
 
         if (command.members.any { it.type == Member.Type.ROOT }) {
             throw ForbiddenException("Contest cannot have ROOT members")
@@ -128,6 +133,8 @@ class UpdateContestService(
             throw ConflictException("Contest with slug '${command.slug}' already exists")
         }
 
+        // Members and problems are saved apart from the contest, so the version must change even if only they do
+        contest.updatedAt = now
         contest.slug = command.slug
         contest.title = command.title
         contest.languages = command.languages
@@ -140,6 +147,7 @@ class UpdateContestService(
                 autoJudgeMode = command.settings.autoJudgeMode,
                 isClarificationEnabled = command.settings.isClarificationEnabled,
                 isPrintRequestEnabled = command.settings.isPrintRequestEnabled,
+                isBalloonEnabled = command.settings.isBalloonEnabled,
                 isSpectatorEnabled = command.settings.isSpectatorEnabled,
             )
 
@@ -170,6 +178,15 @@ class UpdateContestService(
         memberRepository.saveAll(createdMembers)
         problemRepository.saveAll(createdProblems)
 
+        // Read before updateMember changes them
+        val membersToUpdateById = membersToUpdate.associateBy { it.id }
+        val membersWithChangedSession =
+            existingMembers
+                .filter { existing ->
+                    val memberDTO = membersToUpdateById[existing.id]
+                    memberDTO != null && (existing.type != memberDTO.type || existing.name != memberDTO.name)
+                }.map { it.id }
+                .toSet()
         val updatedMembers = membersToUpdate.map { updateMember(membersHash, it) }
         val updatedProblems = problemsToUpdate.map { updateProblem(problemsHash, it, committedAttachments) }
 
@@ -183,6 +200,8 @@ class UpdateContestService(
 
         // Removed members are signed out only once nothing else can fail the update
         membersToDelete.forEach { sessionDeleter.deleteByMember(it) }
+        // Members whose type changed get its entitlements and dashboard on their next request, without signing in again
+        updatedMembers.filter { it.id in membersWithChangedSession }.forEach { sessionUpdater.updateMember(it) }
         businessEventPublisher.publish(ContestEvent.Updated(contest.id, member.id))
         // The schedule and the cache are changed after the commit, so a failed update leaves them untouched
         if (isUpdatingAutoFreezeAt) {
@@ -315,6 +334,11 @@ class UpdateContestService(
         val member =
             membersHash[memberDTO.id]
                 ?: throw NotFoundException("Could not find member with id = ${memberDTO.id}")
+
+        // A member with the ROOT login would keep ROOT from signing in to this contest
+        if (memberDTO.login == Member.ROOT_LOGIN) {
+            throw ForbiddenException("Member login cannot be '${Member.ROOT_LOGIN}'")
+        }
 
         member.type = memberDTO.type
         member.name = memberDTO.name

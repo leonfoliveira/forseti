@@ -2,6 +2,7 @@ import { createSlice } from "@reduxjs/toolkit";
 
 import { Composition } from "@/config/composition";
 import { AnnouncementResponseDTO } from "@/port/dto/response/announcement/AnnouncementResponseDTO";
+import { BalloonResponseDTO } from "@/port/dto/response/balloon/BalloonResponseDTO";
 import { ClarificationResponseDTO } from "@/port/dto/response/clarification/ClarificationResponseDTO";
 import { ContestResponseDTO } from "@/port/dto/response/contest/ContestResponseDTO";
 import { StaffDashboardResponseDTO } from "@/port/dto/response/dashboard/StaffDashboardResponseDTO";
@@ -21,7 +22,11 @@ export type StaffDashboardState = StaffDashboardResponseDTO & {
  */
 export type StaffDashboardPage = DashboardPage<
   StaffDashboardState,
-  "submissions" | "announcements" | "clarifications" | "printRequests"
+  | "submissions"
+  | "announcements"
+  | "clarifications"
+  | "printRequests"
+  | "balloons"
 >;
 
 /**
@@ -127,6 +132,13 @@ export const StaffDashboardSlice = createSlice({
         state.printRequests,
         action.payload,
         state.hasMore?.printRequests,
+      );
+    },
+    mergeBalloon(state, action: { payload: BalloonResponseDTO }) {
+      state.balloons = PaginationUtil.merge(
+        state.balloons,
+        action.payload,
+        state.hasMore?.balloons,
       );
     },
   },

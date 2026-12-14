@@ -48,10 +48,16 @@ const COMMON_TABS = [
 ];
 
 const expectedTabs: Record<string, string[]> = {
-  admin: [...COMMON_TABS, "tab-print-requests", "tab-settings", "tab-about"],
+  admin: [
+    ...COMMON_TABS,
+    "tab-print-requests",
+    "tab-balloons",
+    "tab-settings",
+    "tab-about",
+  ],
   judge: [...COMMON_TABS, "tab-about"],
-  staff: [...COMMON_TABS, "tab-print-requests", "tab-about"],
-  auditor: [...COMMON_TABS, "tab-print-requests", "tab-about"],
+  staff: [...COMMON_TABS, "tab-print-requests", "tab-balloons", "tab-about"],
+  auditor: [...COMMON_TABS, "tab-print-requests", "tab-balloons", "tab-about"],
   contestant: [...COMMON_TABS, "tab-print-requests", "tab-about"],
 };
 

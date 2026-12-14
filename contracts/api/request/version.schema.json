@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forsetijudge.com/contracts/api/request/version.schema.json",
+  "title": "VersionRequestBodyDTO",
+  "description": "Body of an action that changes an entity and carries no other data. The version is the one the action was taken from; a different version is refused with 409 Conflict.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version"
+  ],
+  "properties": {
+    "version": {
+      "$ref": "../common.schema.json#/$defs/version"
+    }
+  },
+  "examples": [
+    {
+      "version": 1
+    }
+  ]
+}

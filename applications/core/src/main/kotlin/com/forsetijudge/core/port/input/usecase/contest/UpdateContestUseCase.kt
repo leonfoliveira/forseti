@@ -7,6 +7,7 @@ import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.Submission
 import com.forsetijudge.core.port.dto.command.AttachmentCommandDTO
 import com.forsetijudge.core.port.dto.response.contest.ContestWithMembersAndProblemsResponseDTO
+import com.forsetijudge.core.util.IpAddressUtil
 import jakarta.validation.Valid
 import jakarta.validation.constraints.AssertFalse
 import jakarta.validation.constraints.AssertTrue
@@ -35,6 +36,7 @@ interface UpdateContestUseCase {
      * Command for updating a contest, containing all necessary fields for the update operation.
      *
      * @param contestId The ID of the contest to be updated.
+     * @param version The version of the contest the update was made from; an outdated one is refused.
      * @param slug The unique slug for the contest, used in URLs and must be unique across all contests.
      * @param title The title of the contest, which must not be blank and has a maximum length of 255 characters.
      * @param languages The list of programming languages allowed in the
@@ -46,6 +48,7 @@ interface UpdateContestUseCase {
      */
     data class Command(
         val contestId: UUID,
+        val version: Long,
         @field:NotBlank(message = "'slug' must not be blank")
         @field:Size(max = Params.CONTEST_SLUG_MAX_LENGTH, message = "'slug' must be at most {max} characters long")
         @field:Pattern(
@@ -83,9 +86,11 @@ interface UpdateContestUseCase {
             get() = startAt.isBefore(endAt)
 
         @get:JsonIgnore
-        @get:AssertTrue(message = "Invalid IPv4 CIDR format (expected format: xxx.xxx.xxx.xxx/xx)")
+        @get:AssertTrue(
+            message = "'ipCIDRs' must be IPv4 or IPv6 CIDR blocks (for example 192.0.2.0/24 or 2001:db8::/32)",
+        )
         val isIpCIDRsValid: Boolean
-            get() = ipCIDRs.all { IP_CIDR_REGEX.matches(it) }
+            get() = ipCIDRs.all { IpAddressUtil.isValidCidr(it) }
 
         data class Member(
             val id: UUID? = null,
@@ -111,12 +116,13 @@ interface UpdateContestUseCase {
                 message = "'members.password' must be at most {max} characters long",
             )
             val password: String? = null,
-            @field:Pattern(
-                regexp = Params.MEMBER_IP_PATTERN,
-                message = "'members.ip' must be a valid IPv4 address",
-            )
             val ip: String? = null,
         ) {
+            @get:JsonIgnore
+            @get:AssertTrue(message = "'members.ip' must be a valid IPv4 or IPv6 address")
+            val isIpValid: Boolean
+                get() = ip == null || IpAddressUtil.isValidAddress(ip)
+
             @get:JsonIgnore
             @get:AssertFalse(message = "'members.password' is required when creating a member")
             val isIdAndPasswordNull: Boolean
@@ -203,14 +209,11 @@ interface UpdateContestUseCase {
         val isProblemLetterDuplicated: Boolean
             get() = problems.groupBy { it.letter }.any { it.value.size > 1 }
 
-        companion object {
-            private val IP_CIDR_REGEX = Regex(Params.CONTEST_IP_CIDR_PATTERN)
-        }
-
         data class Settings(
             val autoJudgeMode: Contest.AutoJudgeMode,
             val isClarificationEnabled: Boolean,
             val isPrintRequestEnabled: Boolean,
+            val isBalloonEnabled: Boolean,
             val isSpectatorEnabled: Boolean,
         )
     }

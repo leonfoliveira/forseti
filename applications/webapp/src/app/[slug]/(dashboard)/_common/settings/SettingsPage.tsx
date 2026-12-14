@@ -39,6 +39,7 @@ import { SettingsPageProblemsTab } from "@/app/[slug]/(dashboard)/_common/settin
 import { Composition } from "@/config/composition";
 import { routes } from "@/config/routes";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
+import { ConflictException } from "@/domain/exception/ConflictException";
 import { ContestWithMembersAndProblemsResponseDTO } from "@/port/dto/response/contest/ContestWithMembersAndProblemsResponseDTO";
 import { LeaderboardResponseDTO } from "@/port/dto/response/leaderboard/LeaderboardResponseDTO";
 
@@ -84,7 +85,8 @@ export function SettingsPage({ contest, leaderboard }: Props) {
   async function updateSettings(data: SettingsFormType) {
     updateContestState.start();
     try {
-      const inputDTO = SettingsForm.toInputDTO(data);
+      // The version the form was loaded from, so core refuses to overwrite changes made since
+      const inputDTO = SettingsForm.toInputDTO(data, contest.version);
       if (contestStatus !== ContestStatus.NOT_STARTED) {
         inputDTO.startAt = contest.startAt;
       }
@@ -112,6 +114,10 @@ export function SettingsPage({ contest, leaderboard }: Props) {
       updateContestState.finish("Settings saved successfully.");
     } catch (error) {
       await updateContestState.fail(error, {
+        [ConflictException.errorName]: () =>
+          toast.error(
+            "[slug].(dashboard)._common.settings.SettingsPage.saveConflict",
+          ),
         default: () =>
           toast.error(
             "[slug].(dashboard)._common.settings.SettingsPage.saveError",

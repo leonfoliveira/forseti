@@ -1,0 +1,32 @@
+meta {
+  name: list
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{api_url}}/v1/contests/{{contest_id}}/balloons
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~before: 019b0000-0000-7000-8000-000000000001
+}
+
+script:post-response {
+  const [newest] = res.getBody()
+  if (newest) {
+    bru.setVar("balloon_id", newest.id)
+    bru.setVar("balloon_version", newest.version)
+  }
+}
+
+docs {
+  Lists the balloon queue of the contest for ROOT, ADMIN, STAFF and AUDITOR. Returns the newest 50, newest first. Enable `before` with the id of the oldest item received to get the next 50 older items. A contestant's first accepted submission on a problem adds a balloon when the contest has balloons enabled.
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

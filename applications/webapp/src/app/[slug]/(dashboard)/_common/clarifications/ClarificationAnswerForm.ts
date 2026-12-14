@@ -24,8 +24,10 @@ export class ClarificationAnswerForm {
 
   static toInputDTO(
     data: ClarificationAnswerFormType,
+    version: number,
   ): AnswerClarificationRequestDTO {
     return {
+      version,
       text: data.text,
     };
   }

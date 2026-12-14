@@ -27,53 +27,71 @@ export interface ContestRepository {
    * Freeze a contest by its ID.
    *
    * @param contestId ID of the contest
+   * @param version Version of the contest the action was taken from
    * @returns The updated contest
    */
-  freeze(contestId: string): Promise<ContestWithMembersAndProblemsResponseDTO>;
+  freeze(
+    contestId: string,
+    version: number,
+  ): Promise<ContestWithMembersAndProblemsResponseDTO>;
 
   /**
    * Unfreeze a contest by its ID.
    *
    * @param contestId ID of the contest
+   * @param version Version of the contest the action was taken from
    * @returns The updated contest
    */
   unfreeze(
     contestId: string,
+    version: number,
   ): Promise<ContestWithMembersAndProblemsResponseDTO>;
 
   /**
    * Pause a contest by its ID.
    *
    * @param contestId ID of the contest
+   * @param version Version of the contest the action was taken from
    * @returns The updated contest
    */
-  pause(contestId: string): Promise<ContestWithMembersAndProblemsResponseDTO>;
+  pause(
+    contestId: string,
+    version: number,
+  ): Promise<ContestWithMembersAndProblemsResponseDTO>;
 
   /**
    * Resume a paused contest by its ID.
    *
    * @param contestId ID of the contest
+   * @param version Version of the contest the action was taken from
    * @returns The updated contest
    */
-  resume(contestId: string): Promise<ContestWithMembersAndProblemsResponseDTO>;
+  resume(
+    contestId: string,
+    version: number,
+  ): Promise<ContestWithMembersAndProblemsResponseDTO>;
 
   /**
    * Force start a contest by its ID.
    *
    * @param contestId ID of the contest
+   * @param version Version of the contest the action was taken from
    * @returns The updated contest
    */
   forceStart(
     contestId: string,
+    version: number,
   ): Promise<ContestWithMembersAndProblemsResponseDTO>;
 
   /**
    * Force end a contest by its ID.
    *
    * @param contestId ID of the contest
+   * @param version Version of the contest the action was taken from
    * @returns The updated contest
    */
   forceEnd(
     contestId: string,
+    version: number,
   ): Promise<ContestWithMembersAndProblemsResponseDTO>;
 }

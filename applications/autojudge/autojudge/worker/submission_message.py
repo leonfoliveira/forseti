@@ -11,6 +11,9 @@ class SubmissionMessage(BaseModel):
     submission_id: str = Field(alias="submissionId")
     """The unique identifier for the submission."""
 
+    judging_id: str = Field(alias="judgingId")
+    """The judging attempt, echoed in the judged message."""
+
     language: Language = Field(alias="language")
     """The programming language of the submission."""
 
@@ -80,6 +83,7 @@ class SubmissionMessage(BaseModel):
     def to_domain(self) -> Submission:
         return Submission(
             submission_id=self.submission_id,
+            judging_id=self.judging_id,
             language=self.language,
             code_id=self.code_id,
             code_filename=self.code_filename,

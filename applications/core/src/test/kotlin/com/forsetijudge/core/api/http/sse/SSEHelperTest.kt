@@ -2,6 +2,8 @@ package com.forsetijudge.core.api.http.sse
 
 import com.forsetijudge.core.adapter.redis.SSERedisCacheStore
 import com.forsetijudge.core.api.http.sse.fanout.SSEFanoutMessage
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.mockito.kotlin.any
@@ -173,6 +175,56 @@ class SSEHelperTest {
         helper.emitMissedMessages(room, lastEventId, emitter)
 
         verify(emitter, times(2)).send(any<SseEmitter.SseEventBuilder>())
+    }
+
+    @Test
+    fun `does not replay the last event the client received`() {
+        val emitter = mock<SseEmitter>()
+        val createdAt = OffsetDateTime.parse("2026-01-01T12:00:00.123Z")
+        val received = SSEFanoutMessage(room, eventName, data, createdAt = createdAt)
+        val sameMillisecond = SSEFanoutMessage(room, eventName, data, createdAt = createdAt)
+        val later = SSEFanoutMessage(room, eventName, data, createdAt = createdAt.plusSeconds(1))
+        whenever(sseRedisCacheStore.getAllMessagesByRoomAfterTimestamp(room, createdAt))
+            .thenReturn(listOf(received, sameMillisecond, later))
+
+        helper.emitMissedMessages(room, received.eventId, emitter)
+
+        // The received event was sent again, so a contestant saw an accepted verdict twice
+        verify(emitter, times(2)).send(any<SseEmitter.SseEventBuilder>())
+    }
+
+    @Test
+    fun `replays only later events for an event id without message id`() {
+        val emitter = mock<SseEmitter>()
+        val createdAt = OffsetDateTime.parse("2026-01-01T12:00:00.123Z")
+        val received = SSEFanoutMessage(room, eventName, data, createdAt = createdAt)
+        val later = SSEFanoutMessage(room, eventName, data, createdAt = createdAt.plusSeconds(1))
+        whenever(sseRedisCacheStore.getAllMessagesByRoomAfterTimestamp(room, createdAt))
+            .thenReturn(listOf(received, later))
+
+        helper.emitMissedMessages(room, createdAt.toInstant().toEpochMilli().toString(), emitter)
+
+        verify(emitter, times(1)).send(any<SseEmitter.SseEventBuilder>())
+    }
+
+    @Test
+    fun `ignores a malformed event id`() {
+        val emitter = mock<SseEmitter>()
+
+        helper.emitMissedMessages(room, "not-an-id", emitter)
+
+        verify(sseRedisCacheStore, never()).getAllMessagesByRoomAfterTimestamp(any(), any())
+        verify(emitter, never()).send(any<SseEmitter.SseEventBuilder>())
+    }
+
+    @Test
+    fun `event ids are unique within a millisecond`() {
+        val createdAt = OffsetDateTime.parse("2026-01-01T12:00:00.123Z")
+        val first = SSEFanoutMessage(room, eventName, data, createdAt = createdAt)
+        val second = SSEFanoutMessage(room, eventName, data, createdAt = createdAt)
+
+        assertNotEquals(first.eventId, second.eventId)
+        assertTrue(first.eventId.startsWith("${createdAt.toInstant().toEpochMilli()}-"))
     }
 
     @Test

@@ -10,12 +10,14 @@ import { ServerException } from "@/domain/exception/ServerException";
 import { ServiceUnavailableException } from "@/domain/exception/ServiceUnavailableException";
 import { UnauthorizedException } from "@/domain/exception/UnauthorizedException";
 import { Logger } from "@/port/output/logger/Logger";
+import { ServerClock } from "@/util/ServerClock";
 
 describe("AxiosClient", () => {
   const request = jest.spyOn(axios, "request");
   const client = new AxiosClient("https://api.example.test", mock<Logger>());
 
   afterEach(() => {
+    ServerClock.reset();
     request.mockReset();
     document.cookie = "csrf_token=; Max-Age=0; path=/";
   });
@@ -32,6 +34,30 @@ describe("AxiosClient", () => {
       url: "https://api.example.test/resource",
       withCredentials: true,
     });
+  });
+
+  it("follows the server clock of successful and error responses", async () => {
+    jest.setSystemTime(new Date("2026-05-15T12:00:00.000Z"));
+    const serverTime = Date.now() + 60_000;
+    request.mockResolvedValueOnce({
+      data: {},
+      headers: { [ServerClock.HEADER]: String(serverTime) },
+    } as unknown as AxiosResponse);
+
+    await client.get("/resource");
+
+    expect(ServerClock.now()).toBe(serverTime);
+
+    request.mockRejectedValueOnce(
+      new AxiosError("conflict", "409", undefined, undefined, {
+        status: 409,
+        data: { message: "conflict" },
+        headers: { [ServerClock.HEADER]: String(serverTime - 120_000) },
+      } as unknown as AxiosResponse),
+    );
+
+    await expect(client.get("/resource")).rejects.toThrow(ConflictException);
+    expect(ServerClock.now()).toBe(serverTime - 120_000);
   });
 
   it("preserves caller configuration and injects the CSRF cookie", async () => {

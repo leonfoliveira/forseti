@@ -63,7 +63,9 @@ export class ActorOnAnnouncementsPage extends Actor {
     }, announcementsCardBeforeCount + 1);
 
     const announcementsCardAfter = this.page.getByTestId("announcement-card");
-    await expect(announcementsCardAfter).toHaveCount(announcementsCardBeforeCount + 1);
+    await expect(announcementsCardAfter).toHaveCount(
+      announcementsCardBeforeCount + 1,
+    );
 
     const newAnnouncementCard = announcementsCardAfter.first();
     await newAnnouncementCard.scrollIntoViewIfNeeded();

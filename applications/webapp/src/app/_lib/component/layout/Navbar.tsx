@@ -76,6 +76,23 @@ export function Navbar() {
   }
 
   if (
+    contest.settings.isBalloonEnabled &&
+    session &&
+    [
+      MemberType.ROOT,
+      MemberType.ADMIN,
+      MemberType.STAFF,
+      MemberType.AUDITOR,
+    ].includes(session.member.type)
+  ) {
+    tabs.push({
+      title: <FormattedMessage id="_lib.component.layout.Navbar.balloons" />,
+      path: routes.CONTEST_BALLOONS(slug),
+      "data-testid": `tab-balloons`,
+    });
+  }
+
+  if (
     session &&
     [MemberType.ROOT, MemberType.ADMIN].includes(session.member.type)
   ) {

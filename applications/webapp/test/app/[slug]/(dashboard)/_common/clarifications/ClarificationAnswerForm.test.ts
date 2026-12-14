@@ -32,8 +32,9 @@ describe("ClarificationAnswerForm", () => {
       const formData = {
         text: "Sample clarification answer",
       };
-      const inputDTO = ClarificationAnswerForm.toInputDTO(formData);
+      const inputDTO = ClarificationAnswerForm.toInputDTO(formData, 4);
       expect(inputDTO).toEqual({
+        version: 4,
         text: "Sample clarification answer",
       });
     });

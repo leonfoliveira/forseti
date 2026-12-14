@@ -15,6 +15,7 @@ import com.forsetijudge.core.util.SafeLogger
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.security.MessageDigest
 
 @Service
 class SignInService(
@@ -54,7 +55,8 @@ class SignInService(
 
         if (member.type == Member.Type.ROOT) {
             val expectedPassword = vault.getSecret(rootPasswordSecretName)
-            if (command.password != expectedPassword) {
+            // Constant time, so the response time does not reveal how much of the password matches
+            if (!MessageDigest.isEqual(command.password.toByteArray(), expectedPassword.toByteArray())) {
                 throw UnauthorizedException("Invalid login or password")
             }
         } else {

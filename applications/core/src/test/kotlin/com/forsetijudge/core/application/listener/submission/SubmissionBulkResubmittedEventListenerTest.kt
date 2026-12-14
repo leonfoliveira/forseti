@@ -67,6 +67,7 @@ class SubmissionBulkResubmittedEventListenerTest {
                 SubmissionQueueProducer.Message(
                     contest.id,
                     first.id,
+                    first.judgingId,
                     first.language,
                     first.code.id,
                     first.code.filename,
@@ -82,6 +83,7 @@ class SubmissionBulkResubmittedEventListenerTest {
                 SubmissionQueueProducer.Message(
                     contest.id,
                     second.id,
+                    second.judgingId,
                     second.language,
                     second.code.id,
                     second.code.filename,

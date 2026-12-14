@@ -8,7 +8,7 @@ import java.util.UUID
 
 class AnswerClarificationUseCaseCommandTest {
     private fun command(text: String = "Answer") =
-        AnswerClarificationUseCase.Command(contestId = UUID.randomUUID(), clarificationId = UUID.randomUUID(), text = text)
+        AnswerClarificationUseCase.Command(contestId = UUID.randomUUID(), clarificationId = UUID.randomUUID(), version = 1L, text = text)
 
     @Test
     fun `should accept a valid command`() {

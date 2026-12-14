@@ -5,6 +5,7 @@ import com.forsetijudge.core.application.helper.BusinessEventPublisher
 import com.forsetijudge.core.domain.entity.Member
 import com.forsetijudge.core.domain.entity.PrintRequest
 import com.forsetijudge.core.domain.event.PrintRequestEvent
+import com.forsetijudge.core.domain.exception.ConflictException
 import com.forsetijudge.core.domain.exception.ForbiddenException
 import com.forsetijudge.core.domain.exception.NotFoundException
 import com.forsetijudge.core.factory.MockEntityFactory
@@ -49,6 +50,7 @@ class UpdateStatusPrintRequestServiceTest {
                 UpdateStatusPrintRequestUseCase.Command(
                     contestId = contest.id,
                     printRequestId = printRequest.id,
+                    version = 1L,
                     status = PrintRequest.Status.COMPLETED,
                 ),
             )
@@ -66,6 +68,7 @@ class UpdateStatusPrintRequestServiceTest {
                 UpdateStatusPrintRequestUseCase.Command(
                     contestId = contest.id,
                     printRequestId = printRequest.id,
+                    version = 1L,
                     status = PrintRequest.Status.COMPLETED,
                 ),
             )
@@ -86,6 +89,7 @@ class UpdateStatusPrintRequestServiceTest {
                 UpdateStatusPrintRequestUseCase.Command(
                     contestId = contest.id,
                     printRequestId = printRequest.id,
+                    version = 1L,
                     status = PrintRequest.Status.COMPLETED,
                 ),
             )
@@ -108,6 +112,7 @@ class UpdateStatusPrintRequestServiceTest {
                 UpdateStatusPrintRequestUseCase.Command(
                     contestId = contest.id,
                     printRequestId = printRequest.id,
+                    version = 1L,
                     status = PrintRequest.Status.COMPLETED,
                 ),
             )
@@ -150,6 +155,7 @@ class UpdateStatusPrintRequestServiceTest {
                 UpdateStatusPrintRequestUseCase.Command(
                     contestId = contestWithPrintRequestsDisabled.id,
                     printRequestId = printRequest.id,
+                    version = 1L,
                     status = PrintRequest.Status.COMPLETED,
                 ),
             )
@@ -170,6 +176,7 @@ class UpdateStatusPrintRequestServiceTest {
                 UpdateStatusPrintRequestUseCase.Command(
                     contestId = contest.id,
                     printRequestId = printRequest.id,
+                    version = 1L,
                     status = PrintRequest.Status.PENDING,
                 ),
             )
@@ -193,6 +200,7 @@ class UpdateStatusPrintRequestServiceTest {
                 UpdateStatusPrintRequestUseCase.Command(
                     contestId = contest.id,
                     printRequestId = completedPrintRequest.id,
+                    version = 1L,
                     status = PrintRequest.Status.COMPLETED,
                 ),
             )
@@ -213,6 +221,7 @@ class UpdateStatusPrintRequestServiceTest {
                 UpdateStatusPrintRequestUseCase.Command(
                     contestId = contest.id,
                     printRequestId = printRequest.id,
+                    version = 1L,
                     status = PrintRequest.Status.COMPLETED,
                 ),
             )
@@ -221,5 +230,29 @@ class UpdateStatusPrintRequestServiceTest {
         assertEquals(PrintRequest.Status.COMPLETED, printRequest.status)
         verify(printRequestRepository).save(printRequest)
         verify(businessEventPublisher).publish(any<PrintRequestEvent.Updated>())
+    }
+
+    @Test
+    fun `rejects a change made from an outdated version`() {
+        TestAuthentication.setMember(adminMember)
+        whenever(contestRepository.findById(contest.id)).thenReturn(contest)
+        whenever(memberRepository.findByIdAndContestIdOrRoot(adminMember.id, contest.id)).thenReturn(
+            adminMember,
+        )
+        whenever(printRequestRepository.findByIdAndContestId(printRequest.id, contest.id)).thenReturn(printRequest)
+
+        val result =
+
+            // Made from an outdated copy, so it would overwrite the changes made since
+            assertThrows<ConflictException> {
+                service.execute(
+                    UpdateStatusPrintRequestUseCase.Command(
+                        contestId = contest.id,
+                        printRequestId = printRequest.id,
+                        version = 99L,
+                        status = PrintRequest.Status.COMPLETED,
+                    ),
+                )
+            }
     }
 }

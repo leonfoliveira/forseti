@@ -20,6 +20,7 @@ import com.forsetijudge.core.port.output.repository.SubmissionRepository
 import com.forsetijudge.core.util.TestDateTimeUtil
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -70,6 +71,7 @@ class ResubmitSubmissionsServiceTest {
             MockEntityFactory.submission(member = member, problem = otherProblem, status = Submission.Status.FAILED)
         val submissions = listOf(first, sameCell, otherCell)
         first.recommendedAnswer = Submission.Answer.ACCEPTED
+        val previousJudgingIds = submissions.map { it.judgingId }
         arrangeCaller(contest, Member.Type.ADMIN)
         whenever(
             submissionRepository.findAllByContestIdAndFilters(contest.id, member.id, null, Submission.Status.FAILED),
@@ -86,6 +88,8 @@ class ResubmitSubmissionsServiceTest {
             assertNull(it.answer)
             assertNull(it.recommendedAnswer)
         }
+        // New attempts, so the results of the previous ones are ignored
+        submissions.zip(previousJudgingIds).forEach { (submission, previous) -> assertNotEquals(previous, submission.judgingId) }
         assertEquals(submissions.map { it.id }, response.map { it.id })
         assertTrue(response.all { it.status == Submission.Status.JUDGING })
         verify(submissionRepository).saveAll(submissions)

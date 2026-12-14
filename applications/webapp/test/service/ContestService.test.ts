@@ -169,10 +169,10 @@ describe("ContestService", () => {
     repository.pause.mockResolvedValue(updated);
     repository.resume.mockResolvedValue(updated);
 
-    await expect(service.pause("contest-42")).resolves.toBe(updated);
-    await expect(service.resume("contest-42")).resolves.toBe(updated);
-    expect(repository.pause).toHaveBeenCalledWith("contest-42");
-    expect(repository.resume).toHaveBeenCalledWith("contest-42");
+    await expect(service.pause("contest-42", 3)).resolves.toBe(updated);
+    await expect(service.resume("contest-42", 3)).resolves.toBe(updated);
+    expect(repository.pause).toHaveBeenCalledWith("contest-42", 3);
+    expect(repository.resume).toHaveBeenCalledWith("contest-42", 3);
   });
 
   it("freeze and unfreeze contest", async () => {
@@ -180,10 +180,10 @@ describe("ContestService", () => {
     repository.freeze.mockResolvedValue(updated);
     repository.unfreeze.mockResolvedValue(updated);
 
-    await expect(service.freeze("contest-42")).resolves.toBe(updated);
-    await expect(service.unfreeze("contest-42")).resolves.toBe(updated);
-    expect(repository.freeze).toHaveBeenCalledWith("contest-42");
-    expect(repository.unfreeze).toHaveBeenCalledWith("contest-42");
+    await expect(service.freeze("contest-42", 3)).resolves.toBe(updated);
+    await expect(service.unfreeze("contest-42", 3)).resolves.toBe(updated);
+    expect(repository.freeze).toHaveBeenCalledWith("contest-42", 3);
+    expect(repository.unfreeze).toHaveBeenCalledWith("contest-42", 3);
   });
 
   it("delegates contest lookup and force operations", async () => {
@@ -194,10 +194,10 @@ describe("ContestService", () => {
     repository.forceEnd.mockResolvedValue(updated);
 
     await expect(service.findBySlug("spring-contest")).resolves.toBe(contest);
-    await expect(service.forceStart("contest-42")).resolves.toBe(updated);
-    await expect(service.forceEnd("contest-42")).resolves.toBe(updated);
+    await expect(service.forceStart("contest-42", 3)).resolves.toBe(updated);
+    await expect(service.forceEnd("contest-42", 3)).resolves.toBe(updated);
     expect(repository.findBySlug).toHaveBeenCalledWith("spring-contest");
-    expect(repository.forceStart).toHaveBeenCalledWith("contest-42");
-    expect(repository.forceEnd).toHaveBeenCalledWith("contest-42");
+    expect(repository.forceStart).toHaveBeenCalledWith("contest-42", 3);
+    expect(repository.forceEnd).toHaveBeenCalledWith("contest-42", 3);
   });
 });

@@ -12,8 +12,10 @@ interface FailSubmissionUseCase {
      * Command for failing a submission.
      *
      * @param submissionId The ID of the submission to be marked as failed.
+     * @param judgingId The ID of the judging attempt that failed.
      */
     data class Command(
         val submissionId: UUID,
+        val judgingId: UUID,
     )
 }

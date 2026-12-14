@@ -56,6 +56,8 @@ class FreezeContestService(
             .requireContestNotEnded(dateTimeUtil.now())
             .throwIfErrors()
 
+        contest.requireVersion(command.version)
+
         if (contest.isFrozen(dateTimeUtil.now())) {
             throw ForbiddenException("Contest with id ${command.contestId} is already frozen")
         }

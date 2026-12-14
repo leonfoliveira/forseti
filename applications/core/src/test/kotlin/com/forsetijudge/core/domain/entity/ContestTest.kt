@@ -32,6 +32,7 @@ class ContestTest {
                             autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                             isClarificationEnabled = true,
                             isPrintRequestEnabled = true,
+                            isBalloonEnabled = true,
                             isSpectatorEnabled = true,
                         ),
                 )
@@ -53,6 +54,7 @@ class ContestTest {
                     autoJudgeMode = Contest.AutoJudgeMode.ENABLED,
                     isClarificationEnabled = true,
                     isPrintRequestEnabled = true,
+                    isBalloonEnabled = true,
                     isSpectatorEnabled = true,
                 ),
                 contest.settings,

@@ -80,7 +80,24 @@ class Submission(
     @JoinColumn(name = "code_id", nullable = false)
     @Audited(withModifiedFlag = false)
     val code: Attachment,
+    /**
+     * Identifies the current judging attempt. It changes whenever the submission is sent to be judged again, and the
+     * autojudge echoes it in its result or failure, so results of earlier attempts are ignored.
+     */
+    @Column("judging_id", nullable = false)
+    var judgingId: UUID = IdGenerator.getUUID(),
 ) : BaseEntity(id, createdAt, updatedAt, deletedAt, version) {
+    /**
+     * Sends the submission back to judging as a new attempt: the answer and recommendation are cleared and the
+     * attempt gets a new [judgingId].
+     */
+    fun startJudging() {
+        status = Status.JUDGING
+        answer = null
+        recommendedAnswer = null
+        judgingId = IdGenerator.getUUID()
+    }
+
     enum class Language {
         /** C 17 */
         C_17,

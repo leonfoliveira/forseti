@@ -66,7 +66,7 @@ class PrintRequestControllerTest {
             .perform(
                 patch("/v1/contests/$contestId/print-requests/$printRequestId/status")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("""{"status":"COMPLETED"}"""),
+                    .content("""{"version":1,"status":"COMPLETED"}"""),
             ).andExpect(status().isOk)
             .andExpect(jsonPath("$.id").value(printRequest.id.toString()))
 
@@ -74,6 +74,7 @@ class PrintRequestControllerTest {
             UpdateStatusPrintRequestUseCase.Command(
                 contestId = contestId,
                 printRequestId = printRequestId,
+                version = 1L,
                 status = PrintRequest.Status.COMPLETED,
             ),
         )

@@ -83,11 +83,14 @@ class SubmissionControllerTest {
         )
 
         mvc
-            .perform(patch("/v1/contests/$contestId/submissions/$submissionId:resubmit"))
-            .andExpect(status().isOk)
+            .perform(
+                patch(
+                    "/v1/contests/$contestId/submissions/$submissionId:resubmit",
+                ).contentType(MediaType.APPLICATION_JSON).content("""{"version":1}"""),
+            ).andExpect(status().isOk)
             .andExpect(jsonPath("$.id").value(submissionId.toString()))
 
-        verify(resubmit).execute(ResubmitSubmissionUseCase.Command(contestId, submissionId))
+        verify(resubmit).execute(ResubmitSubmissionUseCase.Command(contestId, submissionId, 1L))
     }
 
     @Test
@@ -137,7 +140,7 @@ class SubmissionControllerTest {
             .perform(
                 patch("/v1/contests/$contestId/submissions/$submissionId:update-answer")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("""{"answer":"ACCEPTED"}"""),
+                    .content("""{"version":1,"answer":"ACCEPTED"}"""),
             ).andExpect(status().isOk)
             .andExpect(jsonPath("$.answer").value("ACCEPTED"))
 
@@ -145,6 +148,7 @@ class SubmissionControllerTest {
             UpdateSubmissionAnswerUseCase.Command(
                 contestId,
                 submissionId,
+                1L,
                 Submission.Answer.ACCEPTED,
             ),
         )

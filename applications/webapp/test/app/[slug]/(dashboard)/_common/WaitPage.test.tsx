@@ -9,6 +9,7 @@ import { ContestWaitingRoomEvents } from "@/port/output/sse/ContestWaitingRoomLi
 import { MockDate } from "@/test/mock/MockDate";
 import { MockContestResponseDTO } from "@/test/mock/response/MockDTOs";
 import { renderWithProviders } from "@/test/render-with-providers";
+import { ServerClock } from "@/util/ServerClock";
 
 describe("WaitPage", () => {
   let contest: ContestResponseDTO;
@@ -43,6 +44,29 @@ describe("WaitPage", () => {
     });
 
     expect(useNavigate()).toHaveBeenCalledWith(0);
+  });
+
+  it("waits for the start by the server clock when the local clock is ahead", async () => {
+    const local = Date.now();
+    // The local clock is two hours ahead of the server
+    ServerClock.sync(local - 2 * 60 * 60 * 1000, local, local);
+
+    try {
+      await renderWithProviders(<WaitPage />, { contest });
+
+      await act(async () => {
+        // Past the start by the local clock, before it by the server's
+        jest.advanceTimersByTime(2 * 60 * 60 * 1000);
+      });
+      expect(useNavigate()).not.toHaveBeenCalledWith(0);
+
+      await act(async () => {
+        jest.advanceTimersByTime(60 * 60 * 1000);
+      });
+      expect(useNavigate()).toHaveBeenCalledWith(0);
+    } finally {
+      ServerClock.reset();
+    }
   });
 
   it("reloads page when contest starts", async () => {

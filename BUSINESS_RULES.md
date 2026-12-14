@@ -11,18 +11,31 @@ tests that pin the rule, and note in the pull request that the [user guide](http
 | `ROOT` | All contests (not a contest member) | Create and delete contests; everything `ADMIN` can do |
 | `ADMIN` | One contest | Configure the contest, freeze/unfreeze, pause/resume, force start/end, announce, judge, print |
 | `JUDGE` | One contest | Re-judge, change verdicts, answer and publish clarifications |
-| `STAFF` | One contest | Handle print requests |
+| `STAFF` | One contest | Handle print requests and deliver balloons |
 | `AUDITOR` | One contest | Read-only: sees everything `ADMIN` sees except the contest settings and member logins; changes nothing |
 | `CONTESTANT` | One contest | Submit, ask clarifications, request prints; ranked officially |
 | `UNOFFICIAL_CONTESTANT` | One contest | Same as `CONTESTANT`, but has no official `rank` |
 | Spectator (no session) | One contest | View leaderboard, problems and submissions, only when `isSpectatorEnabled` |
 
 - A contest cannot have `ROOT` members (`UpdateContestService`).
-- `AUDITOR` has only the auditor dashboard, session and list (`SUBMISSION_LIST_FULL`, `PRINT_REQUEST_LIST`)
-  entitlements (`domain/model/Entitlement.kt`), so every write endpoint refuses it. Its dashboard (`BuildAuditorDashboardService`) and SSE room (`auditor-dashboard`) carry the admin
+- `AUDITOR` has only the auditor dashboard, session and list (`SUBMISSION_LIST_FULL`, `PRINT_REQUEST_LIST`,
+  `BALLOON_LIST`) entitlements (`domain/model/Entitlement.kt`), so every write endpoint refuses it. Its dashboard (`BuildAuditorDashboardService`) and SSE room (`auditor-dashboard`) carry the admin
   data without member logins.
 - Authorization for every action goes through `application/helper/ContestAuthorizer.kt` (membership, role and contest
   phase); attachment downloads/uploads through `application/helper/attachment/auth/`.
+
+## Concurrent changes
+
+- Every request that changes an existing entity carries the `version` it was made from: the contest update, the contest
+  actions (force start/end, freeze/unfreeze, pause/resume), answering and publishing a clarification, re-judging a
+  submission or changing its answer, changing a print request's status and delivering a balloon
+  (`contracts/api/request/`). The service compares it with the stored version right after authorization
+  (`BaseEntity.requireVersion`) and answers **409 Conflict** when they differ, so a change made from stale data is
+  never applied. The contest update always bumps the contest's version, also when only its members or problems change.
+- A concurrent write that JPA detects (`OptimisticLockingFailureException`) or a database constraint violation
+  (`DataIntegrityViolationException`) also answers 409 instead of 500 (`GlobalExceptionHandler`). Bulk re-judge and
+  deletes carry no version.
+- The webapp sends the version of the data on screen and, on a 409, tells the member to reload (`useErrorHandler`).
 
 ## Contest lifecycle
 
@@ -76,7 +89,8 @@ tests that pin the rule, and note in the pull request that the [user guide](http
     re-read the contest under a shared lock (`ContestRepository.lockForShare`) before deciding whether to copy it, so a
     verdict saved concurrently with a freeze never leaks into the frozen table.
 - Contestants and spectators see the frozen leaderboard and frozen submission list; each contestant always sees their own
-  submissions live. `ADMIN`, `JUDGE`, `STAFF` and `AUDITOR` see both leaderboards.
+  submissions live. `ADMIN`, `JUDGE`, `STAFF` and `AUDITOR` see both leaderboards. The balloon queue shows live
+  verdicts and goes only to `ROOT`, `ADMIN`, `STAFF` and `AUDITOR`, so it keeps filling during the freeze.
 - **Unfreeze** copies every submission with `updatedAt` after `frozenAt` into the frozen table, clears `frozenAt` and
   evicts the frozen leaderboard cache (`UnfreezeContestService`). This depends on `updatedAt` being refreshed on every
   save (`domain/entity/BaseEntityListener.kt`).
@@ -101,9 +115,16 @@ tests that pin the rule, and note in the pull request that the [user guide](http
     contestants, spectators and the leaderboard see it as pending. Only the `ROOT`/`ADMIN`/`JUDGE`/`AUDITOR` data
     (`SubmissionWithCodeAndExecutionsResponseDTO`) carries it. A judge confirms it by setting that answer manually (the
     webapp's check button next to the faded badge); the frozen copy mirrors `recommendedAnswer` like the other fields.
-  - The autojudge result is accepted only while the submission is `JUDGING`, also when it already has a recommendation,
-    which the new result replaces; a late result is rejected (`JudgeSubmissionAnswerService`). A failure for a
-    submission no longer `JUDGING` is ignored (`FailSubmissionService`).
+  - Every time a submission is sent to the autojudge (created or re-judged) it gets a new `judgingId`, which the
+    messages carry both ways (`contracts/sqs/`). The autojudge result is accepted only while the submission is
+    `JUDGING` and only for its current `judgingId`, also when it already has a recommendation, which the new result
+    replaces. A late result (the submission is no longer `JUDGING`), a result of an earlier attempt or a result whose
+    execution output was already saved (an SQS redelivery) is logged and skipped, so the message is consumed and
+    never reaches the dead-letter queue (`JudgeSubmissionAnswerService`). A failure for a submission no longer
+    `JUDGING`, or for an earlier attempt, is ignored (`FailSubmissionService`).
+  - Execution outputs are saved as committed attachments, so the uncommitted attachment cleanup never deletes them.
+  - While judging, the autojudge extends the visibility timeout of the SQS message every minute, so a long judging is
+    not delivered to another worker (`SubmissionWorker`).
   - `JUDGE`/`ADMIN` can set an answer manually or re-judge (back to `JUDGING`, answer cleared) at any time. Both clear
     `recommendedAnswer`. A re-judge, single or in bulk, refreshes the live leaderboard cells and sends the submissions
     to the dashboards as updated before the autojudge answers.
@@ -168,7 +189,7 @@ Implemented in `application/helper/leaderboard/` and mirrored for live updates i
   (`LeaderboardInvalidatedEventListener`), and rows only count the cells of the contest's current problems
   (`LeaderboardCellBuilder.getAll`).
 
-## Clarifications, announcements and print requests
+## Clarifications, announcements, print requests and balloons
 
 - **Clarifications** (only when `isClarificationEnabled`): contestants ask while the contest is active and not paused,
   optionally about a problem. `JUDGE`/`ADMIN` answer once; an answered clarification can be published to everyone.
@@ -180,10 +201,20 @@ Implemented in `application/helper/leaderboard/` and mirrored for live updates i
   created; an already committed one (a submission's code) is reused, and the same attachment may be printed more than
   once (`application/service/printrequest/CreatePrintRequestService.kt`). `STAFF`/`ADMIN` move it from `PENDING` to
   `COMPLETED` or `REFUSED`, once.
+- **Balloons** (only when `isBalloonEnabled`): when a submission of a `CONTESTANT` or `UNOFFICIAL_CONTESTANT` becomes
+  `JUDGED` with `ACCEPTED` and the member has no balloon for that problem yet, a balloon is added to the queue
+  (`BalloonSubmissionUpdatedEventListener`). It points to the member's earliest accepted submission of the problem, so
+  verdicts arriving out of order do not matter. It is created after the verdict commits, so a failure never undoes the
+  verdict, and a unique index on (member, problem) keeps one balloon per member and problem. A balloon stays in the
+  queue if the verdict later changes; staff decide. Enabling the setting does not create balloons for earlier
+  verdicts, and disabling it stops new balloons, hides the queue and refuses listing and delivering.
+  `ROOT`/`ADMIN`/`STAFF` mark a balloon as delivered, once (`DeliverBalloonService`); `AUDITOR` sees the queue
+  read-only. The queue is streamed to the admin, staff and auditor dashboards (`BALLOON_CREATED`, `BALLOON_UPDATED`).
+  The webapp lists pending balloons first, oldest solution first, then the delivered ones.
 
 ### Lists and pagination
 
-- Submissions, announcements, clarifications and print requests are paginated newest first, 50 items a page
+- Submissions, announcements, clarifications, print requests and balloons are paginated newest first, 50 items a page
   (`Params.PAGE_SIZE`). Each dashboard holds the newest page of its lists; older pages come from the list endpoints,
   with the id of the oldest item received as the `before` cursor (ids are UUIDv7, so id order is creation order). The
   webapp loads the next page as the end of a list scrolls into view (`InfiniteScroll`), and leaves out a live (SSE)
@@ -196,6 +227,7 @@ Implemented in `application/helper/leaderboard/` and mirrored for live updates i
     for everyone else, frozen for contestants and spectators while frozen (`ListSubmissions*Service`); contestants also
     list their own with code and live answers (`ListMemberSubmissionsService`).
   - Print requests: all for `ROOT`/`ADMIN`/`AUDITOR`/`STAFF`, own for contestants (`ListPrintRequestsService`).
+  - Balloons: all for `ROOT`/`ADMIN`/`STAFF`/`AUDITOR`, none for anyone else (`ListBalloonsService`).
 - Contestants list only after the contest starts; spectators only after it starts and when `isSpectatorEnabled`
   (`ContestViewerAuthorizer`).
 
@@ -221,9 +253,11 @@ Implemented in `application/helper/leaderboard/` and mirrored for live updates i
 - An attachment must be committed within an hour of its last update (the default upload URL expiration,
   `AWS_S3_SIGNED_UPLOAD_URL_EXPIRATION_SECONDS`, is also an hour): core refuses to commit an older one
   (`Params.ATTACHMENT_COMMIT_WINDOW_SECONDS`, `AttachmentCommiter`), so it never commits an attachment the cleanup may be
-  deleting. Every day at 01:00 UTC the
+  deleting. Every day at 02:00 UTC the
   `cleanupUncommittedAttachments` Lambda function (`applications/functions/`) deletes the S3 object of every
-  attachment with `is_commited = false`, `deleted_at` null and an older `updated_at`, then soft deletes it
+  attachment with `is_commited = false`, `deleted_at` null and an `updated_at` more than **two hours** old
+  (`UNCOMMITTED_ATTACHMENT_MAX_AGE_MS`, twice the commit window, so a commit in progress at the end of the window or a
+  clock difference never loses its attachment), then soft deletes it
   (`deleted_at` and `updated_at` set, `version` incremented, only if still uncommitted), recording a Hibernate Envers
   revision (`revinfo` without member, `attachment_aud` with `revtype` 1) in the same statement. Core no longer finds a
   soft-deleted attachment (`JpaAttachmentRepositoryAdapter` filters `deletedAt IS NULL`), so it cannot be committed.
@@ -234,15 +268,30 @@ Implemented in `application/helper/leaderboard/` and mirrored for live updates i
 - One session per member: signing in deletes the previous one (`SignInService`, `SessionCreator`).
 - Sessions last 6 hours by default and 15 minutes for `ROOT` (`SESSION_EXPIRATION_SECONDS`,
   `SESSION_ROOT_EXPIRATION_SECONDS`).
-- `ROOT` signs in with the password from the secret vault; other members with their hashed password.
+- `ROOT` signs in with the password from the secret vault, compared in constant time (`SignInService`); other members
+  with their hashed password. A contest member cannot use the root login (`UpdateContestService`).
 - Removing a member from a contest deletes their session (`UpdateContestService`); a session whose member no longer
   exists answers 401 and clears the session and CSRF cookies (`AuthenticationFilter`).
+- Changing a member's type or name rewrites their session in place, keeping its id, CSRF token and expiration, so their
+  permissions change on their next request without signing in again (`UpdateContestService`, `SessionUpdater`).
 - For non-`ROOT` sessions, the request IP must be inside one of the contest's `ipCIDRs` (when any are set) and equal to
-  the member's fixed `ip` (when set) (`api/http/middleware/AuthenticationFilter.kt`).
+  the member's fixed `ip` (when set) (`api/http/middleware/AuthenticationFilter.kt`). The rules apply to the HTTP and
+  SSE routes of the contest alike. `ipCIDRs` and member IPs may be IPv4 or IPv6; an address matches only blocks of its
+  own family, and two notations of the same address (such as `2001:db8::1` and `2001:0db8:0:0:0:0:0:1`) are equal
+  (`util/IpAddressUtil.kt`).
 - The request IP is the remote address or, behind `TRUSTED_PROXY_COUNT` proxies (2 in production: CloudFront, then the
   load balancer), the `X-Forwarded-For` entry at that position counting from the right, the one the first proxy added;
   entries the client sent are ignored. When the IP cannot be determined, requests are refused wherever an IP rule
   applies.
+
+## Time and live updates
+
+- The webapp decides contest phases (waiting page, countdowns, contest status) with the server clock: core sends its
+  time in the `X-Server-Time` header of every response (`ServerTimeFilter`), and the webapp keeps the offset to the
+  local clock (`src/util/ServerClock.ts`), so a wrong local clock does not open or close the contest at the wrong time.
+- SSE events have unique ids (`<epoch millis>-<uuid>`). On reconnection the browser sends the last id it received and
+  core replays the room's events from that millisecond on, except that event, which the browser already has
+  (`SSEHelper`). Replay events are kept in Redis with a time to live (`SSERedisCacheStore`).
 
 ## Known gaps
 

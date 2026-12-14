@@ -221,8 +221,9 @@ Resources:
     Properties:
       Name: !Sub ${AppName}-${Environment}-cleanup-uncommitted-attachments
       GroupName: !Ref FunctionsScheduleGroup
-      Description: Runs cleanupUncommittedAttachments every day at 01:00 UTC
-      ScheduleExpression: cron(0 1 * * ? *)
+      # 00:00 UTC plus the cleanup age (UNCOMMITTED_ATTACHMENT_MAX_AGE_MS), so a day's last uploads are not kept a day more
+      Description: Runs cleanupUncommittedAttachments every day at 02:00 UTC
+      ScheduleExpression: cron(0 2 * * ? *)
       ScheduleExpressionTimezone: UTC
       FlexibleTimeWindow:
         Mode: "OFF"

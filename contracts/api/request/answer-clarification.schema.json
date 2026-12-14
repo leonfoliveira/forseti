@@ -6,15 +6,21 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "version",
     "text"
   ],
   "properties": {
+    "version": {
+      "$ref": "../common.schema.json#/$defs/version",
+      "description": "Version of the clarification the change was made from. A different version is refused with 409 Conflict."
+    },
     "text": {
       "type": "string"
     }
   },
   "examples": [
     {
+      "version": 1,
       "text": "No."
     }
   ]

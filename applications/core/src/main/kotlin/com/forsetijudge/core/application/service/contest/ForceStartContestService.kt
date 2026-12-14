@@ -52,6 +52,8 @@ class ForceStartContestService(
             .requireContestNotStarted(dateTimeUtil.now())
             .throwIfErrors()
 
+        contest.requireVersion(command.version)
+
         contest.startAt = dateTimeUtil.now()
         contestRepository.save(contest)
         businessEventPublisher.publish(ContestEvent.Updated(contest.id, member.id))

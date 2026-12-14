@@ -54,6 +54,7 @@ export function SubmissionsPageRecommendedAnswer({
         contestId,
         submission.id,
         recommendedAnswer,
+        submission.version,
       );
       toast.success(
         "[slug].(dashboard)._common.submissions.SubmissionsPageRecommendedAnswer.acceptSuccess",

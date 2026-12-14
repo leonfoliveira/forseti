@@ -1,5 +1,6 @@
 package com.forsetijudge.core.api.http.controller
 
+import com.forsetijudge.core.api.http.dto.request.common.VersionRequestBodyDTO
 import com.forsetijudge.core.api.http.dto.request.submission.CreateSubmissionRequestBodyDTO
 import com.forsetijudge.core.api.http.dto.request.submission.ResubmitSubmissionsRequestBodyDTO
 import com.forsetijudge.core.api.http.dto.request.submission.UpdateAnswerSubmissionRequestBodyDTO
@@ -133,6 +134,7 @@ class SubmissionController(
     fun resubmit(
         @PathVariable contestId: UUID,
         @PathVariable submissionId: UUID,
+        @RequestBody body: VersionRequestBodyDTO,
     ): ResponseEntity<SubmissionWithCodeAndExecutionsResponseDTO> {
         logger.info("[POST] /v1/contests/$contestId/submissions/$submissionId:resubmit")
         val submission =
@@ -140,6 +142,7 @@ class SubmissionController(
                 ResubmitSubmissionUseCase.Command(
                     contestId = contestId,
                     submissionId = submissionId,
+                    version = body.version,
                 ),
             )
         return ResponseEntity.ok(submission)
@@ -158,6 +161,7 @@ class SubmissionController(
                 UpdateSubmissionAnswerUseCase.Command(
                     contestId = contestId,
                     submissionId = submissionId,
+                    version = body.version,
                     answer = body.answer,
                 ),
             )

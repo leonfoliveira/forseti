@@ -9,6 +9,7 @@ import { SettingsPage } from "@/app/[slug]/(dashboard)/_common/settings/Settings
 import { Composition } from "@/config/composition";
 import { routes } from "@/config/routes";
 import { ContestStatus } from "@/domain/enumerate/ContestStatus";
+import { ConflictException } from "@/domain/exception/ConflictException";
 import {
   MockAdminDashboardResponseDTO,
   MockContestResponseDTO,
@@ -170,9 +171,16 @@ describe("SettingsPage", () => {
     });
 
     expect(Composition.contestWriter.update).toHaveBeenCalledWith(contest.id, {
-      ...SettingsForm.toInputDTO(SettingsForm.fromResponseDTO(contest)),
+      ...SettingsForm.toInputDTO(
+        SettingsForm.fromResponseDTO(contest),
+        contest.version,
+      ),
       startAt: contest.startAt,
     });
+    // Core refuses an update made from an outdated version of the contest
+    expect(
+      (Composition.contestWriter.update as jest.Mock).mock.calls[0][1].version,
+    ).toBe(contest.version);
     expect(store.getState().adminDashboard).toEqual({
       ...dashboard,
       hasMore: PaginationUtil.hasMoreOf(dashboard),
@@ -240,5 +248,33 @@ describe("SettingsPage", () => {
     });
 
     expect(useToast().error).toHaveBeenCalled();
+  });
+
+  it("asks to reload when the contest changed since it was opened", async () => {
+    const contest = MockContestWithMembersAndProblemsDTO({
+      autoFreezeAt: undefined,
+    });
+    (Composition.contestWriter.update as jest.Mock).mockRejectedValueOnce(
+      new ConflictException("The contest was changed by someone else"),
+    );
+
+    await renderWithProviders(
+      <SettingsPage
+        contest={contest}
+        leaderboard={MockLeaderboardResponseDTO()}
+      />,
+      { contest: contest },
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("save-settings-button"));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("confirmation-dialog-confirm-button"));
+    });
+
+    expect(useToast().error).toHaveBeenCalledWith(
+      "[slug].(dashboard)._common.settings.SettingsPage.saveConflict",
+    );
   });
 });
