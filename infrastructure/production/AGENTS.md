@@ -1,6 +1,6 @@
 # Production CDK agent guide
 
-This file applies to `infrastructure/production-cdk/`, the AWS CDK (TypeScript) app of
+This file applies to `infrastructure/production/`, the AWS CDK (TypeScript) app of
 the production environment. See [README.md](README.md) for the stacks, configuration,
 images, and commands, and [../AGENTS.md](../AGENTS.md) for the infrastructure
 conventions and how the workflows deploy it, which apply here too.
@@ -48,8 +48,8 @@ service has a README.
 - `npm test`: jest tests over the synthesized templates.
 - `npx cdk synth --quiet` with the `-c` values from the README, then
   `cfn-lint --ignore-checks W3005 -- cdk.out/*.template.json`.
-- `shellcheck -x ../production/scripts/*.sh` when changing the scripts.
+- `shellcheck -x ./scripts/*.sh` when changing the scripts.
 - Do not run `cdk deploy`, `cdk destroy`, or `cdk bootstrap`. Run
-  `../production/scripts/plan.sh` (`cdk diff`) only if the user provides credentials and
+  `./scripts/plan.sh` (`cdk diff`) only if the user provides credentials and
   asks for it. Report checks you could not run.
 - Do not commit `cdk.out/`.

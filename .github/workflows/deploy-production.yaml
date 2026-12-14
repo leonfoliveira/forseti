@@ -74,11 +74,11 @@ jobs:
           cache: npm
           cache-dependency-path: |
             applications/webapp/package-lock.json
-            infrastructure/production-cdk/package-lock.json
+            infrastructure/production/package-lock.json
 
       # Before anything changes in AWS, so that a failure here changes nothing.
       - name: Install CDK dependencies
-        working-directory: infrastructure/production-cdk
+        working-directory: infrastructure/production
         run: npm ci
 
       - name: Install webapp dependencies

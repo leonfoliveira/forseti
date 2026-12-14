@@ -4,8 +4,8 @@ This file applies to `infrastructure/` and everything below it.
 
 ## Layout
 
-- `production-cdk/`: the AWS CDK app (TypeScript) that defines the AWS production
-  environment; see its [AGENTS.md](production-cdk/AGENTS.md). It deploys two
+- `production/`: the AWS CDK app (TypeScript) that defines the AWS production
+  environment; see its [AGENTS.md](production/AGENTS.md). It deploys two
   CloudFormation stacks:
   - `forseti-production-edge`, in `us-east-1`: the wildcard ACM certificate and the AWS
     WAF web ACL of the Core distribution, which CloudFront only accepts from that region.
@@ -21,7 +21,9 @@ This file applies to `infrastructure/` and everything below it.
     `applications/functions/` and the EventBridge Scheduler schedules of the scheduled
     ones), `Alarms` (alerts SNS topic and CloudWatch alarms), and `Audit` (CloudTrail,
     GuardDuty, IAM Access Analyzer, cost budget).
-- `production/`: what the deploy uses besides the CDK app.
+
+  Besides the CDK app (`bin/`, `lib/`, `test/`, `cdk.json`), it holds what the deploy
+  uses around it:
   - `scripts/`: `common.sh` (stack names, regions, CDK context lookups), `deploy.sh`,
     `plan.sh`, `pause.sh`, `resume.sh`, `destroy-all.sh`, `cleanup-amis.sh`, and
     `cleanup-images.sh`.
@@ -29,12 +31,13 @@ This file applies to `infrastructure/` and everything below it.
     `applications/autojudge/sandboxes/`.
   - `images/core_migration.Dockerfile`: the Flyway migration image, built by the CDK app
     with the migrations folder as the named build context `migration`.
-  - `deploy-policy.json`: the IAM policy of the GitHub Actions deploy user, which is also
-    the execution policy of the CDK bootstrap (what CloudFormation may do).
-    `plan-policy.json`: the policy of the plan user.
-  - `permissions-boundary.json`: the `forseti-permissions-boundary` policy, created by
-    hand, that every stack role must carry; the deploy policy only allows creating and
-    changing roles that have it.
+  - `policies/`: the IAM policies created by hand.
+    - `deploy-policy.json`: the policy of the GitHub Actions deploy user, which is also
+      the execution policy of the CDK bootstrap (what CloudFormation may do).
+    - `plan-policy.json`: the policy of the plan user.
+    - `permissions-boundary.json`: the `forseti-permissions-boundary` policy that every
+      stack role must carry; the deploy policy only allows creating and changing roles
+      that have it.
 - `development/`: telemetry-free Docker Compose stack for local development (Floci
   emulates AWS; its CloudFormation template also defines the scheduled functions as
   Lambda functions on the `forseti-functions` image, unscheduled).
@@ -46,8 +49,8 @@ This file applies to `infrastructure/` and everything below it.
 Components receive each other's constructs as props. The main stack reads the
 certificate and web ACL of the edge stack through weak references
 (`Fn::GetStackOutput`, no exports), so CDK deploys the edge stack first. Settings live
-in the CDK context (`production-cdk/cdk.json`, validated by
-`production-cdk/lib/shared/config.ts`). `deploy.sh` and `plan.sh` pass the values no file
+in the CDK context (`production/cdk.json`, validated by
+`production/lib/shared/config.ts`). `deploy.sh` and `plan.sh` pass the values no file
 holds with `-c`: `hostedZoneId` (looked up in Route 53), `cloudFrontPrefixListId` (the
 `com.amazonaws.global.cloudfront.origin-facing` managed prefix list, looked up in EC2),
 `appVersion` (the release tag), `autojudgeAmiId` (built by Packer), and `alertEmail`
@@ -158,8 +161,8 @@ data, empty it in `destroy-all.sh`.
 - Every IAM role is named `forseti-production-*` and carries the
   `forseti-permissions-boundary` (`ForsetiStack` applies it to every role); the CDK
   execution role cannot create it otherwise. When a resource type needs an action the
-  deploy policy does not allow, add it to `deploy-policy.json` and tell the user to
-  update the policy in AWS by hand. When a role needs an action that `permissions-boundary.json` does not
+  deploy policy does not allow, add it to `production/policies/deploy-policy.json` and tell the user to
+  update the policy in AWS by hand. When a role needs an action that `production/policies/permissions-boundary.json` does not
   allow, add it there too and tell the user to update the policy in AWS by hand.
 - EC2 instances and launch templates require IMDSv2 with a hop limit of 1 and encrypted
   EBS volumes. Data stores are encrypted at rest; buckets deny requests without TLS.
@@ -213,7 +216,7 @@ update the telemetry documentation.
 ## Validation
 
 These are the same checks as `.github/workflows/check-infrastructure.yaml` and need no
-AWS credentials. From `infrastructure/production-cdk`:
+AWS credentials. From `infrastructure/production`:
 
 ```bash
 npm ci
@@ -223,9 +226,8 @@ npx cdk synth --quiet -c hostedZoneId=Z0123456789ABCDEFGHIJ \
   -c cloudFrontPrefixListId=pl-00000000 -c appVersion=v0.0.0 \
   -c autojudgeAmiId=ami-00000000000000000
 cfn-lint --ignore-checks W3005 -- cdk.out/*.template.json
+shellcheck -x scripts/*.sh
 ```
-
-And from `infrastructure/production`: `shellcheck -x scripts/*.sh`.
 
 Do not run `deploy.sh`, `destroy-all.sh`, `pause.sh`, `resume.sh`, `cdk deploy`, or
 `cdk destroy`, or create, update, or delete stacks, against production. `plan.sh` only

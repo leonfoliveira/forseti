@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: infrastructure/production-cdk
+        working-directory: infrastructure/production
 
     steps:
       - name: Checkout code
@@ -24,7 +24,6 @@ jobs:
           filters: |
             infrastructure:
               - 'infrastructure/production/**'
-              - 'infrastructure/production-cdk/**'
               - '.github/workflows/check-infrastructure.yaml'
               - '.github/workflows/*-production.yaml'
 
@@ -34,7 +33,7 @@ jobs:
         with:
           node-version: 26
           cache: npm
-          cache-dependency-path: infrastructure/production-cdk/package-lock.json
+          cache-dependency-path: infrastructure/production/package-lock.json
 
       - name: Install dependencies
         if: steps.changes.outputs.infrastructure == 'true'
@@ -73,7 +72,6 @@ jobs:
 
       - name: Lint scripts
         if: steps.changes.outputs.infrastructure == 'true'
-        working-directory: infrastructure/production
         run: shellcheck -x scripts/*.sh
 
       - name: Report status

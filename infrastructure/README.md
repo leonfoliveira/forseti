@@ -37,7 +37,7 @@ accepts certificates and web ACLs from that region.
   deploy. A region allows only one GuardDuty detector and one account Access Analyzer:
   if the account already has them, set `guardDutyEnabled` or `accessAnalyzerEnabled`
   to `false` in the context of
-  [production-cdk/cdk.json](production-cdk/cdk.json).
+  [production/cdk.json](production/cdk.json).
 - Packer builds the AMI in the region's **default VPC** with a temporary `t3.small`.
   If the default VPC was deleted, recreate it
   (`aws ec2 create-default-vpc --region us-east-2`).
@@ -46,7 +46,7 @@ accepts certificates and web ACLs from that region.
 
 The stack serves the webapp on `*.<domain>`, and Core on `api.<domain>`, and adds `db.<domain>` and
 `cache.<domain>` records. The domain is `domainName` in
-[production-cdk/cdk.json](production-cdk/cdk.json) (`forsetijudge.com`). The deploy
+[production/cdk.json](production/cdk.json) (`forsetijudge.com`). The deploy
 and plan scripts look up its Route 53 public hosted zone and pass its ID to the CDK app,
 which does not create it: destroying and recreating a zone would give it new name
 servers and break the delegation at the registrar. Create it once:
@@ -77,17 +77,17 @@ roles of the CDK bootstrap:
 
 1. Create the permissions boundary of the stack roles: an IAM policy named exactly
    `forseti-permissions-boundary`, from
-   [permissions-boundary.json](production/permissions-boundary.json). Every role the
+   [permissions-boundary.json](production/policies/permissions-boundary.json). Every role the
    stacks create carries it, so a role can never do more than the boundary allows (no IAM
    changes, only the application services and the `forseti-production-*` buckets and
    roles). Create it by hand: the deployment cannot create, change, or delete it. When
    the file changes, update the policy (a new default version) before the next deploy.
 2. Create a policy named `forseti-deploy-policy` from
-   [deploy-policy.json](production/deploy-policy.json). It is both the policy of the
+   [deploy-policy.json](production/policies/deploy-policy.json). It is both the policy of the
    deploy user and the execution policy of the CDK bootstrap: what CloudFormation may do
    when it deploys the stacks.
 3. Bootstrap CDK in both regions, with credentials of an administrator of the account,
-   from `infrastructure/production-cdk` (after `npm ci`):
+   from `infrastructure/production` (after `npm ci`):
 
    ```bash
    ACCOUNT="$(aws sts get-caller-identity --query Account --output text)"
@@ -133,7 +133,7 @@ would apply (images change when their sources changed). Nothing is deployed. It 
 separate user that can only read:
 
 1. Create another IAM user, without console access.
-2. Create a policy using [plan-policy.json](production/plan-policy.json) and attach it
+2. Create a policy using [plan-policy.json](production/policies/plan-policy.json) and attach it
    to the user. It only lets the user assume the CDK lookup role
    (`cdk-forseti-lookup-role-*`, with the AWS `ReadOnlyAccess` policy) and look up the
    stacks, the hosted zone, and the prefix list.
@@ -146,9 +146,9 @@ workflow logs accordingly.
 ### 4. Validate the configuration
 
 Run the same checks as CI (no AWS credentials needed); see
-[production-cdk/README.md](production-cdk/README.md#commands) for the commands. With
+[production/README.md](production/README.md#commands) for the commands. With
 credentials for the account, `production/scripts/plan.sh` (after `npm ci` in
-`production-cdk`) previews the changes to the deployed stacks, like the plan workflow.
+`production/`) previews the changes to the deployed stacks, like the plan workflow.
 
 Do not deploy from a workstation; the deploy workflow does it so that the AMI exists
 first.
@@ -239,14 +239,14 @@ Revert incompatible database changes manually before rolling back.
   contest venue puts many contestants behind one public IP: before an on-site contest,
   add the venue's address to `coreAllowedIpCidrs` (for example
   `"coreAllowedIpCidrs": "203.0.113.10/32"` in the context of
-  [production-cdk/cdk.json](production-cdk/cdk.json)) and deploy, or raise the limits. Blocked requests appear in the web ACL's sampled requests and in the
+  [production/cdk.json](production/cdk.json)) and deploy, or raise the limits. Blocked requests appear in the web ACL's sampled requests and in the
   CloudWatch `AWS/WAFV2` metrics (in `us-east-1`).
 - The NAT instance is a single host in one availability zone: if it stops, Core and
   Autojudge lose access to SQS, ECR, CloudWatch, and the other AWS APIs (S3 keeps
   working through the gateway endpoint). EC2 automatic recovery restarts it after a
   hardware failure.
 - Capacity is set by the settings of the CDK app. Override them in the context of
-  [production-cdk/cdk.json](production-cdk/cdk.json) and deploy; see the
+  [production/cdk.json](production/cdk.json) and deploy; see the
   [production deployment guide](https://claude.ai/artifact/QeWMH1reeiSq1gV5RTRNkc) for
   how each fleet scales. `coreMinCount` and `autojudgeMinCount` only set the defaults of
   the `CoreMinCount` and `AutojudgeMinCount` stack parameters when the stack is created;

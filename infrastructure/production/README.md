@@ -9,12 +9,12 @@ CloudFormation stacks by `cdk deploy --all`:
 | `forseti-production`      | `us-east-2` | every other component                                                  |
 
 The deploy, plan, pause, resume, and destroy workflows run the scripts in
-[`../production/scripts/`](../production/scripts/); see
+[`./scripts/`](./scripts/); see
 [`../AGENTS.md`](../AGENTS.md) for how production is deployed.
 
 ## Layout
 
-- `bin/production-cdk.ts`: the app entry point.
+- `bin/production.ts`: the app entry point.
 - `lib/app.ts`: `defineProduction(app)` creates the two stacks and their components,
   and passes constructs between them.
 - `lib/components/`: one construct per component: `Params`, `Domain`, `Firewall`,
@@ -32,7 +32,7 @@ The deploy, plan, pause, resume, and destroy workflows run the scripts in
 
 Settings come from the CDK context: `cdk.json`, or `-c <key>=<value>` on the command
 line, which wins. These have no default and must be passed on each synth or deploy
-(`../production/scripts/deploy.sh` and `plan.sh` look them up):
+(`./scripts/deploy.sh` and `plan.sh` look them up):
 
 | Key                      | Value                                                                    |
 | ------------------------ | ------------------------------------------------------------------------ |
@@ -58,7 +58,7 @@ defaults, so `pause.sh` and `resume.sh` can change them with
 
 `Core`, `Autojudge`, and `Functions` build their images from `applications/` as Docker
 image assets (`linux/amd64`); the Flyway migration image is built from
-`../production/images/core_migration.Dockerfile`, with the migrations folder as the
+`./images/core_migration.Dockerfile`, with the migrations folder as the
 named build context `migration`. `cdk deploy` pushes them to the bootstrap repository,
 `cdk-forseti-container-assets-<account>-<region>`, tagged with the hash of their
 sources, and skips the images whose tag already exists. Synthesizing only hashes the
@@ -83,5 +83,5 @@ W3005 is ignored because `lambda.Function` makes each function depend on its rol
 which the role reference already implies.
 
 `cdk diff` and `cdk deploy` need AWS credentials and the real context values; use
-`../production/scripts/plan.sh`, which only reads. `cdk deploy` changes production:
+`./scripts/plan.sh`, which only reads. `cdk deploy` changes production:
 only the deploy workflow runs it.

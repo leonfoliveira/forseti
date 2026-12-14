@@ -3,7 +3,7 @@
 # Deploys production: builds the images, pushes them to the CDK bootstrap
 # repository, and deploys forseti-production-edge and then forseti-production
 # with `cdk deploy --all`. Run by the deploy workflow, after `npm ci` in
-# infrastructure/production-cdk.
+# infrastructure/production.
 #
 # CloudFormation rolls back a stack whose update fails. Parameters keep their
 # deployed values (CoreMinCount, AutojudgeMinCount), or their defaults when the

@@ -2,14 +2,14 @@
 #
 # Shared definitions of the production stacks, sourced by the other scripts.
 #
-# Production is the AWS CDK app in infrastructure/production-cdk, deployed as
+# Production is the AWS CDK app in infrastructure/production, deployed as
 # two CloudFormation stacks: forseti-production in AWS_REGION, with every
 # resource, and forseti-production-edge in us-east-1, with the certificate and
 # web ACL CloudFront reads from that region.
 
 scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC2034 # used by the scripts that source this file
-cdk_dir="$(cd "$scripts_dir/../../production-cdk" && pwd)"
+cdk_dir="$(cd "$scripts_dir/.." && pwd)"
 export AWS_REGION="${AWS_REGION:-us-east-2}"
 export AWS_PAGER=""
 
@@ -93,7 +93,7 @@ cloudfront_prefix_list_id() {
 # Fills the array cdk_context with the -c arguments of the values the CDK app
 # requires and no file holds: the release (APP_VERSION), the autojudge AMI
 # (AUTOJUDGE_AMI_ID), the hosted zone, the prefix list, and the optional
-# ALERT_EMAIL. Other settings are in infrastructure/production-cdk/cdk.json.
+# ALERT_EMAIL. Other settings are in infrastructure/production/cdk.json.
 cdk_context=()
 resolve_cdk_context() {
   local zone prefix_list
@@ -112,7 +112,7 @@ resolve_cdk_context() {
   fi
 }
 
-# Runs the CDK CLI of infrastructure/production-cdk (installed with npm ci).
+# Runs the CDK CLI of infrastructure/production (installed with npm ci).
 cdk() {
   (cd "$cdk_dir" && npx cdk "$@")
 }
