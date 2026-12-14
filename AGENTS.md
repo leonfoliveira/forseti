@@ -8,7 +8,7 @@ Forseti is a monorepo for a competitive programming contest platform.
 - [Autojudge](applications/autojudge/AGENTS.md): Python submission judge and sandbox.
 - [Webapp](applications/webapp/AGENTS.md): React/TypeScript frontend.
 - [Functions](applications/functions/AGENTS.md): scheduled TypeScript AWS Lambda functions.
-- [Infrastructure](infrastructure/AGENTS.md): CloudFormation and other infrastructure code.
+- [Infrastructure](infrastructure/AGENTS.md): the production AWS CDK app and other infrastructure code.
 - [Bruno API collection](test/api/AGENTS.md): core HTTP requests.
 - [Regression tests](test/regression/AGENTS.md): Playwright end-to-end tests.
 

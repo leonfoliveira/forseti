@@ -15,7 +15,7 @@ concurrency:
 
 env:
   AWS_REGION: us-east-2
-  CFN_DomainName: forsetijudge.com
+  ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
 
 defaults:
   run:
@@ -36,29 +36,25 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_PLAN_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Resolve hosted zone
-        run: |
-          ZONE_ID="$(aws route53 list-hosted-zones-by-name --dns-name "$CFN_DomainName" \
-            --query "HostedZones[?Name=='${CFN_DomainName}.' && !Config.PrivateZone].Id | [0]" \
-            --output text)"
-          echo "CFN_HostedZoneId=${ZONE_ID#/hostedzone/}" >> "$GITHUB_ENV"
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: infrastructure/production-cdk/package-lock.json
 
-      - name: Resolve CloudFront origin-facing prefix list
-        run: |
-          PREFIX_LIST_ID="$(aws ec2 describe-managed-prefix-lists \
-            --filters Name=prefix-list-name,Values=com.amazonaws.global.cloudfront.origin-facing \
-            --query 'PrefixLists[0].PrefixListId' --output text)"
-          echo "CFN_CloudFrontPrefixListId=$PREFIX_LIST_ID" >> "$GITHUB_ENV"
+      - name: Install CDK dependencies
+        working-directory: infrastructure/production-cdk
+        run: npm ci
 
-      - name: Plan every stack
+      - name: Plan the stacks
         run: |
           set -o pipefail
-          for stack in 01-params 02-domain 03-firewall 04-network 05-security 06-repositories 07-storage 08-messaging 09-telemetry 10-core 11-autojudge 12-webapp 13-functions 14-alarms 15-audit; do
-            infrastructure/production/scripts/plan-stack.sh "$stack"
-          done | tee plan.txt
+          infrastructure/production/scripts/plan.sh 2>&1 | tee plan.txt
           {
             echo '## Production plan'
             echo '```'
-            grep -E '^forseti-production-' plan.txt || echo 'See the job log for details'
+            grep -E '^(Stack |Resources|Parameters|Outputs|IAM Statement|Security Group|\[[-+~]\]|Number of stacks)' plan.txt \
+              || echo 'See the job log for details'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"

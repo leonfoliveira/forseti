@@ -15,8 +15,12 @@ concurrency:
 env:
   AWS_REGION: us-east-2
   ENVIRONMENT: production
-  CFN_DomainName: forsetijudge.com
-  CFN_AlertEmail: ${{ vars.ALERT_EMAIL }}
+  ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
+  # The migration image needs BuildKit (a named build context). Lambda only
+  # accepts single-platform image manifests, without attestations, and
+  # cleanup-images.sh only deletes tagged images.
+  DOCKER_BUILDKIT: 1
+  BUILDX_NO_DEFAULT_ATTESTATIONS: 1
 
 defaults:
   run:
@@ -26,16 +30,9 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     environment: production
-    outputs:
-      app_version: ${{ steps.version.outputs.app_version }}
-      core_db_domain: ${{ steps.endpoints.outputs.core_db_domain }}
-      core_cache_domain: ${{ steps.endpoints.outputs.core_cache_domain }}
-      core_endpoint: ${{ steps.endpoints.outputs.core_endpoint }}
-      webapp_endpoint: ${{ steps.endpoints.outputs.webapp_endpoint }}
 
     steps:
       - name: Resolve release version
-        id: version
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
@@ -46,8 +43,6 @@ jobs:
             exit 1
           fi
           echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "CFN_AppVersion=$VERSION" >> "$GITHUB_ENV"
-          echo "app_version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -63,10 +58,8 @@ jobs:
 
       - name: Check production is not paused
         run: |
-          CORE_MIN_COUNT="$(aws cloudformation describe-stacks --stack-name forseti-production-10-core \
-            --query "Stacks[0].Parameters[?ParameterKey=='CoreMinCount'].ParameterValue | [0]" \
-            --output text 2>/dev/null || true)"
-          if [ "$CORE_MIN_COUNT" = 0 ]; then
+          source infrastructure/production/scripts/common.sh
+          if is_paused; then
             echo "::error::Production is paused (its database and NAT instance are stopped); run Resume Production first"
             exit 1
           fi
@@ -79,72 +72,18 @@ jobs:
         with:
           node-version: 26
           cache: npm
-          cache-dependency-path: applications/webapp/package-lock.json
+          cache-dependency-path: |
+            applications/webapp/package-lock.json
+            infrastructure/production-cdk/package-lock.json
 
-      - name: Resolve hosted zone
-        run: |
-          ZONE_ID="$(aws route53 list-hosted-zones-by-name --dns-name "$CFN_DomainName" \
-            --query "HostedZones[?Name=='${CFN_DomainName}.' && !Config.PrivateZone].Id | [0]" \
-            --output text)"
-          if [ -z "$ZONE_ID" ] || [ "$ZONE_ID" = None ]; then
-            echo "::error::No public hosted zone found for $CFN_DomainName"
-            exit 1
-          fi
-          echo "CFN_HostedZoneId=${ZONE_ID#/hostedzone/}" >> "$GITHUB_ENV"
+      # Before anything changes in AWS, so that a failure here changes nothing.
+      - name: Install CDK dependencies
+        working-directory: infrastructure/production-cdk
+        run: npm ci
 
-      - name: Resolve CloudFront origin-facing prefix list
-        run: |
-          PREFIX_LIST_ID="$(aws ec2 describe-managed-prefix-lists \
-            --filters Name=prefix-list-name,Values=com.amazonaws.global.cloudfront.origin-facing \
-            --query 'PrefixLists[0].PrefixListId' --output text)"
-          if [ -z "$PREFIX_LIST_ID" ] || [ "$PREFIX_LIST_ID" = None ]; then
-            echo "::error::No CloudFront origin-facing prefix list found in $AWS_REGION"
-            exit 1
-          fi
-          echo "CFN_CloudFrontPrefixListId=$PREFIX_LIST_ID" >> "$GITHUB_ENV"
-
-      - name: Deploy 01-params stack
-        run: infrastructure/production/scripts/deploy-stack.sh 01-params
-
-      - name: Deploy 02-domain stack
-        run: infrastructure/production/scripts/deploy-stack.sh 02-domain
-
-      - name: Deploy 03-firewall stack
-        run: infrastructure/production/scripts/deploy-stack.sh 03-firewall
-
-      - name: Deploy 04-network stack
-        run: infrastructure/production/scripts/deploy-stack.sh 04-network
-
-      - name: Deploy 05-security stack
-        run: infrastructure/production/scripts/deploy-stack.sh 05-security
-
-      - name: Deploy 06-repositories stack
-        run: infrastructure/production/scripts/deploy-stack.sh 06-repositories
-
-      - name: Log in to Amazon ECR
-        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783
-
-      - name: Build and push images
-        run: |
-          push_image() {
-            local image="$1"
-            shift
-            if aws ecr describe-images --repository-name "${image#*/}" \
-              --image-ids "imageTag=$APP_VERSION" >/dev/null 2>&1; then
-              echo "$image:$APP_VERSION already exists and tags are immutable; skipping"
-              return
-            fi
-            docker build -t "$image:$APP_VERSION" "$@"
-            docker push "$image:$APP_VERSION"
-          }
-
-          push_image "$CFN_CoreImage" applications/core
-          push_image "$CFN_CoreMigrationImage" \
-            -f infrastructure/production/images/core_migration.Dockerfile \
-            applications/core/src/main/resources/migration
-          push_image "$CFN_AutojudgeImage" applications/autojudge
-          # Lambda only accepts single-platform image manifests, without attestations.
-          push_image "$CFN_FunctionsImage" --platform linux/amd64 --provenance=false applications/functions
+      - name: Install webapp dependencies
+        working-directory: applications/webapp
+        run: npm ci
 
       - name: Build and push autojudge AMI
         working-directory: infrastructure/production/packer
@@ -161,34 +100,12 @@ jobs:
             echo "::error::Could not read the AMI ID from the Packer manifest"
             exit 1
           fi
-          echo "CFN_AutojudgeAmiId=$AMI_ID" >> "$GITHUB_ENV"
+          echo "AUTOJUDGE_AMI_ID=$AMI_ID" >> "$GITHUB_ENV"
 
-      - name: Deploy 07-storage stack
-        run: infrastructure/production/scripts/deploy-stack.sh 07-storage
-
-      - name: Deploy 08-messaging stack
-        run: infrastructure/production/scripts/deploy-stack.sh 08-messaging
-
-      - name: Deploy 09-telemetry stack
-        run: infrastructure/production/scripts/deploy-stack.sh 09-telemetry
-
-      - name: Deploy 10-core stack
-        run: infrastructure/production/scripts/deploy-stack.sh 10-core
-
-      - name: Deploy 11-autojudge stack
-        run: infrastructure/production/scripts/deploy-stack.sh 11-autojudge
-
-      - name: Deploy 12-webapp stack
-        run: infrastructure/production/scripts/deploy-stack.sh 12-webapp
-
-      - name: Deploy 13-functions stack
-        run: infrastructure/production/scripts/deploy-stack.sh 13-functions
-
-      - name: Deploy 14-alarms stack
-        run: infrastructure/production/scripts/deploy-stack.sh 14-alarms
-
-      - name: Deploy 15-audit stack
-        run: infrastructure/production/scripts/deploy-stack.sh 15-audit
+      # Builds and pushes the images whose sources changed, then deploys
+      # forseti-production-edge and forseti-production.
+      - name: Deploy stacks
+        run: infrastructure/production/scripts/deploy.sh
 
       - name: Refresh Core hosts
         run: |
@@ -196,10 +113,6 @@ jobs:
             --auto-scaling-group-name "$CFN_CoreAutoScalingGroupName" \
             --preferences '{"SkipMatching":true,"MinHealthyPercentage":100,"MaxHealthyPercentage":200,"InstanceWarmup":300,"ScaleInProtectedInstances":"Refresh","StandbyInstances":"Terminate"}' \
             || echo "::warning::Could not start an instance refresh of the Core hosts"
-
-      - name: Install webapp dependencies
-        working-directory: applications/webapp
-        run: npm ci
 
       - name: Build webapp
         working-directory: applications/webapp
@@ -224,13 +137,15 @@ jobs:
             --distribution-id "$CFN_WebappCloudfrontDistributionId" \
             --paths "/*"
 
-      # Last, so that a rollback can still use the AMI of the previous release,
-      # and not fatal, so that it never rolls back a complete deploy.
+      # Last, and not fatal, so that they never fail a complete deploy. The
+      # previous AMI and images are no longer used once the stack is deployed;
+      # redeploying an older release builds its images again.
+      - name: Delete unused images
+        run: |
+          infrastructure/production/scripts/cleanup-images.sh \
+            || echo "::warning::Could not delete the unused images"
+
       - name: Delete old autojudge AMIs
         run: |
-          infrastructure/production/scripts/cleanup-amis.sh "$CFN_AutojudgeAmiId" \
+          infrastructure/production/scripts/cleanup-amis.sh "$AUTOJUDGE_AMI_ID" \
             || echo "::warning::Could not delete the old autojudge AMIs"
-
-      - name: Roll back deployed stacks
-        if: failure() || cancelled()
-        run: infrastructure/production/scripts/rollback.sh

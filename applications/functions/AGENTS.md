@@ -10,8 +10,9 @@ This file applies to `applications/functions/` and all of its source and test fi
   (`Dockerfile`, based on `public.ecr.aws/lambda/nodejs:24`). Each Lambda
   function picks its handler with its image command, `<name>/index.handler`.
 - The functions run in the private subnets of the production VPC and reach the
-  core PostgreSQL database and AWS APIs. They are deployed by the `13-functions`
-  stack (`infrastructure/production/stacks/13-functions.yaml`). Scheduled
+  core PostgreSQL database and AWS APIs. They are deployed by the `Functions`
+  component of the production CDK app
+  (`infrastructure/production-cdk/lib/components/Functions.ts`). Scheduled
   functions are invoked asynchronously by EventBridge Scheduler; manual
   functions have no schedule.
 - Run commands from this directory:
@@ -105,19 +106,20 @@ subdomains do not resolve, such as Floci in the development stack.
    and result.
    The build picks up the file automatically. Add tests mirroring each file and keep
    coverage at 90% or more.
-3. In `infrastructure/production/stacks/13-functions.yaml`, copy the section of an
-   existing function (log group, role, function, invoke config, and schedule) and
-   rename its resources. A manual function, like `exportContest`, has no schedule. Set `ImageConfig.Command` to
-   `<name>/index.handler` (the camelCase file name) and put the schedule in
-   `FunctionsScheduleGroup`. AWS resource names follow the infrastructure convention
-   in kebab-case, for example `forseti-production-cleanup-uncommitted-attachments`.
-   Give the role only what the function needs, on top of `FunctionsBasePolicy`. Keep
-   names within 64 characters: `forseti-production-<kebab-name>-role`.
+3. In `infrastructure/production-cdk/lib/components/Functions.ts`, call
+   `this.function` like the existing functions, with `handler` the camelCase file name
+   (the image command becomes `<name>/index.handler`) and `name` the kebab-case name:
+   AWS resource names follow the infrastructure convention, for example
+   `forseti-production-cleanup-uncommitted-attachments`. Give `statements` only what
+   the function needs, on top of the base policy. Add a schedule in the schedule group
+   like `cleanupUncommittedAttachments`; a manual function, like `exportContest`, has
+   none. Keep names within 64 characters: `forseti-production-<kebab-name>-role`.
+   Update the function list in `infrastructure/production-cdk/test/production.test.ts`.
    Add the function to the development stack too: an `AWS::Lambda::Function` named
    `dev-<kebab-name>` in Floci's CloudFormation template, like
    `CleanupUncommittedAttachmentsFunction`.
 4. If the function reaches a new resource over the network, open it in the
-   functions security group (`05-security`). If its role needs an action that
+   functions security group (`Security`). If its role needs an action that
    `permissions-boundary.json` does not allow, add it there and tell the user to
    update the policy in AWS by hand.
 5. Update the table above, and note in the pull request that the

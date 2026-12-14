@@ -7,7 +7,8 @@
  *   in core, one hour), which is also the window core has to commit it. The
  *   margin keeps the cleanup away from a commit in progress at the end of the
  *   window and from a clock difference between core and the function. The
- *   daily schedule (`13-functions`) runs at 00:00 UTC plus this age.
+ *   daily schedule (the `Functions` component of the production CDK app) runs
+ *   at 00:00 UTC plus this age.
  * - `EXPORT_PREFIX`: key prefix of contest exports in the core bucket; the
  *   bucket's lifecycle rule expires them.
  * - `EXPORT_FORMAT_VERSION`: version of the export layout, written to its

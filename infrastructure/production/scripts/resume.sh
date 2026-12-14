@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #
 # Resumes production after pause.sh: starts the NAT instance and the database,
-# enables the schedules of the scheduled functions, then sets CoreMinCount and
-# AutojudgeMinCount in 10-core and 11-autojudge, which starts the hosts and tasks and
-# waits until the services are stable, and enables the actions of the alarms
-# of 14-alarms again.
+# enables the schedules of the scheduled functions, then sets the CoreMinCount
+# and AutojudgeMinCount parameters of forseti-production, which starts the hosts
+# and tasks and waits until the services are stable, and enables the actions of
+# the alerting alarms again.
 #
 # Every step is skipped when it is already done, so the script can be re-run.
 #
@@ -22,6 +22,7 @@ if ! [[ "$core" =~ ^[1-9][0-9]*$ && "$autojudge" =~ ^[0-9]+$ ]]; then
 fi
 
 nat="$(nat_instance_id)"
+[ -n "$nat" ] || { echo "$main_stack is not deployed"; exit 1; }
 case "$(instance_state "$nat")" in
 running | pending)
   echo "NAT instance $nat is already running"
@@ -33,7 +34,7 @@ running | pending)
   ;;
 esac
 
-database="$(stack_outputs 07-storage | jq -r '.CoreDBInstanceIdentifier // empty')"
+database="$(main_output CoreDBInstanceIdentifier)"
 if [ -n "$database" ]; then
   case "$(database_status "$database")" in
   stopped | stopping)
