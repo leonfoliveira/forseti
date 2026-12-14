@@ -39,36 +39,25 @@ jobs:
         if: steps.changes.outputs.infrastructure == 'true'
         run: npm ci
 
-      - name: Type-check
-        if: steps.changes.outputs.infrastructure == 'true'
-        run: npm run build
-
-      - name: Test
-        if: steps.changes.outputs.infrastructure == 'true'
-        run: npm test
-
-      # Placeholder values for those the deploy looks up in AWS; no credentials needed.
-      - name: Synthesize
-        if: steps.changes.outputs.infrastructure == 'true'
-        run: |
-          npx cdk synth --quiet \
-            -c hostedZoneId=Z0123456789ABCDEFGHIJ \
-            -c cloudFrontPrefixListId=pl-00000000 \
-            -c appVersion=v0.0.0 \
-            -c autojudgeAmiId=ami-00000000000000000
-
       - name: Set up Python
         if: steps.changes.outputs.infrastructure == 'true'
         uses: actions/setup-python@v7
         with:
           python-version: "3.x"
 
-      - name: Lint CloudFormation templates
+      - name: Install cfn-lint
         if: steps.changes.outputs.infrastructure == 'true'
-        run: |
-          python -m pip install cfn-lint
-          # W3005: lambda.Function makes the function depend on its role, which the role reference already implies.
-          cfn-lint --ignore-checks W3005 -- cdk.out/*.template.json
+        run: python -m pip install cfn-lint
+
+      # tsc, ESLint, Prettier, then cdk synth with placeholder context values (no
+      # credentials needed) and cfn-lint on the templates.
+      - name: Lint
+        if: steps.changes.outputs.infrastructure == 'true'
+        run: npm run lint
+
+      - name: Test
+        if: steps.changes.outputs.infrastructure == 'true'
+        run: npm test
 
       - name: Lint scripts
         if: steps.changes.outputs.infrastructure == 'true'

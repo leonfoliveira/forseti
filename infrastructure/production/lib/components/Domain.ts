@@ -1,5 +1,6 @@
 import * as acm from "aws-cdk-lib/aws-certificatemanager";
 import type { Construct } from "constructs";
+
 import { Component } from "../shared/base";
 import type { Config } from "../shared/config";
 

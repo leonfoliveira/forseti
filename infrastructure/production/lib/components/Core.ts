@@ -15,9 +15,10 @@ import type * as sqs from "aws-cdk-lib/aws-sqs";
 import type * as ssm from "aws-cdk-lib/aws-ssm";
 import type * as wafv2 from "aws-cdk-lib/aws-wafv2";
 import type { Construct } from "constructs";
+
 import { Component } from "../shared/base";
 import type { Config } from "../shared/config";
-import { EcsHosts, addAdotSidecar, containerLogGroup } from "../shared/ecs";
+import { addAdotSidecar, containerLogGroup, EcsHosts } from "../shared/ecs";
 import { coreImage, coreMigrationImage } from "../shared/images";
 
 export interface CoreProps {

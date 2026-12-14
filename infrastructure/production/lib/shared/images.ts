@@ -1,7 +1,9 @@
 import * as path from "node:path";
+
 import * as cdk from "aws-cdk-lib";
 import * as ecrAssets from "aws-cdk-lib/aws-ecr-assets";
 import type { Construct } from "constructs";
+
 import { REPOSITORY_ROOT } from "./base";
 
 /**

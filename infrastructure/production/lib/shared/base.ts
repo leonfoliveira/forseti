@@ -1,9 +1,11 @@
 import * as path from "node:path";
+
 import * as cdk from "aws-cdk-lib";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as route53 from "aws-cdk-lib/aws-route53";
 import { Construct, type IConstruct } from "constructs";
+
 import type { Config } from "./config";
 
 /** The region CloudFront reads certificates and web ACLs from. */

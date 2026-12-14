@@ -9,9 +9,10 @@ import type * as s3 from "aws-cdk-lib/aws-s3";
 import type * as sqs from "aws-cdk-lib/aws-sqs";
 import type * as ssm from "aws-cdk-lib/aws-ssm";
 import type { Construct } from "constructs";
+
 import { Component } from "../shared/base";
 import type { Config } from "../shared/config";
-import { EcsHosts, addAdotSidecar, containerLogGroup, ecsAutoScalingRole } from "../shared/ecs";
+import { addAdotSidecar, containerLogGroup, ecsAutoScalingRole, EcsHosts } from "../shared/ecs";
 import { autojudgeImage } from "../shared/images";
 
 /** The instance families that run with CPU credits, which Autojudge sets to unlimited. */
@@ -266,7 +267,8 @@ export class Autojudge extends Component {
 
     new cloudwatch.Alarm(this, "AutojudgeIdleAlarm", {
       alarmName: this.resourceName("autojudge-idle-alarm"),
-      alarmDescription: "Returns the Autojudge tasks to AutojudgeMinCount after five minutes with an empty submission-queue",
+      alarmDescription:
+        "Returns the Autojudge tasks to AutojudgeMinCount after five minutes with an empty submission-queue",
       metric: new cloudwatch.MathExpression({
         label: "Submissions in submission-queue",
         expression: "visible + inflight",

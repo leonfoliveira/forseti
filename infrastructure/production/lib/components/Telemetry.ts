@@ -5,6 +5,7 @@ import * as logs from "aws-cdk-lib/aws-logs";
 import * as rum from "aws-cdk-lib/aws-rum";
 import * as ssm from "aws-cdk-lib/aws-ssm";
 import type { Construct } from "constructs";
+
 import { Component } from "../shared/base";
 import type { Config } from "../shared/config";
 
@@ -28,10 +29,7 @@ export class Telemetry extends Component {
     // CloudWatch log groups written by the ADOT collector sidecars
     // ------------------------------------------------------------
     this.otelLogsLogGroup = this.logGroup("OtelLogsLogGroup", `/otel/${this.resourceName("telemetry")}/logs`);
-    this.otelMetricsLogGroup = this.logGroup(
-      "OtelMetricsLogGroup",
-      `/otel/${this.resourceName("telemetry")}/metrics`,
-    );
+    this.otelMetricsLogGroup = this.logGroup("OtelMetricsLogGroup", `/otel/${this.resourceName("telemetry")}/metrics`);
 
     // ----------------------------
     // ADOT collector configuration
@@ -148,9 +146,7 @@ service:
           statements: [
             new iam.PolicyStatement({
               actions: ["rum:PutRumEvents"],
-              resources: [
-                `arn:${this.partition}:rum:${this.region}:${this.account}:appmonitor/${rumAppMonitorName}`,
-              ],
+              resources: [`arn:${this.partition}:rum:${this.region}:${this.account}:appmonitor/${rumAppMonitorName}`],
             }),
           ],
         }),

@@ -1,0 +1,6 @@
+# Read by `npm run lint:cfn`, after `cdk synth` writes the templates.
+templates:
+  - cdk.out/*.template.json
+ignore_checks:
+  # lambda.Function makes the function depend on its role, which the role reference already implies.
+  - W3005

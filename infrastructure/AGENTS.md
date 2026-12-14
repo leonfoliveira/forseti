@@ -216,16 +216,13 @@ update the telemetry documentation.
 ## Validation
 
 These are the same checks as `.github/workflows/check-infrastructure.yaml` and need no
-AWS credentials. From `infrastructure/production`:
+AWS credentials, only cfn-lint (`pip install cfn-lint`) and shellcheck. From
+`infrastructure/production`:
 
 ```bash
 npm ci
-npm run build
+npm run lint   # tsc, ESLint, Prettier, cdk synth and cfn-lint
 npm test
-npx cdk synth --quiet -c hostedZoneId=Z0123456789ABCDEFGHIJ \
-  -c cloudFrontPrefixListId=pl-00000000 -c appVersion=v0.0.0 \
-  -c autojudgeAmiId=ami-00000000000000000
-cfn-lint --ignore-checks W3005 -- cdk.out/*.template.json
 shellcheck -x scripts/*.sh
 ```
 

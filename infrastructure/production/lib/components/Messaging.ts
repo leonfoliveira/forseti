@@ -1,6 +1,7 @@
 import * as cdk from "aws-cdk-lib";
 import * as sqs from "aws-cdk-lib/aws-sqs";
 import type { Construct } from "constructs";
+
 import { Component } from "../shared/base";
 import type { Config } from "../shared/config";
 

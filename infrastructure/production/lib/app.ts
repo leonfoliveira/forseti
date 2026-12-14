@@ -1,4 +1,5 @@
 import * as cdk from "aws-cdk-lib";
+
 import { Alarms } from "./components/Alarms";
 import { Audit } from "./components/Audit";
 import { Autojudge } from "./components/Autojudge";
@@ -36,7 +37,8 @@ export function defineProduction(app: cdk.App) {
     config,
     suffix: "edge",
     region: CLOUDFRONT_REGION,
-    description: "Forseti production resources CloudFront reads from us-east-1: the wildcard certificate and the Core web ACL.",
+    description:
+      "Forseti production resources CloudFront reads from us-east-1: the wildcard certificate and the Core web ACL.",
   });
   const domain = new Domain(edge, config);
   const firewall = new Firewall(edge, config);
@@ -129,7 +131,10 @@ export function defineProduction(app: cdk.App) {
 
   // Read by the plan workflow, which diffs with the deployed release and AMI.
   new cdk.CfnOutput(stack, "AppVersion", { value: config.appVersion, description: "The deployed release" });
-  new cdk.CfnOutput(stack, "AutojudgeAmiId", { value: config.autojudgeAmiId, description: "The deployed Autojudge AMI" });
+  new cdk.CfnOutput(stack, "AutojudgeAmiId", {
+    value: config.autojudgeAmiId,
+    description: "The deployed Autojudge AMI",
+  });
 
   return {
     config,

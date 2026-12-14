@@ -10,9 +10,10 @@ import * as scheduler from "aws-cdk-lib/aws-scheduler";
 import * as schedulerTargets from "aws-cdk-lib/aws-scheduler-targets";
 import type * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import type { Construct } from "constructs";
+
 import { Component } from "../shared/base";
-import { FUNCTIONS_DIRECTORY } from "../shared/images";
 import type { Config } from "../shared/config";
+import { FUNCTIONS_DIRECTORY } from "../shared/images";
 
 export interface FunctionsProps {
   readonly vpc: ec2.IVpc;

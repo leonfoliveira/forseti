@@ -66,21 +66,19 @@ sources; it does not need Docker.
 
 ## Commands
 
-Run from this folder after `npm ci`:
+Run from this folder after `npm ci`, with [cfn-lint](https://github.com/aws-cloudformation/cfn-lint)
+installed (`pip install cfn-lint`):
 
 ```bash
-npm run build   # type-check
+npm run lint    # tsc, ESLint, Prettier, then lint:cfn
+npm run format  # fixes what ESLint and Prettier can
 npm test        # jest tests over the synthesized templates
-npx cdk synth --quiet \
-  -c hostedZoneId=Z0123456789ABCDEFGHIJ \
-  -c cloudFrontPrefixListId=pl-00000000 \
-  -c appVersion=v0.0.0 \
-  -c autojudgeAmiId=ami-00000000000000000
-cfn-lint --ignore-checks W3005 -- cdk.out/*.template.json
 ```
 
-W3005 is ignored because `lambda.Function` makes each function depend on its role,
-which the role reference already implies.
+`npm run lint:cfn` synthesizes both stacks with placeholder context values (no AWS
+credentials needed) and runs cfn-lint on the templates in `cdk.out/`, configured by
+[.cfnlintrc.yaml](.cfnlintrc.yaml). It ignores W3005 because `lambda.Function` makes
+each function depend on its role, which the role reference already implies.
 
 `cdk diff` and `cdk deploy` need AWS credentials and the real context values; use
 `./scripts/plan.sh`, which only reads. `cdk deploy` changes production:

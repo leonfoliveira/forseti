@@ -6,6 +6,7 @@ import * as iam from "aws-cdk-lib/aws-iam";
 import * as logs from "aws-cdk-lib/aws-logs";
 import type * as ssm from "aws-cdk-lib/aws-ssm";
 import { Construct } from "constructs";
+
 import type { Component } from "./base";
 
 export interface EcsHostsProps {
@@ -40,9 +41,7 @@ export class EcsHosts extends Construct {
     const instanceRole = new iam.Role(this, "InstanceRole", {
       roleName: name("instance-role"),
       assumedBy: new iam.ServicePrincipal("ec2.amazonaws.com"),
-      managedPolicies: [
-        iam.ManagedPolicy.fromAwsManagedPolicyName("service-role/AmazonEC2ContainerServiceforEC2Role"),
-      ],
+      managedPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName("service-role/AmazonEC2ContainerServiceforEC2Role")],
     });
     component.nameTag(instanceRole, name("instance-role"));
 

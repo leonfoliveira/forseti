@@ -1,7 +1,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+
 import * as cdk from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
+
 import { defineProduction } from "../lib/app";
 
 const cdkJson = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "cdk.json"), "utf8"));
@@ -261,11 +263,18 @@ describe("core", () => {
 
   test("only serves requests from its CloudFront distribution", () => {
     core.hasResourceProperties("AWS::ElasticLoadBalancingV2::Listener", {
-      DefaultActions: [Match.objectLike({ Type: "fixed-response", FixedResponseConfig: Match.objectLike({ StatusCode: "403" }) })],
+      DefaultActions: [
+        Match.objectLike({ Type: "fixed-response", FixedResponseConfig: Match.objectLike({ StatusCode: "403" }) }),
+      ],
     });
     core.hasResourceProperties("AWS::ElasticLoadBalancingV2::ListenerRule", {
       Priority: 20,
-      Conditions: [Match.objectLike({ Field: "http-header", HttpHeaderConfig: Match.objectLike({ HttpHeaderName: "X-Origin-Verify" }) })],
+      Conditions: [
+        Match.objectLike({
+          Field: "http-header",
+          HttpHeaderConfig: Match.objectLike({ HttpHeaderName: "X-Origin-Verify" }),
+        }),
+      ],
     });
   });
 
@@ -277,10 +286,12 @@ describe("core", () => {
 
   test("waits for the capacity provider and the forward rule before creating the service", () => {
     const [service] = resourcesOf(core, "AWS::ECS::Service", "Core");
-    const associations = Object.keys(core.findResources("AWS::ECS::ClusterCapacityProviderAssociations")).filter(
-      (id) => id.startsWith("Core"),
+    const associations = Object.keys(core.findResources("AWS::ECS::ClusterCapacityProviderAssociations")).filter((id) =>
+      id.startsWith("Core"),
     );
-    const forwardRule = Object.keys(core.findResources("AWS::ElasticLoadBalancingV2::ListenerRule", { Properties: { Priority: 20 } }));
+    const forwardRule = Object.keys(
+      core.findResources("AWS::ElasticLoadBalancingV2::ListenerRule", { Properties: { Priority: 20 } }),
+    );
     expect(service.DependsOn).toEqual(expect.arrayContaining([...associations, ...forwardRule]));
   });
 });

@@ -44,10 +44,11 @@ service has a README.
 
 ## Check your work
 
-- `npm run build`: type-check.
+- `npm run lint`: tsc, ESLint (recommended and typescript-eslint rules, sorted imports,
+  no unused imports), the Prettier check, and `lint:cfn` (`cdk synth` with placeholder
+  context values, then cfn-lint, configured by `.cfnlintrc.yaml`; needs cfn-lint
+  installed). `npm run format` fixes what ESLint and Prettier can.
 - `npm test`: jest tests over the synthesized templates.
-- `npx cdk synth --quiet` with the `-c` values from the README, then
-  `cfn-lint --ignore-checks W3005 -- cdk.out/*.template.json`.
 - `shellcheck -x ./scripts/*.sh` when changing the scripts.
 - Do not run `cdk deploy`, `cdk destroy`, or `cdk bootstrap`. Run
   `./scripts/plan.sh` (`cdk diff`) only if the user provides credentials and

@@ -6,6 +6,7 @@ import * as route53 from "aws-cdk-lib/aws-route53";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import type * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
 import type { Construct } from "constructs";
+
 import { Component } from "../shared/base";
 import type { Config } from "../shared/config";
 
@@ -173,11 +174,7 @@ export class Storage extends Component {
     // Read by the deploy workflow and the scripts.
     this.output("CoreBucketName", this.coreBucket.bucketName, "Name of the core bucket");
     this.output("WebappBucketName", this.webappBucket.bucketName, "Name of the webapp bucket");
-    this.output(
-      "CoreDBInstanceIdentifier",
-      this.coreDb.instanceIdentifier,
-      "The identifier of the database instance",
-    );
+    this.output("CoreDBInstanceIdentifier", this.coreDb.instanceIdentifier, "The identifier of the database instance");
     this.output("CoreDBDomain", this.coreDbRecord.domainName, "The custom DNS name of the database instance");
     this.output("CoreCacheDomain", this.coreCacheRecord.domainName, "The custom DNS name of the cache");
   }
