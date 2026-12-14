@@ -79,6 +79,11 @@ build {
     ]
   }
 
+  # Started at boot by the launch template's user data, with its configuration.
+  provisioner "shell" {
+    inline = ["sudo dnf install -y amazon-cloudwatch-agent"]
+  }
+
   provisioner "shell" {
     inline = [
       "sudo systemctl stop ecs || true",

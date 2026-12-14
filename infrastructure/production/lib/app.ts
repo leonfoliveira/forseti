@@ -82,6 +82,8 @@ export function defineProduction(app: cdk.App) {
     autoFreezeQueue: messaging.autoFreezeQueue,
     adotConfigParameter: telemetry.adotConfigParameter,
     adotPolicy: telemetry.adotPolicy,
+    cloudWatchAgentConfigParameter: telemetry.cloudWatchAgentConfigParameter,
+    cloudWatchAgentPolicy: telemetry.cloudWatchAgentPolicy,
     coreWebAcl: firewall.coreWebAcl,
     certificate: domain.certificate,
   });
@@ -94,6 +96,8 @@ export function defineProduction(app: cdk.App) {
     submissionJudgedQueue: messaging.submissionJudgedQueue,
     adotConfigParameter: telemetry.adotConfigParameter,
     adotPolicy: telemetry.adotPolicy,
+    cloudWatchAgentConfigParameter: telemetry.cloudWatchAgentConfigParameter,
+    cloudWatchAgentPolicy: telemetry.cloudWatchAgentPolicy,
   });
 
   const webapp = new Webapp(stack, config, {
@@ -115,6 +119,8 @@ export function defineProduction(app: cdk.App) {
     coreLoadBalancer: core.loadBalancer,
     coreTargetGroup: core.targetGroup,
     coreService: core.service,
+    coreAutoScalingGroup: core.hosts.autoScalingGroup,
+    autojudgeAutoScalingGroup: autojudge.hosts.autoScalingGroup,
     submissionQueue: messaging.submissionQueue,
     submissionFailedQueue: messaging.submissionFailedQueue,
     submissionDlq: messaging.submissionDlq,

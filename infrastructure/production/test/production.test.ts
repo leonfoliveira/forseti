@@ -321,11 +321,42 @@ describe("autojudge", () => {
   });
 });
 
+describe("host metrics", () => {
+  test("the Core and Autojudge hosts start the CloudWatch agent with its configuration", () => {
+    const launchTemplates = Object.values(main.findResources("AWS::EC2::LaunchTemplate"));
+    for (const launchTemplate of launchTemplates) {
+      const userData = JSON.stringify(launchTemplate.Properties.LaunchTemplateData.UserData);
+      expect(userData).toContain("amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c ssm:");
+    }
+    const [parameter] = resourcesOf(main, "AWS::SSM::Parameter", "TelemetryCloudWatchAgentConfig");
+    const agentConfig = JSON.parse(parameter.Properties.Value);
+    expect(agentConfig.metrics.append_dimensions).toEqual({ AutoScalingGroupName: "${aws:AutoScalingGroupName}" });
+    expect(Object.keys(agentConfig.metrics.metrics_collected)).toEqual(["cpu", "mem", "disk"]);
+  });
+
+  test("the host alarms read the metrics of each Auto Scaling group", () => {
+    for (const component of ["core", "autojudge"]) {
+      for (const [resource, metricName] of [
+        ["cpu", "cpu_usage_active"],
+        ["memory", "mem_used_percent"],
+        ["disk", "disk_used_percent"],
+      ]) {
+        main.hasResourceProperties("AWS::CloudWatch::Alarm", {
+          AlarmName: `forseti-production-${component}-host-${resource}-alarm`,
+          Namespace: "CWAgent",
+          MetricName: metricName,
+          Dimensions: [{ Name: "AutoScalingGroupName", Value: Match.anyValue() }],
+        });
+      }
+    }
+  });
+});
+
 describe("alarms", () => {
   test("notify the alerts topic on ALARM and OK", () => {
     const alarms = main;
     const all = resourcesOf(alarms, "AWS::CloudWatch::Alarm", "Alarms");
-    expect(all).toHaveLength(18);
+    expect(all).toHaveLength(24);
     const [topic] = Object.keys(alarms.findResources("AWS::SNS::Topic"));
     for (const alarm of all) {
       expect(alarm.Properties.AlarmActions).toEqual([{ Ref: topic }]);

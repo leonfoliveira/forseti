@@ -42,6 +42,8 @@ export interface CoreProps {
   readonly autoFreezeQueue: sqs.IQueue;
   readonly adotConfigParameter: ssm.IStringParameter;
   readonly adotPolicy: iam.IManagedPolicy;
+  readonly cloudWatchAgentConfigParameter: ssm.IStringParameter;
+  readonly cloudWatchAgentPolicy: iam.IManagedPolicy;
   readonly coreWebAcl: wafv2.CfnWebACL;
   readonly certificate: acm.ICertificate;
 }
@@ -92,6 +94,8 @@ export class Core extends Component {
       instanceType: config.coreInstanceType,
       minCapacity: minCount,
       maxCapacity: config.coreMaxCount,
+      cloudWatchAgentConfigParameter: props.cloudWatchAgentConfigParameter,
+      cloudWatchAgentPolicy: props.cloudWatchAgentPolicy,
     });
 
     // ---------

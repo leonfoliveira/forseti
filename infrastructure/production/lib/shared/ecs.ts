@@ -20,6 +20,10 @@ export interface EcsHostsProps {
   readonly unlimitedCpuCredits?: boolean;
   readonly minCapacity: number;
   readonly maxCapacity: number;
+  /** The configuration of the CloudWatch agent, which the hosts run. */
+  readonly cloudWatchAgentConfigParameter: ssm.IStringParameter;
+  /** Lets the CloudWatch agent read its configuration and write metrics. */
+  readonly cloudWatchAgentPolicy: iam.IManagedPolicy;
 }
 
 /**
@@ -27,7 +31,8 @@ export interface EcsHostsProps {
  * through a capacity provider that scales the group to the tasks (one task per
  * host) and keeps hosts with tasks from scale-in. Hosts require IMDSv2 with a
  * hop limit of 1, so containers in bridge mode cannot read the instance role
- * credentials, and their volumes are encrypted.
+ * credentials, and their volumes are encrypted. They run the CloudWatch agent
+ * with the given configuration, installing it at boot if the AMI lacks it.
  */
 export class EcsHosts extends Construct {
   public readonly cluster: ecs.Cluster;
@@ -41,7 +46,10 @@ export class EcsHosts extends Construct {
     const instanceRole = new iam.Role(this, "InstanceRole", {
       roleName: name("instance-role"),
       assumedBy: new iam.ServicePrincipal("ec2.amazonaws.com"),
-      managedPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName("service-role/AmazonEC2ContainerServiceforEC2Role")],
+      managedPolicies: [
+        iam.ManagedPolicy.fromAwsManagedPolicyName("service-role/AmazonEC2ContainerServiceforEC2Role"),
+        props.cloudWatchAgentPolicy,
+      ],
     });
     component.nameTag(instanceRole, name("instance-role"));
 
@@ -56,6 +64,9 @@ export class EcsHosts extends Construct {
     });
     component.nameTag(this.cluster, name("cluster"));
 
+    // The capacity provider adds the ECS agent configuration.
+    const userData = ec2.UserData.forLinux();
+
     const launchTemplate = new ec2.LaunchTemplate(this, "LaunchTemplate", {
       launchTemplateName: name("launch-template"),
       machineImage: props.machineImage,
@@ -65,8 +76,7 @@ export class EcsHosts extends Construct {
       securityGroup: props.securityGroup,
       httpTokens: ec2.LaunchTemplateHttpTokens.REQUIRED,
       httpPutResponseHopLimit: 1,
-      // The capacity provider adds the ECS agent configuration.
-      userData: ec2.UserData.forLinux(),
+      userData,
     });
     // The root volume keeps the size of the AMI's snapshot, which CDK's block
     // device API cannot leave unset.
@@ -105,6 +115,14 @@ export class EcsHosts extends Construct {
     this.cluster.addDefaultCapacityProviderStrategy([
       { capacityProvider: this.capacityProvider.capacityProviderName, weight: 1 },
     ]);
+
+    // After the ECS agent configuration, so a failure to install or start the
+    // CloudWatch agent (only installed here on AMIs without it) does not keep
+    // the host out of the cluster.
+    userData.addCommands(
+      "rpm -q amazon-cloudwatch-agent || dnf install -y amazon-cloudwatch-agent",
+      `/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c ssm:${props.cloudWatchAgentConfigParameter.parameterName}`,
+    );
   }
 
   /**

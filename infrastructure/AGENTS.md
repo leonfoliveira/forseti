@@ -14,7 +14,8 @@ This file applies to `infrastructure/` and everything below it.
     token, and the CloudFront origin secret), `Network` (VPC, two public and two private
     subnets, NAT instance, S3 gateway endpoint), `Security` (security groups),
     `Storage` (buckets, RDS, ElastiCache, DNS records), `Messaging`, `Telemetry` (ADOT
-    collector configuration and policy, CloudWatch RUM), `Core` (Core behind an ALB and
+    collector configuration and policy, CloudWatch agent configuration and policy for
+    the Core and Autojudge hosts, CloudWatch RUM), `Core` (Core behind an ALB and
     CloudFront, its Auto Scaling group and ECS capacity provider), `Autojudge`
     (Autojudge, its Auto Scaling group, ECS capacity provider, and queue-based scaling),
     `Webapp` (the webapp CloudFront distribution), `Functions` (the Lambda functions of
@@ -28,7 +29,7 @@ This file applies to `infrastructure/` and everything below it.
     `plan.sh`, `pause.sh`, `resume.sh`, `destroy-all.sh`, `cleanup-amis.sh`, and
     `cleanup-images.sh`.
   - `packer/autojudge.pkr.hcl`: builds the Autojudge AMI with the sandbox images from
-    `applications/autojudge/sandboxes/`.
+    `applications/autojudge/sandboxes/` and the CloudWatch agent.
   - `images/core_migration.Dockerfile`: the Flyway migration image, built by the CDK app
     with the migrations folder as the named build context `migration`.
   - `policies/`: the IAM policies created by hand.

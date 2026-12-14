@@ -1,4 +1,5 @@
 import * as cdk from "aws-cdk-lib";
+import type * as autoscaling from "aws-cdk-lib/aws-autoscaling";
 import * as cloudwatch from "aws-cdk-lib/aws-cloudwatch";
 import * as cwActions from "aws-cdk-lib/aws-cloudwatch-actions";
 import type * as ec2 from "aws-cdk-lib/aws-ec2";
@@ -14,6 +15,7 @@ import type { Construct } from "constructs";
 
 import { Component } from "../shared/base";
 import type { Config } from "../shared/config";
+import { HOST_METRICS_NAMESPACE } from "./Telemetry";
 
 const ONE_MINUTE = cdk.Duration.minutes(1);
 const FIVE_MINUTES = cdk.Duration.minutes(5);
@@ -22,6 +24,8 @@ export interface AlarmsProps {
   readonly coreLoadBalancer: elbv2.ApplicationLoadBalancer;
   readonly coreTargetGroup: elbv2.ApplicationTargetGroup;
   readonly coreService: ecs.BaseService;
+  readonly coreAutoScalingGroup: autoscaling.IAutoScalingGroup;
+  readonly autojudgeAutoScalingGroup: autoscaling.IAutoScalingGroup;
   readonly submissionQueue: sqs.IQueue;
   readonly submissionFailedQueue: sqs.IQueue;
   readonly submissionDlq: sqs.IQueue;
@@ -49,7 +53,8 @@ interface AlarmProps {
 /**
  * The alerts SNS topic (also used by Audit for budget alerts and GuardDuty
  * findings) and the CloudWatch alarms of Core (ALB and ECS), Autojudge
- * (submission-queue), the SQS dead-letter queues, the database, the cache, the
+ * (submission-queue), the Core and Autojudge hosts (CloudWatch agent), the SQS
+ * dead-letter queues, the database, the cache, the
  * NAT instance, and the functions. Every alarm notifies the topic when it goes
  * into ALARM and back to OK. pause.sh disables their actions while production
  * is paused. The CloudFront and WAF metrics are only in us-east-1, so they have
@@ -195,6 +200,53 @@ export class Alarms extends Component {
       threshold: 0,
       evaluationPeriods: 1,
     });
+
+    // ---------------------------------------------------
+    // Core and Autojudge hosts, from the CloudWatch agent
+    // ---------------------------------------------------
+    // Autojudge runs the sandboxes outside its ECS task, so only the host
+    // metrics account for them.
+    const hostGroups: [string, string, autoscaling.IAutoScalingGroup][] = [
+      ["Core", "core", props.coreAutoScalingGroup],
+      ["Autojudge", "autojudge", props.autojudgeAutoScalingGroup],
+    ];
+    for (const [id, component, group] of hostGroups) {
+      const hostMetric = (metricName: string, statistic: string) =>
+        new cloudwatch.Metric({
+          namespace: HOST_METRICS_NAMESPACE,
+          metricName,
+          dimensionsMap: { AutoScalingGroupName: group.autoScalingGroupName },
+          statistic,
+          period: FIVE_MINUTES,
+        });
+
+      this.alarm(`${id}HostCpuAlarm`, {
+        component: `${component}-host-cpu-alarm`,
+        description: `The average CPU of the ${id} hosts stayed above 85% for 15 minutes`,
+        metric: hostMetric("cpu_usage_active", cloudwatch.Stats.AVERAGE),
+        comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+        threshold: 85,
+        evaluationPeriods: 3,
+      });
+
+      this.alarm(`${id}HostMemoryAlarm`, {
+        component: `${component}-host-memory-alarm`,
+        description: `A ${id} host used more than 90% of its memory for 15 minutes`,
+        metric: hostMetric("mem_used_percent", cloudwatch.Stats.MAXIMUM),
+        comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+        threshold: 90,
+        evaluationPeriods: 3,
+      });
+
+      this.alarm(`${id}HostDiskAlarm`, {
+        component: `${component}-host-disk-alarm`,
+        description: `A ${id} host used more than 80% of its root volume`,
+        metric: hostMetric("disk_used_percent", cloudwatch.Stats.MAXIMUM),
+        comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+        threshold: 80,
+        evaluationPeriods: 1,
+      });
+    }
 
     // ------------------
     // Dead-letter queues

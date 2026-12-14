@@ -9,16 +9,22 @@ import type { Construct } from "constructs";
 import { Component } from "../shared/base";
 import type { Config } from "../shared/config";
 
+/** The CloudWatch namespace of the host metrics the CloudWatch agent sends. */
+export const HOST_METRICS_NAMESPACE = "CWAgent";
+
 /**
  * The telemetry: the configuration and IAM policy of the AWS Distro for
  * OpenTelemetry (ADOT) collector sidecars that send traces to X-Ray and logs
- * and metrics to CloudWatch, and the CloudWatch RUM app monitor of the webapp.
+ * and metrics to CloudWatch, of the CloudWatch agent on the Core and Autojudge
+ * hosts, and the CloudWatch RUM app monitor of the webapp.
  */
 export class Telemetry extends Component {
   public readonly otelLogsLogGroup: logs.LogGroup;
   public readonly otelMetricsLogGroup: logs.LogGroup;
   public readonly adotConfigParameter: ssm.StringParameter;
   public readonly adotPolicy: iam.ManagedPolicy;
+  public readonly cloudWatchAgentConfigParameter: ssm.StringParameter;
+  public readonly cloudWatchAgentPolicy: iam.ManagedPolicy;
   public readonly rumIdentityPool: cognito.CfnIdentityPool;
   public readonly rumAppMonitor: rum.CfnAppMonitor;
 
@@ -115,6 +121,57 @@ service:
           actions: ["xray:PutTraceSegments", "xray:PutTelemetryRecords"],
           resources: ["*"],
         }),
+      ],
+    });
+
+    // ------------------------------------------------------
+    // CloudWatch agent of the Core and Autojudge EC2 hosts
+    // ------------------------------------------------------
+    // The hosts' CPU, memory and root volume usage, with only the
+    // AutoScalingGroupName dimension: every host of a group writes the same
+    // series, so the alarms see the whole group and hosts replaced by scaling
+    // add no metrics. The disk metric has path and fstype dimensions, and
+    // the CPU metric a cpu one, so their original series are dropped.
+    const cloudWatchAgentConfigName = this.resourceName("telemetry-cloudwatch-agent-config");
+    this.cloudWatchAgentConfigParameter = new ssm.StringParameter(this, "CloudWatchAgentConfigParameter", {
+      parameterName: cloudWatchAgentConfigName,
+      tier: ssm.ParameterTier.STANDARD,
+      stringValue: JSON.stringify({
+        agent: { metrics_collection_interval: 60, omit_hostname: true },
+        metrics: {
+          namespace: HOST_METRICS_NAMESPACE,
+          append_dimensions: { AutoScalingGroupName: "${aws:AutoScalingGroupName}" },
+          aggregation_dimensions: [["AutoScalingGroupName"]],
+          metrics_collected: {
+            cpu: { measurement: ["usage_active"], totalcpu: true, drop_original_metrics: ["cpu_usage_active"] },
+            mem: { measurement: ["used_percent"] },
+            disk: {
+              measurement: ["used_percent"],
+              resources: ["/"],
+              drop_device: true,
+              drop_original_metrics: ["disk_used_percent"],
+            },
+          },
+        },
+      }),
+    });
+    this.nameTag(this.cloudWatchAgentConfigParameter, cloudWatchAgentConfigName);
+
+    this.cloudWatchAgentPolicy = new iam.ManagedPolicy(this, "CloudWatchAgentPolicy", {
+      managedPolicyName: this.resourceName("telemetry-cloudwatch-agent-policy"),
+      description: "Lets the CloudWatch agent of the EC2 hosts read its configuration and write host metrics",
+      statements: [
+        new iam.PolicyStatement({
+          actions: ["ssm:GetParameter"],
+          resources: [this.cloudWatchAgentConfigParameter.parameterArn],
+        }),
+        new iam.PolicyStatement({
+          actions: ["cloudwatch:PutMetricData"],
+          resources: ["*"],
+          conditions: { StringEquals: { "cloudwatch:namespace": HOST_METRICS_NAMESPACE } },
+        }),
+        // Resolves the host's AutoScalingGroupName dimension; no resource-level permissions.
+        new iam.PolicyStatement({ actions: ["ec2:DescribeTags"], resources: ["*"] }),
       ],
     });
 

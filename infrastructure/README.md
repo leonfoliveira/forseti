@@ -296,6 +296,12 @@ Revert incompatible database changes manually before rolling back.
   `PriceClass_200`, or `PriceClass_All`) choose the edge locations of `api.<domain>` and
   `*.<domain>`: `PriceClass_100` only uses North America and Europe, so users elsewhere
   get higher latency.
+- The Core and Autojudge hosts run the CloudWatch agent (baked into the Autojudge AMI,
+  installed at boot on Core hosts), configured by the
+  `forseti-production-telemetry-cloudwatch-agent-config` parameter. It sends their CPU
+  (`cpu_usage_active`), memory (`mem_used_percent`), and root volume
+  (`disk_used_percent`) usage to the `CWAgent` namespace, with only the
+  `AutoScalingGroupName` dimension, which the host alarms read.
 - Container output (Core, the Flyway migration, Autojudge, and their ADOT collector
   sidecars) goes to CloudWatch Logs, in the log groups `/ecs/forseti-production-core`
   and `/ecs/forseti-production-autojudge`, kept for 7 days:
@@ -323,6 +329,9 @@ Revert incompatible database changes manually before rolling back.
   | `core-5xx-alarm` | More than `core5xxThreshold` 5XX responses (Core or ALB) in 5 minutes |
   | `core-latency-alarm` | p95 response time above `coreLatencyThresholdSeconds` in 2 of 3 periods of 5 minutes |
   | `core-cpu-alarm`, `core-memory-alarm` | Core service CPU above 85% or memory above 90% for 15 minutes |
+  | `core-host-cpu-alarm`, `autojudge-host-cpu-alarm` | Average CPU of the group's hosts above 85% for 15 minutes |
+  | `core-host-memory-alarm`, `autojudge-host-memory-alarm` | A host of the group uses more than 90% of its memory for 15 minutes |
+  | `core-host-disk-alarm`, `autojudge-host-disk-alarm` | A host of the group uses more than 80% of its root volume |
   | `autojudge-stalled-alarm` | The oldest `submission-queue` message is older than `submissionAgeThresholdSeconds` |
   | `autojudge-failed-submissions-alarm` | A submission failed to be judged 3 times and reached `submission-failed-queue` |
   | `submission-dlq-alarm`, `submission-judged-dlq-alarm`, `auto-freeze-dlq-alarm` | A dead-letter queue has messages |

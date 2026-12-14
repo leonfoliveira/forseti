@@ -29,6 +29,8 @@ export interface AutojudgeProps {
   readonly submissionJudgedQueue: sqs.IQueue;
   readonly adotConfigParameter: ssm.IStringParameter;
   readonly adotPolicy: iam.IManagedPolicy;
+  readonly cloudWatchAgentConfigParameter: ssm.IStringParameter;
+  readonly cloudWatchAgentPolicy: iam.IManagedPolicy;
 }
 
 /**
@@ -72,6 +74,8 @@ export class Autojudge extends Component {
       unlimitedCpuCredits: BURSTABLE_FAMILIES.includes(config.autojudgeInstanceType.split(".")[0]),
       minCapacity: minCount,
       maxCapacity: config.autojudgeMaxCount,
+      cloudWatchAgentConfigParameter: props.cloudWatchAgentConfigParameter,
+      cloudWatchAgentPolicy: props.cloudWatchAgentPolicy,
     });
 
     // ---------
