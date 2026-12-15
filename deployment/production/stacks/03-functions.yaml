@@ -1,0 +1,202 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Forseti production Lambda functions release (applications/functions). Every function
+  runs from the same container image (FunctionsImage, tagged AppVersion) with its own
+  handler, in the private subnets with the functions security group, and uses the role
+  and log group of 13-functions. Each deployment publishes a version of every function
+  and points the FunctionsAliasName alias, which the schedules of 13-functions invoke,
+  at it.
+
+Parameters:
+  AppVersion:
+    Type: String
+    Description: The release tag of the functions image
+    AllowedPattern: ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$
+
+  DeploymentId:
+    Type: String
+    Description: >-
+      Unique to each deployment (the GitHub Actions run ID and attempt). It is part of the
+      description of every published version, so each deployment publishes a new version,
+      with the current configuration, even of the same release
+
+  FunctionsImage:
+    Type: String
+    Description: URL of the Lambda functions ECR repository
+
+  FunctionsAliasName:
+    Type: String
+    Description: The alias of every function that the schedules invoke
+
+  PrivateSubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: The IDs of the private subnets
+
+  FunctionsSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: ID of the security group of the Lambda functions
+
+  CoreDBEndpoint:
+    Type: String
+    Description: The hostname of the database instance
+
+  CoreDBPort:
+    Type: String
+    Description: The port of the database instance
+
+  CoreDBName:
+    Type: String
+    Description: The name of the database
+
+  CoreDBUsername:
+    Type: String
+    Description: The master username of the database instance
+
+  CoreDBPasswordArn:
+    Type: String
+    Description: The ARN of the Secrets Manager secret holding the core database password
+
+  CoreBucketName:
+    Type: String
+    Description: Name of the core bucket
+
+  CleanupUncommittedAttachmentsFunctionName:
+    Type: String
+    Description: The name of the cleanupUncommittedAttachments function
+
+  CleanupUncommittedAttachmentsRoleArn:
+    Type: String
+    Description: The ARN of the IAM role of the cleanupUncommittedAttachments function
+
+  CleanupUncommittedAttachmentsLogGroupName:
+    Type: String
+    Description: The name of the log group of the cleanupUncommittedAttachments function
+
+  ExportContestFunctionName:
+    Type: String
+    Description: The name of the exportContest function
+
+  ExportContestRoleArn:
+    Type: String
+    Description: The ARN of the IAM role of the exportContest function
+
+  ExportContestLogGroupName:
+    Type: String
+    Description: The name of the log group of the exportContest function
+
+Resources:
+  # ================================================================
+  # cleanupUncommittedAttachments
+  # ================================================================
+  CleanupUncommittedAttachmentsFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Ref CleanupUncommittedAttachmentsFunctionName
+      Description: Deletes the objects of attachments never committed within an hour
+      Role: !Ref CleanupUncommittedAttachmentsRoleArn
+      PackageType: Image
+      Code:
+        ImageUri: !Sub ${FunctionsImage}:${AppVersion}
+      ImageConfig:
+        Command: [cleanupUncommittedAttachments/index.handler]
+      Architectures: [x86_64]
+      MemorySize: 256
+      Timeout: 900
+      VpcConfig:
+        SubnetIds: !Ref PrivateSubnetIds
+        SecurityGroupIds: [!Ref FunctionsSecurityGroupId]
+      LoggingConfig:
+        LogGroup: !Ref CleanupUncommittedAttachmentsLogGroupName
+        LogFormat: JSON
+      Environment:
+        Variables:
+          DB_HOST: !Ref CoreDBEndpoint
+          DB_PORT: !Ref CoreDBPort
+          DB_NAME: !Ref CoreDBName
+          DB_USER: !Ref CoreDBUsername
+          DB_PASSWORD_SECRET_ARN: !Ref CoreDBPasswordArn
+          ATTACHMENT_BUCKET_NAME: !Ref CoreBucketName
+      Tags:
+        - Key: Name
+          Value: !Ref CleanupUncommittedAttachmentsFunctionName
+
+  # A new description replaces the version: the deployment publishes a new one.
+  CleanupUncommittedAttachmentsVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref CleanupUncommittedAttachmentsFunction
+      Description: !Sub ${AppVersion} (${DeploymentId})
+
+  CleanupUncommittedAttachmentsAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref CleanupUncommittedAttachmentsFunction
+      FunctionVersion: !GetAtt CleanupUncommittedAttachmentsVersion.Version
+      Name: !Ref FunctionsAliasName
+
+  CleanupUncommittedAttachmentsInvokeConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    DependsOn: CleanupUncommittedAttachmentsAlias
+    Properties:
+      FunctionName: !Ref CleanupUncommittedAttachmentsFunction
+      Qualifier: !Ref FunctionsAliasName
+      MaximumRetryAttempts: 0
+      MaximumEventAgeInSeconds: 3600
+
+  # ================================================================
+  # exportContest (manual, not scheduled)
+  # ================================================================
+  ExportContestFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Ref ExportContestFunctionName
+      Description: Exports a contest's rows and attachments to a zip under exports/ in the core bucket
+      Role: !Ref ExportContestRoleArn
+      PackageType: Image
+      Code:
+        ImageUri: !Sub ${FunctionsImage}:${AppVersion}
+      ImageConfig:
+        Command: [exportContest/index.handler]
+      Architectures: [x86_64]
+      # More memory also gives more CPU and network bandwidth to zip and upload.
+      MemorySize: 1024
+      Timeout: 900
+      VpcConfig:
+        SubnetIds: !Ref PrivateSubnetIds
+        SecurityGroupIds: [!Ref FunctionsSecurityGroupId]
+      LoggingConfig:
+        LogGroup: !Ref ExportContestLogGroupName
+        LogFormat: JSON
+      Environment:
+        Variables:
+          DB_HOST: !Ref CoreDBEndpoint
+          DB_PORT: !Ref CoreDBPort
+          DB_NAME: !Ref CoreDBName
+          DB_USER: !Ref CoreDBUsername
+          DB_PASSWORD_SECRET_ARN: !Ref CoreDBPasswordArn
+          ATTACHMENT_BUCKET_NAME: !Ref CoreBucketName
+      Tags:
+        - Key: Name
+          Value: !Ref ExportContestFunctionName
+
+  ExportContestVersion:
+    Type: AWS::Lambda::Version
+    Properties:
+      FunctionName: !Ref ExportContestFunction
+      Description: !Sub ${AppVersion} (${DeploymentId})
+
+  ExportContestAlias:
+    Type: AWS::Lambda::Alias
+    Properties:
+      FunctionName: !Ref ExportContestFunction
+      FunctionVersion: !GetAtt ExportContestVersion.Version
+      Name: !Ref FunctionsAliasName
+
+  ExportContestInvokeConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    DependsOn: ExportContestAlias
+    Properties:
+      FunctionName: !Ref ExportContestFunction
+      Qualifier: !Ref FunctionsAliasName
+      MaximumRetryAttempts: 0
+      MaximumEventAgeInSeconds: 3600

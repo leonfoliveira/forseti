@@ -1,10 +1,15 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  Forseti production Lambda functions (applications/functions). Every function
-  runs from the same container image (FunctionsImage, tagged AppVersion) with its own
-  handler, in the private subnets with the functions security group, which reaches the
-  core database and AWS APIs. EventBridge Scheduler invokes the scheduled functions
-  asynchronously; manual functions (exportContest) have no schedule and are invoked by hand.
+  Forseti production Lambda functions infrastructure (applications/functions): the IAM
+  roles, log groups, and EventBridge Scheduler schedules of every function. It does not
+  depend on a release: the functions are created by the deployment stack
+  deployment-03-functions, which publishes a version of each one for every deployment and
+  points its FunctionsAliasName alias at it. The schedules invoke that alias, asynchronously;
+  manual functions (exportContest) have no schedule and are invoked by hand.
+
+  To add a function, copy the resources of one function section here (log group, role,
+  outputs and, if scheduled, schedule) and in deployment-03-functions (function, version,
+  alias, invoke config), rename them, and give the role only what the function needs.
 
   To add a function, copy the resources of one function section (log group, role,
   function, invoke config and, if scheduled, schedule), rename them, and give the role
@@ -21,55 +26,22 @@ Parameters:
     Description: The deployment environment
     Default: production
 
-  AppVersion:
-    Type: String
-    Description: The release tag of the functions image
-    AllowedPattern: ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$
-
-  FunctionsImage:
-    Type: String
-    Description: URL of the scheduled Lambda functions ECR repository
-
-  PrivateSubnetIds:
-    Type: List<AWS::EC2::Subnet::Id>
-    Description: The IDs of the private subnets
-
-  FunctionsSecurityGroupId:
-    Type: AWS::EC2::SecurityGroup::Id
-    Description: ID of the security group of the scheduled Lambda functions
-
   PermissionsBoundaryArn:
     Type: String
     Description: The ARN of the permissions boundary every stack role must have
-
-  CoreDBEndpoint:
-    Type: String
-    Description: The hostname of the database instance
-
-  CoreDBPort:
-    Type: String
-    Description: The port of the database instance
-
-  CoreDBName:
-    Type: String
-    Description: The name of the database
-
-  CoreDBUsername:
-    Type: String
-    Description: The master username of the database instance
 
   CoreDBPasswordArn:
     Type: String
     Description: The ARN of the Secrets Manager secret holding the core database password
 
-  CoreBucketName:
-    Type: String
-    Description: Name of the core bucket
-
   CoreBucketArn:
     Type: String
     Description: ARN of the core bucket
 
+  FunctionsAliasName:
+    Type: String
+    Description: The alias of every function that the schedules invoke; each deployment points it at the version it publishes
+    Default: live
 
 Resources:
   # ================================================================
@@ -176,46 +148,6 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-cleanup-uncommitted-attachments-role
 
-  CleanupUncommittedAttachmentsFunction:
-    Type: AWS::Lambda::Function
-    Properties:
-      FunctionName: !Sub ${AppName}-${Environment}-cleanup-uncommitted-attachments
-      Description: Deletes the objects of attachments never committed within an hour
-      Role: !GetAtt CleanupUncommittedAttachmentsRole.Arn
-      PackageType: Image
-      Code:
-        ImageUri: !Sub ${FunctionsImage}:${AppVersion}
-      ImageConfig:
-        Command: [cleanupUncommittedAttachments/index.handler]
-      Architectures: [x86_64]
-      MemorySize: 256
-      Timeout: 900
-      VpcConfig:
-        SubnetIds: !Ref PrivateSubnetIds
-        SecurityGroupIds: [!Ref FunctionsSecurityGroupId]
-      LoggingConfig:
-        LogGroup: !Ref CleanupUncommittedAttachmentsLogGroup
-        LogFormat: JSON
-      Environment:
-        Variables:
-          DB_HOST: !Ref CoreDBEndpoint
-          DB_PORT: !Ref CoreDBPort
-          DB_NAME: !Ref CoreDBName
-          DB_USER: !Ref CoreDBUsername
-          DB_PASSWORD_SECRET_ARN: !Ref CoreDBPasswordArn
-          ATTACHMENT_BUCKET_NAME: !Ref CoreBucketName
-      Tags:
-        - Key: Name
-          Value: !Sub ${AppName}-${Environment}-cleanup-uncommitted-attachments
-
-  CleanupUncommittedAttachmentsInvokeConfig:
-    Type: AWS::Lambda::EventInvokeConfig
-    Properties:
-      FunctionName: !Ref CleanupUncommittedAttachmentsFunction
-      Qualifier: $LATEST
-      MaximumRetryAttempts: 0
-      MaximumEventAgeInSeconds: 3600
-
   CleanupUncommittedAttachmentsSchedule:
     Type: AWS::Scheduler::Schedule
     Properties:
@@ -229,7 +161,7 @@ Resources:
         Mode: "OFF"
       State: ENABLED
       Target:
-        Arn: !GetAtt CleanupUncommittedAttachmentsFunction.Arn
+        Arn: !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${AppName}-${Environment}-cleanup-uncommitted-attachments:${FunctionsAliasName}
         RoleArn: !GetAtt FunctionsSchedulerRole.Arn
         Input: "{}"
         RetryPolicy:
@@ -286,56 +218,35 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-export-contest-role
 
-  ExportContestFunction:
-    Type: AWS::Lambda::Function
-    Properties:
-      FunctionName: !Sub ${AppName}-${Environment}-export-contest
-      Description: Exports a contest's rows and attachments to a zip under exports/ in the core bucket
-      Role: !GetAtt ExportContestRole.Arn
-      PackageType: Image
-      Code:
-        ImageUri: !Sub ${FunctionsImage}:${AppVersion}
-      ImageConfig:
-        Command: [exportContest/index.handler]
-      Architectures: [x86_64]
-      # More memory also gives more CPU and network bandwidth to zip and upload.
-      MemorySize: 1024
-      Timeout: 900
-      VpcConfig:
-        SubnetIds: !Ref PrivateSubnetIds
-        SecurityGroupIds: [!Ref FunctionsSecurityGroupId]
-      LoggingConfig:
-        LogGroup: !Ref ExportContestLogGroup
-        LogFormat: JSON
-      Environment:
-        Variables:
-          DB_HOST: !Ref CoreDBEndpoint
-          DB_PORT: !Ref CoreDBPort
-          DB_NAME: !Ref CoreDBName
-          DB_USER: !Ref CoreDBUsername
-          DB_PASSWORD_SECRET_ARN: !Ref CoreDBPasswordArn
-          ATTACHMENT_BUCKET_NAME: !Ref CoreBucketName
-      Tags:
-        - Key: Name
-          Value: !Sub ${AppName}-${Environment}-export-contest
-
-  ExportContestInvokeConfig:
-    Type: AWS::Lambda::EventInvokeConfig
-    Properties:
-      FunctionName: !Ref ExportContestFunction
-      Qualifier: $LATEST
-      MaximumRetryAttempts: 0
-      MaximumEventAgeInSeconds: 3600
-
 Outputs:
   FunctionsScheduleGroupName:
     Description: The name of the schedule group of the scheduled functions
     Value: !Ref FunctionsScheduleGroup
 
+  FunctionsAliasName:
+    Description: The alias of every function that the schedules invoke
+    Value: !Ref FunctionsAliasName
+
   CleanupUncommittedAttachmentsFunctionName:
-    Description: The name of the cleanupUncommittedAttachments function
-    Value: !Ref CleanupUncommittedAttachmentsFunction
+    Description: The name of the cleanupUncommittedAttachments function, created by deployment-03-functions
+    Value: !Sub ${AppName}-${Environment}-cleanup-uncommitted-attachments
+
+  CleanupUncommittedAttachmentsRoleArn:
+    Description: The ARN of the IAM role of the cleanupUncommittedAttachments function
+    Value: !GetAtt CleanupUncommittedAttachmentsRole.Arn
+
+  CleanupUncommittedAttachmentsLogGroupName:
+    Description: The name of the log group of the cleanupUncommittedAttachments function
+    Value: !Ref CleanupUncommittedAttachmentsLogGroup
 
   ExportContestFunctionName:
-    Description: The name of the exportContest function
-    Value: !Ref ExportContestFunction
+    Description: The name of the exportContest function, created by deployment-03-functions
+    Value: !Sub ${AppName}-${Environment}-export-contest
+
+  ExportContestRoleArn:
+    Description: The ARN of the IAM role of the exportContest function
+    Value: !GetAtt ExportContestRole.Arn
+
+  ExportContestLogGroupName:
+    Description: The name of the log group of the exportContest function
+    Value: !Ref ExportContestLogGroup

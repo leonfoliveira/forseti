@@ -10,10 +10,13 @@ This file applies to `applications/functions/` and all of its source and test fi
   (`Dockerfile`, based on `public.ecr.aws/lambda/nodejs:24`). Each Lambda
   function picks its handler with its image command, `<name>/index.handler`.
 - The functions run in the private subnets of the production VPC and reach the
-  core PostgreSQL database and AWS APIs. They are deployed by the `13-functions`
-  stack (`infrastructure/production/stacks/13-functions.yaml`). Scheduled
-  functions are invoked asynchronously by EventBridge Scheduler; manual
-  functions have no schedule.
+  core PostgreSQL database and AWS APIs. Their roles, log groups, and schedules
+  are in the `13-functions` infrastructure stack
+  (`infrastructure/production/stacks/13-functions.yaml`); the functions themselves,
+  a version per deployment, and their `live` alias are in the
+  `deployment-03-functions` stack (`deployment/production/stacks/03-functions.yaml`).
+  Scheduled functions are invoked asynchronously, through the `live` alias, by
+  EventBridge Scheduler; manual functions have no schedule.
 - Run commands from this directory:
 
   ```bash
@@ -106,10 +109,13 @@ subdomains do not resolve, such as Floci in the development stack.
    The build picks up the file automatically. Add tests mirroring each file and keep
    coverage at 90% or more.
 3. In `infrastructure/production/stacks/13-functions.yaml`, copy the section of an
-   existing function (log group, role, function, invoke config, and schedule) and
-   rename its resources. A manual function, like `exportContest`, has no schedule. Set `ImageConfig.Command` to
-   `<name>/index.handler` (the camelCase file name) and put the schedule in
-   `FunctionsScheduleGroup`. AWS resource names follow the infrastructure convention
+   existing function (log group, role, schedule, and its outputs: function name, role
+   ARN, log group name) and rename its resources; the schedule targets the
+   `FunctionsAliasName` alias of the function and goes in `FunctionsScheduleGroup`. A
+   manual function, like `exportContest`, has no schedule. In
+   `deployment/production/stacks/03-functions.yaml`, copy the section of the same
+   function (function, version, alias, and invoke config) and its parameters, and set
+   `ImageConfig.Command` to `<name>/index.handler` (the camelCase file name). AWS resource names follow the infrastructure convention
    in kebab-case, for example `forseti-production-cleanup-uncommitted-attachments`.
    Give the role only what the function needs, on top of `FunctionsBasePolicy`. Keep
    names within 64 characters: `forseti-production-<kebab-name>-role`.

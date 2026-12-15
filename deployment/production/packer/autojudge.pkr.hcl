@@ -8,7 +8,7 @@ packer {
 }
 
 locals {
-  app_name    = "forseti"
+  app_name = "forseti"
 }
 
 variable "app_version" {

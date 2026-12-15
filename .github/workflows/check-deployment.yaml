@@ -1,0 +1,76 @@
+name: Check Deployment
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check-deployment:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Check for changes
+        uses: dorny/paths-filter@v3
+        id: changes
+        with:
+          filters: |
+            deployment:
+              - 'deployment/production/**'
+              # The deployment scripts source the shared stack tooling.
+              - 'infrastructure/production/scripts/**'
+              - '.github/workflows/check-deployment.yaml'
+
+      - name: Set up Python
+        if: steps.changes.outputs.deployment == 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+
+      - name: Lint CloudFormation templates
+        if: steps.changes.outputs.deployment == 'true'
+        run: |
+          python -m pip install cfn-lint
+          cfn-lint deployment/production/stacks/*.yaml
+
+      - name: Check template sizes
+        if: steps.changes.outputs.deployment == 'true'
+        run: |
+          # deploy-stack.sh passes templates inline, which CloudFormation caps at 51,200 bytes.
+          status=0
+          for template in deployment/production/stacks/*.yaml; do
+            size="$(wc -c <"$template")"
+            if [ "$size" -gt 51200 ]; then
+              echo "::error file=$template::$template has $size bytes, over the 51,200-byte limit"
+              status=1
+            fi
+          done
+          exit "$status"
+
+      - name: Lint scripts
+        if: steps.changes.outputs.deployment == 'true'
+        run: shellcheck -x deployment/production/scripts/*.sh
+
+      - name: Set up Packer
+        if: steps.changes.outputs.deployment == 'true'
+        uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789
+
+      - name: Check Packer template
+        if: steps.changes.outputs.deployment == 'true'
+        working-directory: deployment/production/packer
+        run: |
+          packer fmt -check -diff .
+          packer init .
+          packer validate -var app_version=check .
+
+      - name: Report status
+        run: |
+          if [[ "${{ steps.changes.outputs.deployment }}" == "true" ]]; then
+            echo "Deployment checks completed successfully"
+          else
+            echo "No deployment changes detected, skipping checks"
+          fi

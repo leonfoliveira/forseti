@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Deletes every production CloudFormation stack, in the reverse order of the
-# deploy, plus the resources the deploy creates outside CloudFormation (images
+# Deletes every production CloudFormation stack, the deployment stacks first,
+# then the infrastructure stacks, in the reverse order of their deploy, plus the resources the deploy creates outside CloudFormation (images
 # and the autojudge AMIs).
 #
 # Stacks that do not exist are skipped, which makes the script safe to re-run
@@ -16,7 +16,6 @@ set -euo pipefail
 
 # shellcheck source=SCRIPTDIR/common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
-scripts_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 for ((i = ${#stacks[@]} - 1; i >= 0; i--)); do
   stack="${stacks[i]}"
@@ -30,7 +29,7 @@ for ((i = ${#stacks[@]} - 1; i >= 0; i--)); do
 
   outputs="$(stack_outputs "$stack")"
   case "$stack" in
-  10-core | 11-autojudge)
+  10-core | deployment-02-autojudge)
     # ECS managed termination protection keeps hosts protected from scale-in,
     # which can block the deletion of their Auto Scaling groups.
     for group in $(jq -r '.CoreAutoScalingGroupName, .AutojudgeAutoScalingGroupName | values' <<<"$outputs"); do
@@ -87,6 +86,6 @@ done
 # -------------------------------------------------
 # Autojudge AMIs built by Packer, and their snapshots
 # -------------------------------------------------
-"$scripts_dir/cleanup-amis.sh" none
+"$repository_dir/deployment/production/scripts/cleanup-amis.sh" none
 
 echo "All production stacks were deleted."

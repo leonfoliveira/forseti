@@ -46,3 +46,7 @@ Outputs:
   CertificateArn:
     Description: The ARN of the validated wildcard ACM certificate, in us-east-1
     Value: !Ref Certificate
+
+  DomainName:
+    Description: The domain of the Route 53 public hosted zone, for the deployment stacks
+    Value: !Ref DomainName

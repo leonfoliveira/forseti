@@ -4,7 +4,18 @@ This file applies to `infrastructure/` and everything below it.
 
 ## Layout
 
-- `production/`: CloudFormation definition of the AWS production environment.
+The production environment is split in two, and this guide covers the first part:
+
+- The **infrastructure** (`infrastructure/production/`): everything that does not depend
+  on a release. No template here takes a release version, an image tag, or an AMI built
+  for a release, and every stack can be deployed before the first release exists.
+- The **deployment** ([deployment/AGENTS.md](../deployment/AGENTS.md)): what runs a release
+  on that infrastructure (the ECS services and task definitions, the Autojudge hosts on the
+  release AMI, the Lambda functions), its Packer template, and its build scripts.
+
+Contents:
+
+- `production/`: CloudFormation definition of the AWS production infrastructure.
   - `stacks/<NN>-<name>.yaml`: one template per stack, deployed as the stack
     `forseti-production-<NN>-<name>`: `01-params` (Secrets Manager passwords, the cache
     AUTH token, and the CloudFront origin secret), `02-domain` (wildcard ACM certificate,
@@ -13,19 +24,18 @@ This file applies to `infrastructure/` and everything below it.
     gateway endpoint), `05-security` (security groups and the permissions boundary ARN),
     `06-repositories`, `07-storage` (buckets, RDS, ElastiCache, DNS
     records), `08-messaging`, `09-telemetry` (ADOT collector configuration and policy,
-    CloudWatch RUM), `10-core` (Core behind an ALB and CloudFront, its Auto Scaling group
-    and ECS capacity provider), `11-autojudge` (Autojudge, its Auto Scaling group, ECS
-    capacity provider, and queue-based scaling), `12-webapp` (the webapp CloudFront
-    distribution), `13-functions` (the
-    Lambda functions of `applications/functions/` and the EventBridge Scheduler
-    schedules of the scheduled ones), `14-alarms` (alerts SNS topic and CloudWatch alarms), and `15-audit`
+    CloudWatch RUM), `10-core` (the Core cluster, its Auto Scaling group of hosts on the
+    ECS-optimized AMI and capacity provider, the Core roles, ALB, and CloudFront),
+    `11-autojudge` (the Autojudge cluster and roles), `12-webapp` (the webapp CloudFront
+    distribution), `13-functions` (the roles and log groups of the Lambda functions of
+    `applications/functions/`, and the EventBridge Scheduler schedules of the scheduled
+    ones), `14-alarms` (alerts SNS topic and CloudWatch alarms), and `15-audit`
     (CloudTrail, GuardDuty, IAM Access Analyzer, cost budget).
-  - `scripts/`: `common.sh` (stack list, names, regions, parameter resolution),
-    `deploy-stack.sh`, `rollback.sh`, `plan-stack.sh`, `destroy-all.sh`, `cleanup-amis.sh`,
-    `pause.sh`, and `resume.sh`.
-  - `packer/autojudge.pkr.hcl`: builds the Autojudge AMI with the sandbox images from
-    `applications/autojudge/sandboxes/`.
-  - `images/core_migration.Dockerfile`: the Flyway migration image.
+  - `scripts/`: the stack tooling, shared with the deployment: `common.sh` (the
+    infrastructure and deployment stack lists, names, regions, templates, parameter
+    resolution), `deploy-stack.sh`, `rollback.sh`, `plan-stack.sh`, `export-outputs.sh`,
+    `resolve-inputs.sh` (hosted zone and CloudFront prefix list), `refresh-core-hosts.sh`,
+    `destroy-all.sh`, `pause.sh`, and `resume.sh`.
   - `deploy-policy.json` and `plan-policy.json`: IAM policies of the GitHub Actions users.
   - `permissions-boundary.json`: the `forseti-permissions-boundary` policy, created by
     hand, that every stack role must carry; the deploy policy only lets the deploy user
@@ -36,51 +46,71 @@ This file applies to `infrastructure/` and everything below it.
 - `regression/`: telemetry-free Docker Compose stack used by `test/regression/`.
 - [README.md](README.md): required steps before the first production deploy.
 
+## How the infrastructure and the deployment meet
+
+The deployment stacks reach the infrastructure only through the outputs of the
+infrastructure stacks, and the infrastructure reaches the deployment only through names
+and aliases it fixes itself, never through deployment outputs:
+
+- `10-core` outputs the cluster, capacity provider, target group, roles, and log group
+  that `deployment-01-core` uses, and the name of the Core service (`CoreServiceName`),
+  which `deployment-01-core` creates and `14-alarms` watches. `11-autojudge` does the same
+  for `deployment-02-autojudge`.
+- `13-functions` outputs the name, role, and log group of each function, and the alias
+  (`FunctionsAliasName`, `live`) that its schedules invoke; `deployment-03-functions`
+  creates the functions with those names and points the alias at the version it publishes.
+- The Core hosts of `10-core` have no minimum: the capacity provider starts them for the
+  tasks of `deployment-01-core`, so the clusters have no host before the first release.
+
+Keep it that way: an infrastructure template must not take `AppVersion`, an image, an
+AMI built for a release, or an output of a `deployment-*` stack. When the infrastructure
+needs to name something the deployment creates, fix the name in the infrastructure and
+output it for the deployment.
+
 ## How stacks are wired
 
 A stack consumes the outputs of the previous ones through parameters with the same
 names: an output `CoreImage` of `06-repositories` fills the `CoreImage` parameter of
-`10-core`. `deploy-stack.sh` resolves each parameter a template declares from
+`deployment-01-core`. `deploy-stack.sh` resolves each parameter a template declares from
 the `CFN_<name>` environment variable, or else from the outputs of the deployed
 `forseti-production-*` stacks (in `us-east-2` and `us-east-1`); parameters with neither
-keep their template default. Values no stack outputs come from the workflow:
+keep their template default. Values no stack outputs come from the workflows:
 `CFN_DomainName`, `CFN_HostedZoneId` (looked up in Route 53),
 `CFN_CloudFrontPrefixListId` (the `com.amazonaws.global.cloudfront.origin-facing`
-managed prefix list, looked up in EC2), `CFN_AppVersion` (the release tag),
-`CFN_AutojudgeAmiId` (built by Packer), and `CFN_AlertEmail` (the `ALERT_EMAIL`
-GitHub variable). After a deploy the script
-exports the stack outputs as `CFN_<output name>` for the later workflow steps.
+managed prefix list, looked up in EC2), and `CFN_AlertEmail` (the `ALERT_EMAIL`
+GitHub variable) for the infrastructure; `CFN_AppVersion` (the release tag),
+`CFN_AutojudgeAmiId` (built by Packer), and `CFN_DeploymentId` for the deployment.
+After a deploy the script exports the stack outputs as `CFN_<output name>` for the later
+workflow steps; `export-outputs.sh` exports those of every deployed stack.
 
-## How production is deployed
+## How the infrastructure is deployed
 
-`.github/workflows/deploy-production.yaml` runs when a GitHub release is published,
-or manually via `workflow_dispatch` for the latest release. The release tag becomes the
-`AppVersion` parameter and the tag of every image and sandbox image. It runs, in order:
+`.github/workflows/deploy-production-infrastructure.yaml` (**Deploy Production Infrastructure**)
+runs manually, from the selected branch, independently of releases: before the first
+release, and whenever the infrastructure changes. It refuses to run while production is
+paused, then:
 
-1. Deploy `01-params`, `02-domain`, `03-firewall`, `04-network`, `05-security`, and
-   `06-repositories`.
-2. Build and push the Core, Autojudge, migration, and functions images. ECR tags are immutable, so
-   an image whose release tag already exists is not built again.
-3. Build the Autojudge AMI with Packer and pass its ID as `AutojudgeAmiId`.
-4. Deploy `07-storage`, `08-messaging`, `09-telemetry`, `10-core`, `11-autojudge`,
-   `12-webapp`, `13-functions`, `14-alarms`, and `15-audit`. The Core task runs the Flyway migration container before Core starts.
-5. Start an instance refresh of the Core Auto Scaling group, which replaces only hosts
-   whose launch template version (the ECS-optimized AMI) is outdated. Autojudge tasks
-   only run on hosts with the new `AutojudgeAmiId` (a `memberOf` placement constraint),
-   so the capacity provider launches new hosts and scales in the old, empty ones.
-6. Build the webapp with the stack outputs and upload it to S3 and CloudFront.
-7. Deregister the Autojudge AMIs that are no longer used. This runs last, so a
-   rollback can still use the previous AMI, and only warns when it fails.
+1. Resolves the hosted zone and the CloudFront prefix list (`resolve-inputs.sh`).
+2. Deploys `01-params` to `15-audit`, in order.
+3. Starts an instance refresh of the Core Auto Scaling group (`refresh-core-hosts.sh`),
+   which replaces only hosts whose launch template version (the ECS-optimized AMI) is
+   outdated. It only warns when it fails.
 
-`.github/workflows/plan-production.yaml` runs `plan-stack.sh` for every stack on each
-push to `main`: it creates a change set, prints its changes, and deletes it.
+An infrastructure change must keep working with the deployed release, which reads the
+new outputs only on its next deploy. Releases are deployed by **Deploy Production**
+(see [deployment/AGENTS.md](../deployment/AGENTS.md)), which refuses to run until every
+infrastructure stack exists.
+
+`.github/workflows/plan-production-infrastructure.yaml` runs `plan-stack.sh` for every infrastructure
+stack on each push to `main`: it creates a change set, prints its changes, and deletes it.
 
 ### Failure and rollback behavior
 
-Before changing a stack, `deploy-stack.sh` saves its deployed template and parameter
-values under `$RUNNER_TEMP/forseti-rollback/`. When a step fails or the run is
-cancelled, the last step runs `rollback.sh`, which updates every stack deployed in
-the run back to its saved template and parameters, in the reverse order of the deploy:
+Both deploy workflows roll back the same way. Before changing a stack, `deploy-stack.sh`
+saves its deployed template and parameter values under `$RUNNER_TEMP/forseti-rollback/`.
+When a step fails or the run is cancelled, the last step of the job runs `rollback.sh`,
+which updates every stack deployed in that job back to its saved template and
+parameters, in the reverse order of the deploy:
 
 - It first waits for a stack that is still being changed (a cancelled run leaves its
   last update running) and continues the rollback of a stack in
@@ -92,70 +122,62 @@ the run back to its saved template and parameters, in the reverse order of the d
 - A stack that cannot be restored does not stop the others; the step lists the stacks
   to correct by hand and fails.
 
-Only CloudFormation stacks are restored. In particular:
+Only CloudFormation stacks are restored, and a run only restores its own stacks: a
+failed release does not roll back the infrastructure, and the reverse. The instance
+refresh of the Core hosts is not undone: hosts already replaced keep running, and the
+restored launch template applies to the next refresh.
 
-- The Flyway migration runs when the new Core task starts, and its database changes are
-  not reversed, so the previous release must remain compatible with the new schema.
-- Images and the Autojudge AMI stay in ECR and EC2. Core hosts already replaced by the
-  instance refresh keep running; the restored launch template applies to the next
-  refresh.
-- The webapp is synced directly to S3 (including deletion of non-asset files), so a
-  failure during or after the upload leaves the new webapp files, served by the
-  restored stacks.
-- Core and Autojudge ECS services do not enable the deployment circuit breaker with
-  rollback.
-
-Keep `deploy-stack.sh` as the only way the workflow changes a stack, so every change
+Keep `deploy-stack.sh` as the only way the workflows change a stack, so every change
 is saved for the rollback, and keep steps after the stack deploys that must not roll
-back a complete deploy (like the AMI cleanup and the instance refresh) non-fatal.
-Re-running the release does not restore anything from a previous attempt.
+back a complete deploy (like the instance refresh) non-fatal.
+Re-running a workflow does not restore anything from a previous attempt.
 
-There is no rollback workflow. To roll back to the previous release, delete the latest
-GitHub release by hand (keeping its tag) and run the deploy workflow manually
-(`workflow_dispatch`), which deploys whatever is now the latest release. Database migrations are not reverted, so the previous version
-must remain compatible with the current schema.
+Never add steps that need a human or a local file; the workflows are the only deploy path.
 
-Never add steps that need a human or a local file; the workflow is the only deploy path.
+## Operating production
 
 `.github/workflows/destroy-production.yaml` (manual, with a typed confirmation) runs
-`production/scripts/destroy-all.sh`, which deletes the stacks in reverse order,
-removes the scale-in protection of the Auto Scaling group hosts and empties the buckets
-and ECR repositories first, and deregisters the Packer AMIs.
+`production/scripts/destroy-all.sh`, which deletes the deployment stacks and then the
+infrastructure stacks in reverse order, removes the scale-in protection of the Auto
+Scaling group hosts and empties the buckets and ECR repositories first, and deregisters
+the Packer AMIs.
 
 `.github/workflows/pause-production.yaml` (manual, with a typed confirmation, plus a
 daily run that only acts while paused) runs `production/scripts/pause.sh`: it sets
-`CoreMinCount` of `10-core` and `AutojudgeMinCount` of `11-autojudge` to `0` with
-`update-stack --use-previous-template` (after disabling the actions of the `14-alarms`
-alarms), then disables the schedules of `13-functions` (`FunctionsScheduleGroupName`) and stops
-the database and the NAT instance.
-Production is paused while `CoreMinCount` is `0`; the deploy workflow refuses to run
+`CoreMinCount` of `deployment-01-core` and `AutojudgeMinCount` of
+`deployment-02-autojudge` to `0` with `update-stack --use-previous-template` (after
+disabling the actions of the `14-alarms` alarms), then disables the schedules of
+`13-functions` (`FunctionsScheduleGroupName`) and stops the database and the NAT instance.
+Production is paused while `CoreMinCount` is `0`; both deploy workflows refuse to run
 then. `.github/workflows/resume-production.yaml` runs `production/scripts/resume.sh`,
 which starts them again, enables the schedules, restores the counts, and enables the
 alarm actions. When adding a resource that can be
 stopped, stop it in `pause.sh` and start it in `resume.sh`. When adding a component or
 a resource whose failure needs attention (a queue, a data store, a function), add its
 alarms to `14-alarms`, notifying `AlertsTopic` on ALARM and OK. When
-adding a stack, add it to `stacks` in `common.sh` and to the deploy and plan workflows;
-when it is not deployed in `AWS_REGION`, update `stack_region`. When adding a bucket or
-repository that can hold data, empty it in `destroy-all.sh`.
+adding an infrastructure stack, add it to `infrastructure_stacks` in `common.sh` and to
+the deploy and plan workflows; when it is not deployed in `AWS_REGION`, update
+`stack_region`. When adding a bucket or repository that can hold data, empty it in
+`destroy-all.sh`.
 
 ## Conventions
 
-- Every template takes `AppName` and `Environment` (defaults `forseti` and
-  `production`). Resource names are `<AppName>-<Environment>-<component>-<resource>`,
+- Every template that names resources takes `AppName` and `Environment` (defaults
+  `forseti` and `production`). Resource names are `<AppName>-<Environment>-<component>-<resource>`,
   for example `forseti-production-core-instance-role`. ECR repositories omit the
   environment (`forseti-<image>`) because they are shared by the stack.
 - Set the `Name` tag to the resource name.
 - Pass values between stacks through outputs and parameters with the same name; do not
   use `Fn::ImportValue`, so a stack can be replaced without unexporting its values.
 - Every parameter and output has a `Description`. Keep outputs in sync with what the
-  workflows read (`CoreImage`, `CoreMigrationImage`, `AutojudgeImage`, `CoreEndpoint`,
-  `WebappEndpoint`, `FunctionsImage`, `WebappBucketName`, `WebappCloudfrontDistributionId`,
-  `RumAppMonitorId`, `RumIdentityPoolId`, `CoreDBDomain`, `CoreCacheDomain`,
-  `CoreAutoScalingGroupName`, and, in `destroy-all.sh`, `AutojudgeAutoScalingGroupName`,
-  `CoreDBInstanceIdentifier`, `TrailName`, `TrailBucketName`, and, in `common.sh`,
-  `FunctionsScheduleGroupName`) and with the
-  parameters of the later stacks.
+  workflows and scripts read (`CoreImage`, `CoreMigrationImage`, `AutojudgeImage`,
+  `FunctionsImage` in `build-images.sh`; `CoreEndpoint`, `WebappEndpoint`,
+  `WebappBucketName`, `WebappCloudfrontDistributionId`, `RumAppMonitorId`,
+  `RumIdentityPoolId` in the deploy workflow; `CoreAutoScalingGroupName` in
+  `refresh-core-hosts.sh`; `AutojudgeAutoScalingGroupName`, `CoreDBInstanceIdentifier`,
+  `TrailName`, `TrailBucketName` in `destroy-all.sh`; `FunctionsScheduleGroupName` in
+  `common.sh`) and with the parameters of the later stacks, including the deployment
+  stacks.
 - Use Secrets Manager for secrets and inject them into tasks with ECS `Secrets`. Never
   put secret values in `Environment`, outputs, workflows, or docs.
 - Scope IAM actions and resources as narrowly as the service allows. Templates that
@@ -182,7 +204,8 @@ repository that can hold data, empty it in `destroy-all.sh`.
   HTTPS, plus PostgreSQL and Redis from Core to the database and cache security groups.
 - Core reads the client IP, for the contest IP rules, from `X-Forwarded-For`, skipping
   the entries its trusted proxies append: CloudFront appends the viewer address and the
-  ALB the CloudFront address, so the core task sets `TRUSTED_PROXY_COUNT` to 2. Keep it in
+  ALB the CloudFront address, so the core task (`deployment-01-core`) sets
+  `TRUSTED_PROXY_COUNT` to 2. Keep it in
   step with the number of proxies in front of Core, and keep the ALB's
   `X-Forwarded-For` processing mode at `append`.
 - Rate limits are AWS WAF rules in `03-firewall`, not application code.
@@ -190,20 +213,22 @@ repository that can hold data, empty it in `destroy-all.sh`.
   change requires replacement (for example a new subnet group for RDS or ElastiCache,
   or an ECS service switching from a launch type to a capacity provider), rename them in
   the same change.
-- Container images are tagged with `AppVersion`, never `latest`.
+- Container images are tagged with `AppVersion`, never `latest`; only the deployment
+  stacks reference them.
 - Send container output to a CloudWatch log group of the component
   (`/ecs/<AppName>-<Environment>-<component>`, 7-day retention) with the `awslogs`
   driver. Lambda functions log to `/aws/lambda/<function name>`, also kept 7 days.
-- Lambda functions use the functions image tagged `AppVersion`. Scheduled ones are
-  invoked by EventBridge Scheduler (not EventBridge rules); manual ones, like
+- Lambda functions use the functions image tagged `AppVersion` (in
+  `deployment-03-functions`). Scheduled ones are invoked through their `live` alias by
+  EventBridge Scheduler (not EventBridge rules); manual ones, like
   `exportContest`, have no schedule. The core bucket's lifecycle rule expires their
   exports (`exports/`) after 7 days. See [applications/functions/AGENTS.md](../applications/functions/AGENTS.md)
   to add one.
-- Keep templates under 51,200 bytes: `deploy-stack.sh` passes them inline, without an
+- Keep templates (infrastructure and deployment) under 51,200 bytes: `deploy-stack.sh` passes them inline, without an
   S3 bucket, and the check workflow fails above it. Keep the compact flow style
   (`- { Name: X, Value: Y }`); formatters that expand it can add kilobytes. When a
   template nears the limit, split it into stacks by component.
-- Do not commit `manifest.json` (Packer output) or credentials.
+- Do not commit credentials.
 
 ## Cross-service contracts
 
@@ -218,13 +243,15 @@ update the telemetry documentation.
 
 ## Validation
 
-Run from `infrastructure/production`. These are the same checks as
-`.github/workflows/check-infrastructure.yaml` and need no AWS credentials:
+Run from the repository root. These are the checks of
+`.github/workflows/check-infrastructure.yaml` and, for `deployment/production/`,
+`.github/workflows/check-deployment.yaml` (which also checks the Packer template, see
+[deployment/AGENTS.md](../deployment/AGENTS.md)); they need no AWS credentials:
 
 ```bash
-cfn-lint stacks/*.yaml
-shellcheck -x scripts/*.sh
-wc -c stacks/*.yaml  # each at most 51,200 bytes
+cfn-lint infrastructure/production/stacks/*.yaml deployment/production/stacks/*.yaml
+shellcheck -x infrastructure/production/scripts/*.sh deployment/production/scripts/*.sh
+wc -c infrastructure/production/stacks/*.yaml deployment/production/stacks/*.yaml  # each at most 51,200 bytes
 ```
 
 Do not run `deploy-stack.sh` or `destroy-all.sh`, or create, update, or delete stacks,

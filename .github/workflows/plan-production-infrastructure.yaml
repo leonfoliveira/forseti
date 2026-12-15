@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: plan-production
+  group: plan-production-infrastructure
   cancel-in-progress: true
 
 env:
@@ -22,7 +22,7 @@ defaults:
     shell: bash
 
 jobs:
-  plan-production:
+  plan-production-infrastructure:
     runs-on: ubuntu-latest
 
     steps:
@@ -36,21 +36,10 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_PLAN_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Resolve hosted zone
-        run: |
-          ZONE_ID="$(aws route53 list-hosted-zones-by-name --dns-name "$CFN_DomainName" \
-            --query "HostedZones[?Name=='${CFN_DomainName}.' && !Config.PrivateZone].Id | [0]" \
-            --output text)"
-          echo "CFN_HostedZoneId=${ZONE_ID#/hostedzone/}" >> "$GITHUB_ENV"
+      - name: Resolve hosted zone and CloudFront prefix list
+        run: infrastructure/production/scripts/resolve-inputs.sh
 
-      - name: Resolve CloudFront origin-facing prefix list
-        run: |
-          PREFIX_LIST_ID="$(aws ec2 describe-managed-prefix-lists \
-            --filters Name=prefix-list-name,Values=com.amazonaws.global.cloudfront.origin-facing \
-            --query 'PrefixLists[0].PrefixListId' --output text)"
-          echo "CFN_CloudFrontPrefixListId=$PREFIX_LIST_ID" >> "$GITHUB_ENV"
-
-      - name: Plan every stack
+      - name: Plan every infrastructure stack
         run: |
           set -o pipefail
           for stack in 01-params 02-domain 03-firewall 04-network 05-security 06-repositories 07-storage 08-messaging 09-telemetry 10-core 11-autojudge 12-webapp 13-functions 14-alarms 15-audit; do

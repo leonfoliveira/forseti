@@ -17,7 +17,7 @@ in_use="$(aws ec2 describe-instances \
   --query 'Reservations[].Instances[].ImageId' \
   --output text)"
 
-# The tags set by infrastructure/production/packer/autojudge.pkr.hcl.
+# The tags set by deployment/production/packer/autojudge.pkr.hcl.
 images="$(aws ec2 describe-images \
   --owners self \
   --filters "Name=tag:Project,Values=forseti" "Name=tag:Application,Values=autojudge" \

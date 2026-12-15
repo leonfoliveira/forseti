@@ -4,9 +4,9 @@
 #
 # 1. Disables the actions of the alarms of 14-alarms, which would report the
 #    stopped services.
-# 2. Sets CoreMinCount (10-core) and AutojudgeMinCount (11-autojudge) to 0, which
-#    stops every Core and Autojudge task; the capacity providers then terminate
-#    the hosts.
+# 2. Sets CoreMinCount (deployment-01-core) and AutojudgeMinCount
+#    (deployment-02-autojudge) to 0, which stops every Core and Autojudge task;
+#    the capacity providers then terminate the hosts.
 # 3. Disables the schedules of the scheduled functions, which need the
 #    database and the NAT instance.
 # 4. Stops the database. RDS starts a stopped instance again after 7 days, so
@@ -36,7 +36,8 @@ set_min_counts 0 0
 
 # The capacity providers remove hosts with no tasks within about 15 minutes.
 groups="$(stack_outputs 10-core | jq -r '.CoreAutoScalingGroupName // empty')
-$(stack_outputs 11-autojudge | jq -r '.AutojudgeAutoScalingGroupName // empty')"
+$([ "$(stack_status deployment-02-autojudge)" = NONE ] ||
+  stack_outputs deployment-02-autojudge | jq -r '.AutojudgeAutoScalingGroupName // empty')"
 for group in $groups; do
   for ((attempt = 1; ; attempt++)); do
     count="$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$group" \

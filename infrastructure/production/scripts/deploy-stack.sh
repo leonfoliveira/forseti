@@ -13,7 +13,8 @@
 # In GitHub Actions, the deployed state of the stack is saved first, so that
 # rollback.sh can restore it if the run fails.
 #
-# Usage: deploy-stack.sh <stack>, e.g. deploy-stack.sh 04-network
+# Usage: deploy-stack.sh <stack>, e.g. deploy-stack.sh 04-network or
+#   deploy-stack.sh deployment-01-core
 set -euo pipefail
 
 # shellcheck source=SCRIPTDIR/common.sh
@@ -44,16 +45,12 @@ echo "Deploying $name in $region"
 aws cloudformation deploy \
   --region "$region" \
   --stack-name "$name" \
-  --template-file "$stacks_dir/$stack.yaml" \
+  --template-file "$(stack_template "$stack")" \
   --capabilities CAPABILITY_NAMED_IAM \
   --no-fail-on-empty-changeset \
   --tags "${stack_tags[@]}" \
   ${overrides[@]+--parameter-overrides "${overrides[@]}"}
 
-# Output values are not secret (secrets are referenced by ARN), but each is
-# written with a random heredoc delimiter so any value stays intact.
 if [ -n "${GITHUB_ENV:-}" ]; then
-  delimiter="CFN_OUTPUT_$(openssl rand -hex 16)"
-  stack_outputs "$stack" |
-    jq -r --arg d "$delimiter" 'to_entries[] | "CFN_\(.key)<<\($d)\n\(.value)\n\($d)"' >>"$GITHUB_ENV"
+  export_outputs "$(stack_outputs "$stack")"
 fi
