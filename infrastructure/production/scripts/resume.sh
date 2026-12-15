@@ -2,9 +2,9 @@
 #
 # Resumes production after pause.sh: starts the NAT instance and the database,
 # enables the schedules of the scheduled functions, then sets CoreMinCount and
-# AutojudgeMinCount in 10-core and 11-autojudge, which starts the hosts and tasks and
-# waits until the services are stable, and enables the actions of the alarms
-# of 14-alarms again.
+# AutojudgeMinCount in deployment-01-core and deployment-02-autojudge, which
+# starts the hosts and tasks and waits until the services are stable, and
+# enables the actions of the alarms of 14-alarms again.
 #
 # Every step is skipped when it is already done, so the script can be re-run.
 #

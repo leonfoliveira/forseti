@@ -1,5 +1,9 @@
 name: Deploy Production
 
+# Deploys a release on the production infrastructure, which Deploy Production
+# Infrastructure must have deployed first: builds its images and Autojudge AMI, deploys
+# the deployment stacks (deployment/production/stacks/), and uploads the webapp.
+
 on:
   release:
     types: [published]
@@ -15,23 +19,17 @@ concurrency:
 env:
   AWS_REGION: us-east-2
   ENVIRONMENT: production
-  CFN_DomainName: forsetijudge.com
-  CFN_AlertEmail: ${{ vars.ALERT_EMAIL }}
 
 defaults:
   run:
     shell: bash
 
 jobs:
-  deploy:
+  prepare:
     runs-on: ubuntu-latest
     environment: production
     outputs:
       app_version: ${{ steps.version.outputs.app_version }}
-      core_db_domain: ${{ steps.endpoints.outputs.core_db_domain }}
-      core_cache_domain: ${{ steps.endpoints.outputs.core_cache_domain }}
-      core_endpoint: ${{ steps.endpoints.outputs.core_endpoint }}
-      webapp_endpoint: ${{ steps.endpoints.outputs.webapp_endpoint }}
 
     steps:
       - name: Resolve release version
@@ -45,10 +43,31 @@ jobs:
             echo "Could not resolve the release version"
             exit 1
           fi
-          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "CFN_AppVersion=$VERSION" >> "$GITHUB_ENV"
           echo "app_version=$VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: refs/tags/${{ steps.version.outputs.app_version }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Check the infrastructure is deployed and production is not paused
+        run: deployment/production/scripts/check-ready.sh
+
+  build-images:
+    needs: prepare
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      APP_VERSION: ${{ needs.prepare.outputs.app_version }}
+
+    steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -61,18 +80,69 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Check production is not paused
-        run: |
-          CORE_MIN_COUNT="$(aws cloudformation describe-stacks --stack-name forseti-production-10-core \
-            --query "Stacks[0].Parameters[?ParameterKey=='CoreMinCount'].ParameterValue | [0]" \
-            --output text 2>/dev/null || true)"
-          if [ "$CORE_MIN_COUNT" = 0 ]; then
-            echo "::error::Production is paused (its database and NAT instance are stopped); run Resume Production first"
-            exit 1
-          fi
+      - name: Load infrastructure outputs
+        run: infrastructure/production/scripts/export-outputs.sh
+
+      - name: Log in to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783
+
+      - name: Build and push images
+        run: deployment/production/scripts/build-images.sh "$APP_VERSION"
+
+  build-ami:
+    needs: prepare
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      APP_VERSION: ${{ needs.prepare.outputs.app_version }}
+    outputs:
+      ami_id: ${{ steps.ami.outputs.ami_id }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: refs/tags/${{ env.APP_VERSION }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
 
       - name: Set up Packer
         uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789
+
+      - name: Build autojudge AMI
+        id: ami
+        run: deployment/production/scripts/build-ami.sh "$APP_VERSION"
+
+  # Deploys the release to all traffic at once. A canary or blue/green rollout would
+  # split this job: deploy the new release next to the current one, shift traffic in a
+  # later job, and promote or roll back there.
+  deploy:
+    needs: [prepare, build-images, build-ami]
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      APP_VERSION: ${{ needs.prepare.outputs.app_version }}
+      CFN_AppVersion: ${{ needs.prepare.outputs.app_version }}
+      CFN_AutojudgeAmiId: ${{ needs.build-ami.outputs.ami_id }}
+      CFN_DeploymentId: ${{ github.run_id }}-${{ github.run_attempt }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: refs/tags/${{ env.APP_VERSION }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -81,121 +151,17 @@ jobs:
           cache: npm
           cache-dependency-path: applications/webapp/package-lock.json
 
-      - name: Resolve hosted zone
-        run: |
-          ZONE_ID="$(aws route53 list-hosted-zones-by-name --dns-name "$CFN_DomainName" \
-            --query "HostedZones[?Name=='${CFN_DomainName}.' && !Config.PrivateZone].Id | [0]" \
-            --output text)"
-          if [ -z "$ZONE_ID" ] || [ "$ZONE_ID" = None ]; then
-            echo "::error::No public hosted zone found for $CFN_DomainName"
-            exit 1
-          fi
-          echo "CFN_HostedZoneId=${ZONE_ID#/hostedzone/}" >> "$GITHUB_ENV"
+      - name: Deploy Core
+        run: infrastructure/production/scripts/deploy-stack.sh deployment-01-core
 
-      - name: Resolve CloudFront origin-facing prefix list
-        run: |
-          PREFIX_LIST_ID="$(aws ec2 describe-managed-prefix-lists \
-            --filters Name=prefix-list-name,Values=com.amazonaws.global.cloudfront.origin-facing \
-            --query 'PrefixLists[0].PrefixListId' --output text)"
-          if [ -z "$PREFIX_LIST_ID" ] || [ "$PREFIX_LIST_ID" = None ]; then
-            echo "::error::No CloudFront origin-facing prefix list found in $AWS_REGION"
-            exit 1
-          fi
-          echo "CFN_CloudFrontPrefixListId=$PREFIX_LIST_ID" >> "$GITHUB_ENV"
+      - name: Deploy Autojudge
+        run: infrastructure/production/scripts/deploy-stack.sh deployment-02-autojudge
 
-      - name: Deploy 01-params stack
-        run: infrastructure/production/scripts/deploy-stack.sh 01-params
+      - name: Deploy functions
+        run: infrastructure/production/scripts/deploy-stack.sh deployment-03-functions
 
-      - name: Deploy 02-domain stack
-        run: infrastructure/production/scripts/deploy-stack.sh 02-domain
-
-      - name: Deploy 03-firewall stack
-        run: infrastructure/production/scripts/deploy-stack.sh 03-firewall
-
-      - name: Deploy 04-network stack
-        run: infrastructure/production/scripts/deploy-stack.sh 04-network
-
-      - name: Deploy 05-security stack
-        run: infrastructure/production/scripts/deploy-stack.sh 05-security
-
-      - name: Deploy 06-repositories stack
-        run: infrastructure/production/scripts/deploy-stack.sh 06-repositories
-
-      - name: Log in to Amazon ECR
-        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783
-
-      - name: Build and push images
-        run: |
-          push_image() {
-            local image="$1"
-            shift
-            if aws ecr describe-images --repository-name "${image#*/}" \
-              --image-ids "imageTag=$APP_VERSION" >/dev/null 2>&1; then
-              echo "$image:$APP_VERSION already exists and tags are immutable; skipping"
-              return
-            fi
-            docker build -t "$image:$APP_VERSION" "$@"
-            docker push "$image:$APP_VERSION"
-          }
-
-          push_image "$CFN_CoreImage" applications/core
-          push_image "$CFN_CoreMigrationImage" \
-            -f infrastructure/production/images/core_migration.Dockerfile \
-            applications/core/src/main/resources/migration
-          push_image "$CFN_AutojudgeImage" applications/autojudge
-          # Lambda only accepts single-platform image manifests, without attestations.
-          push_image "$CFN_FunctionsImage" --platform linux/amd64 --provenance=false applications/functions
-
-      - name: Build and push autojudge AMI
-        working-directory: infrastructure/production/packer
-        run: |
-          packer init .
-          packer build \
-            -var "app_version=$APP_VERSION" \
-            -var "aws_region=$AWS_REGION" \
-            .
-
-          # artifact_id has the form "<region>:<ami id>"
-          AMI_ID="$(jq -r '.builds[-1].artifact_id' manifest.json | cut -d: -f2)"
-          if [[ "$AMI_ID" != ami-* ]]; then
-            echo "::error::Could not read the AMI ID from the Packer manifest"
-            exit 1
-          fi
-          echo "CFN_AutojudgeAmiId=$AMI_ID" >> "$GITHUB_ENV"
-
-      - name: Deploy 07-storage stack
-        run: infrastructure/production/scripts/deploy-stack.sh 07-storage
-
-      - name: Deploy 08-messaging stack
-        run: infrastructure/production/scripts/deploy-stack.sh 08-messaging
-
-      - name: Deploy 09-telemetry stack
-        run: infrastructure/production/scripts/deploy-stack.sh 09-telemetry
-
-      - name: Deploy 10-core stack
-        run: infrastructure/production/scripts/deploy-stack.sh 10-core
-
-      - name: Deploy 11-autojudge stack
-        run: infrastructure/production/scripts/deploy-stack.sh 11-autojudge
-
-      - name: Deploy 12-webapp stack
-        run: infrastructure/production/scripts/deploy-stack.sh 12-webapp
-
-      - name: Deploy 13-functions stack
-        run: infrastructure/production/scripts/deploy-stack.sh 13-functions
-
-      - name: Deploy 14-alarms stack
-        run: infrastructure/production/scripts/deploy-stack.sh 14-alarms
-
-      - name: Deploy 15-audit stack
-        run: infrastructure/production/scripts/deploy-stack.sh 15-audit
-
-      - name: Refresh Core hosts
-        run: |
-          aws autoscaling start-instance-refresh \
-            --auto-scaling-group-name "$CFN_CoreAutoScalingGroupName" \
-            --preferences '{"SkipMatching":true,"MinHealthyPercentage":100,"MaxHealthyPercentage":200,"InstanceWarmup":300,"ScaleInProtectedInstances":"Refresh","StandbyInstances":"Terminate"}' \
-            || echo "::warning::Could not start an instance refresh of the Core hosts"
+      - name: Load infrastructure outputs
+        run: infrastructure/production/scripts/export-outputs.sh
 
       - name: Install webapp dependencies
         working-directory: applications/webapp
@@ -228,7 +194,7 @@ jobs:
       # and not fatal, so that it never rolls back a complete deploy.
       - name: Delete old autojudge AMIs
         run: |
-          infrastructure/production/scripts/cleanup-amis.sh "$CFN_AutojudgeAmiId" \
+          deployment/production/scripts/cleanup-amis.sh "$CFN_AutojudgeAmiId" \
             || echo "::warning::Could not delete the old autojudge AMIs"
 
       - name: Roll back deployed stacks

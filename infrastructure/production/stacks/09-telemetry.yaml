@@ -133,6 +133,55 @@ Resources:
             Action: [xray:PutTraceSegments, xray:PutTelemetryRecords]
             Resource: '*'
 
+  # ----------------------------------------------------
+  # CloudWatch agent of the Core and Autojudge EC2 hosts
+  # ----------------------------------------------------
+  # The hosts' CPU, memory and root volume usage, with only the
+  # AutoScalingGroupName dimension: every host of a group writes the same series,
+  # so the alarms see the whole group and hosts replaced by scaling add no
+  # metrics. The CPU metric has a cpu dimension and the disk metric path and
+  # fstype ones, so their original series are dropped.
+  CloudWatchAgentConfigParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-telemetry-cloudwatch-agent-config
+      Description: The configuration of the CloudWatch agent of the Core and Autojudge hosts
+      Type: String
+      Tier: Standard
+      Value: >-
+        {"agent":{"metrics_collection_interval":60,"omit_hostname":true},
+        "metrics":{"namespace":"CWAgent",
+        "append_dimensions":{"AutoScalingGroupName":"${aws:AutoScalingGroupName}"},
+        "aggregation_dimensions":[["AutoScalingGroupName"]],
+        "metrics_collected":{
+        "cpu":{"measurement":["usage_active"],"totalcpu":true,"drop_original_metrics":["cpu_usage_active"]},
+        "mem":{"measurement":["used_percent"]},
+        "disk":{"measurement":["used_percent"],"resources":["/"],"drop_device":true,"drop_original_metrics":["disk_used_percent"]}}}}
+      Tags:
+        Name: !Sub ${AppName}-${Environment}-telemetry-cloudwatch-agent-config
+
+  CloudWatchAgentPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub ${AppName}-${Environment}-telemetry-cloudwatch-agent-policy
+      Description: Lets the CloudWatch agent of the EC2 hosts read its configuration and write host metrics
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: ssm:GetParameter
+            Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${CloudWatchAgentConfigParameter}
+          - Effect: Allow
+            Action: cloudwatch:PutMetricData
+            Resource: '*'
+            Condition:
+              StringEquals:
+                cloudwatch:namespace: CWAgent
+          # Resolves the host's AutoScalingGroupName dimension; no resource-level permissions.
+          - Effect: Allow
+            Action: ec2:DescribeTags
+            Resource: '*'
+
   # --------------
   # CloudWatch RUM
   # --------------
@@ -214,6 +263,14 @@ Outputs:
   OtelMetricsLogGroup:
     Description: The CloudWatch log group where the ADOT collectors write metrics in Embedded Metric Format
     Value: !Ref OtelMetricsLogGroup
+
+  CloudWatchAgentConfigParameterName:
+    Description: The name of the SSM parameter holding the CloudWatch agent configuration of the hosts
+    Value: !Ref CloudWatchAgentConfigParameter
+
+  CloudWatchAgentPolicyArn:
+    Description: The ARN of the IAM policy the hosts running the CloudWatch agent need
+    Value: !Ref CloudWatchAgentPolicy
 
   RumAppMonitorId:
     Description: The ID of the webapp CloudWatch RUM app monitor

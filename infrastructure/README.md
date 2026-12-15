@@ -1,15 +1,26 @@
 # Forseti infrastructure
 
-CloudFormation templates (and a Packer template) for the AWS production stack using a
-**Free Tier** account, plus the Docker Compose stacks used for development and regression tests. 
-See [AGENTS.md](AGENTS.md) for conventions and the layout.
+CloudFormation templates of the AWS production infrastructure using a **Free Tier**
+account, plus the Docker Compose stacks used for development and regression tests. The
+infrastructure does not depend on a release: the templates, Packer template, and scripts
+that deploy a release on it are in [deployment/](../deployment/AGENTS.md). See
+[AGENTS.md](AGENTS.md) for conventions and the layout.
 
 ## Before the first production deploy
 
-Production deploys run from `.github/workflows/deploy-production.yaml` when a GitHub
-release is published, or manually (**Run workflow** in the Actions tab) to redeploy the
-latest release. The workflow creates almost everything (ECR repositories, images,
-AMI, database, hosts, webapp), but it assumes the items below already exist. Do them once,
+Production is deployed in two steps, by two workflows:
+
+1. **Deploy Production Infrastructure** (`.github/workflows/deploy-production-infrastructure.yaml`,
+   manual) deploys the infrastructure stacks from the selected branch: ECR repositories,
+   network, database, cache, queues, clusters, load balancer, CloudFront, alarms. Run it
+   before the first release, and again whenever the infrastructure changes.
+2. **Deploy Production** (`.github/workflows/deploy-production.yaml`) runs when a GitHub
+   release is published, or manually to redeploy the latest release. It builds the images
+   and the Autojudge AMI of the release, deploys the deployment stacks (the Core and
+   Autojudge services and hosts, and the Lambda functions), and uploads the webapp. It
+   refuses to run until the infrastructure is deployed.
+
+The workflows create almost everything, but they assume the items below already exist. Do them once,
 in the AWS account and region (`us-east-2`) that will host production. The wildcard
 certificate stack (`02-domain`) and the web ACL stack (`03-firewall`) are the only ones
 deployed in `us-east-1`, because CloudFront only accepts certificates and web ACLs from
@@ -36,7 +47,7 @@ that region.
   Check that the account's plan offers WAF, GuardDuty, and CloudTrail before the first
   deploy. A region allows only one GuardDuty detector and one account Access Analyzer:
   if the account already has them, set `CFN_GuardDutyEnabled=false` or
-  `CFN_AccessAnalyzerEnabled=false` in the deploy workflow `env`.
+  `CFN_AccessAnalyzerEnabled=false` in the Deploy Production Infrastructure workflow `env`.
 - Packer builds the AMI in the region's **default VPC** with a temporary `t3.small`.
   If the default VPC was deleted, recreate it
   (`aws ec2 create-default-vpc --region us-east-2`).
@@ -105,9 +116,9 @@ subscription from the email AWS sends. Without it the alerts topic has no subscr
 
 **Plan Production Infrastructure** creates a CloudFormation change set for every deployed
 stack on every push to `main` (and manually), prints its changes, and deletes it; stacks
-that do not exist yet are only reported. Parameters without a new value (the release
-version and the autojudge AMI) keep their deployed values, so the plan shows only
-template changes that the next release would apply. Change sets are never executed. It
+that do not exist yet are only reported. It plans the infrastructure stacks only, which
+take no release parameter, so it shows what the next **Deploy Production
+Infrastructure** run would apply. Change sets are never executed. It
 needs a separate user, with read access plus permission to create and delete change
 sets:
 
@@ -124,13 +135,12 @@ permissions apply account-wide.
 
 ### 4. Validate the configuration
 
-Run the same checks as CI from `infrastructure/production` (no AWS credentials
-needed):
+Run the same checks as CI from the repository root (no AWS credentials needed):
 
 ```bash
 pip install cfn-lint
-cfn-lint stacks/*.yaml
-shellcheck -x scripts/*.sh
+cfn-lint infrastructure/production/stacks/*.yaml deployment/production/stacks/*.yaml
+shellcheck -x infrastructure/production/scripts/*.sh deployment/production/scripts/*.sh
 ```
 
 Optionally, with credentials for the account, preview the changes to the deployed
@@ -138,36 +148,46 @@ stacks (the plan workflow does the same):
 
 ```bash
 CFN_DomainName=forsetijudge.com CFN_HostedZoneId=<zone id> \
-  scripts/plan-stack.sh 10-core
+  infrastructure/production/scripts/plan-stack.sh 10-core
 ```
 
-Do not deploy from a workstation; the deploy workflow does it so that the images and the
-AMI exist first.
+Do not deploy from a workstation; the workflows do it.
 
-### 5. Prepare the release
+### 5. Deploy the infrastructure
+
+Run **Deploy Production Infrastructure** from the Actions tab (**Run workflow**, on
+`main`). The first run takes the longest, because it creates the RDS instance and the
+ElastiCache node. Nothing runs the application yet: the clusters have no hosts until
+the first release is deployed.
+
+### 6. Prepare the release
 
 - The release tag becomes `app_version` and the tag of every ECR image and sandbox
   image, so use a valid Docker tag such as `v1.0.0`.
 - Make sure the `main` branch checks (`check-core`, `check-autojudge`, `check-webapp`,
-  `check-infrastructure`) and the regression tests pass for the commit being released.
+  `check-infrastructure`, `check-deployment`) and the regression tests pass for the commit being released.
 - Review Flyway migrations in `applications/core/src/main/resources/migration`. They run
   against the production database before the new Core version starts, so on the first
   deploy they create the whole schema.
 
-### 6. Publish the release
+### 7. Publish the release
 
-Publishing the release starts **Deploy Production**. The first run takes longer than
-later ones because it creates the RDS instance and the ElastiCache node. Runs are
-serialized (`concurrency: deploy-production`), and a failed run can be re-run from the
-Actions tab. To redeploy the latest release without publishing a new one, run
+Publishing the release starts **Deploy Production**. Its runs, and those of the other
+production workflows, are serialized (`concurrency: deploy-production`), and a failed
+run can be re-run from the Actions tab. To redeploy the latest release without publishing a new one, run
 **Deploy Production** manually; it checks out and deploys the latest release's tag.
 Watch the Packer step and the stack deployments in particular; the CloudFormation console
 shows the events of a failed stack.
 
+Later infrastructure changes are deployed with **Deploy Production Infrastructure**,
+independently of releases. They must keep working with the deployed release (the
+deployment stacks read their outputs on the next release), so deploy the infrastructure
+first when a release needs it.
+
 ### If a deployment fails
 
-When a run fails or is cancelled, its last step (**Roll back deployed stacks**)
-restores every stack the run had updated to its template and parameters from before the
+When a run of either workflow fails or is cancelled, its last step (**Roll back deployed
+stacks**) restores every stack the run had updated to its template and parameters from before the
 run, in reverse order. CloudFormation already rolled back the stack that failed. The
 rollback leaves some things as they are:
 
@@ -228,15 +248,16 @@ Revert incompatible database changes manually before rolling back.
   requests matched by the AWS managed IP reputation and known bad inputs rule groups. A
   contest venue puts many contestants behind one public IP: before an on-site contest,
   add the venue's address to `CoreAllowedIpCidrs` (for example
-  `CFN_CoreAllowedIpCidrs=203.0.113.10/32` in the deploy workflow `env`) or raise the
+  `CFN_CoreAllowedIpCidrs=203.0.113.10/32` in the Deploy Production Infrastructure workflow `env`) or raise the
   limits. Blocked requests appear in the web ACL's sampled requests and in the
   CloudWatch `AWS/WAFV2` metrics (in `us-east-1`).
 - The NAT instance is a single host in one availability zone: if it stops, Core and
   Autojudge lose access to SQS, ECR, CloudWatch, and the other AWS APIs (S3 keeps
   working through the gateway endpoint). EC2 automatic recovery restarts it after a
   hardware failure.
-- Capacity is set by stack parameters. Override them with `CFN_<name>` in the deploy
-  workflow `env`; see the [production deployment guide](https://claude.ai/artifact/QeWMH1reeiSq1gV5RTRNkc) for how each
+- Capacity is set by stack parameters. Override them with `CFN_<name>` in the `env` of
+  the workflow that deploys the stack (**Deploy Production** for the `deployment-*`
+  stacks, **Deploy Production Infrastructure** for the others); see the [production deployment guide](https://claude.ai/artifact/QeWMH1reeiSq1gV5RTRNkc) for how each
   fleet scales:
 
   | Parameter | Stack | Default |
@@ -245,15 +266,16 @@ Revert incompatible database changes manually before rolling back.
   | `CoreDBInstanceClass` | `07-storage` | `db.t3.micro` |
   | `CoreCacheNodeType` | `07-storage` | `cache.t3.micro` |
   | `CoreInstanceType` | `10-core` | `t3.small` |
-  | `AutojudgeInstanceType` | `11-autojudge` | `t3.small` |
-  | `CoreTaskMemory` | `10-core` | `1792` (MiB) |
-  | `AutojudgeTaskMemory` | `11-autojudge` | `384` (MiB) |
-  | `CoreMinCount`, `CoreMaxCount` | `10-core` | `1`, `2` |
-  | `AutojudgeMinCount`, `AutojudgeMaxCount` | `11-autojudge` | `1`, `2` |
-  | `AutojudgeDesiredSubmissionsByInstance` | `11-autojudge` | `5` |
+  | `AutojudgeInstanceType` | `deployment-02-autojudge` | `t3.small` |
+  | `CoreTaskMemory` | `deployment-01-core` | `1792` (MiB) |
+  | `AutojudgeTaskMemory` | `deployment-02-autojudge` | `384` (MiB) |
+  | `CoreMinCount` | `deployment-01-core` | `1` |
+  | `CoreMaxCount` | `10-core` (read by `deployment-01-core`) | `2` |
+  | `AutojudgeMinCount`, `AutojudgeMaxCount` | `deployment-02-autojudge` | `1`, `2` |
+  | `AutojudgeDesiredSubmissionsByInstance` | `deployment-02-autojudge` | `5` |
   | `CoreCloudFrontPriceClass` | `10-core` | `PriceClass_100` |
   | `WebappCloudFrontPriceClass` | `12-webapp` | `PriceClass_100` |
-  | `CoreSignInRateLimit`, `CoreRateLimit` | `03-firewall` | `100`, `5000` |
+  | `CoreSignInRateLimit`, `CoreRateLimit` | `03-firewall` | `1000`, `5000` |
   | `CoreAllowedIpCidrs` | `03-firewall` | empty |
   | `CoreDBBackupRetentionDays` | `07-storage` | `7` |
   | `Core5xxThreshold` | `14-alarms` | `10` (in 5 minutes) |
@@ -315,10 +337,16 @@ Revert incompatible database changes manually before rolling back.
   | `core-db-cpu-alarm`, `core-db-memory-alarm` | Database CPU above 80% or freeable memory under 100 MiB for 15 minutes |
   | `core-db-storage-alarm` | Database free storage under `CoreDBFreeStorageThresholdBytes` |
   | `core-cache-cpu-alarm`, `core-cache-memory-alarm` | Cache engine CPU above 80% or memory above 90% for 15 minutes |
+  | `core-host-cpu-alarm`, `autojudge-host-cpu-alarm` | The average CPU of the group's hosts above 85% for 15 minutes |
+  | `core-host-memory-alarm`, `autojudge-host-memory-alarm` | A host above 90% of its memory for 15 minutes (for Autojudge, the only metric that counts the sandboxes) |
+  | `core-host-disk-alarm`, `autojudge-host-disk-alarm` | A host above 80% of its root volume |
   | `nat-status-check-alarm` | The NAT instance fails its status checks for 3 minutes |
   | `cleanup-uncommitted-attachments-errors-alarm` | A run of the function fails or times out |
 
-  The CloudFront and WAF metrics are only in `us-east-1`, so they have no alarms.
+  The host alarms read the `CWAgent` metrics of the CloudWatch agent that every Core
+  and Autojudge host runs (CPU, memory, and root volume usage per Auto Scaling group);
+  a host whose agent is not running sends no data and raises none. The CloudFront and
+  WAF metrics are only in `us-east-1`, so they have no alarms.
   `pause.sh` disables the alarm actions and `resume.sh` enables them again.
 - The `15-audit` stack records every management API call in the
   `forseti-production-audit-trail` CloudTrail trail (bucket
@@ -352,7 +380,7 @@ tab and type `pause forseti-production` as confirmation. It runs
 
 1. Disables the actions of the `14-alarms` alarms, which would report the stopped
    services.
-2. Updates `10-core` and `11-autojudge` with their deployed templates and parameters,
+2. Updates `deployment-01-core` and `deployment-02-autojudge` with their deployed templates and parameters,
    but `CoreMinCount` and `AutojudgeMinCount` set to `0`: every Core and Autojudge task
    stops and the capacity providers terminate the hosts.
 3. Disables the schedules of the scheduled Lambda functions (`13-functions`), which need
@@ -367,10 +395,8 @@ production is paused (`CoreMinCount` is `0`); it does nothing otherwise.
 Run **Resume Production** to start the NAT instance and the database, enable the
 function schedules, and set
 `CoreMinCount` and `AutojudgeMinCount` back (inputs, default `1`); it waits until the
-services are stable and enables the alarm actions again. **Deploy Production** refuses to run while production is paused.
-
-Pausing needs deployed `10-core` and `11-autojudge` templates that accept `0` for both counts:
-deploy a release that includes it before the first pause.
+services are stable and enables the alarm actions again. **Deploy Production** and
+**Deploy Production Infrastructure** refuse to run while production is paused.
 
 ## Destroying production
 
@@ -378,17 +404,18 @@ Run **Destroy Production** from the Actions tab (**Run workflow**) and type
 `destroy forseti-production` as confirmation. It runs
 [destroy-all.sh](production/scripts/destroy-all.sh), which:
 
-1. Deletes the stacks in reverse order (`15-audit` to `01-params`), skipping
+1. Deletes the deployment stacks (`deployment-03-functions` to `deployment-01-core`),
+   then the infrastructure stacks in reverse order (`15-audit` to `01-params`), skipping
    stacks that do not exist, so a failed run can simply be re-run. Before deleting
-   `11-autojudge` and `10-core`, it removes the scale-in protection that ECS sets on the Auto
+   `deployment-02-autojudge` and `10-core`, it removes the scale-in protection that ECS sets on the Auto
    Scaling group hosts.
 2. Deletes the ECR images and empties the application buckets (submissions,
    attachments and the webapp) before deleting them. It stops the CloudTrail trail and
    empties its bucket, and turns off the database deletion protection.
 3. Deregisters the autojudge AMIs built by Packer and deletes their snapshots.
 
-The hosted zone and the GitHub releases are kept, so publishing a release
-or running **Deploy Production** again recreates the stack, with new generated
+The hosted zone and the GitHub releases are kept, so running **Deploy Production
+Infrastructure** and then **Deploy Production** recreates production, with new generated
 passwords and an empty database.
 
 RDS takes a final snapshot before the database is deleted (`DeletionPolicy: Snapshot`;

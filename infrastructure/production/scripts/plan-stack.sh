@@ -50,7 +50,7 @@ aws cloudformation create-change-set \
   --stack-name "$name" \
   --change-set-name "$change_set" \
   --change-set-type UPDATE \
-  --template-body "file://$stacks_dir/$stack.yaml" \
+  --template-body "file://$(stack_template "$stack")" \
   --capabilities CAPABILITY_NAMED_IAM \
   --parameters "$parameters" >/dev/null
 

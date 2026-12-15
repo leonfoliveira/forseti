@@ -1,20 +1,32 @@
 #!/usr/bin/env bash
 #
 # Shared definitions of the production CloudFormation stacks, sourced by the
-# other scripts.
+# other scripts and by the scripts of deployment/production/.
 #
-# Every template is deployed as the stack forseti-production-<file name>. A stack
-# consumes the outputs of the previous ones through parameters with the same
-# names; values that no stack outputs (the domain, the release version, the AMI)
-# come from CFN_<parameter name> environment variables.
+# There are two sets of stacks:
+#
+# - The infrastructure stacks (infrastructure/production/stacks/<stack>.yaml),
+#   which do not depend on a release, deployed by the Deploy Production
+#   Infrastructure workflow.
+# - The deployment stacks (deployment/production/stacks/<NN-name>.yaml, given as
+#   deployment-<NN-name>), which run a release on that infrastructure, deployed
+#   by the Deploy Production workflow.
+#
+# Every template is deployed as the stack forseti-production-<stack>. A stack
+# consumes the outputs of the stacks deployed before it through parameters with
+# the same names; values that no stack outputs (the hosted zone, the release
+# version, the AMI) come from CFN_<parameter name> environment variables.
 
-stacks_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../stacks" && pwd)"
+repository_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 export AWS_REGION="${AWS_REGION:-us-east-2}"
 export AWS_PAGER=""
 
-# In deploy order.
+# In deploy order. The infrastructure stacks never take a parameter from the
+# outputs of a deployment stack.
+infrastructure_stacks=(01-params 02-domain 03-firewall 04-network 05-security 06-repositories 07-storage 08-messaging 09-telemetry 10-core 11-autojudge 12-webapp 13-functions 14-alarms 15-audit)
+deployment_stacks=(deployment-01-core deployment-02-autojudge deployment-03-functions)
 # shellcheck disable=SC2034 # used by the scripts that source this file
-stacks=(01-params 02-domain 03-firewall 04-network 05-security 06-repositories 07-storage 08-messaging 09-telemetry 10-core 11-autojudge 12-webapp 13-functions 14-alarms 15-audit)
+stacks=("${infrastructure_stacks[@]}" "${deployment_stacks[@]}")
 stack_prefix="forseti-production-"
 # The tags deploy-stack.sh puts on every stack.
 # shellcheck disable=SC2034 # used by the scripts that source this file
@@ -27,6 +39,14 @@ rollback_dir="${RUNNER_TEMP:+$RUNNER_TEMP/forseti-rollback}"
 
 stack_name() {
   echo "${stack_prefix}$1"
+}
+
+# Prints the path of the template of a stack.
+stack_template() {
+  case "$1" in
+  deployment-*) echo "$repository_dir/deployment/production/stacks/${1#deployment-}.yaml" ;;
+  *) echo "$repository_dir/infrastructure/production/stacks/$1.yaml" ;;
+  esac
 }
 
 # CloudFront only accepts ACM certificates and web ACLs from us-east-1.
@@ -97,7 +117,7 @@ stack_outputs() {
 template_parameters() {
   aws cloudformation get-template-summary \
     --region "$(stack_region "$1")" \
-    --template-body "file://$stacks_dir/$1.yaml" \
+    --template-body "file://$(stack_template "$1")" \
     --query 'Parameters[].ParameterKey' \
     --output text | tr '\t' '\n'
 }
@@ -124,9 +144,37 @@ stack_parameter() {
     jq -r --arg name "$2" '.Stacks[0].Parameters // [] | .[] | select(.ParameterKey == $name) | .ParameterValue'
 }
 
-# Production is paused while 10-core runs no Core task (CoreMinCount 0).
+# Production is paused while deployment-01-core runs no Core task
+# (CoreMinCount 0).
 is_paused() {
-  [ "$(stack_parameter 10-core CoreMinCount)" = 0 ]
+  [ "$(stack_parameter deployment-01-core CoreMinCount)" = 0 ]
+}
+
+# Fails, with an error for GitHub Actions, unless every infrastructure stack
+# was deployed: the deployment stacks need their outputs.
+require_infrastructure() {
+  local stack status missing=()
+  for stack in "${infrastructure_stacks[@]}"; do
+    status="$(stack_status "$stack")"
+    case "$status" in
+    CREATE_COMPLETE | UPDATE_COMPLETE | UPDATE_ROLLBACK_COMPLETE | IMPORT_COMPLETE) ;;
+    *) missing+=("$(stack_name "$stack") ($status)") ;;
+    esac
+  done
+  if [ "${#missing[@]}" -gt 0 ]; then
+    echo "::error::The infrastructure is not deployed; run Deploy Production Infrastructure first. Not ready: ${missing[*]}" >&2
+    return 1
+  fi
+}
+
+# Writes the outputs of every deployed production stack to $GITHUB_ENV as
+# CFN_<output name>, for the following GitHub Actions steps. Output values are
+# not secret (secrets are referenced by ARN), but each is written with a random
+# heredoc delimiter so any value stays intact.
+export_outputs() {
+  local delimiter
+  delimiter="CFN_OUTPUT_$(openssl rand -hex 16)"
+  jq -r --arg d "$delimiter" 'to_entries[] | "CFN_\(.key)<<\($d)\n\(.value)\n\($d)"' <<<"$1" >>"$GITHUB_ENV"
 }
 
 # Updates a stack with its deployed template and parameters, except one
@@ -155,10 +203,11 @@ set_stack_parameter() {
   aws cloudformation wait stack-update-complete --region "$region" --stack-name "$name"
 }
 
-# Sets CoreMinCount in 10-core and AutojudgeMinCount in 11-autojudge.
+# Sets CoreMinCount in deployment-01-core and AutojudgeMinCount in
+# deployment-02-autojudge, if they were deployed.
 set_min_counts() {
-  set_stack_parameter 10-core CoreMinCount "$1"
-  set_stack_parameter 11-autojudge AutojudgeMinCount "$2"
+  [ "$(stack_status deployment-01-core)" = NONE ] || set_stack_parameter deployment-01-core CoreMinCount "$1"
+  [ "$(stack_status deployment-02-autojudge)" = NONE ] || set_stack_parameter deployment-02-autojudge AutojudgeMinCount "$2"
 }
 
 # Sets the state (ENABLED or DISABLED) of every schedule of the scheduled

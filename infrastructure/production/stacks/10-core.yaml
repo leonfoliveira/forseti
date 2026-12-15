@@ -1,7 +1,9 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  Forseti production Core: ECS on an Auto Scaling group in the private subnets, behind an
-  ALB and CloudFront on api.<domain>.
+  Forseti production Core infrastructure: the ECS cluster and its Auto Scaling group of
+  hosts (ECS-optimized AMI) in the private subnets, the IAM roles, and the ALB and
+  CloudFront on api.<domain>. It does not depend on a release: the Core service and its
+  task definition are in the deployment stack deployment-01-core.
 
 Parameters:
   AppName:
@@ -13,10 +15,6 @@ Parameters:
     Type: String
     Description: The deployment environment
     Default: production
-
-  AppVersion:
-    Type: String
-    Description: The version of the application, used as the image tag
 
   EcsAmiId:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
@@ -37,25 +35,13 @@ Parameters:
 
   CoreInstanceType:
     Type: String
-    Description: The x86_64 instance type of the Core hosts; it needs 2 vCPUs and room for CoreTaskMemory
+    Description: The x86_64 instance type of the Core hosts; it needs 2 vCPUs and room for CoreTaskMemory (deployment-01-core)
     Default: t3.small
     AllowedPattern: ^[a-z0-9]+\.[a-z0-9]+$
 
-  CoreTaskMemory:
-    Type: Number
-    Description: The MiB of each Core task; the JVM heap gets 65% of it. It must fit the memory ECS registers on a host
-    Default: 1792
-    MinValue: 768
-
-  CoreMinCount:
-    Type: Number
-    Description: The minimum number of Core tasks (one per host); 0 pauses Core (scripts/pause.sh)
-    Default: 1
-    MinValue: 0
-
   CoreMaxCount:
     Type: Number
-    Description: The maximum number of Core tasks and hosts; at least 2 so a deployment can start the new task before stopping the old one
+    Description: The maximum number of Core hosts and tasks (deployment-01-core); at least 2 so a deployment can start the new task before stopping the old one
     Default: 2
     MinValue: 2
 
@@ -67,49 +53,13 @@ Parameters:
     Type: AWS::EC2::SecurityGroup::Id
     Description: The ID of the core security group
 
-  CoreImage:
-    Type: String
-    Description: The core container image repository, without tag
-
-  CoreMigrationImage:
-    Type: String
-    Description: The core migration (Flyway) container image repository, without tag
-
-  CoreBucketName:
-    Type: String
-    Description: The name of the core S3 bucket
-
   CoreBucketArn:
     Type: String
     Description: The ARN of the core S3 bucket
 
-  CoreDBEndpoint:
-    Type: String
-    Description: The hostname of the core database
-
-  CoreDBPort:
-    Type: String
-    Description: The port of the core database
-
-  CoreDBName:
-    Type: String
-    Description: The name of the core database
-
-  CoreDBUsername:
-    Type: String
-    Description: The username for the core database
-
   CoreDBPasswordArn:
     Type: String
     Description: The ARN of the Secrets Manager secret holding the core database password
-
-  CoreCacheEndpoint:
-    Type: String
-    Description: The endpoint of the core cache
-
-  CoreCachePort:
-    Type: String
-    Description: The port of the core cache
 
   CoreCacheAuthTokenArn:
     Type: String
@@ -123,33 +73,17 @@ Parameters:
     Type: String
     Description: The ARN of the core web ACL, in us-east-1
 
-  SubmissionQueueUrl:
-    Type: String
-    Description: The URL of the submission SQS queue
-
   SubmissionQueueArn:
     Type: String
     Description: The ARN of the submission SQS queue
-
-  SubmissionFailedQueueUrl:
-    Type: String
-    Description: The URL of the submission failed SQS queue
 
   SubmissionFailedQueueArn:
     Type: String
     Description: The ARN of the submission failed SQS queue
 
-  SubmissionJudgedQueueUrl:
-    Type: String
-    Description: The URL of the submission judged SQS queue
-
   SubmissionJudgedQueueArn:
     Type: String
     Description: The ARN of the submission judged SQS queue
-
-  AutoFreezeQueueUrl:
-    Type: String
-    Description: The URL of the auto freeze SQS queue
 
   AutoFreezeQueueArn:
     Type: String
@@ -162,11 +96,6 @@ Parameters:
   AdotPolicyArn:
     Type: String
     Description: The ARN of the IAM policy the ADOT collector sidecars need
-
-  AdotImage:
-    Type: String
-    Description: The AWS Distro for OpenTelemetry collector image, run as a sidecar of Core and Autojudge
-    Default: public.ecr.aws/aws-observability/aws-otel-collector:v0.51.0
 
   RootPasswordName:
     Type: String
@@ -193,6 +122,14 @@ Parameters:
   CertificateArn:
     Type: String
     Description: The ARN of the wildcard ACM certificate, in us-east-1
+
+  CloudWatchAgentConfigParameterName:
+    Type: String
+    Description: The name of the SSM parameter holding the CloudWatch agent configuration of the hosts
+
+  CloudWatchAgentPolicyArn:
+    Type: String
+    Description: The ARN of the IAM policy the hosts running the CloudWatch agent need
 
   PermissionsBoundaryArn:
     Type: String
@@ -224,6 +161,7 @@ Resources:
             Action: sts:AssumeRole
       ManagedPolicyArns:
         - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonEC2ContainerServiceforEC2Role
+        - !Ref CloudWatchAgentPolicyArn
       Tags:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-core-instance-role
@@ -383,6 +321,10 @@ Resources:
           Fn::Base64: !Sub |
             #!/bin/bash
             echo "ECS_CLUSTER=${CoreCluster}" >> /etc/ecs/ecs.config
+            # After the ECS configuration, so a failure to install or start the
+            # CloudWatch agent does not keep the host out of the cluster.
+            rpm -q amazon-cloudwatch-agent || dnf install -y amazon-cloudwatch-agent
+            /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c ssm:${CloudWatchAgentConfigParameterName}
         TagSpecifications:
           - ResourceType: instance
             Tags:
@@ -402,7 +344,9 @@ Resources:
       LaunchTemplate:
         LaunchTemplateId: !Ref CoreLaunchTemplate
         Version: !GetAtt CoreLaunchTemplate.LatestVersionNumber
-      MinSize: !Ref CoreMinCount
+      # The capacity provider adds and removes hosts for the tasks of deployment-01-core,
+      # so there is no host before the first deployment or while production is paused.
+      MinSize: 0
       MaxSize: !Ref CoreMaxCount
       NewInstancesProtectedFromScaleIn: true
       Tags:
@@ -435,163 +379,6 @@ Resources:
       CapacityProviders: [!Ref CoreCapacityProvider]
       DefaultCapacityProviderStrategy:
         - { CapacityProvider: !Ref CoreCapacityProvider, Weight: 1 }
-
-  CoreTaskDefinition:
-    Type: AWS::ECS::TaskDefinition
-    Properties:
-      Family: !Sub ${AppName}-${Environment}-core-task
-      RequiresCompatibilities: [EC2]
-      NetworkMode: bridge
-      Cpu: '2048'
-      Memory: !Ref CoreTaskMemory
-      TaskRoleArn: !GetAtt CoreTaskRole.Arn
-      ExecutionRoleArn: !GetAtt CoreExecutionRole.Arn
-      ContainerDefinitions:
-        - Name: adot
-          Image: !Ref AdotImage
-          Essential: true
-          Memory: 128
-          LogConfiguration:
-            LogDriver: awslogs
-            Options:
-              awslogs-group: !Ref CoreLogGroup
-              awslogs-region: !Ref AWS::Region
-              awslogs-stream-prefix: adot
-          Secrets:
-            - { Name: AOT_CONFIG_CONTENT, ValueFrom: !Ref AdotConfigParameterArn }
-          HealthCheck:
-            Command: [CMD, /healthcheck]
-            Interval: 15
-            Timeout: 5
-            Retries: 5
-            StartPeriod: 10
-        - Name: migration
-          Image: !Sub ${CoreMigrationImage}:${AppVersion}
-          Essential: false
-          Command: [-connectRetries=60, migrate]
-          LogConfiguration:
-            LogDriver: awslogs
-            Options:
-              awslogs-group: !Ref CoreLogGroup
-              awslogs-region: !Ref AWS::Region
-              awslogs-stream-prefix: migration
-          Environment:
-            - { Name: FLYWAY_URL, Value: !Sub 'jdbc:postgresql://${CoreDBEndpoint}:${CoreDBPort}/${CoreDBName}' }
-            - { Name: FLYWAY_USER, Value: !Ref CoreDBUsername }
-            - { Name: JAVA_ARGS, Value: -Xmx256m }
-          Secrets:
-            - { Name: FLYWAY_PASSWORD, ValueFrom: !Ref CoreDBPasswordArn }
-        - Name: core
-          Image: !Sub ${CoreImage}:${AppVersion}
-          Essential: true
-          Links: [adot]
-          DependsOn:
-            - { ContainerName: migration, Condition: SUCCESS }
-            - { ContainerName: adot, Condition: HEALTHY }
-          LogConfiguration:
-            LogDriver: awslogs
-            Options:
-              awslogs-group: !Ref CoreLogGroup
-              awslogs-region: !Ref AWS::Region
-              awslogs-stream-prefix: core
-          Environment:
-            - { Name: SPRING_PROFILES_ACTIVE, Value: !Ref Environment }
-            - { Name: ENV, Value: !Ref Environment }
-            - { Name: VERSION, Value: !Ref AppVersion }
-            - { Name: AWS_REGION, Value: !Ref AWS::Region }
-            - { Name: AWS_SSM_ROOT_PASSWORD_PARAMETER_NAME, Value: !Sub '/aws/reference/secretsmanager/${RootPasswordName}' }
-            - { Name: AWS_S3_BUCKET, Value: !Ref CoreBucketName }
-            - { Name: AWS_S3_SIGNED_DOWNLOAD_URL_EXPIRATION_SECONDS, Value: '3600' }
-            - { Name: AWS_S3_SIGNED_UPLOAD_URL_EXPIRATION_SECONDS, Value: '3600' }
-            - { Name: AWS_SQS_SUBMISSION_QUEUE_URL, Value: !Ref SubmissionQueueUrl }
-            - { Name: AWS_SQS_SUBMISSION_FAILED_QUEUE_URL, Value: !Ref SubmissionFailedQueueUrl }
-            - { Name: AWS_SQS_SUBMISSION_JUDGED_QUEUE_URL, Value: !Ref SubmissionJudgedQueueUrl }
-            - { Name: AWS_SQS_AUTO_FREEZE_QUEUE_URL, Value: !Ref AutoFreezeQueueUrl }
-            - { Name: AWS_SQS_AUTO_FREEZE_QUEUE_ARN, Value: !Ref AutoFreezeQueueArn }
-            - { Name: AWS_AUTO_FREEZE_SCHEDULER_ROLE_ARN, Value: !GetAtt CoreAutoFreezeRole.Arn }
-            - { Name: DB_URL, Value: !Sub 'jdbc:postgresql://${CoreDBEndpoint}:${CoreDBPort}/${CoreDBName}' }
-            - { Name: DB_USER, Value: !Ref CoreDBUsername }
-            - { Name: REDIS_HOST, Value: !Ref CoreCacheEndpoint }
-            - { Name: REDIS_PORT, Value: !Ref CoreCachePort }
-            - { Name: REDIS_SSL_ENABLED, Value: 'true' }
-            - { Name: OTEL_SDK_DISABLED, Value: 'false' }
-            - { Name: OTEL_SERVICE_NAME, Value: core }
-            - { Name: OTEL_EXPORTER_OTLP_ENDPOINT, Value: 'http://adot:4318' }
-            - { Name: OTEL_EXPORTER_OTLP_PROTOCOL, Value: http/protobuf }
-            - { Name: OTEL_TRACES_EXPORTER, Value: otlp }
-            - { Name: OTEL_METRICS_EXPORTER, Value: otlp }
-            - { Name: OTEL_LOGS_EXPORTER, Value: otlp }
-            - { Name: OTEL_PROPAGATORS, Value: 'tracecontext,baggage,xray' }
-            - { Name: COOKIE_DOMAIN, Value: !Ref DomainName }
-            - { Name: COOKIE_SECURE, Value: 'true' }
-            - { Name: ALLOWED_ORIGINS, Value: !Sub 'https://*.${DomainName}' }
-            - { Name: SESSION_EXPIRATION_SECONDS, Value: '43200' }
-            - { Name: SESSION_ROOT_EXPIRATION_SECONDS, Value: '900' }
-            - { Name: API_PORT, Value: '8080' }
-            # CloudFront and the load balancer each append to X-Forwarded-For; core reads the client IP from the entry CloudFront adds
-            - { Name: TRUSTED_PROXY_COUNT, Value: '2' }
-            - { Name: JAVA_TOOL_OPTIONS, Value: !Sub '-XX:MaxRAM=${CoreTaskMemory}m -XX:MaxRAMPercentage=65' }
-          Secrets:
-            - { Name: DB_PASSWORD, ValueFrom: !Ref CoreDBPasswordArn }
-            - { Name: REDIS_PASSWORD, ValueFrom: !Ref CoreCacheAuthTokenArn }
-          HealthCheck:
-            Command: [CMD-SHELL, curl -f http://localhost:8080/actuator/health || exit 1]
-            Interval: 30
-            Timeout: 5
-            Retries: 3
-            StartPeriod: 60
-          PortMappings:
-            - { ContainerPort: 8080, HostPort: 0 }
-      Tags:
-        - Key: Name
-          Value: !Sub ${AppName}-${Environment}-core-task
-
-  CoreService:
-    Type: AWS::ECS::Service
-    DependsOn: [CoreClusterCapacityProviders, CoreForwardRule]
-    Properties:
-      ServiceName: !Sub ${AppName}-${Environment}-core-ecs-service
-      Cluster: !Ref CoreCluster
-      TaskDefinition: !Ref CoreTaskDefinition
-      DesiredCount: !Ref CoreMinCount
-      CapacityProviderStrategy:
-        - { CapacityProvider: !Ref CoreCapacityProvider, Weight: 1 }
-      HealthCheckGracePeriodSeconds: 300
-      LoadBalancers:
-        - { ContainerName: core, ContainerPort: 8080, TargetGroupArn: !Ref CoreTargetGroup }
-      PlacementStrategies:
-        - { Type: spread, Field: 'attribute:ecs.availability-zone' }
-      DeploymentConfiguration:
-        MinimumHealthyPercent: 50
-        MaximumPercent: 200
-      Tags:
-        - Key: Name
-          Value: !Sub ${AppName}-${Environment}-core-ecs-service
-
-  # -----------------
-  # Core task scaling
-  # -----------------
-  CoreScalableTarget:
-    Type: AWS::ApplicationAutoScaling::ScalableTarget
-    Properties:
-      ServiceNamespace: ecs
-      ScalableDimension: ecs:service:DesiredCount
-      ResourceId: !Sub service/${CoreCluster}/${CoreService.Name}
-      MinCapacity: !Ref CoreMinCount
-      MaxCapacity: !Ref CoreMaxCount
-
-  CoreCpuScalingPolicy:
-    Type: AWS::ApplicationAutoScaling::ScalingPolicy
-    Properties:
-      PolicyName: !Sub ${AppName}-${Environment}-core-cpu-scaling-policy
-      PolicyType: TargetTrackingScaling
-      ScalingTargetId: !Ref CoreScalableTarget
-      TargetTrackingScalingPolicyConfiguration:
-        PredefinedMetricSpecification:
-          PredefinedMetricType: ECSServiceAverageCPUUtilization
-        TargetValue: 70
-        ScaleOutCooldown: 60
-        ScaleInCooldown: 300
 
   # -------------------------
   # Application Load Balancer
@@ -743,6 +530,42 @@ Resources:
             EvaluateTargetHealth: false
 
 Outputs:
+  CoreClusterName:
+    Description: The name of the Core ECS cluster
+    Value: !Ref CoreCluster
+
+  CoreCapacityProviderName:
+    Description: The name of the ECS capacity provider of the Core hosts
+    Value: !Ref CoreCapacityProvider
+
+  CoreServiceName:
+    Description: The name of the Core ECS service, created by deployment-01-core
+    Value: !Sub ${AppName}-${Environment}-core-ecs-service
+
+  CoreMaxCount:
+    Description: The maximum number of Core hosts, and of Core tasks
+    Value: !Ref CoreMaxCount
+
+  CoreTargetGroupArn:
+    Description: The ARN of the core target group, where the Core service registers its tasks
+    Value: !Ref CoreTargetGroup
+
+  CoreTaskRoleArn:
+    Description: The ARN of the IAM role of the Core tasks
+    Value: !GetAtt CoreTaskRole.Arn
+
+  CoreExecutionRoleArn:
+    Description: The ARN of the IAM role ECS uses to start the Core tasks
+    Value: !GetAtt CoreExecutionRole.Arn
+
+  CoreAutoFreezeRoleArn:
+    Description: The ARN of the IAM role EventBridge Scheduler uses for the auto freeze schedules
+    Value: !GetAtt CoreAutoFreezeRole.Arn
+
+  CoreLogGroupName:
+    Description: The name of the CloudWatch log group of the Core tasks
+    Value: !Ref CoreLogGroup
+
   CoreAutoScalingGroupName:
     Description: The name of the Auto Scaling group of the Core hosts
     Value: !Ref CoreAutoScalingGroup

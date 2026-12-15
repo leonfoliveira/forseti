@@ -130,7 +130,7 @@ cd sandboxes
 
 `docker-bake.hcl` builds the same images with BuildKit for CI (`docker buildx bake --load`); production and the AMI use `build.sh`.
 
-The script builds and tags the following images with `$VERSION` (default `latest`; Autojudge runs `<image>:<VERSION>`, and the AMI build in `infrastructure/production/packer/` sets it to the app version):
+The script builds and tags the following images with `$VERSION` (default `latest`; Autojudge runs `<image>:<VERSION>`, and the AMI build in `deployment/production/packer/` sets it to the app version):
 
 - `forseti-sb-base`
 - `forseti-sb-c17`

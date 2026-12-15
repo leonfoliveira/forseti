@@ -23,6 +23,8 @@ jobs:
           filters: |
             infrastructure:
               - 'infrastructure/**'
+            deployment:
+              - 'deployment/**'
             core:
               - 'applications/core/**'
             webapp:
@@ -44,6 +46,18 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               labels: ['infrastructure']
+            })
+
+      - name: Add deployment label
+        if: steps.changes.outputs.deployment == 'true'
+        uses: actions/github-script@v8
+        with:
+          script: |
+            github.rest.issues.addLabels({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              labels: ['deployment']
             })
 
       - name: Add core label

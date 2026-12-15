@@ -8,7 +8,7 @@ packer {
 }
 
 locals {
-  app_name    = "forseti"
+  app_name = "forseti"
 }
 
 variable "app_version" {
@@ -77,6 +77,11 @@ build {
       "for language in c17 cpp17 java21 kotlin2 node22 python312; do sudo docker image inspect forseti-sb-$language:$VERSION > /dev/null; done",
       "rm -rf /tmp/sandboxes",
     ]
+  }
+
+  # Started at boot by the launch template's user data, with its configuration.
+  provisioner "shell" {
+    inline = ["sudo dnf install -y amazon-cloudwatch-agent"]
   }
 
   provisioner "shell" {
