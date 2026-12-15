@@ -118,34 +118,75 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-auto-freeze-dlq
 
-Outputs:
-  SubmissionQueueUrl:
-    Description: The URL of the submission queue
-    Value: !Ref SubmissionQueue
+  # ---------------------
+  # Deployment parameters
+  # ---------------------
+  AutoFreezeQueueArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-auto-freeze-queue-arn
+      Description: The ARN of the auto freeze queue
+      Type: String
+      Value: !GetAtt AutoFreezeQueue.Arn
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-auto-freeze-queue-arn' }
 
+  AutoFreezeQueueUrlParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-auto-freeze-queue-url
+      Description: The URL of the auto freeze queue
+      Type: String
+      Value: !Ref AutoFreezeQueue
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-auto-freeze-queue-url' }
+
+  SubmissionFailedQueueUrlParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-submission-failed-queue-url
+      Description: The URL of the submission failed queue
+      Type: String
+      Value: !Ref SubmissionFailedQueue
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-submission-failed-queue-url' }
+
+  SubmissionJudgedQueueUrlParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-submission-judged-queue-url
+      Description: The URL of the submission judged queue
+      Type: String
+      Value: !Ref SubmissionJudgedQueue
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-submission-judged-queue-url' }
+
+  SubmissionQueueArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-submission-queue-arn
+      Description: The ARN of the submission queue
+      Type: String
+      Value: !GetAtt SubmissionQueue.Arn
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-submission-queue-arn' }
+
+  SubmissionQueueUrlParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-submission-queue-url
+      Description: The URL of the submission queue
+      Type: String
+      Value: !Ref SubmissionQueue
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-submission-queue-url' }
+
+Outputs:
   SubmissionQueueArn:
     Description: The ARN of the submission queue
     Value: !GetAtt SubmissionQueue.Arn
-
-  SubmissionFailedQueueUrl:
-    Description: The URL of the submission failed queue
-    Value: !Ref SubmissionFailedQueue
 
   SubmissionFailedQueueArn:
     Description: The ARN of the submission failed queue
     Value: !GetAtt SubmissionFailedQueue.Arn
 
-  SubmissionJudgedQueueUrl:
-    Description: The URL of the submission judged queue
-    Value: !Ref SubmissionJudgedQueue
-
   SubmissionJudgedQueueArn:
     Description: The ARN of the submission judged queue
     Value: !GetAtt SubmissionJudgedQueue.Arn
-
-  AutoFreezeQueueUrl:
-    Description: The URL of the auto freeze queue
-    Value: !Ref AutoFreezeQueue
 
   AutoFreezeQueueArn:
     Description: The ARN of the auto freeze queue

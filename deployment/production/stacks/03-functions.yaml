@@ -21,68 +21,84 @@ Parameters:
       with the current configuration, even of the same release
 
   FunctionsImage:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: URL of the Lambda functions ECR repository
+    Default: forseti-production-infrastructure-functions-image
 
   FunctionsAliasName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The alias of every function that the schedules invoke
+    Default: forseti-production-infrastructure-functions-alias-name
 
   PrivateSubnetIds:
-    Type: List<AWS::EC2::Subnet::Id>
+    Type: AWS::SSM::Parameter::Value<List<AWS::EC2::Subnet::Id>>
     Description: The IDs of the private subnets
+    Default: forseti-production-infrastructure-private-subnet-ids
 
   FunctionsSecurityGroupId:
-    Type: AWS::EC2::SecurityGroup::Id
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::SecurityGroup::Id>
     Description: ID of the security group of the Lambda functions
+    Default: forseti-production-infrastructure-functions-security-group-id
 
   CoreDBEndpoint:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The hostname of the database instance
+    Default: forseti-production-infrastructure-core-db-endpoint
 
   CoreDBPort:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The port of the database instance
+    Default: forseti-production-infrastructure-core-db-port
 
   CoreDBName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the database
+    Default: forseti-production-infrastructure-core-db-name
 
   CoreDBUsername:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The master username of the database instance
+    Default: forseti-production-infrastructure-core-db-username
 
   CoreDBPasswordArn:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The ARN of the Secrets Manager secret holding the core database password
+    Default: forseti-production-infrastructure-core-db-password-arn
 
   CoreBucketName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: Name of the core bucket
+    Default: forseti-production-infrastructure-core-bucket-name
 
   CleanupUncommittedAttachmentsFunctionName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the cleanupUncommittedAttachments function
+    Default: forseti-production-infrastructure-cleanup-uncommitted-attachments-function-name
 
   CleanupUncommittedAttachmentsRoleArn:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The ARN of the IAM role of the cleanupUncommittedAttachments function
+    Default: forseti-production-infrastructure-cleanup-uncommitted-attachments-role-arn
 
   CleanupUncommittedAttachmentsLogGroupName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the log group of the cleanupUncommittedAttachments function
+    Default: forseti-production-infrastructure-cleanup-uncommitted-attachments-log-group-name
 
   ExportContestFunctionName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the exportContest function
+    Default: forseti-production-infrastructure-export-contest-function-name
 
   ExportContestRoleArn:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The ARN of the IAM role of the exportContest function
+    Default: forseti-production-infrastructure-export-contest-role-arn
 
   ExportContestLogGroupName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the log group of the exportContest function
+    Default: forseti-production-infrastructure-export-contest-log-group-name
 
 Resources:
   # ================================================================

@@ -32,17 +32,19 @@ Parameters:
     MinValue: 0
 
   CoreMaxCount:
-    Type: Number
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The maximum number of Core tasks, the maximum number of Core hosts (10-core)
-    MinValue: 2
+    Default: forseti-production-infrastructure-core-max-count
 
   CoreImage:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The core container image repository, without tag
+    Default: forseti-production-infrastructure-core-image
 
   CoreMigrationImage:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The core migration (Flyway) container image repository, without tag
+    Default: forseti-production-infrastructure-core-migration-image
 
   AdotImage:
     Type: String
@@ -50,104 +52,129 @@ Parameters:
     Default: public.ecr.aws/aws-observability/aws-otel-collector:v0.51.0
 
   CoreClusterName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the Core ECS cluster
+    Default: forseti-production-infrastructure-core-cluster-name
 
   CoreCapacityProviderName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the ECS capacity provider of the Core hosts
+    Default: forseti-production-infrastructure-core-capacity-provider-name
 
   CoreServiceName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the Core ECS service, which the alarms of 14-alarms watch
+    Default: forseti-production-infrastructure-core-service-name
 
   CoreTargetGroupArn:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The ARN of the core target group, served by the core load balancer
+    Default: forseti-production-infrastructure-core-target-group-arn
 
   CoreTaskRoleArn:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The ARN of the IAM role of the Core tasks
+    Default: forseti-production-infrastructure-core-task-role-arn
 
   CoreExecutionRoleArn:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The ARN of the IAM role ECS uses to start the Core tasks
+    Default: forseti-production-infrastructure-core-execution-role-arn
 
   CoreAutoFreezeRoleArn:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The ARN of the IAM role EventBridge Scheduler uses for the auto freeze schedules
+    Default: forseti-production-infrastructure-core-auto-freeze-role-arn
 
   CoreLogGroupName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the CloudWatch log group of the Core tasks
+    Default: forseti-production-infrastructure-core-log-group-name
 
   CoreBucketName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the core S3 bucket
+    Default: forseti-production-infrastructure-core-bucket-name
 
   CoreDBEndpoint:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The hostname of the core database
+    Default: forseti-production-infrastructure-core-db-endpoint
 
   CoreDBPort:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The port of the core database
+    Default: forseti-production-infrastructure-core-db-port
 
   CoreDBName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the core database
+    Default: forseti-production-infrastructure-core-db-name
 
   CoreDBUsername:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The username for the core database
+    Default: forseti-production-infrastructure-core-db-username
 
   CoreDBPasswordArn:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The ARN of the Secrets Manager secret holding the core database password
+    Default: forseti-production-infrastructure-core-db-password-arn
 
   CoreCacheEndpoint:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The endpoint of the core cache
+    Default: forseti-production-infrastructure-core-cache-endpoint
 
   CoreCachePort:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The port of the core cache
+    Default: forseti-production-infrastructure-core-cache-port
 
   CoreCacheAuthTokenArn:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The ARN of the Secrets Manager secret holding the core cache AUTH token
+    Default: forseti-production-infrastructure-core-cache-auth-token-arn
 
   SubmissionQueueUrl:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The URL of the submission SQS queue
+    Default: forseti-production-infrastructure-submission-queue-url
 
   SubmissionFailedQueueUrl:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The URL of the submission failed SQS queue
+    Default: forseti-production-infrastructure-submission-failed-queue-url
 
   SubmissionJudgedQueueUrl:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The URL of the submission judged SQS queue
+    Default: forseti-production-infrastructure-submission-judged-queue-url
 
   AutoFreezeQueueUrl:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The URL of the auto freeze SQS queue
+    Default: forseti-production-infrastructure-auto-freeze-queue-url
 
   AutoFreezeQueueArn:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The ARN of the auto freeze SQS queue
+    Default: forseti-production-infrastructure-auto-freeze-queue-arn
 
   AdotConfigParameterArn:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The ARN of the SSM parameter holding the ADOT collector configuration
+    Default: forseti-production-infrastructure-adot-config-parameter-arn
 
   RootPasswordName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the Secrets Manager secret holding the root password
+    Default: forseti-production-infrastructure-root-password-name
 
   DomainName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The domain of the Route 53 public hosted zone
+    Default: forseti-production-infrastructure-domain-name
 
 Resources:
   CoreTaskDefinition:

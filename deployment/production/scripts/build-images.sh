@@ -5,15 +5,16 @@
 # release version. ECR tags are immutable, so an image whose tag already exists
 # is not built again.
 #
-# Needs a Docker login to ECR and the repository URIs as CFN_CoreImage,
-# CFN_CoreMigrationImage, CFN_AutojudgeImage, and CFN_FunctionsImage (see
-# infrastructure/production/scripts/export-outputs.sh).
+# Needs a Docker login to ECR; reads the repository URIs from the infrastructure
+# parameters (see parameters.sh).
 #
 # Usage: build-images.sh <version>
 set -euo pipefail
 
 version="${1:?usage: build-images.sh <version>}"
 repository_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+# shellcheck source=SCRIPTDIR/parameters.sh
+source "$(dirname "${BASH_SOURCE[0]}")/parameters.sh"
 cd "$repository_dir"
 
 push_image() {
@@ -28,10 +29,15 @@ push_image() {
   docker push "$image:$version"
 }
 
-push_image "${CFN_CoreImage:?}" applications/core
-push_image "${CFN_CoreMigrationImage:?}" \
+core_image="$(infrastructure_parameter core-image)"
+core_migration_image="$(infrastructure_parameter core-migration-image)"
+autojudge_image="$(infrastructure_parameter autojudge-image)"
+functions_image="$(infrastructure_parameter functions-image)"
+
+push_image "$core_image" applications/core
+push_image "$core_migration_image" \
   -f deployment/production/images/core_migration.Dockerfile \
   applications/core/src/main/resources/migration
-push_image "${CFN_AutojudgeImage:?}" applications/autojudge
+push_image "$autojudge_image" applications/autojudge
 # Lambda only accepts single-platform image manifests, without attestations.
-push_image "${CFN_FunctionsImage:?}" --platform linux/amd64 --provenance=false applications/functions
+push_image "$functions_image" --platform linux/amd64 --provenance=false applications/functions

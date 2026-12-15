@@ -221,6 +221,18 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-nat-instance
 
+  # ---------------------
+  # Deployment parameters
+  # ---------------------
+  PrivateSubnetIdsParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-private-subnet-ids
+      Description: The IDs of the private subnets, comma-separated
+      Type: StringList
+      Value: !Join [',', [!Ref PrivateSubnet1, !Ref PrivateSubnet2]]
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-private-subnet-ids' }
+
 Outputs:
   VpcId:
     Description: The ID of the VPC

@@ -2,7 +2,9 @@ name: Deploy Production
 
 # Deploys a release on the production infrastructure, which Deploy Production
 # Infrastructure must have deployed first: builds its images and Autojudge AMI, deploys
-# the deployment stacks (deployment/production/stacks/), and uploads the webapp.
+# the deployment stacks (deployment/production/stacks/), and uploads the webapp. It reads
+# the infrastructure only from its SSM parameters (deployment/production/scripts/parameters.sh)
+# and switches all traffic to the release at once.
 
 on:
   release:
@@ -80,9 +82,6 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Load infrastructure outputs
-        run: infrastructure/production/scripts/export-outputs.sh
-
       - name: Log in to Amazon ECR
         uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783
 
@@ -118,9 +117,6 @@ jobs:
         id: ami
         run: deployment/production/scripts/build-ami.sh "$APP_VERSION"
 
-  # Deploys the release to all traffic at once. A canary or blue/green rollout would
-  # split this job: deploy the new release next to the current one, shift traffic in a
-  # later job, and promote or roll back there.
   deploy:
     needs: [prepare, build-images, build-ami]
     runs-on: ubuntu-latest
@@ -160,8 +156,8 @@ jobs:
       - name: Deploy functions
         run: infrastructure/production/scripts/deploy-stack.sh deployment-03-functions
 
-      - name: Load infrastructure outputs
-        run: infrastructure/production/scripts/export-outputs.sh
+      - name: Load infrastructure parameters
+        run: deployment/production/scripts/export-parameters.sh
 
       - name: Install webapp dependencies
         working-directory: applications/webapp
@@ -173,21 +169,21 @@ jobs:
         env:
           VITE_ENV: ${{ env.ENVIRONMENT }}
           VITE_VERSION: ${{ env.APP_VERSION }}
-          VITE_API_URL: ${{ env.CFN_CoreEndpoint }}
-          VITE_WEBAPP_URL: ${{ env.CFN_WebappEndpoint }}
-          VITE_RUM_APP_MONITOR_ID: ${{ env.CFN_RumAppMonitorId }}
-          VITE_RUM_IDENTITY_POOL_ID: ${{ env.CFN_RumIdentityPoolId }}
+          VITE_API_URL: ${{ env.INFRA_CORE_ENDPOINT }}
+          VITE_WEBAPP_URL: ${{ env.INFRA_WEBAPP_ENDPOINT }}
+          VITE_RUM_APP_MONITOR_ID: ${{ env.INFRA_RUM_APP_MONITOR_ID }}
+          VITE_RUM_IDENTITY_POOL_ID: ${{ env.INFRA_RUM_IDENTITY_POOL_ID }}
           VITE_RUM_REGION: ${{ env.AWS_REGION }}
 
       - name: Upload webapp to S3
         working-directory: applications/webapp
         run: |
-          aws s3 sync dist/ "s3://$CFN_WebappBucketName" --delete --no-progress
+          aws s3 sync dist/ "s3://$INFRA_WEBAPP_BUCKET_NAME" --delete --no-progress
 
       - name: Invalidate CloudFront cache
         run: |
           aws cloudfront create-invalidation \
-            --distribution-id "$CFN_WebappCloudfrontDistributionId" \
+            --distribution-id "$INFRA_WEBAPP_CLOUDFRONT_DISTRIBUTION_ID" \
             --paths "/*"
 
       # Last, so that a rollback can still use the AMI of the previous release,

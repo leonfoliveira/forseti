@@ -20,16 +20,20 @@ tooling, and the conventions shared by every template are in
   from `applications/autojudge/sandboxes/`, tagged with the release version, and the
   CloudWatch agent, which the launch template of `02-autojudge` starts at boot.
 - `production/images/core_migration.Dockerfile`: the Flyway migration image.
-- `production/scripts/`: `check-ready.sh` (the infrastructure is deployed and production
-  is not paused), `build-images.sh`, `build-ami.sh`, and `cleanup-amis.sh`. They use the
-  stack tooling of `infrastructure/production/scripts/`, which deploys and rolls back the
-  deployment stacks like the infrastructure stacks.
+- `production/scripts/`: `parameters.sh` (reads the SSM parameters the infrastructure
+  publishes, and lists the ones the deployment needs), `check-ready.sh` (every one of
+  them exists and production is not paused), `export-parameters.sh` (exports the ones the
+  webapp needs as `INFRA_<NAME>`), `build-images.sh`, `build-ami.sh`, and
+  `cleanup-amis.sh`. They use the stack tooling of `infrastructure/production/scripts/`,
+  which deploys and rolls back the deployment stacks like the infrastructure stacks.
 
 The deployment stacks take the release (`AppVersion`, `AutojudgeAmiId`, `DeploymentId`)
-and the outputs of the infrastructure stacks; nothing in the infrastructure reads their
+and read the infrastructure only from the `forseti-production-infrastructure-*` SSM
+parameters, the defaults of their `AWS::SSM::Parameter::Value<...>` parameters; they
+never read an infrastructure output, and nothing in the infrastructure reads their
 outputs. See "How the infrastructure and the deployment meet" in
-[infrastructure/AGENTS.md](../infrastructure/AGENTS.md) for the names and aliases they
-share.
+[infrastructure/AGENTS.md](../infrastructure/AGENTS.md) for the contract and the names
+and aliases they share.
 
 ## How a release is deployed
 
@@ -39,8 +43,8 @@ release tag becomes the `AppVersion` parameter and the tag of every image and sa
 image. It runs these jobs:
 
 1. `prepare`: resolves the release and runs `check-ready.sh`. It fails until **Deploy
-   Production Infrastructure** has deployed every infrastructure stack, and while
-   production is paused.
+   Production Infrastructure** has published every SSM parameter the deployment reads,
+   and while production is paused.
 2. `build-images` and `build-ami`, in parallel: build and push the Core, Autojudge,
    migration, and functions images (ECR tags are immutable, so an image whose release
    tag already exists is not built again), and build the Autojudge AMI with Packer.
@@ -49,7 +53,8 @@ image. It runs these jobs:
    Core starts; Autojudge tasks only run on hosts with the new `AutojudgeAmiId`, a
    `memberOf` placement constraint, so the capacity provider launches new hosts and scales
    in the old, empty ones; each function gets a new version and its `live` alias moves to
-   it), builds the webapp with the stack outputs and uploads it to S3 and CloudFront, and
+   it), builds the webapp with the infrastructure parameters (`export-parameters.sh`) and
+   uploads it to S3 and CloudFront, and
    finally deregisters the Autojudge AMIs that are no longer used. The AMI cleanup runs
    last, so a rollback can still use the previous AMI, and only warns when it fails.
 
@@ -66,11 +71,9 @@ rollback never restores:
 - Core and Autojudge ECS services do not enable the deployment circuit breaker with
   rollback.
 
-The `deploy` job switches all traffic to the release at once. A canary or blue/green
-rollout belongs in the deployment: for example a second target group of `10-core` and
-an ECS blue/green deployment in `deployment-01-core`, or a weighted `live` alias in
-`deployment-03-functions`, with a later job of the workflow that shifts the traffic and
-promotes or rolls back.
+The `deploy` job switches all traffic to the release at once: the Core and Autojudge
+services roll their tasks, and each `live` alias moves to the new version. There is no
+canary or blue/green rollout.
 
 There is no rollback workflow. To roll back to the previous release, delete the latest
 GitHub release by hand (keeping its tag) and run **Deploy Production** manually, which
@@ -83,8 +86,10 @@ previous version must remain compatible with the current schema.
 - Put here what changes with each release, or what must be replaced to roll out a
   release (task definitions, services, hosts on a release AMI, function code and
   versions); put everything else in the infrastructure. A deployment stack may only
-  take parameters from the infrastructure outputs, from the defaults of its template, or
-  from the release (`CFN_AppVersion`, `CFN_AutojudgeAmiId`, `CFN_DeploymentId`).
+  take parameters from the infrastructure SSM parameters (as
+  `AWS::SSM::Parameter::Value<...>` with the parameter name as default), from the
+  defaults of its template, or from the release (`CFN_AppVersion`, `CFN_AutojudgeAmiId`,
+  `CFN_DeploymentId`).
 - When adding a deployment stack, add it to `deployment_stacks` in
   `infrastructure/production/scripts/common.sh` and to the `deploy` job.
 - Do not commit `manifest.json` (Packer output).

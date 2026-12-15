@@ -72,6 +72,36 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-core-origin-secret
 
+  # ---------------------
+  # Deployment parameters
+  # ---------------------
+  CoreCacheAuthTokenArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-cache-auth-token-arn
+      Description: The ARN of the Secrets Manager secret holding the core cache AUTH token
+      Type: String
+      Value: !Ref CoreCacheAuthToken
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-cache-auth-token-arn' }
+
+  CoreDBPasswordArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-db-password-arn
+      Description: The ARN of the core database password secret
+      Type: String
+      Value: !Ref CoreDBPassword
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-db-password-arn' }
+
+  RootPasswordNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-root-password-name
+      Description: The name of the root password secret
+      Type: String
+      Value: !Sub ${AppName}-${Environment}-root-password
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-root-password-name' }
+
 Outputs:
   RootPasswordArn:
     Description: The ARN of the root password secret

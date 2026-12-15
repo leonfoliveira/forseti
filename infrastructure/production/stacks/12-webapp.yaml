@@ -158,15 +158,29 @@ Resources:
             HostedZoneId: !FindInMap [CloudFront, HostedZone, Id]
             EvaluateTargetHealth: false
 
-Outputs:
-  WebappEndpoint:
-    Description: The endpoint of the webapp (any subdomain without its own record serves it)
-    Value: !Sub https://www.${DomainName}
+  # ---------------------
+  # Deployment parameters
+  # ---------------------
+  WebappCloudfrontDistributionIdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-webapp-cloudfront-distribution-id
+      Description: The ID of the webapp CloudFront distribution
+      Type: String
+      Value: !Ref WebappDistribution
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-webapp-cloudfront-distribution-id' }
 
+  WebappEndpointParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-webapp-endpoint
+      Description: The endpoint of the webapp (any subdomain without its own record serves it)
+      Type: String
+      Value: !Sub https://www.${DomainName}
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-webapp-endpoint' }
+
+Outputs:
   WebappDomainName:
     Description: The domain name of the webapp CloudFront distribution
     Value: !GetAtt WebappDistribution.DomainName
 
-  WebappCloudfrontDistributionId:
-    Description: The ID of the webapp CloudFront distribution
-    Value: !Ref WebappDistribution

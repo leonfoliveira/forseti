@@ -29,7 +29,7 @@ NONE)
   ;;
 esac
 
-outputs="$(live_outputs)"
+outputs="$(stack_inputs "$stack")"
 deployed="$(aws cloudformation describe-stacks --region "$region" --stack-name "$name" \
   --query 'Stacks[0].Parameters[].ParameterKey' --output text | tr '\t' '\n')"
 

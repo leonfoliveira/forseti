@@ -12,9 +12,12 @@
 #   deployment-<NN-name>), which run a release on that infrastructure, deployed
 #   by the Deploy Production workflow.
 #
-# Every template is deployed as the stack forseti-production-<stack>. A stack
-# consumes the outputs of the stacks deployed before it through parameters with
-# the same names; values that no stack outputs (the hosted zone, the release
+# Every template is deployed as the stack forseti-production-<stack>. An
+# infrastructure stack consumes the outputs of the stacks deployed before it
+# through parameters with the same names. A deployment stack never reads them:
+# it reads the infrastructure from the forseti-production-infrastructure-* SSM
+# parameters the infrastructure stacks publish, which are the defaults of its
+# parameters. Values that neither provides (the hosted zone, the release
 # version, the AMI) come from CFN_<parameter name> environment variables.
 
 repository_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -104,6 +107,27 @@ live_outputs() {
   done | jq -s 'add | map({key: .OutputKey, value: .OutputValue}) | from_entries'
 }
 
+# Prints the values that fill the parameters of a stack, as a JSON object: the
+# outputs of every deployed production stack for an infrastructure stack (none
+# for a deployment stack, which reads the infrastructure from SSM parameters),
+# over the template default of every SSM-typed parameter. The SSM parameter name
+# is always passed, so a stack never keeps the value of a parameter that had
+# another type before (aws cloudformation deploy would reuse it).
+stack_inputs() {
+  local outputs='{}'
+  case "$1" in
+  deployment-*) ;;
+  *) outputs="$(live_outputs)" ;;
+  esac
+  aws cloudformation get-template-summary \
+    --region "$(stack_region "$1")" \
+    --template-body "file://$(stack_template "$1")" \
+    --output json |
+    jq --argjson outputs "$outputs" '[.Parameters[]
+      | select((.ParameterType | startswith("AWS::SSM::Parameter::Value<")) and .DefaultValue != null)
+      | {key: .ParameterKey, value: .DefaultValue}] | from_entries + $outputs'
+}
+
 # Prints the outputs of one stack as a JSON object.
 stack_outputs() {
   aws cloudformation describe-stacks \
@@ -148,23 +172,6 @@ stack_parameter() {
 # (CoreMinCount 0).
 is_paused() {
   [ "$(stack_parameter deployment-01-core CoreMinCount)" = 0 ]
-}
-
-# Fails, with an error for GitHub Actions, unless every infrastructure stack
-# was deployed: the deployment stacks need their outputs.
-require_infrastructure() {
-  local stack status missing=()
-  for stack in "${infrastructure_stacks[@]}"; do
-    status="$(stack_status "$stack")"
-    case "$status" in
-    CREATE_COMPLETE | UPDATE_COMPLETE | UPDATE_ROLLBACK_COMPLETE | IMPORT_COMPLETE) ;;
-    *) missing+=("$(stack_name "$stack") ($status)") ;;
-    esac
-  done
-  if [ "${#missing[@]}" -gt 0 ]; then
-    echo "::error::The infrastructure is not deployed; run Deploy Production Infrastructure first. Not ready: ${missing[*]}" >&2
-    return 1
-  fi
 }
 
 # Writes the outputs of every deployed production stack to $GITHUB_ENV as

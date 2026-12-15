@@ -4,8 +4,9 @@
 # for the following GitHub Actions steps, as CFN_<output name>.
 #
 # Each parameter the template declares is taken from CFN_<name> in the
-# environment, or else from the outputs of the deployed stacks. Parameters with
-# neither keep their template default.
+# environment, or else, for an infrastructure stack, from the outputs of the
+# deployed stacks. Parameters with neither keep their template default, which
+# for a deployment stack names the SSM parameter of the infrastructure to read.
 #
 # A stack whose creation failed (ROLLBACK_COMPLETE) cannot be updated, so it is
 # deleted and created again.
@@ -24,7 +25,7 @@ stack="${1:?usage: deploy-stack.sh <stack>}"
 name="$(stack_name "$stack")"
 region="$(stack_region "$stack")"
 
-outputs="$(live_outputs)"
+outputs="$(stack_inputs "$stack")"
 overrides=()
 while IFS= read -r parameter; do
   [ -n "$parameter" ] || continue

@@ -247,6 +247,45 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-telemetry-rum-app-monitor
 
+  # ---------------------
+  # Deployment parameters
+  # ---------------------
+  AdotConfigParameterArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-adot-config-parameter-arn
+      Description: The ARN of the SSM parameter holding the ADOT collector configuration
+      Type: String
+      Value: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AdotConfigParameter}
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-adot-config-parameter-arn' }
+
+  CloudWatchAgentConfigParameterNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-cloudwatch-agent-config-parameter-name
+      Description: The name of the SSM parameter holding the CloudWatch agent configuration of the hosts
+      Type: String
+      Value: !Ref CloudWatchAgentConfigParameter
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-cloudwatch-agent-config-parameter-name' }
+
+  RumAppMonitorIdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-rum-app-monitor-id
+      Description: The ID of the webapp CloudWatch RUM app monitor
+      Type: String
+      Value: !GetAtt RumAppMonitor.Id
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-rum-app-monitor-id' }
+
+  RumIdentityPoolIdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-rum-identity-pool-id
+      Description: The ID of the Cognito identity pool the webapp uses to send RUM events
+      Type: String
+      Value: !Ref RumIdentityPool
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-rum-identity-pool-id' }
+
 Outputs:
   AdotConfigParameterArn:
     Description: The ARN of the SSM parameter holding the ADOT collector configuration
@@ -272,10 +311,3 @@ Outputs:
     Description: The ARN of the IAM policy the hosts running the CloudWatch agent need
     Value: !Ref CloudWatchAgentPolicy
 
-  RumAppMonitorId:
-    Description: The ID of the webapp CloudWatch RUM app monitor
-    Value: !GetAtt RumAppMonitor.Id
-
-  RumIdentityPoolId:
-    Description: The ID of the Cognito identity pool the webapp uses to send RUM events
-    Value: !Ref RumIdentityPool
