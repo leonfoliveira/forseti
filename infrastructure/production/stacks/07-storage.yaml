@@ -229,6 +229,81 @@ Resources:
       TTL: '300'
       ResourceRecords: [!GetAtt CoreCache.PrimaryEndPoint.Address]
 
+  # ---------------------
+  # Deployment parameters
+  # ---------------------
+  CoreBucketNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-bucket-name
+      Description: Name of the core bucket
+      Type: String
+      Value: !Ref CoreBucket
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-bucket-name' }
+
+  CoreCacheEndpointParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-cache-endpoint
+      Description: The primary endpoint of the cache
+      Type: String
+      Value: !GetAtt CoreCache.PrimaryEndPoint.Address
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-cache-endpoint' }
+
+  CoreCachePortParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-cache-port
+      Description: The port of the cache
+      Type: String
+      Value: !GetAtt CoreCache.PrimaryEndPoint.Port
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-cache-port' }
+
+  CoreDBEndpointParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-db-endpoint
+      Description: The hostname of the database instance
+      Type: String
+      Value: !GetAtt CoreDB.Endpoint.Address
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-db-endpoint' }
+
+  CoreDBNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-db-name
+      Description: The name of the database
+      Type: String
+      Value: forseti
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-db-name' }
+
+  CoreDBPortParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-db-port
+      Description: The port of the database instance
+      Type: String
+      Value: !GetAtt CoreDB.Endpoint.Port
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-db-port' }
+
+  CoreDBUsernameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-db-username
+      Description: The master username of the database instance
+      Type: String
+      Value: forseti
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-db-username' }
+
+  WebappBucketNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-webapp-bucket-name
+      Description: Name of the webapp bucket
+      Type: String
+      Value: !Ref WebappBucket
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-webapp-bucket-name' }
+
 Outputs:
   CoreBucketName:
     Description: Name of the core bucket
@@ -254,33 +329,9 @@ Outputs:
     Description: The identifier of the database instance
     Value: !Ref CoreDB
 
-  CoreDBEndpoint:
-    Description: The hostname of the database instance
-    Value: !GetAtt CoreDB.Endpoint.Address
-
-  CoreDBPort:
-    Description: The port of the database instance
-    Value: !GetAtt CoreDB.Endpoint.Port
-
-  CoreDBName:
-    Description: The name of the database
-    Value: forseti
-
-  CoreDBUsername:
-    Description: The master username of the database instance
-    Value: forseti
-
   CoreDBDomain:
     Description: The custom DNS name of the database instance
     Value: !Ref CoreDBRecord
-
-  CoreCacheEndpoint:
-    Description: The primary endpoint of the cache
-    Value: !GetAtt CoreCache.PrimaryEndPoint.Address
-
-  CoreCachePort:
-    Description: The port of the cache
-    Value: !GetAtt CoreCache.PrimaryEndPoint.Port
 
   CoreCacheDomain:
     Description: The custom DNS name of the cache

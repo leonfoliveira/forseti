@@ -177,6 +177,27 @@ Resources:
       DestinationSecurityGroupId: !GetAtt CoreDBSecurityGroup.GroupId
       Description: PostgreSQL to the core database
 
+  # ---------------------
+  # Deployment parameters
+  # ---------------------
+  AutojudgeSecurityGroupIdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-autojudge-security-group-id
+      Description: ID of the autojudge security group
+      Type: String
+      Value: !GetAtt AutojudgeSecurityGroup.GroupId
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-autojudge-security-group-id' }
+
+  FunctionsSecurityGroupIdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-functions-security-group-id
+      Description: ID of the security group of the scheduled Lambda functions
+      Type: String
+      Value: !GetAtt FunctionsSecurityGroup.GroupId
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-functions-security-group-id' }
+
 Outputs:
   CoreLoadBalancerSecurityGroupId:
     Description: ID of the core load balancer security group
@@ -193,14 +214,6 @@ Outputs:
   CoreSecurityGroupId:
     Description: ID of the core security group
     Value: !GetAtt CoreSecurityGroup.GroupId
-
-  AutojudgeSecurityGroupId:
-    Description: ID of the autojudge security group
-    Value: !GetAtt AutojudgeSecurityGroup.GroupId
-
-  FunctionsSecurityGroupId:
-    Description: ID of the security group of the scheduled Lambda functions
-    Value: !GetAtt FunctionsSecurityGroup.GroupId
 
   PermissionsBoundaryArn:
     Description: >-

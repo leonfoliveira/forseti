@@ -24,8 +24,9 @@ Parameters:
     Type: AWS::EC2::Image::Id
     Description: The AMI built by Packer for the Autojudge host
   PrivateSubnetIds:
-    Type: List<AWS::EC2::Subnet::Id>
+    Type: AWS::SSM::Parameter::Value<List<AWS::EC2::Subnet::Id>>
     Description: The IDs of the private subnets, where the Core and Autojudge hosts run
+    Default: forseti-production-infrastructure-private-subnet-ids
 
   AutojudgeInstanceType:
     Type: String
@@ -60,32 +61,39 @@ Parameters:
     MinValue: 1
 
   AutojudgeSecurityGroupId:
-    Type: AWS::EC2::SecurityGroup::Id
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::SecurityGroup::Id>
     Description: The ID of the autojudge security group
+    Default: forseti-production-infrastructure-autojudge-security-group-id
 
   AutojudgeImage:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The autojudge container image repository, without tag
+    Default: forseti-production-infrastructure-autojudge-image
 
   CoreBucketName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the core S3 bucket
+    Default: forseti-production-infrastructure-core-bucket-name
 
   SubmissionQueueUrl:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The URL of the submission SQS queue
+    Default: forseti-production-infrastructure-submission-queue-url
 
   SubmissionQueueArn:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The ARN of the submission SQS queue
+    Default: forseti-production-infrastructure-submission-queue-arn
 
   SubmissionJudgedQueueUrl:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The URL of the submission judged SQS queue
+    Default: forseti-production-infrastructure-submission-judged-queue-url
 
   AdotConfigParameterArn:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The ARN of the SSM parameter holding the ADOT collector configuration
+    Default: forseti-production-infrastructure-adot-config-parameter-arn
 
   AdotImage:
     Type: String
@@ -93,36 +101,44 @@ Parameters:
     Default: public.ecr.aws/aws-observability/aws-otel-collector:v0.51.0
 
   AutojudgeClusterName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the Autojudge ECS cluster
+    Default: forseti-production-infrastructure-autojudge-cluster-name
 
   AutojudgeServiceName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the Autojudge ECS service
+    Default: forseti-production-infrastructure-autojudge-service-name
 
   AutojudgeAutoScalingGroupName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the Auto Scaling group of the Autojudge hosts, which the alarms of 14-alarms watch
+    Default: forseti-production-infrastructure-autojudge-auto-scaling-group-name
 
   AutojudgeInstanceProfileArn:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The ARN of the instance profile of the Autojudge hosts
+    Default: forseti-production-infrastructure-autojudge-instance-profile-arn
 
   AutojudgeTaskRoleArn:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The ARN of the IAM role of the Autojudge tasks
+    Default: forseti-production-infrastructure-autojudge-task-role-arn
 
   AutojudgeExecutionRoleArn:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The ARN of the IAM role ECS uses to start the Autojudge tasks
+    Default: forseti-production-infrastructure-autojudge-execution-role-arn
 
   AutojudgeLogGroupName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the CloudWatch log group of the Autojudge tasks
+    Default: forseti-production-infrastructure-autojudge-log-group-name
 
   CloudWatchAgentConfigParameterName:
-    Type: String
+    Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the SSM parameter holding the CloudWatch agent configuration of the hosts
+    Default: forseti-production-infrastructure-cloudwatch-agent-config-parameter-name
 
 Conditions:
   IsAutojudgeBurstable: !Or

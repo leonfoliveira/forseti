@@ -163,31 +163,74 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-autojudge-cluster
 
+  # ---------------------
+  # Deployment parameters
+  # ---------------------
+  AutojudgeAutoScalingGroupNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-autojudge-auto-scaling-group-name
+      Description: The name of the Auto Scaling group of the Autojudge hosts, created by deployment-02-autojudge
+      Type: String
+      Value: !Sub ${AppName}-${Environment}-autojudge-asg
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-autojudge-auto-scaling-group-name' }
+
+  AutojudgeClusterNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-autojudge-cluster-name
+      Description: The name of the Autojudge ECS cluster
+      Type: String
+      Value: !Ref AutojudgeCluster
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-autojudge-cluster-name' }
+
+  AutojudgeExecutionRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-autojudge-execution-role-arn
+      Description: The ARN of the IAM role ECS uses to start the Autojudge tasks
+      Type: String
+      Value: !GetAtt AutojudgeExecutionRole.Arn
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-autojudge-execution-role-arn' }
+
+  AutojudgeInstanceProfileArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-autojudge-instance-profile-arn
+      Description: The ARN of the instance profile of the Autojudge hosts
+      Type: String
+      Value: !GetAtt AutojudgeInstanceProfile.Arn
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-autojudge-instance-profile-arn' }
+
+  AutojudgeLogGroupNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-autojudge-log-group-name
+      Description: The name of the CloudWatch log group of the Autojudge tasks
+      Type: String
+      Value: !Ref AutojudgeLogGroup
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-autojudge-log-group-name' }
+
+  AutojudgeServiceNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-autojudge-service-name
+      Description: The name of the Autojudge ECS service, created by deployment-02-autojudge
+      Type: String
+      Value: !Sub ${AppName}-${Environment}-autojudge-ecs-service
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-autojudge-service-name' }
+
+  AutojudgeTaskRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-autojudge-task-role-arn
+      Description: The ARN of the IAM role of the Autojudge tasks
+      Type: String
+      Value: !GetAtt AutojudgeTaskRole.Arn
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-autojudge-task-role-arn' }
+
 Outputs:
-  AutojudgeClusterName:
-    Description: The name of the Autojudge ECS cluster
-    Value: !Ref AutojudgeCluster
-
-  AutojudgeServiceName:
-    Description: The name of the Autojudge ECS service, created by deployment-02-autojudge
-    Value: !Sub ${AppName}-${Environment}-autojudge-ecs-service
-
   AutojudgeAutoScalingGroupName:
     Description: The name of the Auto Scaling group of the Autojudge hosts, created by deployment-02-autojudge
     Value: !Sub ${AppName}-${Environment}-autojudge-asg
 
-  AutojudgeInstanceProfileArn:
-    Description: The ARN of the instance profile of the Autojudge hosts
-    Value: !GetAtt AutojudgeInstanceProfile.Arn
-
-  AutojudgeTaskRoleArn:
-    Description: The ARN of the IAM role of the Autojudge tasks
-    Value: !GetAtt AutojudgeTaskRole.Arn
-
-  AutojudgeExecutionRoleArn:
-    Description: The ARN of the IAM role ECS uses to start the Autojudge tasks
-    Value: !GetAtt AutojudgeExecutionRole.Arn
-
-  AutojudgeLogGroupName:
-    Description: The name of the CloudWatch log group of the Autojudge tasks
-    Value: !Ref AutojudgeLogGroup

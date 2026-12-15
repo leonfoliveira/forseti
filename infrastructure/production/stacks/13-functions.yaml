@@ -218,35 +218,82 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-export-contest-role
 
+  # ---------------------
+  # Deployment parameters
+  # ---------------------
+  CleanupUncommittedAttachmentsFunctionNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-cleanup-uncommitted-attachments-function-name
+      Description: The name of the cleanupUncommittedAttachments function, created by deployment-03-functions
+      Type: String
+      Value: !Sub ${AppName}-${Environment}-cleanup-uncommitted-attachments
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-cleanup-uncommitted-attachments-function-name' }
+
+  CleanupUncommittedAttachmentsLogGroupNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-cleanup-uncommitted-attachments-log-group-name
+      Description: The name of the log group of the cleanupUncommittedAttachments function
+      Type: String
+      Value: !Ref CleanupUncommittedAttachmentsLogGroup
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-cleanup-uncommitted-attachments-log-group-name' }
+
+  CleanupUncommittedAttachmentsRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-cleanup-uncommitted-attachments-role-arn
+      Description: The ARN of the IAM role of the cleanupUncommittedAttachments function
+      Type: String
+      Value: !GetAtt CleanupUncommittedAttachmentsRole.Arn
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-cleanup-uncommitted-attachments-role-arn' }
+
+  ExportContestFunctionNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-export-contest-function-name
+      Description: The name of the exportContest function, created by deployment-03-functions
+      Type: String
+      Value: !Sub ${AppName}-${Environment}-export-contest
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-export-contest-function-name' }
+
+  ExportContestLogGroupNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-export-contest-log-group-name
+      Description: The name of the log group of the exportContest function
+      Type: String
+      Value: !Ref ExportContestLogGroup
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-export-contest-log-group-name' }
+
+  ExportContestRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-export-contest-role-arn
+      Description: The ARN of the IAM role of the exportContest function
+      Type: String
+      Value: !GetAtt ExportContestRole.Arn
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-export-contest-role-arn' }
+
+  FunctionsAliasNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-functions-alias-name
+      Description: The alias of every function that the schedules invoke
+      Type: String
+      Value: !Ref FunctionsAliasName
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-functions-alias-name' }
+
 Outputs:
   FunctionsScheduleGroupName:
     Description: The name of the schedule group of the scheduled functions
     Value: !Ref FunctionsScheduleGroup
 
-  FunctionsAliasName:
-    Description: The alias of every function that the schedules invoke
-    Value: !Ref FunctionsAliasName
-
   CleanupUncommittedAttachmentsFunctionName:
     Description: The name of the cleanupUncommittedAttachments function, created by deployment-03-functions
     Value: !Sub ${AppName}-${Environment}-cleanup-uncommitted-attachments
-
-  CleanupUncommittedAttachmentsRoleArn:
-    Description: The ARN of the IAM role of the cleanupUncommittedAttachments function
-    Value: !GetAtt CleanupUncommittedAttachmentsRole.Arn
-
-  CleanupUncommittedAttachmentsLogGroupName:
-    Description: The name of the log group of the cleanupUncommittedAttachments function
-    Value: !Ref CleanupUncommittedAttachmentsLogGroup
 
   ExportContestFunctionName:
     Description: The name of the exportContest function, created by deployment-03-functions
     Value: !Sub ${AppName}-${Environment}-export-contest
 
-  ExportContestRoleArn:
-    Description: The ARN of the IAM role of the exportContest function
-    Value: !GetAtt ExportContestRole.Arn
-
-  ExportContestLogGroupName:
-    Description: The name of the log group of the exportContest function
-    Value: !Ref ExportContestLogGroup

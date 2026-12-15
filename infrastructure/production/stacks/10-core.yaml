@@ -529,43 +529,109 @@ Resources:
             HostedZoneId: !FindInMap [CloudFront, HostedZone, Id]
             EvaluateTargetHealth: false
 
+  # ---------------------
+  # Deployment parameters
+  # ---------------------
+  CoreAutoFreezeRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-auto-freeze-role-arn
+      Description: The ARN of the IAM role EventBridge Scheduler uses for the auto freeze schedules
+      Type: String
+      Value: !GetAtt CoreAutoFreezeRole.Arn
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-auto-freeze-role-arn' }
+
+  CoreCapacityProviderNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-capacity-provider-name
+      Description: The name of the ECS capacity provider of the Core hosts
+      Type: String
+      Value: !Ref CoreCapacityProvider
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-capacity-provider-name' }
+
+  CoreClusterNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-cluster-name
+      Description: The name of the Core ECS cluster
+      Type: String
+      Value: !Ref CoreCluster
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-cluster-name' }
+
+  CoreEndpointParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-endpoint
+      Description: The public endpoint of the core application
+      Type: String
+      Value: !Sub https://api.${DomainName}
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-endpoint' }
+
+  CoreExecutionRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-execution-role-arn
+      Description: The ARN of the IAM role ECS uses to start the Core tasks
+      Type: String
+      Value: !GetAtt CoreExecutionRole.Arn
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-execution-role-arn' }
+
+  CoreLogGroupNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-log-group-name
+      Description: The name of the CloudWatch log group of the Core tasks
+      Type: String
+      Value: !Ref CoreLogGroup
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-log-group-name' }
+
+  CoreMaxCountParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-max-count
+      Description: The maximum number of Core hosts, and of Core tasks
+      Type: String
+      Value: !Ref CoreMaxCount
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-max-count' }
+
+  CoreServiceNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-service-name
+      Description: The name of the Core ECS service, created by deployment-01-core
+      Type: String
+      Value: !Sub ${AppName}-${Environment}-core-ecs-service
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-service-name' }
+
+  CoreTargetGroupArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-target-group-arn
+      Description: The ARN of the core target group, where the Core service registers its tasks
+      Type: String
+      Value: !Ref CoreTargetGroup
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-target-group-arn' }
+
+  CoreTaskRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-task-role-arn
+      Description: The ARN of the IAM role of the Core tasks
+      Type: String
+      Value: !GetAtt CoreTaskRole.Arn
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-task-role-arn' }
+
+  DomainNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-domain-name
+      Description: The domain of the Route 53 public hosted zone
+      Type: String
+      Value: !Ref DomainName
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-domain-name' }
+
 Outputs:
-  CoreClusterName:
-    Description: The name of the Core ECS cluster
-    Value: !Ref CoreCluster
-
-  CoreCapacityProviderName:
-    Description: The name of the ECS capacity provider of the Core hosts
-    Value: !Ref CoreCapacityProvider
-
-  CoreServiceName:
-    Description: The name of the Core ECS service, created by deployment-01-core
-    Value: !Sub ${AppName}-${Environment}-core-ecs-service
-
-  CoreMaxCount:
-    Description: The maximum number of Core hosts, and of Core tasks
-    Value: !Ref CoreMaxCount
-
-  CoreTargetGroupArn:
-    Description: The ARN of the core target group, where the Core service registers its tasks
-    Value: !Ref CoreTargetGroup
-
-  CoreTaskRoleArn:
-    Description: The ARN of the IAM role of the Core tasks
-    Value: !GetAtt CoreTaskRole.Arn
-
-  CoreExecutionRoleArn:
-    Description: The ARN of the IAM role ECS uses to start the Core tasks
-    Value: !GetAtt CoreExecutionRole.Arn
-
-  CoreAutoFreezeRoleArn:
-    Description: The ARN of the IAM role EventBridge Scheduler uses for the auto freeze schedules
-    Value: !GetAtt CoreAutoFreezeRole.Arn
-
-  CoreLogGroupName:
-    Description: The name of the CloudWatch log group of the Core tasks
-    Value: !Ref CoreLogGroup
-
   CoreAutoScalingGroupName:
     Description: The name of the Auto Scaling group of the Core hosts
     Value: !Ref CoreAutoScalingGroup
@@ -582,6 +648,3 @@ Outputs:
     Description: The full name of the core target group, its CloudWatch dimension
     Value: !GetAtt CoreTargetGroup.TargetGroupFullName
 
-  CoreEndpoint:
-    Description: The public endpoint of the core application
-    Value: !Sub https://api.${DomainName}

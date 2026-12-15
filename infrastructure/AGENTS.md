@@ -33,7 +33,7 @@ Contents:
     (CloudTrail, GuardDuty, IAM Access Analyzer, cost budget).
   - `scripts/`: the stack tooling, shared with the deployment: `common.sh` (the
     infrastructure and deployment stack lists, names, regions, templates, parameter
-    resolution), `deploy-stack.sh`, `rollback.sh`, `plan-stack.sh`, `export-outputs.sh`,
+    resolution), `deploy-stack.sh`, `rollback.sh`, `plan-stack.sh`,
     `resolve-inputs.sh` (hosted zone and CloudFront prefix list), `refresh-core-hosts.sh`,
     `destroy-all.sh`, `pause.sh`, and `resume.sh`.
   - `deploy-policy.json` and `plan-policy.json`: IAM policies of the GitHub Actions users.
@@ -48,35 +48,53 @@ Contents:
 
 ## How the infrastructure and the deployment meet
 
-The deployment stacks reach the infrastructure only through the outputs of the
-infrastructure stacks, and the infrastructure reaches the deployment only through names
+The only contract between them is a set of SSM parameters (String, or StringList for
+lists) that the infrastructure stacks publish, named
+`<AppName>-<Environment>-infrastructure-<value>` (for example
+`forseti-production-infrastructure-core-db-endpoint`), in a `Deployment parameters`
+section of the stack that owns the value. The deployment never reads the outputs of an
+infrastructure stack, and the infrastructure reaches the deployment only through names
 and aliases it fixes itself, never through deployment outputs:
 
-- `10-core` outputs the cluster, capacity provider, target group, roles, and log group
-  that `deployment-01-core` uses, and the name of the Core service (`CoreServiceName`),
-  which `deployment-01-core` creates and `14-alarms` watches. `11-autojudge` does the same
-  for `deployment-02-autojudge`, plus the name of the Autojudge Auto Scaling group
-  (`AutojudgeAutoScalingGroupName`), which `deployment-02-autojudge` creates and the host
-  alarms of `14-alarms`, `pause.sh`, and `destroy-all.sh` use.
-- `13-functions` outputs the name, role, and log group of each function, and the alias
-  (`FunctionsAliasName`, `live`) that its schedules invoke; `deployment-03-functions`
-  creates the functions with those names and points the alias at the version it publishes.
+- Each deployment template declares what it needs as `AWS::SSM::Parameter::Value<...>`
+  parameters whose default is the SSM parameter name, so CloudFormation reads the current
+  values on every deploy. `deploy-stack.sh` always passes those defaults (so a stack
+  never keeps a value from before a parameter became SSM-typed) and, besides them, only
+  the release values (`CFN_AppVersion`, `CFN_AutojudgeAmiId`, `CFN_DeploymentId`).
+- The deploy workflow and the deployment scripts read the rest (image repositories,
+  endpoints, the webapp bucket and distribution, the RUM IDs) with
+  `deployment/production/scripts/parameters.sh`, and `check-ready.sh` refuses to deploy
+  until every one of them exists.
+- `10-core` publishes the cluster, capacity provider, target group, roles, and log group
+  that `deployment-01-core` uses, and the name of the Core service, which
+  `deployment-01-core` creates and `14-alarms` watches. `11-autojudge` does the same for
+  `deployment-02-autojudge`, plus the name of the Autojudge Auto Scaling group, which
+  `deployment-02-autojudge` creates and the host alarms of `14-alarms`, `pause.sh`, and
+  `destroy-all.sh` use.
+- `13-functions` publishes the name, role, and log group of each function, and the alias
+  (`live`) that its schedules invoke; `deployment-03-functions` creates the functions
+  with those names and points the alias at the version it publishes.
 - The Core hosts of `10-core` have no minimum: the capacity provider starts them for the
   tasks of `deployment-01-core`, so the clusters have no host before the first release.
 
 Keep it that way: an infrastructure template must not take `AppVersion`, an image, an
-AMI built for a release, or an output of a `deployment-*` stack. When the infrastructure
-needs to name something the deployment creates, fix the name in the infrastructure and
-output it for the deployment.
+AMI built for a release, or an output of a `deployment-*` stack, and a deployment
+template must not take an infrastructure output. When the deployment needs a new value,
+publish it as an SSM parameter in the stack that owns it and add the parameter to the
+deployment template (or to `webapp_parameters` in `parameters.sh`). Renaming or removing
+a published parameter breaks the next release deploy: publish the new name first, deploy
+a release that uses it, then remove the old one. Outputs stay only for what other
+infrastructure stacks and the infrastructure scripts read.
 
 ## How stacks are wired
 
-A stack consumes the outputs of the previous ones through parameters with the same
-names: an output `CoreImage` of `06-repositories` fills the `CoreImage` parameter of
-`deployment-01-core`. `deploy-stack.sh` resolves each parameter a template declares from
-the `CFN_<name>` environment variable, or else from the outputs of the deployed
-`forseti-production-*` stacks (in `us-east-2` and `us-east-1`); parameters with neither
-keep their template default. Values no stack outputs come from the workflows:
+An infrastructure stack consumes the outputs of the previous ones through parameters
+with the same names: an output `CoreBucketArn` of `07-storage` fills the `CoreBucketArn`
+parameter of `10-core`. `deploy-stack.sh` resolves each parameter a template declares from
+the `CFN_<name>` environment variable, or else, for an infrastructure stack only, from the
+outputs of the deployed `forseti-production-*` stacks (in `us-east-2` and `us-east-1`);
+parameters with neither keep their template default. A deployment stack reads the
+infrastructure from SSM instead (see above). Values no stack outputs come from the workflows:
 `CFN_DomainName`, `CFN_HostedZoneId` (looked up in Route 53),
 `CFN_CloudFrontPrefixListId` (the `com.amazonaws.global.cloudfront.origin-facing`
 managed prefix list, looked up in EC2), and `CFN_AlertEmail` (the `ALERT_EMAIL`
@@ -99,7 +117,7 @@ paused, then:
    outdated. It only warns when it fails.
 
 An infrastructure change must keep working with the deployed release, which reads the
-new outputs only on its next deploy. Releases are deployed by **Deploy Production**
+new SSM parameter values only on its next deploy. Releases are deployed by **Deploy Production**
 (see [deployment/AGENTS.md](../deployment/AGENTS.md)), which refuses to run until every
 infrastructure stack exists.
 
@@ -171,15 +189,13 @@ the deploy and plan workflows; when it is not deployed in `AWS_REGION`, update
 - Set the `Name` tag to the resource name.
 - Pass values between stacks through outputs and parameters with the same name; do not
   use `Fn::ImportValue`, so a stack can be replaced without unexporting its values.
-- Every parameter and output has a `Description`. Keep outputs in sync with what the
-  workflows and scripts read (`CoreImage`, `CoreMigrationImage`, `AutojudgeImage`,
-  `FunctionsImage` in `build-images.sh`; `CoreEndpoint`, `WebappEndpoint`,
-  `WebappBucketName`, `WebappCloudfrontDistributionId`, `RumAppMonitorId`,
-  `RumIdentityPoolId` in the deploy workflow; `CoreAutoScalingGroupName` in
+- Every parameter, output, and published SSM parameter has a `Description`. Keep outputs
+  in sync with what the infrastructure scripts read (`CoreAutoScalingGroupName` in
   `refresh-core-hosts.sh`; `AutojudgeAutoScalingGroupName`, `CoreDBInstanceIdentifier`,
-  `TrailName`, `TrailBucketName` in `destroy-all.sh`; `FunctionsScheduleGroupName` in
-  `common.sh`) and with the parameters of the later stacks, including the deployment
-  stacks.
+  the image repositories, `TrailName`, `TrailBucketName` in `destroy-all.sh`;
+  `FunctionsScheduleGroupName` in `common.sh`) and with the parameters of the later
+  infrastructure stacks, and the published SSM parameters in sync with the deployment
+  templates and `parameters.sh`.
 - Use Secrets Manager for secrets and inject them into tasks with ECS `Secrets`. Never
   put secret values in `Environment`, outputs, workflows, or docs.
 - Scope IAM actions and resources as narrowly as the service allows. Templates that

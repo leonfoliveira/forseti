@@ -11,6 +11,11 @@ Parameters:
     Description: The name of the application
     Default: forseti
 
+  Environment:
+    Type: String
+    Description: The deployment environment, which names the SSM parameters of the repositories
+    Default: production
+
 Mappings:
   Lifecycle:
     Policy:
@@ -90,6 +95,45 @@ Resources:
       Tags:
         - Key: Name
           Value: !Sub ${AppName}-functions
+
+  # ---------------------
+  # Deployment parameters
+  # ---------------------
+  AutojudgeImageParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-autojudge-image
+      Description: URL of the Autojudge ECR repository
+      Type: String
+      Value: !GetAtt AutojudgeRepository.RepositoryUri
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-autojudge-image' }
+
+  CoreImageParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-image
+      Description: URL of the Core ECR repository
+      Type: String
+      Value: !GetAtt CoreRepository.RepositoryUri
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-image' }
+
+  CoreMigrationImageParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-migration-image
+      Description: URL of the Core migration ECR repository
+      Type: String
+      Value: !GetAtt CoreMigrationRepository.RepositoryUri
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-migration-image' }
+
+  FunctionsImageParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-functions-image
+      Description: URL of the scheduled Lambda functions ECR repository
+      Type: String
+      Value: !GetAtt FunctionsRepository.RepositoryUri
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-functions-image' }
 
 Outputs:
   AutojudgeImage:
