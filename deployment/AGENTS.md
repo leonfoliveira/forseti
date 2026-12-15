@@ -17,7 +17,8 @@ tooling, and the conventions shared by every template are in
   functions, a version of each one published by every deployment, and their `live`
   alias).
 - `production/packer/autojudge.pkr.hcl`: builds the Autojudge AMI with the sandbox images
-  from `applications/autojudge/sandboxes/`, tagged with the release version.
+  from `applications/autojudge/sandboxes/`, tagged with the release version, and the
+  CloudWatch agent, which the launch template of `02-autojudge` starts at boot.
 - `production/images/core_migration.Dockerfile`: the Flyway migration image.
 - `production/scripts/`: `check-ready.sh` (the infrastructure is deployed and production
   is not paused), `build-images.sh`, `build-ami.sh`, and `cleanup-amis.sh`. They use the

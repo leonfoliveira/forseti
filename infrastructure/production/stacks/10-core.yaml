@@ -123,6 +123,14 @@ Parameters:
     Type: String
     Description: The ARN of the wildcard ACM certificate, in us-east-1
 
+  CloudWatchAgentConfigParameterName:
+    Type: String
+    Description: The name of the SSM parameter holding the CloudWatch agent configuration of the hosts
+
+  CloudWatchAgentPolicyArn:
+    Type: String
+    Description: The ARN of the IAM policy the hosts running the CloudWatch agent need
+
   PermissionsBoundaryArn:
     Type: String
     Description: The ARN of the permissions boundary of every stack role
@@ -153,6 +161,7 @@ Resources:
             Action: sts:AssumeRole
       ManagedPolicyArns:
         - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonEC2ContainerServiceforEC2Role
+        - !Ref CloudWatchAgentPolicyArn
       Tags:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-core-instance-role
@@ -312,6 +321,10 @@ Resources:
           Fn::Base64: !Sub |
             #!/bin/bash
             echo "ECS_CLUSTER=${CoreCluster}" >> /etc/ecs/ecs.config
+            # After the ECS configuration, so a failure to install or start the
+            # CloudWatch agent does not keep the host out of the cluster.
+            rpm -q amazon-cloudwatch-agent || dnf install -y amazon-cloudwatch-agent
+            /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c ssm:${CloudWatchAgentConfigParameterName}
         TagSpecifications:
           - ResourceType: instance
             Tags:

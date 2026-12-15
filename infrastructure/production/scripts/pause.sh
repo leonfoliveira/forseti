@@ -36,13 +36,13 @@ set_min_counts 0 0
 
 # The capacity providers remove hosts with no tasks within about 15 minutes.
 groups="$(stack_outputs 10-core | jq -r '.CoreAutoScalingGroupName // empty')
-$([ "$(stack_status deployment-02-autojudge)" = NONE ] ||
-  stack_outputs deployment-02-autojudge | jq -r '.AutojudgeAutoScalingGroupName // empty')"
+$(stack_outputs 11-autojudge | jq -r '.AutojudgeAutoScalingGroupName // empty')"
 for group in $groups; do
   for ((attempt = 1; ; attempt++)); do
     count="$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$group" \
       --query 'length(AutoScalingGroups[0].Instances)' --output text)"
-    if [ "$count" = 0 ]; then
+    # None: the group does not exist (no release was deployed yet).
+    if [ "$count" = 0 ] || [ "$count" = None ]; then
       echo "$group has no hosts"
       break
     fi

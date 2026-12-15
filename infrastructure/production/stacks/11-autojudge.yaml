@@ -36,6 +36,10 @@ Parameters:
     Type: String
     Description: The ARN of the IAM policy the ADOT collector sidecars need
 
+  CloudWatchAgentPolicyArn:
+    Type: String
+    Description: The ARN of the IAM policy the hosts running the CloudWatch agent need
+
   PermissionsBoundaryArn:
     Type: String
     Description: The ARN of the permissions boundary of every stack role
@@ -57,6 +61,7 @@ Resources:
             Action: sts:AssumeRole
       ManagedPolicyArns:
         - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonEC2ContainerServiceforEC2Role
+        - !Ref CloudWatchAgentPolicyArn
       Tags:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-autojudge-instance-role
@@ -166,6 +171,10 @@ Outputs:
   AutojudgeServiceName:
     Description: The name of the Autojudge ECS service, created by deployment-02-autojudge
     Value: !Sub ${AppName}-${Environment}-autojudge-ecs-service
+
+  AutojudgeAutoScalingGroupName:
+    Description: The name of the Auto Scaling group of the Autojudge hosts, created by deployment-02-autojudge
+    Value: !Sub ${AppName}-${Environment}-autojudge-asg
 
   AutojudgeInstanceProfileArn:
     Description: The ARN of the instance profile of the Autojudge hosts

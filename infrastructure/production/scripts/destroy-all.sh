@@ -31,7 +31,9 @@ for ((i = ${#stacks[@]} - 1; i >= 0; i--)); do
   case "$stack" in
   10-core | deployment-02-autojudge)
     # ECS managed termination protection keeps hosts protected from scale-in,
-    # which can block the deletion of their Auto Scaling groups.
+    # which can block the deletion of their Auto Scaling groups. The name of
+    # the Autojudge group is an output of 11-autojudge.
+    [ "$stack" = 10-core ] || outputs="$(stack_outputs 11-autojudge)"
     for group in $(jq -r '.CoreAutoScalingGroupName, .AutojudgeAutoScalingGroupName | values' <<<"$outputs"); do
       read -ra instances < <(aws autoscaling describe-auto-scaling-groups \
         --auto-scaling-group-names "$group" \

@@ -337,10 +337,16 @@ Revert incompatible database changes manually before rolling back.
   | `core-db-cpu-alarm`, `core-db-memory-alarm` | Database CPU above 80% or freeable memory under 100 MiB for 15 minutes |
   | `core-db-storage-alarm` | Database free storage under `CoreDBFreeStorageThresholdBytes` |
   | `core-cache-cpu-alarm`, `core-cache-memory-alarm` | Cache engine CPU above 80% or memory above 90% for 15 minutes |
+  | `core-host-cpu-alarm`, `autojudge-host-cpu-alarm` | The average CPU of the group's hosts above 85% for 15 minutes |
+  | `core-host-memory-alarm`, `autojudge-host-memory-alarm` | A host above 90% of its memory for 15 minutes (for Autojudge, the only metric that counts the sandboxes) |
+  | `core-host-disk-alarm`, `autojudge-host-disk-alarm` | A host above 80% of its root volume |
   | `nat-status-check-alarm` | The NAT instance fails its status checks for 3 minutes |
   | `cleanup-uncommitted-attachments-errors-alarm` | A run of the function fails or times out |
 
-  The CloudFront and WAF metrics are only in `us-east-1`, so they have no alarms.
+  The host alarms read the `CWAgent` metrics of the CloudWatch agent that every Core
+  and Autojudge host runs (CPU, memory, and root volume usage per Auto Scaling group);
+  a host whose agent is not running sends no data and raises none. The CloudFront and
+  WAF metrics are only in `us-east-1`, so they have no alarms.
   `pause.sh` disables the alarm actions and `resume.sh` enables them again.
 - The `15-audit` stack records every management API call in the
   `forseti-production-audit-trail` CloudTrail trail (bucket

@@ -30,6 +30,14 @@ Parameters:
     Type: String
     Description: The full name (targetgroup/<name>/<id>) of the core target group, its CloudWatch dimension
 
+  CoreAutoScalingGroupName:
+    Type: String
+    Description: The name of the Auto Scaling group of the Core hosts
+
+  AutojudgeAutoScalingGroupName:
+    Type: String
+    Description: The name of the Auto Scaling group of the Autojudge hosts
+
   CoreDBInstanceIdentifier:
     Type: String
     Description: The identifier of the core RDS instance
@@ -243,6 +251,121 @@ Resources:
       EvaluationPeriods: 3
       ComparisonOperator: GreaterThanThreshold
       Threshold: 90
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  # ---------------------------------------------------
+  # Core and Autojudge hosts, from the CloudWatch agent
+  # ---------------------------------------------------
+  # Autojudge runs the sandboxes outside its ECS task, so only the host metrics
+  # account for them. Both Auto Scaling group names are infrastructure outputs,
+  # so these alarms exist before the first release. Hosts without a running
+  # agent send no data, which raises no alarm.
+  CoreHostCpuAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-core-host-cpu-alarm
+      AlarmDescription: The average CPU of the Core hosts stayed above 85% for 15 minutes
+      Namespace: CWAgent
+      MetricName: cpu_usage_active
+      Dimensions:
+        - { Name: AutoScalingGroupName, Value: !Ref CoreAutoScalingGroupName }
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 3
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 85
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  CoreHostMemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-core-host-memory-alarm
+      AlarmDescription: A Core host used more than 90% of its memory for 15 minutes
+      Namespace: CWAgent
+      MetricName: mem_used_percent
+      Dimensions:
+        - { Name: AutoScalingGroupName, Value: !Ref CoreAutoScalingGroupName }
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 3
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 90
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  CoreHostDiskAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-core-host-disk-alarm
+      AlarmDescription: A Core host used more than 80% of its root volume
+      Namespace: CWAgent
+      MetricName: disk_used_percent
+      Dimensions:
+        - { Name: AutoScalingGroupName, Value: !Ref CoreAutoScalingGroupName }
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 80
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  AutojudgeHostCpuAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-autojudge-host-cpu-alarm
+      AlarmDescription: The average CPU of the Autojudge hosts stayed above 85% for 15 minutes
+      Namespace: CWAgent
+      MetricName: cpu_usage_active
+      Dimensions:
+        - { Name: AutoScalingGroupName, Value: !Ref AutojudgeAutoScalingGroupName }
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 3
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 85
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  AutojudgeHostMemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-autojudge-host-memory-alarm
+      AlarmDescription: A Autojudge host used more than 90% of its memory for 15 minutes, the sandboxes included
+      Namespace: CWAgent
+      MetricName: mem_used_percent
+      Dimensions:
+        - { Name: AutoScalingGroupName, Value: !Ref AutojudgeAutoScalingGroupName }
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 3
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 90
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+
+  AutojudgeHostDiskAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-autojudge-host-disk-alarm
+      AlarmDescription: A Autojudge host used more than 80% of its root volume
+      Namespace: CWAgent
+      MetricName: disk_used_percent
+      Dimensions:
+        - { Name: AutoScalingGroupName, Value: !Ref AutojudgeAutoScalingGroupName }
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 80
       TreatMissingData: notBreaching
       AlarmActions: [!Ref AlertsTopic]
       OKActions: [!Ref AlertsTopic]

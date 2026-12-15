@@ -100,6 +100,10 @@ Parameters:
     Type: String
     Description: The name of the Autojudge ECS service
 
+  AutojudgeAutoScalingGroupName:
+    Type: String
+    Description: The name of the Auto Scaling group of the Autojudge hosts, which the alarms of 14-alarms watch
+
   AutojudgeInstanceProfileArn:
     Type: String
     Description: The ARN of the instance profile of the Autojudge hosts
@@ -115,6 +119,10 @@ Parameters:
   AutojudgeLogGroupName:
     Type: String
     Description: The name of the CloudWatch log group of the Autojudge tasks
+
+  CloudWatchAgentConfigParameterName:
+    Type: String
+    Description: The name of the SSM parameter holding the CloudWatch agent configuration of the hosts
 
 Conditions:
   IsAutojudgeBurstable: !Or
@@ -150,6 +158,10 @@ Resources:
           Fn::Base64: !Sub |
             #!/bin/bash
             echo "ECS_CLUSTER=${AutojudgeClusterName}" >> /etc/ecs/ecs.config
+            # After the ECS configuration, so a failure to start the CloudWatch agent
+            # (baked into the AMI by Packer) does not keep the host out of the cluster.
+            rpm -q amazon-cloudwatch-agent || dnf install -y amazon-cloudwatch-agent
+            /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c ssm:${CloudWatchAgentConfigParameterName}
         TagSpecifications:
           - ResourceType: instance
             Tags:
@@ -164,7 +176,7 @@ Resources:
   AutojudgeAutoScalingGroup:
     Type: AWS::AutoScaling::AutoScalingGroup
     Properties:
-      AutoScalingGroupName: !Sub ${AppName}-${Environment}-autojudge-asg
+      AutoScalingGroupName: !Ref AutojudgeAutoScalingGroupName
       VPCZoneIdentifier: !Ref PrivateSubnetIds
       LaunchTemplate:
         LaunchTemplateId: !Ref AutojudgeLaunchTemplate
@@ -174,7 +186,7 @@ Resources:
       NewInstancesProtectedFromScaleIn: true
       Tags:
         - Key: Name
-          Value: !Sub ${AppName}-${Environment}-autojudge-asg
+          Value: !Ref AutojudgeAutoScalingGroupName
           PropagateAtLaunch: false
         - Key: AmazonECSManaged
           Value: ''
@@ -430,7 +442,3 @@ Resources:
           Expression: visible + inflight
           ReturnData: true
 
-Outputs:
-  AutojudgeAutoScalingGroupName:
-    Description: The name of the Auto Scaling group of the Autojudge hosts
-    Value: !Ref AutojudgeAutoScalingGroup

@@ -24,12 +24,12 @@ Contents:
     gateway endpoint), `05-security` (security groups and the permissions boundary ARN),
     `06-repositories`, `07-storage` (buckets, RDS, ElastiCache, DNS
     records), `08-messaging`, `09-telemetry` (ADOT collector configuration and policy,
-    CloudWatch RUM), `10-core` (the Core cluster, its Auto Scaling group of hosts on the
+    CloudWatch agent configuration and policy of the hosts, CloudWatch RUM), `10-core` (the Core cluster, its Auto Scaling group of hosts on the
     ECS-optimized AMI and capacity provider, the Core roles, ALB, and CloudFront),
     `11-autojudge` (the Autojudge cluster and roles), `12-webapp` (the webapp CloudFront
     distribution), `13-functions` (the roles and log groups of the Lambda functions of
     `applications/functions/`, and the EventBridge Scheduler schedules of the scheduled
-    ones), `14-alarms` (alerts SNS topic and CloudWatch alarms), and `15-audit`
+    ones), `14-alarms` (alerts SNS topic and CloudWatch alarms, host CPU, memory and disk included), and `15-audit`
     (CloudTrail, GuardDuty, IAM Access Analyzer, cost budget).
   - `scripts/`: the stack tooling, shared with the deployment: `common.sh` (the
     infrastructure and deployment stack lists, names, regions, templates, parameter
@@ -55,7 +55,9 @@ and aliases it fixes itself, never through deployment outputs:
 - `10-core` outputs the cluster, capacity provider, target group, roles, and log group
   that `deployment-01-core` uses, and the name of the Core service (`CoreServiceName`),
   which `deployment-01-core` creates and `14-alarms` watches. `11-autojudge` does the same
-  for `deployment-02-autojudge`.
+  for `deployment-02-autojudge`, plus the name of the Autojudge Auto Scaling group
+  (`AutojudgeAutoScalingGroupName`), which `deployment-02-autojudge` creates and the host
+  alarms of `14-alarms`, `pause.sh`, and `destroy-all.sh` use.
 - `13-functions` outputs the name, role, and log group of each function, and the alias
   (`FunctionsAliasName`, `live`) that its schedules invoke; `deployment-03-functions`
   creates the functions with those names and points the alias at the version it publishes.
@@ -215,6 +217,13 @@ the deploy and plan workflows; when it is not deployed in `AWS_REGION`, update
   the same change.
 - Container images are tagged with `AppVersion`, never `latest`; only the deployment
   stacks reference them.
+- The Core and Autojudge hosts run the CloudWatch agent with the configuration of
+  `09-telemetry` (`CloudWatchAgentConfigParameterName`), started by the launch template
+  user data after the ECS configuration, so an agent failure never keeps a host out of
+  its cluster. Core hosts install it at boot; the Packer AMI includes it for Autojudge.
+  It sends `cpu_usage_active`, `mem_used_percent`, and `disk_used_percent` (`/`) to the
+  `CWAgent` namespace with only the `AutoScalingGroupName` dimension, which the host
+  alarms of `14-alarms` watch. Keep the metric names and dimensions of both in step.
 - Send container output to a CloudWatch log group of the component
   (`/ecs/<AppName>-<Environment>-<component>`, 7-day retention) with the `awslogs`
   driver. Lambda functions log to `/aws/lambda/<function name>`, also kept 7 days.
@@ -238,7 +247,7 @@ definitions are consumed by the applications. When changing them, check
 (configuration and tests), the
 Compose files in `development/` and `regression/`, and the
 [documentation](../README.md#documentation). When changing telemetry (the ADOT collector,
-X-Ray, CloudWatch, or CloudWatch RUM), follow the root [AGENTS.md](../AGENTS.md) and
+the CloudWatch agent, X-Ray, CloudWatch, or CloudWatch RUM), follow the root [AGENTS.md](../AGENTS.md) and
 update the telemetry documentation.
 
 ## Validation
