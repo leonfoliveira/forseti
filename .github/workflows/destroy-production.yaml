@@ -1,12 +1,23 @@
 name: Destroy Production
 
+# Deletes production with infrastructure/production/scripts/destroy-all.sh. By default
+# it is a teardown that keeps the data for the next Deploy Production: the 00-data stack
+# (the core bucket, and the root and database passwords) and a final snapshot of the
+# database, which the next deploy restores. With delete_data, everything is deleted and
+# the next deploy starts empty.
+
 on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: 'Type "destroy forseti-production" to delete every production resource and its data'
+        description: 'Type "destroy forseti-production", or "destroy forseti-production and its data" with delete_data'
         required: true
         type: string
+      delete_data:
+        description: Also delete the data (the core bucket, the passwords, and the record of the database snapshot)
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -31,9 +42,12 @@ jobs:
       - name: Check confirmation
         env:
           CONFIRMATION: ${{ inputs.confirmation }}
+          DELETE_DATA: ${{ inputs.delete_data }}
         run: |
-          if [ "$CONFIRMATION" != "destroy forseti-production" ]; then
-            echo "::error::Confirmation does not match; nothing was destroyed"
+          expected="destroy forseti-production"
+          [ "$DELETE_DATA" != true ] || expected="destroy forseti-production and its data"
+          if [ "$CONFIRMATION" != "$expected" ]; then
+            echo "::error::Confirmation does not match \"$expected\"; nothing was destroyed"
             exit 1
           fi
 
@@ -47,5 +61,10 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Delete all stacks
+      - name: Delete the stacks, keeping the data
+        if: ${{ !inputs.delete_data }}
+        run: infrastructure/production/scripts/destroy-all.sh --keep-data
+
+      - name: Delete the stacks and the data
+        if: ${{ inputs.delete_data }}
         run: infrastructure/production/scripts/destroy-all.sh

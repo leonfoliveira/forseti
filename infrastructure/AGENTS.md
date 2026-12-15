@@ -17,15 +17,17 @@ Contents:
 
 - `production/`: CloudFormation definition of the AWS production infrastructure.
   - `stacks/<NN>-<name>.yaml`: one template per stack, deployed as the stack
-    `forseti-production-<NN>-<name>`: `01-params` (Secrets Manager passwords, the cache
-    AUTH token, and the CloudFront origin secret), `02-domain` (wildcard ACM certificate,
+    `forseti-production-<NN>-<name>`: `00-data` (what a teardown keeps: the core bucket,
+    and the root and database password secrets), `01-params` (the cache AUTH token and
+    the CloudFront origin secret), `02-domain` (wildcard ACM certificate,
     in `us-east-1`), `03-firewall` (AWS WAF web ACL of the Core distribution, in
-    `us-east-1`), `04-network` (VPC, two public and two private subnets, NAT instance, S3
-    gateway endpoint), `05-security` (security groups and the permissions boundary ARN),
-    `06-repositories`, `07-storage` (buckets, RDS, ElastiCache, DNS
-    records), `08-messaging`, `09-telemetry` (ADOT collector configuration and policy,
-    CloudWatch agent configuration and policy of the hosts, CloudWatch RUM), `10-core` (the Core cluster, its Auto Scaling group of hosts on the
-    ECS-optimized AMI and capacity provider, the Core roles, ALB, and CloudFront),
+    `us-east-1`), `04-network` (VPC, two public and two private subnets, a NAT gateway per
+    availability zone, S3 gateway endpoint), `05-security` (security groups and the permissions boundary ARN),
+    `06-repositories`, `07-storage` (the webapp bucket, the Aurora PostgreSQL Serverless v2
+    cluster, restored from the snapshot of the last teardown, the ElastiCache replication
+    group, DNS records), `08-messaging`, `09-telemetry` (ADOT collector configuration and policy,
+    CloudWatch agent configuration and policy of the Autojudge hosts, CloudWatch RUM),
+    `10-core` (the Core cluster on Fargate, the Core roles, ALB, and CloudFront),
     `11-autojudge` (the Autojudge cluster and roles), `12-webapp` (the webapp CloudFront
     distribution), `13-functions` (the roles and log groups of the Lambda functions of
     `applications/functions/`, and the EventBridge Scheduler schedules of the scheduled
@@ -34,9 +36,9 @@ Contents:
   - `scripts/`: the stack tooling, shared with the deployment: `common.sh` (the
     infrastructure and deployment stack lists, names, regions, templates, parameter
     resolution), `deploy-stack.sh`, `rollback.sh`, `plan-stack.sh`,
-    `resolve-inputs.sh` (hosted zone and CloudFront prefix list), `refresh-core-hosts.sh`,
-    `destroy-all.sh`, `pause.sh`, and `resume.sh`.
-  - `deploy-policy.json` and `plan-policy.json`: IAM policies of the GitHub Actions users.
+    `resolve-inputs.sh` (hosted zone, CloudFront prefix list, and database snapshot),
+    `scale.sh`, and `destroy-all.sh`.
+  - `deploy-policy.json`: the IAM policy of the GitHub Actions user.
   - `permissions-boundary.json`: the `forseti-permissions-boundary` policy, created by
     hand, that every stack role must carry; the deploy policy only lets the deploy user
     create and change roles that have it.
@@ -65,17 +67,18 @@ and aliases it fixes itself, never through deployment outputs:
   endpoints, the webapp bucket and distribution, the RUM IDs) with
   `deployment/production/scripts/parameters.sh`, and `check-ready.sh` refuses to deploy
   until every one of them exists.
-- `10-core` publishes the cluster, capacity provider, target group, roles, and log group
-  that `deployment-01-core` uses, and the name of the Core service, which
+- `10-core` publishes the cluster, target group, roles, and log group that
+  `deployment-01-core` uses (with the private subnets of `04-network` and the Core
+  security group of `05-security`), and the name of the Core service, which
   `deployment-01-core` creates and `14-alarms` watches. `11-autojudge` does the same for
   `deployment-02-autojudge`, plus the name of the Autojudge Auto Scaling group, which
-  `deployment-02-autojudge` creates and the host alarms of `14-alarms`, `pause.sh`, and
+  `deployment-02-autojudge` creates and the host alarms of `14-alarms` and
   `destroy-all.sh` use.
 - `13-functions` publishes the name, role, and log group of each function, and the alias
   (`live`) that its schedules invoke; `deployment-03-functions` creates the functions
   with those names and points the alias at the version it publishes.
-- The Core hosts of `10-core` have no minimum: the capacity provider starts them for the
-  tasks of `deployment-01-core`, so the clusters have no host before the first release.
+- Nothing runs before the first release: the Core service (on Fargate) and the
+  Autojudge hosts are created by the deployment stacks.
 
 Keep it that way: an infrastructure template must not take `AppVersion`, an image, an
 AMI built for a release, or an output of a `deployment-*` stack, and a deployment
@@ -97,32 +100,26 @@ parameters with neither keep their template default. A deployment stack reads th
 infrastructure from SSM instead (see above). Values no stack outputs come from the workflows:
 `CFN_DomainName`, `CFN_HostedZoneId` (looked up in Route 53),
 `CFN_CloudFrontPrefixListId` (the `com.amazonaws.global.cloudfront.origin-facing`
-managed prefix list, looked up in EC2), and `CFN_AlertEmail` (the `ALERT_EMAIL`
-GitHub variable) for the infrastructure; `CFN_AppVersion` (the release tag),
+managed prefix list, looked up in EC2), `CFN_CoreDBSnapshotIdentifier` (see "Data kept
+between contests"), and `CFN_AlertEmail` (the `ALERT_EMAIL` GitHub variable) for the
+infrastructure; `CFN_AppVersion` (the release tag),
 `CFN_AutojudgeAmiId` (built by Packer), and `CFN_DeploymentId` for the deployment.
 After a deploy the script exports the stack outputs as `CFN_<output name>` for the later
 workflow steps; `export-outputs.sh` exports those of every deployed stack.
 
 ## How the infrastructure is deployed
 
-`.github/workflows/deploy-production-infrastructure.yaml` (**Deploy Production Infrastructure**)
-runs manually, from the selected branch, independently of releases: before the first
-release, and whenever the infrastructure changes. It refuses to run while production is
-paused, then:
+`.github/workflows/deploy-production.yaml` (**Deploy Production**, manual) deploys the
+infrastructure and then a release (see [deployment/AGENTS.md](../deployment/AGENTS.md)).
+Its `infrastructure` job checks out the branch the workflow runs on, then:
 
-1. Resolves the hosted zone and the CloudFront prefix list (`resolve-inputs.sh`).
-2. Deploys `01-params` to `15-audit`, in order.
-3. Starts an instance refresh of the Core Auto Scaling group (`refresh-core-hosts.sh`),
-   which replaces only hosts whose launch template version (the ECS-optimized AMI) is
-   outdated. It only warns when it fails.
+1. Resolves the hosted zone, the CloudFront prefix list, and the database snapshot
+   (`resolve-inputs.sh`).
+2. Deploys `infrastructure_stacks` of `common.sh` (`00-data` to `15-audit`), in order.
 
-An infrastructure change must keep working with the deployed release, which reads the
-new SSM parameter values only on its next deploy. Releases are deployed by **Deploy Production**
-(see [deployment/AGENTS.md](../deployment/AGENTS.md)), which refuses to run until every
-infrastructure stack exists.
-
-`.github/workflows/plan-production-infrastructure.yaml` runs `plan-stack.sh` for every infrastructure
-stack on each push to `main`: it creates a change set, prints its changes, and deletes it.
+The release jobs read the infrastructure through `check-ready.sh`, which fails until
+every SSM parameter they need exists. An infrastructure change must keep working with
+the deployed release until the `deploy` job of the same run deploys it again.
 
 ### Failure and rollback behavior
 
@@ -143,41 +140,64 @@ parameters, in the reverse order of the deploy:
   to correct by hand and fails.
 
 Only CloudFormation stacks are restored, and a run only restores its own stacks: a
-failed release does not roll back the infrastructure, and the reverse. The instance
-refresh of the Core hosts is not undone: hosts already replaced keep running, and the
-restored launch template applies to the next refresh.
+failed release does not roll back the infrastructure, and the reverse.
 
 Keep `deploy-stack.sh` as the only way the workflows change a stack, so every change
 is saved for the rollback, and keep steps after the stack deploys that must not roll
-back a complete deploy (like the instance refresh) non-fatal.
+back a complete deploy non-fatal.
 Re-running a workflow does not restore anything from a previous attempt.
 
 Never add steps that need a human or a local file; the workflows are the only deploy path.
 
 ## Operating production
 
-`.github/workflows/destroy-production.yaml` (manual, with a typed confirmation) runs
-`production/scripts/destroy-all.sh`, which deletes the deployment stacks and then the
-infrastructure stacks in reverse order, removes the scale-in protection of the Auto
-Scaling group hosts and empties the buckets and ECR repositories first, and deregisters
-the Packer AMIs.
+Production exists only around contests (see "Running a contest" in
+[README.md](README.md)). Besides Deploy Production, three manual workflows operate it;
+keep these four as the only production workflows:
 
-`.github/workflows/pause-production.yaml` (manual, with a typed confirmation, plus a
-daily run that only acts while paused) runs `production/scripts/pause.sh`: it sets
-`CoreMinCount` of `deployment-01-core` and `AutojudgeMinCount` of
-`deployment-02-autojudge` to `0` with `update-stack --use-previous-template` (after
-disabling the actions of the `14-alarms` alarms), then disables the schedules of
-`13-functions` (`FunctionsScheduleGroupName`) and stops the database and the NAT instance.
-Production is paused while `CoreMinCount` is `0`; both deploy workflows refuse to run
-then. `.github/workflows/resume-production.yaml` runs `production/scripts/resume.sh`,
-which starts them again, enables the schedules, restores the counts, and enables the
-alarm actions. When adding a resource that can be
-stopped, stop it in `pause.sh` and start it in `resume.sh`. When adding a component or
-a resource whose failure needs attention (a queue, a data store, a function), add its
-alarms to `14-alarms`, notifying `AlertsTopic` on ALARM and OK. When
-adding an infrastructure stack, add it to `infrastructure_stacks` in `common.sh` and to
-the deploy and plan workflows; when it is not deployed in `AWS_REGION`, update
-`stack_region`. When adding a bucket or repository that can hold data, empty it in
+- `.github/workflows/scale-up-production.yaml` and `scale-down-production.yaml` run
+  `production/scripts/scale.sh`, which sets the capacity parameters (`CoreMinCount`,
+  `CoreMaxCount`, `AutojudgeMinCount`, `AutojudgeMaxCount`, `CoreDBMinCapacity`,
+  `CoreDBMaxCapacity`, `CoreDBReaderEnabled`) with `update-stack
+  --use-previous-template`. Their input defaults are the contest and the idle capacity;
+  the template defaults are the idle capacity. `aws cloudformation deploy` keeps the
+  value of every parameter it is not given, so later deploys keep the capacity: never
+  pass these parameters as `CFN_*` in Deploy Production.
+- `.github/workflows/destroy-production.yaml` (with a typed confirmation) runs
+  `production/scripts/destroy-all.sh`, which deletes the deployment stacks and then the
+  infrastructure stacks in reverse order, removes the scale-in protection of the
+  Autojudge hosts, turns off the deletion protection of the Aurora cluster, empties the
+  buckets and ECR repositories first, force-deletes the secrets of the deleted stacks
+  (so the next deploy can create them again), and deregisters the Packer AMIs. By
+  default (`--keep-data`) it keeps the data, as below; with `delete_data` it deletes
+  `00-data` too.
+
+### Data kept between contests
+
+A teardown keeps:
+
+- `00-data`: the core bucket and the root and database password secrets. Only data
+  that must outlive a teardown goes there; it has no dependency on another stack.
+- The final snapshot Aurora takes when `07-storage` is deleted (`DeletionPolicy:
+  Snapshot`). `destroy-all.sh --keep-data` records the newest snapshot of the cluster
+  `forseti-production-core-db-cluster` in the SSM parameter
+  `forseti-production-data-core-db-snapshot-identifier` (outside any stack) and deletes
+  all but the three newest. When `07-storage` does not exist, `resolve-inputs.sh` passes
+  that snapshot as `CoreDBSnapshotIdentifier`, and the cluster is restored from it with
+  the database password of `00-data`. A deployed `07-storage` keeps the value it was
+  created with: CloudFormation replaces the cluster with an empty one when
+  `SnapshotIdentifier` changes, so never set `CFN_CoreDBSnapshotIdentifier` by hand.
+
+Everything else is created again on every deploy: logs, the cache, images, AMIs, and
+the regenerated secrets of `01-params`. When adding data that must survive a teardown,
+put it in `00-data` (or, for a data store, restore it from a snapshot like the database).
+
+When adding a component or a resource whose failure needs attention (a queue, a data
+store, a function), add its alarms to `14-alarms`, notifying `AlertsTopic` on ALARM and
+OK. When adding an infrastructure stack, add it to `infrastructure_stacks` in
+`common.sh` (Deploy Production deploys that list); when it is not deployed in
+`AWS_REGION`, update `stack_region`. When adding capacity that changes around a
+contest, add it to `scale.sh` and both scale workflows. When adding a bucket or repository that can hold data, empty it in
 `destroy-all.sh`.
 
 ## Conventions
@@ -190,10 +210,9 @@ the deploy and plan workflows; when it is not deployed in `AWS_REGION`, update
 - Pass values between stacks through outputs and parameters with the same name; do not
   use `Fn::ImportValue`, so a stack can be replaced without unexporting its values.
 - Every parameter, output, and published SSM parameter has a `Description`. Keep outputs
-  in sync with what the infrastructure scripts read (`CoreAutoScalingGroupName` in
-  `refresh-core-hosts.sh`; `AutojudgeAutoScalingGroupName`, `CoreDBInstanceIdentifier`,
-  the image repositories, `TrailName`, `TrailBucketName` in `destroy-all.sh`;
-  `FunctionsScheduleGroupName` in `common.sh`) and with the parameters of the later
+  in sync with what the infrastructure scripts read (`AutojudgeAutoScalingGroupName`,
+  `CoreDBClusterIdentifier`, the image repositories, `CoreBucketName`,
+  `WebappBucketName`, `TrailName`, `TrailBucketName` in `destroy-all.sh`) and with the parameters of the later
   infrastructure stacks, and the published SSM parameters in sync with the deployment
   templates and `parameters.sh`.
 - Use Secrets Manager for secrets and inject them into tasks with ECS `Secrets`. Never
@@ -206,19 +225,29 @@ the deploy and plan workflows; when it is not deployed in `AWS_REGION`, update
   allow, add it there too and tell the user to update the policy in AWS by hand.
 - EC2 instances and launch templates require IMDSv2 with a hop limit of 1 and encrypted
   EBS volumes. Data stores are encrypted at rest; buckets deny requests without TLS.
-- Only the core ALB and the NAT instance run in the public subnets. Core, Autojudge, the
-  database, and the cache run in the private subnets, whose outbound traffic goes
-  through the NAT instance (an EC2 instance, not a NAT gateway) and S3 traffic through the
+- Production is sized for contests of up to 500 members and must survive the loss of
+  one availability zone: keep at least two of everything that serves requests (Core
+  tasks, database instances, cache nodes, NAT gateways) in different zones. See "Sizing
+  and cost" in [README.md](README.md), and update it when a default changes.
+- Only the core ALB and the NAT gateways run in the public subnets. Core, Autojudge,
+  the database, and the cache run in the private subnets; each private subnet sends its
+  outbound traffic through the NAT gateway of its zone and S3 traffic through the
   gateway endpoint. The scheduled functions run in the private subnets too, with
-  the `functions-sg` security group (HTTPS out, PostgreSQL to the database). Core and
-  Autojudge run on ECS with the EC2 launch type through
-  capacity providers backed by Auto Scaling groups (one task per host), with no
-  Fargate. Keep new resources small and cost-aware.
+  the `functions-sg` security group (HTTPS out, PostgreSQL to the database).
+- Core runs on ECS Fargate (on-demand, `awsvpc` networking, so its containers reach
+  each other on `localhost`). Autojudge runs on ECS with the EC2 launch type through a
+  capacity provider backed by an Auto Scaling group (one task per host), because it
+  starts the sandbox containers through the host's Docker socket, which Fargate does
+  not allow.
+- The database is an Aurora PostgreSQL Serverless v2 cluster; the deployment and the
+  functions use its writer endpoint. The cache is a Redis replication group with a
+  replica and automatic failover, not cluster mode and not ElastiCache Serverless:
+  Core uses Redis pub/sub to fan out SSE events between its tasks.
 - The core ALB only accepts HTTP from CloudFront (the origin-facing prefix list) and
   only forwards requests with the `X-Origin-Verify` header the Core distribution adds;
   `/actuator` paths are not served through it, except `/actuator/health` (used by the
-  README status badge). The Core hosts only accept the ECS
-  dynamic host ports (32768-65535) from the ALB. Core and Autojudge egress is limited to
+  README status badge). The Core tasks only accept their container port (8080) from the
+  ALB, whose target group registers them by IP. Core and Autojudge egress is limited to
   HTTPS, plus PostgreSQL and Redis from Core to the database and cache security groups.
 - Core reads the client IP, for the contest IP rules, from `X-Forwarded-For`, skipping
   the entries its trusted proxies append: CloudFront appends the viewer address and the
@@ -233,10 +262,10 @@ the deploy and plan workflows; when it is not deployed in `AWS_REGION`, update
   the same change.
 - Container images are tagged with `AppVersion`, never `latest`; only the deployment
   stacks reference them.
-- The Core and Autojudge hosts run the CloudWatch agent with the configuration of
+- The Autojudge hosts run the CloudWatch agent with the configuration of
   `09-telemetry` (`CloudWatchAgentConfigParameterName`), started by the launch template
   user data after the ECS configuration, so an agent failure never keeps a host out of
-  its cluster. Core hosts install it at boot; the Packer AMI includes it for Autojudge.
+  its cluster. The Packer AMI includes it.
   It sends `cpu_usage_active`, `mem_used_percent`, and `disk_used_percent` (`/`) to the
   `CWAgent` namespace with only the `AutoScalingGroupName` dimension, which the host
   alarms of `14-alarms` watch. Keep the metric names and dimensions of both in step.

@@ -1,9 +1,9 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  Forseti production Core infrastructure: the ECS cluster and its Auto Scaling group of
-  hosts (ECS-optimized AMI) in the private subnets, the IAM roles, and the ALB and
-  CloudFront on api.<domain>. It does not depend on a release: the Core service and its
-  task definition are in the deployment stack deployment-01-core.
+  Forseti production Core infrastructure: the ECS cluster, on Fargate, the IAM roles, and
+  the ALB and CloudFront on api.<domain>. It does not depend on a release: the Core
+  service and its task definition, whose tasks run in the private subnets, are in the
+  deployment stack deployment-01-core.
 
 Parameters:
   AppName:
@@ -16,11 +16,6 @@ Parameters:
     Description: The deployment environment
     Default: production
 
-  EcsAmiId:
-    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
-    Description: The ECS-optimized Amazon Linux 2023 AMI, for the Core host
-    Default: /aws/service/ecs/optimized-ami/amazon-linux-2023/recommended/image_id
-
   VpcId:
     Type: AWS::EC2::VPC::Id
     Description: The ID of the VPC
@@ -29,29 +24,9 @@ Parameters:
     Type: List<AWS::EC2::Subnet::Id>
     Description: The IDs of the public subnets, where the core load balancer runs
 
-  PrivateSubnetIds:
-    Type: List<AWS::EC2::Subnet::Id>
-    Description: The IDs of the private subnets, where the Core and Autojudge hosts run
-
-  CoreInstanceType:
-    Type: String
-    Description: The x86_64 instance type of the Core hosts; it needs 2 vCPUs and room for CoreTaskMemory (deployment-01-core)
-    Default: t3.small
-    AllowedPattern: ^[a-z0-9]+\.[a-z0-9]+$
-
-  CoreMaxCount:
-    Type: Number
-    Description: The maximum number of Core hosts and tasks (deployment-01-core); at least 2 so a deployment can start the new task before stopping the old one
-    Default: 2
-    MinValue: 2
-
   CoreLoadBalancerSecurityGroupId:
     Type: AWS::EC2::SecurityGroup::Id
     Description: The ID of the core load balancer security group
-
-  CoreSecurityGroupId:
-    Type: AWS::EC2::SecurityGroup::Id
-    Description: The ID of the core security group
 
   CoreBucketArn:
     Type: String
@@ -123,14 +98,6 @@ Parameters:
     Type: String
     Description: The ARN of the wildcard ACM certificate, in us-east-1
 
-  CloudWatchAgentConfigParameterName:
-    Type: String
-    Description: The name of the SSM parameter holding the CloudWatch agent configuration of the hosts
-
-  CloudWatchAgentPolicyArn:
-    Type: String
-    Description: The ARN of the IAM policy the hosts running the CloudWatch agent need
-
   PermissionsBoundaryArn:
     Type: String
     Description: The ARN of the permissions boundary of every stack role
@@ -145,33 +112,6 @@ Mappings:
       Id: Z2FDTNDATAQYW2
 
 Resources:
-  # ----------------------------------------
-  # IAM roles and policies for EC2 instances
-  # ----------------------------------------
-  CoreInstanceRole:
-    Type: AWS::IAM::Role
-    Properties:
-      RoleName: !Sub ${AppName}-${Environment}-core-instance-role
-      PermissionsBoundary: !Ref PermissionsBoundaryArn
-      AssumeRolePolicyDocument:
-        Version: '2012-10-17'
-        Statement:
-          - Effect: Allow
-            Principal: { Service: ec2.amazonaws.com }
-            Action: sts:AssumeRole
-      ManagedPolicyArns:
-        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonEC2ContainerServiceforEC2Role
-        - !Ref CloudWatchAgentPolicyArn
-      Tags:
-        - Key: Name
-          Value: !Sub ${AppName}-${Environment}-core-instance-role
-
-  CoreInstanceProfile:
-    Type: AWS::IAM::InstanceProfile
-    Properties:
-      InstanceProfileName: !Sub ${AppName}-${Environment}-core-instance-profile
-      Roles: [!Ref CoreInstanceRole]
-
   # ---------------------------------------------
   # IAM roles and policies for ECS task execution
   # ---------------------------------------------
@@ -301,84 +241,15 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-core-cluster
 
-  CoreLaunchTemplate:
-    Type: AWS::EC2::LaunchTemplate
-    Properties:
-      LaunchTemplateName: !Sub ${AppName}-${Environment}-core-launch-template
-      LaunchTemplateData:
-        ImageId: !Ref EcsAmiId
-        InstanceType: !Ref CoreInstanceType
-        IamInstanceProfile:
-          Arn: !GetAtt CoreInstanceProfile.Arn
-        SecurityGroupIds: [!Ref CoreSecurityGroupId]
-        MetadataOptions:
-          HttpTokens: required
-          HttpPutResponseHopLimit: 1
-        BlockDeviceMappings:
-          - DeviceName: /dev/xvda
-            Ebs: { Encrypted: true, VolumeType: gp3, DeleteOnTermination: true }
-        UserData:
-          Fn::Base64: !Sub |
-            #!/bin/bash
-            echo "ECS_CLUSTER=${CoreCluster}" >> /etc/ecs/ecs.config
-            # After the ECS configuration, so a failure to install or start the
-            # CloudWatch agent does not keep the host out of the cluster.
-            rpm -q amazon-cloudwatch-agent || dnf install -y amazon-cloudwatch-agent
-            /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c ssm:${CloudWatchAgentConfigParameterName}
-        TagSpecifications:
-          - ResourceType: instance
-            Tags:
-              - Key: Name
-                Value: !Sub ${AppName}-${Environment}-core-instance
-      TagSpecifications:
-        - ResourceType: launch-template
-          Tags:
-            - Key: Name
-              Value: !Sub ${AppName}-${Environment}-core-launch-template
-
-  CoreAutoScalingGroup:
-    Type: AWS::AutoScaling::AutoScalingGroup
-    Properties:
-      AutoScalingGroupName: !Sub ${AppName}-${Environment}-core-asg
-      VPCZoneIdentifier: !Ref PrivateSubnetIds
-      LaunchTemplate:
-        LaunchTemplateId: !Ref CoreLaunchTemplate
-        Version: !GetAtt CoreLaunchTemplate.LatestVersionNumber
-      # The capacity provider adds and removes hosts for the tasks of deployment-01-core,
-      # so there is no host before the first deployment or while production is paused.
-      MinSize: 0
-      MaxSize: !Ref CoreMaxCount
-      NewInstancesProtectedFromScaleIn: true
-      Tags:
-        - Key: Name
-          Value: !Sub ${AppName}-${Environment}-core-asg
-          PropagateAtLaunch: false
-        - Key: AmazonECSManaged
-          Value: ''
-          PropagateAtLaunch: true
-
-  CoreCapacityProvider:
-    Type: AWS::ECS::CapacityProvider
-    Properties:
-      Name: !Sub ${AppName}-${Environment}-core-capacity-provider
-      AutoScalingGroupProvider:
-        AutoScalingGroupArn: !Ref CoreAutoScalingGroup
-        ManagedScaling:
-          Status: ENABLED
-          TargetCapacity: 100
-        ManagedTerminationProtection: ENABLED
-        ManagedDraining: ENABLED
-      Tags:
-        - Key: Name
-          Value: !Sub ${AppName}-${Environment}-core-capacity-provider
-
+  # On-demand Fargate only: a Spot interruption during a contest would drop the
+  # SSE connections of the task's users.
   CoreClusterCapacityProviders:
     Type: AWS::ECS::ClusterCapacityProviderAssociations
     Properties:
       Cluster: !Ref CoreCluster
-      CapacityProviders: [!Ref CoreCapacityProvider]
+      CapacityProviders: [FARGATE]
       DefaultCapacityProviderStrategy:
-        - { CapacityProvider: !Ref CoreCapacityProvider, Weight: 1 }
+        - { CapacityProvider: FARGATE, Weight: 1 }
 
   # -------------------------
   # Application Load Balancer
@@ -397,14 +268,15 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-core-alb
 
+  # Fargate tasks register by IP address, on the container port.
   CoreTargetGroup:
     Type: AWS::ElasticLoadBalancingV2::TargetGroup
     Properties:
       Name: !Sub ${AppName}-${Environment}-core-tg
       VpcId: !Ref VpcId
-      TargetType: instance
+      TargetType: ip
       Protocol: HTTP
-      Port: 80
+      Port: 8080
       HealthCheckPort: traffic-port
       HealthCheckPath: /actuator/health
       HealthCheckIntervalSeconds: 15
@@ -541,15 +413,6 @@ Resources:
       Value: !GetAtt CoreAutoFreezeRole.Arn
       Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-auto-freeze-role-arn' }
 
-  CoreCapacityProviderNameParameter:
-    Type: AWS::SSM::Parameter
-    Properties:
-      Name: !Sub ${AppName}-${Environment}-infrastructure-core-capacity-provider-name
-      Description: The name of the ECS capacity provider of the Core hosts
-      Type: String
-      Value: !Ref CoreCapacityProvider
-      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-capacity-provider-name' }
-
   CoreClusterNameParameter:
     Type: AWS::SSM::Parameter
     Properties:
@@ -585,15 +448,6 @@ Resources:
       Type: String
       Value: !Ref CoreLogGroup
       Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-log-group-name' }
-
-  CoreMaxCountParameter:
-    Type: AWS::SSM::Parameter
-    Properties:
-      Name: !Sub ${AppName}-${Environment}-infrastructure-core-max-count
-      Description: The maximum number of Core hosts, and of Core tasks
-      Type: String
-      Value: !Ref CoreMaxCount
-      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-max-count' }
 
   CoreServiceNameParameter:
     Type: AWS::SSM::Parameter
@@ -632,10 +486,6 @@ Resources:
       Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-domain-name' }
 
 Outputs:
-  CoreAutoScalingGroupName:
-    Description: The name of the Auto Scaling group of the Core hosts
-    Value: !Ref CoreAutoScalingGroup
-
   CoreLoadBalancerDomainName:
     Description: The DNS name of the core Application Load Balancer, the origin of the api.<domain> distribution
     Value: !GetAtt CoreLoadBalancer.DNSName

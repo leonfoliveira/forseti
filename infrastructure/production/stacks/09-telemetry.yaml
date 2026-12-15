@@ -133,9 +133,9 @@ Resources:
             Action: [xray:PutTraceSegments, xray:PutTelemetryRecords]
             Resource: '*'
 
-  # ----------------------------------------------------
-  # CloudWatch agent of the Core and Autojudge EC2 hosts
-  # ----------------------------------------------------
+  # -------------------------------------------
+  # CloudWatch agent of the Autojudge EC2 hosts
+  # -------------------------------------------
   # The hosts' CPU, memory and root volume usage, with only the
   # AutoScalingGroupName dimension: every host of a group writes the same series,
   # so the alarms see the whole group and hosts replaced by scaling add no
@@ -145,7 +145,7 @@ Resources:
     Type: AWS::SSM::Parameter
     Properties:
       Name: !Sub ${AppName}-${Environment}-telemetry-cloudwatch-agent-config
-      Description: The configuration of the CloudWatch agent of the Core and Autojudge hosts
+      Description: The configuration of the CloudWatch agent of the Autojudge hosts
       Type: String
       Tier: Standard
       Value: >-

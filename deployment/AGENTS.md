@@ -9,9 +9,9 @@ tooling, and the conventions shared by every template are in
 
 - `production/stacks/<NN>-<name>.yaml`: the deployment stacks, deployed as
   `forseti-production-deployment-<NN>-<name>` and named `deployment-<NN>-<name>` in the
-  scripts: `01-core` (the Core task definition, with the Flyway migration and ADOT
-  containers, its ECS service on the cluster and capacity provider of `10-core`, and its
-  CPU scaling), `02-autojudge` (the Autojudge Auto Scaling group on the release AMI, its
+  scripts: `01-core` (the Core Fargate task definition, with the Flyway migration and
+  ADOT containers, its ECS service on the Fargate cluster of `10-core` in the private
+  subnets, and its CPU scaling), `02-autojudge` (the Autojudge Auto Scaling group on the release AMI, its
   capacity provider on the cluster of `11-autojudge`, the task definition, the ECS
   service, and its scaling on the submission queue), and `03-functions` (the Lambda
   functions, a version of each one published by every deployment, and their `live`
@@ -22,7 +22,7 @@ tooling, and the conventions shared by every template are in
 - `production/images/core_migration.Dockerfile`: the Flyway migration image.
 - `production/scripts/`: `parameters.sh` (reads the SSM parameters the infrastructure
   publishes, and lists the ones the deployment needs), `check-ready.sh` (every one of
-  them exists and production is not paused), `export-parameters.sh` (exports the ones the
+  them exists), `export-parameters.sh` (exports the ones the
   webapp needs as `INFRA_<NAME>`), `build-images.sh`, `build-ami.sh`, and
   `cleanup-amis.sh`. They use the stack tooling of `infrastructure/production/scripts/`,
   which deploys and rolls back the deployment stacks like the infrastructure stacks.
@@ -37,20 +37,24 @@ and aliases they share.
 
 ## How a release is deployed
 
-`.github/workflows/deploy-production.yaml` (**Deploy Production**) runs when a GitHub
-release is published, or manually via `workflow_dispatch` for the latest release. The
-release tag becomes the `AppVersion` parameter and the tag of every image and sandbox
-image. It runs these jobs:
+`.github/workflows/deploy-production.yaml` (**Deploy Production**) runs only manually,
+with an optional `release` input (a tag; empty for the latest release); publishing a
+release does not deploy it. It deploys the infrastructure first (its `infrastructure`
+job, see [infrastructure/AGENTS.md](../infrastructure/AGENTS.md)), so it creates
+production from nothing as well as it updates a running one. The release tag becomes
+the `AppVersion` parameter and the tag of every image and sandbox image. The release
+jobs are:
 
-1. `prepare`: resolves the release and runs `check-ready.sh`. It fails until **Deploy
-   Production Infrastructure** has published every SSM parameter the deployment reads,
-   and while production is paused.
-2. `build-images` and `build-ami`, in parallel: build and push the Core, Autojudge,
-   migration, and functions images (ECR tags are immutable, so an image whose release
-   tag already exists is not built again), and build the Autojudge AMI with Packer.
-3. `deploy`: deploys `deployment-01-core`, `deployment-02-autojudge`, and
+1. `prepare`: resolves the release, with the GitHub token only.
+2. `build-ami` (as soon as `prepare` is done, in parallel with `infrastructure`, since
+   Packer uses the default VPC) builds the Autojudge AMI with Packer, and `build-images`
+   (after `infrastructure`, which creates the ECR repositories) builds and pushes the
+   Core, Autojudge, migration, and functions images (ECR tags are immutable, so an image
+   whose release tag already exists is not built again).
+3. `deploy`: runs `check-ready.sh`, which fails unless the infrastructure published
+   every SSM parameter the deployment reads, then deploys `deployment-01-core`, `deployment-02-autojudge`, and
    `deployment-03-functions` (the Core task runs the Flyway migration container before
-   Core starts; Autojudge tasks only run on hosts with the new `AutojudgeAmiId`, a
+   Core starts, and the service starts every new Core task before it stops an old one; Autojudge tasks only run on hosts with the new `AutojudgeAmiId`, a
    `memberOf` placement constraint, so the capacity provider launches new hosts and scales
    in the old, empty ones; each function gets a new version and its `live` alias moves to
    it), builds the webapp with the infrastructure parameters (`export-parameters.sh`) and
@@ -75,10 +79,14 @@ The `deploy` job switches all traffic to the release at once: the Core and Autoj
 services roll their tasks, and each `live` alias moves to the new version. There is no
 canary or blue/green rollout.
 
-There is no rollback workflow. To roll back to the previous release, delete the latest
-GitHub release by hand (keeping its tag) and run **Deploy Production** manually, which
-deploys whatever is now the latest release. Database migrations are not reverted, so the
+There is no rollback workflow. To roll back to the previous release, run **Deploy
+Production** with its tag as `release`. Database migrations are not reverted, so the
 previous version must remain compatible with the current schema.
+
+The capacity parameters of the deployment stacks (`CoreMinCount`, `CoreMaxCount`,
+`AutojudgeMinCount`, `AutojudgeMaxCount`) belong to the scale workflows (`scale.sh`):
+their template defaults are the idle capacity of a fresh deploy, and later deploys keep
+the values the scale workflows set. Do not pass them as `CFN_*` in the deploy workflow.
 
 ## Conventions
 

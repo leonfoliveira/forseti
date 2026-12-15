@@ -6,11 +6,11 @@
 # There are two sets of stacks:
 #
 # - The infrastructure stacks (infrastructure/production/stacks/<stack>.yaml),
-#   which do not depend on a release, deployed by the Deploy Production
-#   Infrastructure workflow.
+#   which do not depend on a release. 00-data holds what a teardown keeps.
 # - The deployment stacks (deployment/production/stacks/<NN-name>.yaml, given as
-#   deployment-<NN-name>), which run a release on that infrastructure, deployed
-#   by the Deploy Production workflow.
+#   deployment-<NN-name>), which run a release on that infrastructure.
+#
+# The Deploy Production workflow deploys both, in that order.
 #
 # Every template is deployed as the stack forseti-production-<stack>. An
 # infrastructure stack consumes the outputs of the stacks deployed before it
@@ -26,11 +26,22 @@ export AWS_PAGER=""
 
 # In deploy order. The infrastructure stacks never take a parameter from the
 # outputs of a deployment stack.
-infrastructure_stacks=(01-params 02-domain 03-firewall 04-network 05-security 06-repositories 07-storage 08-messaging 09-telemetry 10-core 11-autojudge 12-webapp 13-functions 14-alarms 15-audit)
+infrastructure_stacks=(00-data 01-params 02-domain 03-firewall 04-network 05-security 06-repositories 07-storage 08-messaging 09-telemetry 10-core 11-autojudge 12-webapp 13-functions 14-alarms 15-audit)
 deployment_stacks=(deployment-01-core deployment-02-autojudge deployment-03-functions)
 # shellcheck disable=SC2034 # used by the scripts that source this file
 stacks=("${infrastructure_stacks[@]}" "${deployment_stacks[@]}")
 stack_prefix="forseti-production-"
+# The stack that Destroy Production keeps unless it is asked to delete the data.
+# shellcheck disable=SC2034 # used by the scripts that source this file
+data_stack=00-data
+# The Aurora cluster of 07-storage. Its snapshots outlive the stack, so the
+# scripts find them by this name.
+database_cluster_identifier="${stack_prefix}core-db-cluster"
+# The SSM parameter naming the snapshot the next deploy restores the database
+# from (written by destroy-all.sh, read by resolve-inputs.sh). It is not part
+# of any stack: it must outlive 07-storage.
+# shellcheck disable=SC2034 # used by the scripts that source this file
+database_snapshot_parameter="${stack_prefix}data-core-db-snapshot-identifier"
 # The tags deploy-stack.sh puts on every stack.
 # shellcheck disable=SC2034 # used by the scripts that source this file
 stack_tags=(Project=forseti Environment=production)
@@ -158,22 +169,6 @@ resolve_parameter() {
   fi
 }
 
-# Prints the value of a parameter of a deployed stack, or nothing if the stack
-# or the parameter does not exist.
-stack_parameter() {
-  aws cloudformation describe-stacks \
-    --region "$(stack_region "$1")" \
-    --stack-name "$(stack_name "$1")" \
-    --output json 2>/dev/null |
-    jq -r --arg name "$2" '.Stacks[0].Parameters // [] | .[] | select(.ParameterKey == $name) | .ParameterValue'
-}
-
-# Production is paused while deployment-01-core runs no Core task
-# (CoreMinCount 0).
-is_paused() {
-  [ "$(stack_parameter deployment-01-core CoreMinCount)" = 0 ]
-}
-
 # Writes the outputs of every deployed production stack to $GITHUB_ENV as
 # CFN_<output name>, for the following GitHub Actions steps. Output values are
 # not secret (secrets are referenced by ARN), but each is written with a random
@@ -184,74 +179,34 @@ export_outputs() {
   jq -r --arg d "$delimiter" 'to_entries[] | "CFN_\(.key)<<\($d)\n\(.value)\n\($d)"' <<<"$1" >>"$GITHUB_ENV"
 }
 
-# Updates a stack with its deployed template and parameters, except one
-# parameter set to a new value, and waits for the update to finish.
-set_stack_parameter() {
-  local stack="$1" key="$2" value="$3" name region parameters output
+# Updates a stack with its deployed template and parameters, except the given
+# ones (<key>=<value>...), and waits for the update to finish. The deploys
+# keep these values later (aws cloudformation deploy reuses the value of every
+# parameter it is not given).
+set_stack_parameters() {
+  local stack="$1" name region overrides parameters output
+  shift
   name="$(stack_name "$stack")"
   region="$(stack_region "$stack")"
+  overrides="$(printf '%s\n' "$@" | jq -R 'split("=") | {key: .[0], value: (.[1:] | join("="))}' | jq -s from_entries)"
   parameters="$(aws cloudformation describe-stacks --region "$region" --stack-name "$name" \
     --query 'Stacks[0].Parameters[].ParameterKey' --output json |
-    jq -c --arg key "$key" --arg value "$value" 'map(
-      if . == $key then {ParameterKey: ., ParameterValue: $value}
+    jq -c --argjson overrides "$overrides" 'map(
+      if $overrides[.] != null then {ParameterKey: ., ParameterValue: $overrides[.]}
       else {ParameterKey: ., UsePreviousValue: true} end)')"
 
-  echo "Setting $key=$value in $name"
+  echo "Setting $* in $name"
   if ! output="$(aws cloudformation update-stack --region "$region" --stack-name "$name" \
     --use-previous-template --capabilities CAPABILITY_NAMED_IAM \
     --parameters "$parameters" 2>&1)"; then
     if grep -q 'No updates are to be performed' <<<"$output"; then
-      echo "$name already has $key=$value"
+      echo "$name already has $*"
       return
     fi
     echo "$output" >&2
     return 1
   fi
   aws cloudformation wait stack-update-complete --region "$region" --stack-name "$name"
-}
-
-# Sets CoreMinCount in deployment-01-core and AutojudgeMinCount in
-# deployment-02-autojudge, if they were deployed.
-set_min_counts() {
-  [ "$(stack_status deployment-01-core)" = NONE ] || set_stack_parameter deployment-01-core CoreMinCount "$1"
-  [ "$(stack_status deployment-02-autojudge)" = NONE ] || set_stack_parameter deployment-02-autojudge AutojudgeMinCount "$2"
-}
-
-# Sets the state (ENABLED or DISABLED) of every schedule of the scheduled
-# functions (13-functions), which need the database and the NAT instance.
-# update-schedule replaces the whole schedule, so each one is read first.
-set_function_schedules() {
-  local state="$1" group schedule
-  [ "$(stack_status 13-functions)" != NONE ] || return 0
-  group="$(stack_outputs 13-functions | jq -r '.FunctionsScheduleGroupName // empty')"
-  [ -n "$group" ] || return 0
-  for schedule in $(aws scheduler list-schedules --group-name "$group" \
-    --query 'Schedules[].Name' --output text); do
-    [ "$schedule" != None ] || continue
-    echo "Setting $schedule to $state"
-    aws scheduler update-schedule --cli-input-json "$(aws scheduler get-schedule \
-      --group-name "$group" --name "$schedule" --output json |
-      jq -c --arg state "$state" '{Name, GroupName, ScheduleExpression,
-        ScheduleExpressionTimezone, Description, StartDate, EndDate, KmsKeyArn,
-        ActionAfterCompletion, FlexibleTimeWindow, Target, State: $state}
-        | with_entries(select(.value != null))')" >/dev/null
-  done
-}
-
-# Enables or disables (enable or disable) the actions of every alarm of
-# 14-alarms, which would otherwise notify while production is paused.
-set_alarm_actions() {
-  local action="$1" alarms
-  [ "$(stack_status 14-alarms)" != NONE ] || return 0
-  alarms="$(aws cloudformation describe-stack-resources \
-    --region "$(stack_region 14-alarms)" \
-    --stack-name "$(stack_name 14-alarms)" \
-    --query "StackResources[?ResourceType=='AWS::CloudWatch::Alarm'].PhysicalResourceId" \
-    --output text)"
-  [ -n "$alarms" ] && [ "$alarms" != None ] || return 0
-  echo "Setting the actions of the alarms of 14-alarms to $action"
-  # shellcheck disable=SC2086 # one argument per alarm name
-  aws cloudwatch "$action-alarm-actions" --alarm-names $alarms
 }
 
 # Stops the CloudTrail trail of an audit stack and empties its bucket, which
@@ -267,23 +222,51 @@ empty_audit_trail() {
   fi
 }
 
-# Prints the ID of the NAT instance of 04-network.
-nat_instance_id() {
-  aws cloudformation describe-stack-resource \
-    --region "$(stack_region 04-network)" \
-    --stack-name "$(stack_name 04-network)" \
-    --logical-resource-id NatInstance \
-    --query 'StackResourceDetail.PhysicalResourceId' --output text
-}
-
-# Prints the state of an EC2 instance (pending, running, stopping, stopped...).
-instance_state() {
-  aws ec2 describe-instances --instance-ids "$1" \
-    --query 'Reservations[0].Instances[0].State.Name' --output text
-}
-
-# Prints the status of an RDS instance (available, stopping, stopped...).
+# Prints the status of an Aurora cluster (available, stopping, stopped...).
 database_status() {
-  aws rds describe-db-instances --db-instance-identifier "$1" \
-    --query 'DBInstances[0].DBInstanceStatus' --output text
+  aws rds describe-db-clusters --db-cluster-identifier "$1" \
+    --query 'DBClusters[0].Status' --output text
+}
+
+# Waits until an Aurora cluster has a given status, polling every 30 seconds.
+# Gives up after 30 minutes.
+wait_database_status() {
+  local attempt status
+  for ((attempt = 1; attempt <= 60; attempt++)); do
+    status="$(database_status "$1")"
+    [ "$status" != "$2" ] || return 0
+    echo "Waiting for $1 to be $2 (now $status)"
+    sleep 30
+  done
+  echo "$1 is still $status after 30 minutes" >&2
+  return 1
+}
+
+# Prints the newest available manual snapshot of the Aurora cluster (the final
+# snapshot CloudFormation takes when 07-storage is deleted), or nothing.
+latest_database_snapshot() {
+  aws rds describe-db-cluster-snapshots --db-cluster-identifier "$database_cluster_identifier" \
+    --snapshot-type manual --output json |
+    jq -r '[.DBClusterSnapshots[] | select(.Status == "available")]
+      | sort_by(.SnapshotCreateTime) | last | .DBClusterSnapshotIdentifier // empty'
+}
+
+# Prints the ARNs of the Secrets Manager secrets of a stack, one per line.
+stack_secrets() {
+  aws cloudformation describe-stack-resources \
+    --region "$(stack_region "$1")" \
+    --stack-name "$(stack_name "$1")" \
+    --query "StackResources[?ResourceType=='AWS::SecretsManager::Secret'].PhysicalResourceId" \
+    --output text | tr '\t' '\n' | grep -v '^None$' || true
+}
+
+# Deletes secrets that are still scheduled for deletion, so that the next
+# deploy can create secrets with the same names. Secrets that do not exist are
+# skipped.
+force_delete_secrets() {
+  local secret
+  for secret in "$@"; do
+    aws secretsmanager delete-secret --secret-id "$secret" \
+      --force-delete-without-recovery >/dev/null 2>&1 || true
+  done
 }
