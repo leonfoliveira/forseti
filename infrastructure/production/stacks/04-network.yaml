@@ -1,9 +1,8 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  Forseti production network: VPC with two public and two private subnets, an internet
-  gateway, a NAT instance in a public subnet for the private subnets' outbound traffic, and
-  an S3 gateway endpoint. The NAT instance applies security updates daily with
-  dnf-automatic.
+  Forseti production network: VPC with two public and two private subnets in two
+  availability zones, an internet gateway, one NAT gateway per availability zone for the
+  outbound traffic of the private subnets of that zone, and an S3 gateway endpoint.
 
 Parameters:
   AppName:
@@ -15,16 +14,6 @@ Parameters:
     Type: String
     Description: The deployment environment
     Default: production
-
-  NatAmiId:
-    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
-    Description: The Amazon Linux 2023 AMI of the NAT instance
-    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
-
-  NatInstanceType:
-    Type: String
-    Description: The instance type of the NAT instance
-    Default: t3.micro
 
 Resources:
   Vpc:
@@ -106,6 +95,8 @@ Resources:
   # ---------------
   # Private subnets
   # ---------------
+  # Each private subnet routes through the NAT gateway of its availability zone, so
+  # losing one zone does not cut the other off the internet and the AWS APIs.
   PrivateSubnet1:
     Type: AWS::EC2::Subnet
     Properties:
@@ -128,32 +119,47 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-private-subnet
 
-  PrivateRouteTable:
+  PrivateRouteTable1:
     Type: AWS::EC2::RouteTable
     Properties:
       VpcId: !Ref Vpc
       Tags:
         - Key: Name
-          Value: !Sub ${AppName}-${Environment}-private-rt
+          Value: !Sub ${AppName}-${Environment}-private-rt-1
 
-  PrivateDefaultRoute:
+  PrivateRouteTable2:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-private-rt-2
+
+  PrivateDefaultRoute1:
     Type: AWS::EC2::Route
     Properties:
-      RouteTableId: !Ref PrivateRouteTable
+      RouteTableId: !Ref PrivateRouteTable1
       DestinationCidrBlock: 0.0.0.0/0
-      InstanceId: !Ref NatInstance
+      NatGatewayId: !Ref NatGateway1
+
+  PrivateDefaultRoute2:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable2
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGateway2
 
   PrivateSubnet1RouteTableAssociation:
     Type: AWS::EC2::SubnetRouteTableAssociation
     Properties:
       SubnetId: !Ref PrivateSubnet1
-      RouteTableId: !Ref PrivateRouteTable
+      RouteTableId: !Ref PrivateRouteTable1
 
   PrivateSubnet2RouteTableAssociation:
     Type: AWS::EC2::SubnetRouteTableAssociation
     Properties:
       SubnetId: !Ref PrivateSubnet2
-      RouteTableId: !Ref PrivateRouteTable
+      RouteTableId: !Ref PrivateRouteTable2
 
   S3GatewayEndpoint:
     Type: AWS::EC2::VPCEndpoint
@@ -161,65 +167,48 @@ Resources:
       VpcId: !Ref Vpc
       ServiceName: !Sub com.amazonaws.${AWS::Region}.s3
       VpcEndpointType: Gateway
-      RouteTableIds: [!Ref PrivateRouteTable]
+      RouteTableIds: [!Ref PrivateRouteTable1, !Ref PrivateRouteTable2]
 
   # ------------
-  # NAT instance
+  # NAT gateways
   # ------------
-  NatSecurityGroup:
-    Type: AWS::EC2::SecurityGroup
+  NatGateway1ElasticIp:
+    Type: AWS::EC2::EIP
+    DependsOn: InternetGatewayAttachment
     Properties:
-      GroupName: !Sub ${AppName}-${Environment}-nat-sg
-      GroupDescription: Security group for the NAT instance
-      VpcId: !Ref Vpc
-      SecurityGroupIngress:
-        - IpProtocol: '-1'
-          CidrIp: !GetAtt Vpc.CidrBlock
-          Description: Traffic from the VPC
-      SecurityGroupEgress:
-        - IpProtocol: '-1'
-          CidrIp: 0.0.0.0/0
+      Domain: vpc
       Tags:
         - Key: Name
-          Value: !Sub ${AppName}-${Environment}-nat-sg
+          Value: !Sub ${AppName}-${Environment}-nat-gateway-1-eip
 
-  NatInstance:
-    Type: AWS::EC2::Instance
-    DependsOn: PublicDefaultRoute
+  NatGateway2ElasticIp:
+    Type: AWS::EC2::EIP
+    DependsOn: InternetGatewayAttachment
     Properties:
-      ImageId: !Ref NatAmiId
-      InstanceType: !Ref NatInstanceType
+      Domain: vpc
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-nat-gateway-2-eip
+
+  NatGateway1:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      ConnectivityType: public
+      AllocationId: !GetAtt NatGateway1ElasticIp.AllocationId
       SubnetId: !Ref PublicSubnet1
-      SecurityGroupIds: [!Ref NatSecurityGroup]
-      SourceDestCheck: false
-      MetadataOptions:
-        HttpTokens: required
-        HttpPutResponseHopLimit: 1
-      BlockDeviceMappings:
-        - DeviceName: /dev/xvda
-          Ebs:
-            Encrypted: true
-            VolumeType: gp3
-            DeleteOnTermination: true
-      UserData:
-        Fn::Base64: !Sub |
-          #!/bin/bash
-          set -euo pipefail
-          echo latest > /etc/dnf/vars/releasever
-          dnf install -y iptables-services dnf-automatic
-          sed -i -e 's/^upgrade_type *=.*/upgrade_type = security/' \
-            -e 's/^apply_updates *=.*/apply_updates = yes/' /etc/dnf/automatic.conf
-          systemctl enable --now dnf-automatic.timer
-          echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/90-nat.conf
-          sysctl -p /etc/sysctl.d/90-nat.conf
-          interface="$(ip -o -4 route show to default | awk '{print $5}' | head -n1)"
-          iptables -t nat -A POSTROUTING -o "$interface" -s ${Vpc.CidrBlock} -j MASQUERADE
-          iptables -F FORWARD
-          iptables-save > /etc/sysconfig/iptables
-          systemctl enable --now iptables
       Tags:
         - Key: Name
-          Value: !Sub ${AppName}-${Environment}-nat-instance
+          Value: !Sub ${AppName}-${Environment}-nat-gateway-1
+
+  NatGateway2:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      ConnectivityType: public
+      AllocationId: !GetAtt NatGateway2ElasticIp.AllocationId
+      SubnetId: !Ref PublicSubnet2
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-nat-gateway-2
 
   # ---------------------
   # Deployment parameters
@@ -246,6 +235,6 @@ Outputs:
     Description: The IDs of the private subnets, comma-separated
     Value: !Join [',', [!Ref PrivateSubnet1, !Ref PrivateSubnet2]]
 
-  NatInstanceId:
-    Description: The ID of the NAT instance
-    Value: !Ref NatInstance
+  NatGatewayIds:
+    Description: The IDs of the NAT gateways, one per availability zone, comma-separated
+    Value: !Join [',', [!Ref NatGateway1, !Ref NatGateway2]]

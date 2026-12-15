@@ -1,15 +1,26 @@
 name: Deploy Production
 
-# Deploys a release on the production infrastructure, which Deploy Production
-# Infrastructure must have deployed first: builds its images and Autojudge AMI, deploys
-# the deployment stacks (deployment/production/stacks/), and uploads the webapp. It reads
-# the infrastructure only from its SSM parameters (deployment/production/scripts/parameters.sh)
-# and switches all traffic to the release at once.
+# Deploys production, from nothing or over a running one, in two parts:
+#
+# 1. The infrastructure stacks (infrastructure/production/stacks/), from the branch the
+#    workflow runs on. After a teardown, the database is restored from the snapshot it
+#    kept (resolve-inputs.sh).
+# 2. A release (the given tag, or the latest release): builds its images and Autojudge
+#    AMI, deploys the deployment stacks (deployment/production/stacks/), and uploads the
+#    webapp. It reads the infrastructure only from its SSM parameters
+#    (deployment/production/scripts/parameters.sh) and switches all traffic to the
+#    release at once.
+#
+# Capacity set by Scale Up Production or Scale Down Production is kept; a production
+# deployed from nothing starts at the idle capacity (the template defaults).
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
+    inputs:
+      release:
+        description: The release tag to deploy (empty for the latest release)
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -27,9 +38,9 @@ defaults:
     shell: bash
 
 jobs:
+  # Reads the release with the GitHub token only: no environment, so no approval.
   prepare:
     runs-on: ubuntu-latest
-    environment: production
     outputs:
       app_version: ${{ steps.version.outputs.app_version }}
 
@@ -38,19 +49,26 @@ jobs:
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_TAG: ${{ inputs.release }}
         run: |
-          VERSION="${RELEASE_TAG:-$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)}"
+          VERSION="$(gh release view ${RELEASE_TAG:+"$RELEASE_TAG"} --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
           if [ -z "$VERSION" ]; then
-            echo "Could not resolve the release version"
+            echo "::error::Could not resolve the release ${RELEASE_TAG:-(latest)}"
             exit 1
           fi
+          echo "Deploying release $VERSION"
           echo "app_version=$VERSION" >> "$GITHUB_OUTPUT"
 
+  infrastructure:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      CFN_DomainName: forsetijudge.com
+      CFN_AlertEmail: ${{ vars.ALERT_EMAIL }}
+
+    steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: refs/tags/${{ steps.version.outputs.app_version }}
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
@@ -59,11 +77,24 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Check the infrastructure is deployed and production is not paused
-        run: deployment/production/scripts/check-ready.sh
+      - name: Resolve hosted zone, CloudFront prefix list, and database snapshot
+        run: infrastructure/production/scripts/resolve-inputs.sh
+
+      - name: Deploy infrastructure stacks
+        run: |
+          source infrastructure/production/scripts/common.sh
+          for stack in "${infrastructure_stacks[@]}"; do
+            echo "::group::Deploy $stack"
+            infrastructure/production/scripts/deploy-stack.sh "$stack"
+            echo "::endgroup::"
+          done
+
+      - name: Roll back deployed stacks
+        if: failure() || cancelled()
+        run: infrastructure/production/scripts/rollback.sh
 
   build-images:
-    needs: prepare
+    needs: [prepare, infrastructure]
     runs-on: ubuntu-latest
     environment: production
     env:
@@ -118,7 +149,7 @@ jobs:
         run: deployment/production/scripts/build-ami.sh "$APP_VERSION"
 
   deploy:
-    needs: [prepare, build-images, build-ami]
+    needs: [prepare, infrastructure, build-images, build-ami]
     runs-on: ubuntu-latest
     environment: production
     env:
@@ -139,6 +170,9 @@ jobs:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
+
+      - name: Check the infrastructure is deployed
+        run: deployment/production/scripts/check-ready.sh
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce

@@ -1,8 +1,9 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  Forseti production Core release: the Core task definition (the Flyway migration, Core,
-  and the ADOT sidecar, all on the release images), its ECS service on the Core cluster
-  and capacity provider of 10-core, behind the Core target group, and its CPU scaling.
+  Forseti production Core release: the Core Fargate task definition (the Flyway
+  migration, Core, and the ADOT sidecar, all on the release images), its ECS service on
+  the Core cluster of 10-core, in the private subnets behind the Core target group, and
+  its CPU scaling.
 
 Parameters:
   AppName:
@@ -19,22 +20,39 @@ Parameters:
     Type: String
     Description: The version of the application, used as the image tag
 
+  CoreTaskCpu:
+    Type: Number
+    Description: The CPU units of each Core Fargate task (1024 per vCPU); with fewer than 2 vCPUs the JVM falls back to the serial garbage collector
+    Default: 2048
+    AllowedValues: [1024, 2048, 4096, 8192]
+
   CoreTaskMemory:
     Type: Number
-    Description: The MiB of each Core task; the JVM heap gets 65% of it. It must fit the memory ECS registers on a host of CoreInstanceType (10-core)
-    Default: 1792
-    MinValue: 768
+    Description: The MiB of each Core Fargate task, a valid Fargate memory for CoreTaskCpu (2048 to 8192 for 1024 CPU, 4096 to 16384 for 2048, 8192 to 30720 for 4096); the JVM heap gets 65% of it
+    Default: 4096
+    MinValue: 2048
 
   CoreMinCount:
     Type: Number
-    Description: The minimum number of Core tasks (one per host); 0 pauses Core (pause.sh)
+    Description: The minimum number of Core tasks, spread over the availability zones; 2 keeps the API up when a task or a zone fails. Set by Scale Up Production and Scale Down Production, kept by later deploys
     Default: 1
-    MinValue: 0
+    MinValue: 1
 
   CoreMaxCount:
-    Type: AWS::SSM::Parameter::Value<String>
-    Description: The maximum number of Core tasks, the maximum number of Core hosts (10-core)
-    Default: forseti-production-infrastructure-core-max-count
+    Type: Number
+    Description: The maximum number of Core tasks the CPU scaling reaches; at least CoreMinCount. Set by Scale Up Production and Scale Down Production, kept by later deploys
+    Default: 2
+    MinValue: 1
+
+  PrivateSubnetIds:
+    Type: AWS::SSM::Parameter::Value<List<AWS::EC2::Subnet::Id>>
+    Description: The IDs of the private subnets, where the Core tasks run
+    Default: forseti-production-infrastructure-private-subnet-ids
+
+  CoreSecurityGroupId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::SecurityGroup::Id>
+    Description: The ID of the security group of the Core tasks
+    Default: forseti-production-infrastructure-core-security-group-id
 
   CoreImage:
     Type: AWS::SSM::Parameter::Value<String>
@@ -55,11 +73,6 @@ Parameters:
     Type: AWS::SSM::Parameter::Value<String>
     Description: The name of the Core ECS cluster
     Default: forseti-production-infrastructure-core-cluster-name
-
-  CoreCapacityProviderName:
-    Type: AWS::SSM::Parameter::Value<String>
-    Description: The name of the ECS capacity provider of the Core hosts
-    Default: forseti-production-infrastructure-core-capacity-provider-name
 
   CoreServiceName:
     Type: AWS::SSM::Parameter::Value<String>
@@ -181,9 +194,10 @@ Resources:
     Type: AWS::ECS::TaskDefinition
     Properties:
       Family: !Sub ${AppName}-${Environment}-core-task
-      RequiresCompatibilities: [EC2]
-      NetworkMode: bridge
-      Cpu: '2048'
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      RuntimePlatform: { CpuArchitecture: X86_64, OperatingSystemFamily: LINUX }
+      Cpu: !Ref CoreTaskCpu
       Memory: !Ref CoreTaskMemory
       TaskRoleArn: !Ref CoreTaskRoleArn
       ExecutionRoleArn: !Ref CoreExecutionRoleArn
@@ -225,7 +239,6 @@ Resources:
         - Name: core
           Image: !Sub ${CoreImage}:${AppVersion}
           Essential: true
-          Links: [adot]
           DependsOn:
             - { ContainerName: migration, Condition: SUCCESS }
             - { ContainerName: adot, Condition: HEALTHY }
@@ -257,7 +270,8 @@ Resources:
             - { Name: REDIS_SSL_ENABLED, Value: 'true' }
             - { Name: OTEL_SDK_DISABLED, Value: 'false' }
             - { Name: OTEL_SERVICE_NAME, Value: core }
-            - { Name: OTEL_EXPORTER_OTLP_ENDPOINT, Value: 'http://adot:4318' }
+            # The containers of an awsvpc task share its network namespace
+            - { Name: OTEL_EXPORTER_OTLP_ENDPOINT, Value: 'http://localhost:4318' }
             - { Name: OTEL_EXPORTER_OTLP_PROTOCOL, Value: http/protobuf }
             - { Name: OTEL_TRACES_EXPORTER, Value: otlp }
             - { Name: OTEL_METRICS_EXPORTER, Value: otlp }
@@ -282,7 +296,7 @@ Resources:
             Retries: 3
             StartPeriod: 60
           PortMappings:
-            - { ContainerPort: 8080, HostPort: 0 }
+            - { ContainerPort: 8080, Protocol: tcp }
       Tags:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-core-task
@@ -294,15 +308,20 @@ Resources:
       Cluster: !Ref CoreClusterName
       TaskDefinition: !Ref CoreTaskDefinition
       DesiredCount: !Ref CoreMinCount
-      CapacityProviderStrategy:
-        - { CapacityProvider: !Ref CoreCapacityProviderName, Weight: 1 }
+      LaunchType: FARGATE
+      PlatformVersion: LATEST
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          Subnets: !Ref PrivateSubnetIds
+          SecurityGroups: [!Ref CoreSecurityGroupId]
+          AssignPublicIp: DISABLED
       HealthCheckGracePeriodSeconds: 300
       LoadBalancers:
         - { ContainerName: core, ContainerPort: 8080, TargetGroupArn: !Ref CoreTargetGroupArn }
-      PlacementStrategies:
-        - { Type: spread, Field: 'attribute:ecs.availability-zone' }
+      # Fargate spreads the tasks over the subnets' availability zones. A deployment
+      # starts every new task before it stops an old one.
       DeploymentConfiguration:
-        MinimumHealthyPercent: 50
+        MinimumHealthyPercent: 100
         MaximumPercent: 200
       Tags:
         - Key: Name
@@ -329,6 +348,6 @@ Resources:
       TargetTrackingScalingPolicyConfiguration:
         PredefinedMetricSpecification:
           PredefinedMetricType: ECSServiceAverageCPUUtilization
-        TargetValue: 70
+        TargetValue: 60
         ScaleOutCooldown: 60
         ScaleInCooldown: 300

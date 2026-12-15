@@ -81,10 +81,10 @@ Resources:
           Description: HTTP from CloudFront
       SecurityGroupEgress:
         - IpProtocol: tcp
-          FromPort: 32768
-          ToPort: 65535
+          FromPort: 8080
+          ToPort: 8080
           DestinationSecurityGroupId: !GetAtt CoreSecurityGroup.GroupId
-          Description: ECS dynamic host ports of the core tasks
+          Description: HTTP to the core tasks
       Tags:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-core-alb-sg
@@ -93,7 +93,7 @@ Resources:
     Type: AWS::EC2::SecurityGroup
     Properties:
       GroupName: !Sub ${AppName}-${Environment}-core-sg
-      GroupDescription: Security group for the core application
+      GroupDescription: Security group for the core Fargate tasks
       VpcId: !Ref VpcId
       SecurityGroupEgress:
         - IpProtocol: tcp
@@ -142,10 +142,10 @@ Resources:
     Properties:
       GroupId: !GetAtt CoreSecurityGroup.GroupId
       IpProtocol: tcp
-      FromPort: 32768
-      ToPort: 65535
+      FromPort: 8080
+      ToPort: 8080
       SourceSecurityGroupId: !GetAtt CoreLoadBalancerSecurityGroup.GroupId
-      Description: ECS dynamic host ports from the core load balancer
+      Description: HTTP from the core load balancer
 
   CoreEgressToDB:
     Type: AWS::EC2::SecurityGroupEgress
@@ -188,6 +188,15 @@ Resources:
       Type: String
       Value: !GetAtt AutojudgeSecurityGroup.GroupId
       Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-autojudge-security-group-id' }
+
+  CoreSecurityGroupIdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub ${AppName}-${Environment}-infrastructure-core-security-group-id
+      Description: ID of the security group of the core Fargate tasks
+      Type: String
+      Value: !GetAtt CoreSecurityGroup.GroupId
+      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-security-group-id' }
 
   FunctionsSecurityGroupIdParameter:
     Type: AWS::SSM::Parameter

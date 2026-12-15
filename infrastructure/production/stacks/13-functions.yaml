@@ -285,10 +285,6 @@ Resources:
       Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-functions-alias-name' }
 
 Outputs:
-  FunctionsScheduleGroupName:
-    Description: The name of the schedule group of the scheduled functions
-    Value: !Ref FunctionsScheduleGroup
-
   CleanupUncommittedAttachmentsFunctionName:
     Description: The name of the cleanupUncommittedAttachments function, created by deployment-03-functions
     Value: !Sub ${AppName}-${Environment}-cleanup-uncommitted-attachments

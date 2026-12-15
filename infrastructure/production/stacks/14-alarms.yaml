@@ -2,9 +2,9 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   Forseti production alarms: the alerts SNS topic (also used by 15-audit for budget alerts
   and GuardDuty findings) and the CloudWatch alarms of Core (ALB and ECS), Autojudge
-  (submission-queue), the SQS dead-letter queues, the database, the cache, the NAT
-  instance, and the scheduled functions. Every alarm notifies the topic when it goes into
-  ALARM and back to OK. pause.sh disables their actions while production is paused.
+  (submission-queue and hosts), the SQS dead-letter queues, the database, the cache, the
+  NAT gateways, and the scheduled functions. Every alarm notifies the topic when it goes into
+  ALARM and back to OK.
 
 Parameters:
   AppName:
@@ -30,21 +30,17 @@ Parameters:
     Type: String
     Description: The full name (targetgroup/<name>/<id>) of the core target group, its CloudWatch dimension
 
-  CoreAutoScalingGroupName:
-    Type: String
-    Description: The name of the Auto Scaling group of the Core hosts
-
   AutojudgeAutoScalingGroupName:
     Type: String
     Description: The name of the Auto Scaling group of the Autojudge hosts
 
-  CoreDBInstanceIdentifier:
+  CoreDBClusterIdentifier:
     Type: String
-    Description: The identifier of the core RDS instance
+    Description: The identifier of the core Aurora cluster
 
-  NatInstanceId:
-    Type: String
-    Description: The ID of the NAT instance
+  NatGatewayIds:
+    Type: CommaDelimitedList
+    Description: The IDs of the two NAT gateways, one per availability zone
 
   CleanupUncommittedAttachmentsFunctionName:
     Type: String
@@ -71,12 +67,6 @@ Parameters:
     Description: The age, in seconds, of the oldest message of submission-queue that raises the Autojudge stalled alarm
     Default: 600
     MinValue: 60
-
-  CoreDBFreeStorageThresholdBytes:
-    Type: Number
-    Description: The free storage of the database, in bytes, under which its storage alarm is raised
-    Default: 2147483648
-    MinValue: 0
 
 Conditions:
   HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
@@ -255,67 +245,14 @@ Resources:
       AlarmActions: [!Ref AlertsTopic]
       OKActions: [!Ref AlertsTopic]
 
-  # ---------------------------------------------------
-  # Core and Autojudge hosts, from the CloudWatch agent
-  # ---------------------------------------------------
+  # ------------------------------------------
+  # Autojudge hosts, from the CloudWatch agent
+  # ------------------------------------------
   # Autojudge runs the sandboxes outside its ECS task, so only the host metrics
-  # account for them. Both Auto Scaling group names are infrastructure outputs,
-  # so these alarms exist before the first release. Hosts without a running
-  # agent send no data, which raises no alarm.
-  CoreHostCpuAlarm:
-    Type: AWS::CloudWatch::Alarm
-    Properties:
-      AlarmName: !Sub ${AppName}-${Environment}-core-host-cpu-alarm
-      AlarmDescription: The average CPU of the Core hosts stayed above 85% for 15 minutes
-      Namespace: CWAgent
-      MetricName: cpu_usage_active
-      Dimensions:
-        - { Name: AutoScalingGroupName, Value: !Ref CoreAutoScalingGroupName }
-      Statistic: Average
-      Period: 300
-      EvaluationPeriods: 3
-      ComparisonOperator: GreaterThanThreshold
-      Threshold: 85
-      TreatMissingData: notBreaching
-      AlarmActions: [!Ref AlertsTopic]
-      OKActions: [!Ref AlertsTopic]
-
-  CoreHostMemoryAlarm:
-    Type: AWS::CloudWatch::Alarm
-    Properties:
-      AlarmName: !Sub ${AppName}-${Environment}-core-host-memory-alarm
-      AlarmDescription: A Core host used more than 90% of its memory for 15 minutes
-      Namespace: CWAgent
-      MetricName: mem_used_percent
-      Dimensions:
-        - { Name: AutoScalingGroupName, Value: !Ref CoreAutoScalingGroupName }
-      Statistic: Maximum
-      Period: 300
-      EvaluationPeriods: 3
-      ComparisonOperator: GreaterThanThreshold
-      Threshold: 90
-      TreatMissingData: notBreaching
-      AlarmActions: [!Ref AlertsTopic]
-      OKActions: [!Ref AlertsTopic]
-
-  CoreHostDiskAlarm:
-    Type: AWS::CloudWatch::Alarm
-    Properties:
-      AlarmName: !Sub ${AppName}-${Environment}-core-host-disk-alarm
-      AlarmDescription: A Core host used more than 80% of its root volume
-      Namespace: CWAgent
-      MetricName: disk_used_percent
-      Dimensions:
-        - { Name: AutoScalingGroupName, Value: !Ref CoreAutoScalingGroupName }
-      Statistic: Maximum
-      Period: 300
-      EvaluationPeriods: 1
-      ComparisonOperator: GreaterThanThreshold
-      Threshold: 80
-      TreatMissingData: notBreaching
-      AlarmActions: [!Ref AlertsTopic]
-      OKActions: [!Ref AlertsTopic]
-
+  # account for them. The Auto Scaling group name is an infrastructure output, so
+  # these alarms exist before the first release. Hosts without a running agent
+  # send no data, which raises no alarm. Core runs on Fargate, which the ECS
+  # service alarms above cover.
   AutojudgeHostCpuAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
@@ -488,12 +425,12 @@ Resources:
     Type: AWS::CloudWatch::Alarm
     Properties:
       AlarmName: !Sub ${AppName}-${Environment}-core-db-cpu-alarm
-      AlarmDescription: The CPU of the core database stayed above 80% for 15 minutes
+      AlarmDescription: The CPU of the core database cluster stayed above 80% for 15 minutes
       Namespace: AWS/RDS
       MetricName: CPUUtilization
       Dimensions:
-        - { Name: DBInstanceIdentifier, Value: !Ref CoreDBInstanceIdentifier }
-      Statistic: Average
+        - { Name: DBClusterIdentifier, Value: !Ref CoreDBClusterIdentifier }
+      Statistic: Maximum
       Period: 300
       EvaluationPeriods: 3
       ComparisonOperator: GreaterThanThreshold
@@ -502,78 +439,15 @@ Resources:
       AlarmActions: [!Ref AlertsTopic]
       OKActions: [!Ref AlertsTopic]
 
-  CoreDBStorageAlarm:
+  CoreDBCapacityAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
-      AlarmName: !Sub ${AppName}-${Environment}-core-db-storage-alarm
-      AlarmDescription: The free storage of the core database is under CoreDBFreeStorageThresholdBytes; increase its AllocatedStorage
+      AlarmName: !Sub ${AppName}-${Environment}-core-db-capacity-alarm
+      AlarmDescription: The core database used more than 90% of CoreDBMaxCapacity (07-storage) for 15 minutes; it cannot scale further
       Namespace: AWS/RDS
-      MetricName: FreeStorageSpace
+      MetricName: ACUUtilization
       Dimensions:
-        - { Name: DBInstanceIdentifier, Value: !Ref CoreDBInstanceIdentifier }
-      Statistic: Minimum
-      Period: 300
-      EvaluationPeriods: 1
-      ComparisonOperator: LessThanThreshold
-      Threshold: !Ref CoreDBFreeStorageThresholdBytes
-      TreatMissingData: notBreaching
-      AlarmActions: [!Ref AlertsTopic]
-      OKActions: [!Ref AlertsTopic]
-
-  CoreDBMemoryAlarm:
-    Type: AWS::CloudWatch::Alarm
-    Properties:
-      AlarmName: !Sub ${AppName}-${Environment}-core-db-memory-alarm
-      AlarmDescription: The freeable memory of the core database stayed under 100 MiB for 15 minutes; it is about to swap
-      Namespace: AWS/RDS
-      MetricName: FreeableMemory
-      Dimensions:
-        - { Name: DBInstanceIdentifier, Value: !Ref CoreDBInstanceIdentifier }
-      Statistic: Minimum
-      Period: 300
-      EvaluationPeriods: 3
-      ComparisonOperator: LessThanThreshold
-      Threshold: 104857600
-      TreatMissingData: notBreaching
-      AlarmActions: [!Ref AlertsTopic]
-      OKActions: [!Ref AlertsTopic]
-
-  # -----
-  # Cache
-  # -----
-  CoreCacheCpuAlarm:
-    Type: AWS::CloudWatch::Alarm
-    Properties:
-      AlarmName: !Sub ${AppName}-${Environment}-core-cache-cpu-alarm
-      AlarmDescription: The Redis engine CPU of the core cache stayed above 80% for 15 minutes
-      Namespace: AWS/ElastiCache
-      MetricName: EngineCPUUtilization
-      Dimensions:
-        - {
-            Name: CacheClusterId,
-            Value: !Sub "${AppName}-${Environment}-core-cache-001",
-          }
-      Statistic: Average
-      Period: 300
-      EvaluationPeriods: 3
-      ComparisonOperator: GreaterThanThreshold
-      Threshold: 80
-      TreatMissingData: notBreaching
-      AlarmActions: [!Ref AlertsTopic]
-      OKActions: [!Ref AlertsTopic]
-
-  CoreCacheMemoryAlarm:
-    Type: AWS::CloudWatch::Alarm
-    Properties:
-      AlarmName: !Sub ${AppName}-${Environment}-core-cache-memory-alarm
-      AlarmDescription: The core cache used more than 90% of its memory for 15 minutes; it is evicting keys
-      Namespace: AWS/ElastiCache
-      MetricName: DatabaseMemoryUsagePercentage
-      Dimensions:
-        - {
-            Name: CacheClusterId,
-            Value: !Sub "${AppName}-${Environment}-core-cache-001",
-          }
+        - { Name: DBClusterIdentifier, Value: !Ref CoreDBClusterIdentifier }
       Statistic: Maximum
       Period: 300
       EvaluationPeriods: 3
@@ -583,26 +457,123 @@ Resources:
       AlarmActions: [!Ref AlertsTopic]
       OKActions: [!Ref AlertsTopic]
 
-  # -------
-  # Network
-  # -------
-  NatStatusCheckAlarm:
+  # -----
+  # Cache
+  # -----
+  # Either node can be the primary after a failover, so the alarms watch both.
+  CoreCacheCpuAlarm:
     Type: AWS::CloudWatch::Alarm
     Properties:
-      AlarmName: !Sub ${AppName}-${Environment}-nat-status-check-alarm
-      AlarmDescription: The NAT instance failed its EC2 status checks for 3 minutes; the private subnets have no internet access
-      Namespace: AWS/EC2
-      MetricName: StatusCheckFailed
-      Dimensions:
-        - { Name: InstanceId, Value: !Ref NatInstanceId }
-      Statistic: Maximum
-      Period: 60
+      AlarmName: !Sub ${AppName}-${Environment}-core-cache-cpu-alarm
+      AlarmDescription: The Redis engine CPU of a core cache node stayed above 80% for 15 minutes
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 80
       EvaluationPeriods: 3
-      ComparisonOperator: GreaterThanOrEqualToThreshold
-      Threshold: 1
       TreatMissingData: notBreaching
       AlarmActions: [!Ref AlertsTopic]
       OKActions: [!Ref AlertsTopic]
+      Metrics:
+        - Id: node1
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/ElastiCache
+              MetricName: EngineCPUUtilization
+              Dimensions:
+                - { Name: CacheClusterId, Value: !Sub "${AppName}-${Environment}-core-cache-001" }
+            Period: 300
+            Stat: Average
+        - Id: node2
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/ElastiCache
+              MetricName: EngineCPUUtilization
+              Dimensions:
+                - { Name: CacheClusterId, Value: !Sub "${AppName}-${Environment}-core-cache-002" }
+            Period: 300
+            Stat: Average
+        - Id: cpu
+          Label: Highest engine CPU of the nodes
+          Expression: MAX([FILL(node1, 0), FILL(node2, 0)])
+          ReturnData: true
+
+  CoreCacheMemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-core-cache-memory-alarm
+      AlarmDescription: A core cache node used more than 90% of its memory for 15 minutes; it is evicting keys
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 90
+      EvaluationPeriods: 3
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+      Metrics:
+        - Id: node1
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/ElastiCache
+              MetricName: DatabaseMemoryUsagePercentage
+              Dimensions:
+                - { Name: CacheClusterId, Value: !Sub "${AppName}-${Environment}-core-cache-001" }
+            Period: 300
+            Stat: Maximum
+        - Id: node2
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/ElastiCache
+              MetricName: DatabaseMemoryUsagePercentage
+              Dimensions:
+                - { Name: CacheClusterId, Value: !Sub "${AppName}-${Environment}-core-cache-002" }
+            Period: 300
+            Stat: Maximum
+        - Id: memory
+          Label: Highest memory usage of the nodes
+          Expression: MAX([FILL(node1, 0), FILL(node2, 0)])
+          ReturnData: true
+
+  # -------
+  # Network
+  # -------
+  NatPortAllocationAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AppName}-${Environment}-nat-port-allocation-alarm
+      AlarmDescription: A NAT gateway could not allocate a source port; connections from the private subnets to the internet and the AWS APIs are failing
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: 0
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      OKActions: [!Ref AlertsTopic]
+      Metrics:
+        - Id: nat1
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/NATGateway
+              MetricName: ErrorPortAllocation
+              Dimensions:
+                - { Name: NatGatewayId, Value: !Select [0, !Ref NatGatewayIds] }
+            Period: 300
+            Stat: Sum
+        - Id: nat2
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: AWS/NATGateway
+              MetricName: ErrorPortAllocation
+              Dimensions:
+                - { Name: NatGatewayId, Value: !Select [1, !Ref NatGatewayIds] }
+            Period: 300
+            Stat: Sum
+        - Id: errors
+          Label: Port allocation errors
+          Expression: FILL(nat1, 0) + FILL(nat2, 0)
+          ReturnData: true
 
   # ---------
   # Functions

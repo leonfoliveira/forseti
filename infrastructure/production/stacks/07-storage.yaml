@@ -1,9 +1,13 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  Forseti production storage: S3 buckets, the core PostgreSQL database and the core Redis
-  cache in the private subnets, all encrypted at rest. Buckets only accept HTTPS and the
-  cache requires TLS and an AUTH token. Buckets are not force-deleted: empty them before
-  deleting the stack, and turn off the database deletion protection first.
+  Forseti production storage: the webapp bucket, the core Aurora PostgreSQL Serverless v2
+  cluster (a writer and, optionally, a reader in the other availability zone that takes
+  over on failure), restored from the snapshot kept by the last teardown, and the core
+  Redis replication group (a primary and a replica with Multi-AZ automatic failover) in
+  the private subnets, all encrypted at rest. The bucket only accepts HTTPS and the cache
+  requires TLS and an AUTH token. The bucket is not force-deleted: empty it before
+  deleting the stack, and turn off the database deletion protection first. The core
+  bucket and the database password are in 00-data, which a teardown keeps.
 
 Parameters:
   AppName:
@@ -28,16 +32,39 @@ Parameters:
     Type: AWS::EC2::SecurityGroup::Id
     Description: The ID of the core cache security group
 
-  CoreDBInstanceClass:
+  CoreDBSnapshotIdentifier:
     Type: String
-    Description: The instance class of the core PostgreSQL database
-    Default: db.t3.micro
-    AllowedPattern: ^db\.[a-z0-9]+\.[a-z0-9]+$
+    Description: >-
+      The Aurora cluster snapshot the database is restored from when the stack is created,
+      or empty for an empty database. resolve-inputs.sh sets it only when the stack does
+      not exist; it must keep its value for the life of the stack, because CloudFormation
+      replaces the cluster with an empty one when it changes
+    Default: ''
+
+  CoreDBMinCapacity:
+    Type: Number
+    Description: The minimum Aurora capacity units (ACUs) of each database instance; one ACU is about 2 GiB of memory. Scale Up Production raises it before a contest so the instances start warm
+    Default: 0.5
+    MinValue: 0.5
+    MaxValue: 256
+
+  CoreDBMaxCapacity:
+    Type: Number
+    Description: The maximum Aurora capacity units (ACUs) of each database instance, which also sets max_connections; at least CoreDBMinCapacity
+    Default: 4
+    MinValue: 1
+    MaxValue: 256
+
+  CoreDBReaderEnabled:
+    Type: String
+    Description: Whether the cluster has a reader in the other availability zone, which Aurora promotes when the writer fails; without it a failure means minutes of downtime while Aurora replaces the writer
+    Default: 'false'
+    AllowedValues: ['true', 'false']
 
   CoreCacheNodeType:
     Type: String
-    Description: The node type of the core Redis cache
-    Default: cache.t3.micro
+    Description: The node type of the two nodes (primary and replica) of the core Redis cache
+    Default: cache.t4g.medium
     AllowedPattern: ^cache\.[a-z0-9]+\.[a-z0-9]+$
 
   CoreDBPasswordArn:
@@ -63,59 +90,11 @@ Parameters:
     Type: AWS::Route53::HostedZone::Id
     Description: The ID of the Route 53 public hosted zone
 
+Conditions:
+  HasCoreDBReader: !Equals [!Ref CoreDBReaderEnabled, 'true']
+  HasCoreDBSnapshot: !Not [!Equals [!Ref CoreDBSnapshotIdentifier, '']]
+
 Resources:
-  # -----------
-  # core-bucket
-  # -----------
-  CoreBucket:
-    Type: AWS::S3::Bucket
-    Properties:
-      BucketName: !Sub ${AppName}-${Environment}-core-bucket
-      PublicAccessBlockConfiguration:
-        BlockPublicAcls: true
-        BlockPublicPolicy: true
-        IgnorePublicAcls: true
-        RestrictPublicBuckets: true
-      BucketEncryption:
-        ServerSideEncryptionConfiguration:
-          - ServerSideEncryptionByDefault:
-              SSEAlgorithm: AES256
-      CorsConfiguration:
-        CorsRules:
-          - AllowedHeaders: ['*']
-            AllowedMethods: [GET, PUT]
-            AllowedOrigins: [!Sub 'https://${DomainName}', !Sub 'https://*.${DomainName}']
-            ExposedHeaders: [ETag]
-            MaxAge: 3000
-      # Contest exports (applications/functions exportContest) are downloaded by hand and
-      # kept a week; an export that failed mid-upload leaves parts, removed after a day.
-      LifecycleConfiguration:
-        Rules:
-          - Id: expire-exports
-            Status: Enabled
-            Prefix: exports/
-            ExpirationInDays: 7
-            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 }
-      Tags:
-        - Key: Name
-          Value: !Sub ${AppName}-${Environment}-core-bucket
-
-  CoreBucketPolicy:
-    Type: AWS::S3::BucketPolicy
-    Properties:
-      Bucket: !Ref CoreBucket
-      PolicyDocument:
-        Version: '2012-10-17'
-        Statement:
-          - Sid: DenyInsecureTransport
-            Effect: Deny
-            Principal: '*'
-            Action: 's3:*'
-            Resource: [!GetAtt CoreBucket.Arn, !Sub '${CoreBucket.Arn}/*']
-            Condition:
-              Bool:
-                aws:SecureTransport: 'false'
-
   # -------------
   # webapp-bucket
   # -------------
@@ -149,32 +128,75 @@ Resources:
         - Key: Name
           Value: !Sub ${AppName}-${Environment}-core-db-private-subnet-group
 
-  CoreDB:
-    Type: AWS::RDS::DBInstance
+  # Storage grows by itself; Serverless v2 instances scale their ACUs between
+  # CoreDBMinCapacity and CoreDBMaxCapacity with the load.
+  CoreDBCluster:
+    Type: AWS::RDS::DBCluster
     DeletionPolicy: Snapshot
     UpdateReplacePolicy: Snapshot
     Properties:
-      DBInstanceIdentifier: !Sub ${AppName}-${Environment}-core-database
-      Engine: postgres
-      EngineVersion: '18.6'
-      DBInstanceClass: !Ref CoreDBInstanceClass
-      AllocatedStorage: '20'
-      StorageType: gp3
-      Port: '5432'
-      DBName: forseti
-      MasterUsername: forseti
-      MasterUserPassword: !Sub '{{resolve:secretsmanager:${CoreDBPasswordArn}:SecretString}}'
-      StorageEncrypted: true
+      DBClusterIdentifier: !Sub ${AppName}-${Environment}-core-db-cluster
+      Engine: aurora-postgresql
+      EngineVersion: '18.4'
+      Port: 5432
+      # A restored cluster keeps the database, user, password (the secret of 00-data),
+      # and encryption of the snapshot; CloudFormation rejects these properties with
+      # SnapshotIdentifier.
+      SnapshotIdentifier: !If [HasCoreDBSnapshot, !Ref CoreDBSnapshotIdentifier, !Ref AWS::NoValue]
+      DatabaseName: !If [HasCoreDBSnapshot, !Ref AWS::NoValue, forseti]
+      MasterUsername: !If [HasCoreDBSnapshot, !Ref AWS::NoValue, forseti]
+      MasterUserPassword: !If
+        - HasCoreDBSnapshot
+        - !Ref AWS::NoValue
+        - !Sub '{{resolve:secretsmanager:${CoreDBPasswordArn}:SecretString}}'
+      StorageEncrypted: !If [HasCoreDBSnapshot, !Ref AWS::NoValue, true]
       DeletionProtection: true
       BackupRetentionPeriod: !Ref CoreDBBackupRetentionDays
       CopyTagsToSnapshot: true
-      MultiAZ: false
       DBSubnetGroupName: !Ref CoreDBSubnetGroup
-      VPCSecurityGroups: [!Ref CoreDBSecurityGroupId]
-      PubliclyAccessible: false
+      VpcSecurityGroupIds: [!Ref CoreDBSecurityGroupId]
+      ServerlessV2ScalingConfiguration:
+        MinCapacity: !Ref CoreDBMinCapacity
+        MaxCapacity: !Ref CoreDBMaxCapacity
       Tags:
         - Key: Name
-          Value: !Sub ${AppName}-${Environment}-core-database
+          Value: !Sub ${AppName}-${Environment}-core-db-cluster
+
+  CoreDBWriter:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      DBInstanceIdentifier: !Sub ${AppName}-${Environment}-core-db-instance-1
+      DBClusterIdentifier: !Ref CoreDBCluster
+      Engine: aurora-postgresql
+      DBInstanceClass: db.serverless
+      AvailabilityZone: !Select [0, !GetAZs '']
+      PromotionTier: 0
+      PubliclyAccessible: false
+      EnablePerformanceInsights: true
+      PerformanceInsightsRetentionPeriod: 7
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-db-instance-1
+
+  # Promotion tier 1 keeps the reader at the writer's capacity, so a failover
+  # does not land on a cold instance.
+  CoreDBReader:
+    Type: AWS::RDS::DBInstance
+    Condition: HasCoreDBReader
+    DependsOn: CoreDBWriter
+    Properties:
+      DBInstanceIdentifier: !Sub ${AppName}-${Environment}-core-db-instance-2
+      DBClusterIdentifier: !Ref CoreDBCluster
+      Engine: aurora-postgresql
+      DBInstanceClass: db.serverless
+      AvailabilityZone: !Select [1, !GetAZs '']
+      PromotionTier: 1
+      PubliclyAccessible: false
+      EnablePerformanceInsights: true
+      PerformanceInsightsRetentionPeriod: 7
+      Tags:
+        - Key: Name
+          Value: !Sub ${AppName}-${Environment}-core-db-instance-2
 
   CoreDBRecord:
     Type: AWS::Route53::RecordSet
@@ -182,8 +204,8 @@ Resources:
       HostedZoneId: !Ref HostedZoneId
       Name: !Sub db.${DomainName}
       Type: CNAME
-      TTL: '300'
-      ResourceRecords: [!GetAtt CoreDB.Endpoint.Address]
+      TTL: '60'
+      ResourceRecords: [!GetAtt CoreDBCluster.Endpoint.Address]
 
   # -----
   # Cache
@@ -202,13 +224,13 @@ Resources:
     Type: AWS::ElastiCache::ReplicationGroup
     Properties:
       ReplicationGroupId: !Sub ${AppName}-${Environment}-core-cache
-      ReplicationGroupDescription: Core Redis cache, a single node
+      ReplicationGroupDescription: Core Redis cache, a primary and a replica in another availability zone
       Engine: redis
       EngineVersion: '7.1'
       CacheNodeType: !Ref CoreCacheNodeType
-      NumCacheClusters: 1
-      AutomaticFailoverEnabled: false
-      MultiAZEnabled: false
+      NumCacheClusters: 2
+      AutomaticFailoverEnabled: true
+      MultiAZEnabled: true
       CacheParameterGroupName: default.redis7
       Port: 6379
       CacheSubnetGroupName: !Ref CoreCacheSubnetGroup
@@ -232,15 +254,6 @@ Resources:
   # ---------------------
   # Deployment parameters
   # ---------------------
-  CoreBucketNameParameter:
-    Type: AWS::SSM::Parameter
-    Properties:
-      Name: !Sub ${AppName}-${Environment}-infrastructure-core-bucket-name
-      Description: Name of the core bucket
-      Type: String
-      Value: !Ref CoreBucket
-      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-bucket-name' }
-
   CoreCacheEndpointParameter:
     Type: AWS::SSM::Parameter
     Properties:
@@ -263,9 +276,9 @@ Resources:
     Type: AWS::SSM::Parameter
     Properties:
       Name: !Sub ${AppName}-${Environment}-infrastructure-core-db-endpoint
-      Description: The hostname of the database instance
+      Description: The writer endpoint of the database cluster
       Type: String
-      Value: !GetAtt CoreDB.Endpoint.Address
+      Value: !GetAtt CoreDBCluster.Endpoint.Address
       Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-db-endpoint' }
 
   CoreDBNameParameter:
@@ -281,16 +294,16 @@ Resources:
     Type: AWS::SSM::Parameter
     Properties:
       Name: !Sub ${AppName}-${Environment}-infrastructure-core-db-port
-      Description: The port of the database instance
+      Description: The port of the database cluster
       Type: String
-      Value: !GetAtt CoreDB.Endpoint.Port
+      Value: !GetAtt CoreDBCluster.Endpoint.Port
       Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-db-port' }
 
   CoreDBUsernameParameter:
     Type: AWS::SSM::Parameter
     Properties:
       Name: !Sub ${AppName}-${Environment}-infrastructure-core-db-username
-      Description: The master username of the database instance
+      Description: The master username of the database cluster
       Type: String
       Value: forseti
       Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-db-username' }
@@ -305,14 +318,6 @@ Resources:
       Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-webapp-bucket-name' }
 
 Outputs:
-  CoreBucketName:
-    Description: Name of the core bucket
-    Value: !Ref CoreBucket
-
-  CoreBucketArn:
-    Description: ARN of the core bucket
-    Value: !GetAtt CoreBucket.Arn
-
   WebappBucketName:
     Description: Name of the webapp bucket
     Value: !Ref WebappBucket
@@ -325,12 +330,12 @@ Outputs:
     Description: Regional domain name of the webapp bucket
     Value: !GetAtt WebappBucket.RegionalDomainName
 
-  CoreDBInstanceIdentifier:
-    Description: The identifier of the database instance
-    Value: !Ref CoreDB
+  CoreDBClusterIdentifier:
+    Description: The identifier of the database cluster
+    Value: !Ref CoreDBCluster
 
   CoreDBDomain:
-    Description: The custom DNS name of the database instance
+    Description: The custom DNS name of the writer endpoint of the database cluster
     Value: !Ref CoreDBRecord
 
   CoreCacheDomain:

@@ -1,10 +1,10 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  Forseti production secrets: the root and core database passwords, the core cache AUTH
-  token, and the header value CloudFront sends to the core load balancer.
-  CloudFormation cannot create SSM SecureString parameters, so they are Secrets Manager
-  secrets. Core still reads the root password through SSM, with the
-  /aws/reference/secretsmanager/<name> path.
+  Forseti production secrets that are generated again on every deploy after a teardown:
+  the core cache AUTH token and the header value CloudFront sends to the core load
+  balancer. The root and core database passwords must survive a teardown, so they are
+  in 00-data. CloudFormation cannot create SSM SecureString parameters, so they are
+  Secrets Manager secrets.
 
 Parameters:
   AppName:
@@ -18,34 +18,6 @@ Parameters:
     Default: production
 
 Resources:
-  RootPassword:
-    Type: AWS::SecretsManager::Secret
-    DeletionPolicy: Delete
-    UpdateReplacePolicy: Delete
-    Properties:
-      Name: !Sub ${AppName}-${Environment}-root-password
-      Description: Root user password
-      GenerateSecretString:
-        PasswordLength: 32
-        ExcludeCharacters: "\"'`,./;@\\^|~"
-      Tags:
-        - Key: Name
-          Value: !Sub ${AppName}-${Environment}-root-password
-
-  CoreDBPassword:
-    Type: AWS::SecretsManager::Secret
-    DeletionPolicy: Delete
-    UpdateReplacePolicy: Delete
-    Properties:
-      Name: !Sub ${AppName}-${Environment}-db-password
-      Description: Core database master password
-      GenerateSecretString:
-        PasswordLength: 32
-        ExcludeCharacters: "\"'`,./;@\\^|~"
-      Tags:
-        - Key: Name
-          Value: !Sub ${AppName}-${Environment}-db-password
-
   CoreCacheAuthToken:
     Type: AWS::SecretsManager::Secret
     DeletionPolicy: Delete
@@ -84,37 +56,7 @@ Resources:
       Value: !Ref CoreCacheAuthToken
       Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-cache-auth-token-arn' }
 
-  CoreDBPasswordArnParameter:
-    Type: AWS::SSM::Parameter
-    Properties:
-      Name: !Sub ${AppName}-${Environment}-infrastructure-core-db-password-arn
-      Description: The ARN of the core database password secret
-      Type: String
-      Value: !Ref CoreDBPassword
-      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-core-db-password-arn' }
-
-  RootPasswordNameParameter:
-    Type: AWS::SSM::Parameter
-    Properties:
-      Name: !Sub ${AppName}-${Environment}-infrastructure-root-password-name
-      Description: The name of the root password secret
-      Type: String
-      Value: !Sub ${AppName}-${Environment}-root-password
-      Tags: { Name: !Sub '${AppName}-${Environment}-infrastructure-root-password-name' }
-
 Outputs:
-  RootPasswordArn:
-    Description: The ARN of the root password secret
-    Value: !Ref RootPassword
-
-  RootPasswordName:
-    Description: The name of the root password secret
-    Value: !Sub ${AppName}-${Environment}-root-password
-
-  CoreDBPasswordArn:
-    Description: The ARN of the core database password secret
-    Value: !Ref CoreDBPassword
-
   CoreCacheAuthTokenArn:
     Description: The ARN of the Secrets Manager secret holding the core cache AUTH token
     Value: !Ref CoreCacheAuthToken

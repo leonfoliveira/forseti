@@ -23,8 +23,8 @@ Parameters:
 
   MonthlyBudgetUsd:
     Type: Number
-    Description: The monthly cost budget in USD; the alerts topic is notified at 80% of actual cost and 100% of forecasted cost
-    Default: 100
+    Description: The monthly cost budget in USD; the alerts topic is notified at 80% of actual cost and 100% of forecasted cost. The default covers several contest days (about 25 USD each) and production torn down between them; production left running at idle capacity (about 370 USD a month) goes over it, so the forecast alert warns about it
+    Default: 200
     MinValue: 1
 
   TrailRetentionDays:
